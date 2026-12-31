@@ -15,6 +15,7 @@ const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const West := preload("res://scripts/outpost/reach/places/west.gd")
 const Camps := preload("res://scripts/outpost/town/places/camps.gd")
 const Yard := preload("res://scripts/outpost/town/places/market_yard.gd")
+const Things := preload("res://scripts/outpost/reach/places/yard_things.gd")
 const Street := preload("res://scripts/outpost/town/street_props.gd")
 const DYES := ["cloth_oat", "cloth_rust", "cloth_oat", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
@@ -235,31 +236,32 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	var c := ReachPlaces.at("shipyard")
 	var r := J.dice(5400)
 	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5), Kit.on(h, c.x, c.y)))
-	for k in 7:      # the cradle
+	for k in 7:      # the cradle: blocks and shores of whatever was at hand
 		var z := (k - 3) * 4.3
 		var t := z / (SHIP_LONG * 0.5)
-		Stones.block(tm, Vector3(0, 0.5, z), Vector3(1.9, 1.15, 1.1), "ancient_cut", Vector3(0, r.randfn(0, 2), 0), 4, 0.07)
-		J.beam(tm, Vector3(-1.1, KEEL - 0.2, z), Vector3(1.1, KEEL - 0.2, z), 0.5, 0.42, "timber_old", 5401 + k, {"arris": 0.05})
+		var high := r.randf_range(0.85, 1.12)
+		Stones.block(tm, Vector3(r.randfn(0, 0.06), high * 0.5 - 0.08, z), Vector3(r.randf_range(1.55, 2.1), high, r.randf_range(0.95, 1.3)), ["ancient_cut", "stone_dark_cut", "ancient_cut"][k % 3], Vector3(0, r.randfn(0, 5), 0), 4, 0.07)
+		var y := high - 0.08
+		while y < KEEL - 0.1:      # packed up to her keel with baulks
+			var thick := minf(r.randf_range(0.16, 0.26), KEEL + 0.02 - y)
+			var half := r.randf_range(0.8, 1.2)
+			J.beam(tm, Vector3(-half, y + thick * 0.5, z + r.randfn(0, 0.05)), Vector3(half * r.randf_range(0.85, 1.1), y + thick * 0.5, z + r.randfn(0, 0.05)), r.randf_range(0.36, 0.52), thick, "timber_old" if r.randf() < 0.7 else "timber_fresh", 5401 + k * 5 + int(y * 10.0), {"arris": 0.04})
+			y += thick
 		for s: float in [-1.0, 1.0]:
 			var on := Shipwright.hull_at(t, 0.45, s, SHIP_LONG, SHIP_WIDE, SHIP_DEEP, 1.3) + Vector3(s * 0.12, KEEL + SHIP_DEEP, 0)
-			J.beam(tm, Vector3(on.x + s * 3.0, -0.2, z), on, 0.3, 0.3, "timber_old", 5420 + k * 2 + int(s), {"arris": 0.04})
-			J.beam(tm, Vector3(on.x + s * 1.5, -0.2, z), on - Vector3(s * 0.35, 1.0, 0), 0.24, 0.24, "timber_old", 5440 + k * 2 + int(s), {"arris": 0.03})
+			var far := Vector3(on.x + s * r.randf_range(2.5, 3.5), -0.25, z + r.randfn(0, 0.45))
+			var short := Vector3(on.x + s * r.randf_range(1.2, 1.8), -0.25, z + r.randfn(0, 0.35))
+			var seed_ := 5420 + k * 4 + int(s)
+			if r.randf() < 0.5:      # a spar with the bark off, or a squared one
+				Kit.limb(tm, [far, far.lerp(on, 0.5) + Vector3(0, r.randfn(0, 0.05), 0), on], r.randf_range(0.16, 0.2), 0.13, "timber_old", seed_, 10, 0.05, 0.1)
+			else:
+				J.beam(tm, far, on, r.randf_range(0.24, 0.33), r.randf_range(0.24, 0.32), "timber_old" if r.randf() < 0.75 else "timber", seed_, {"arris": 0.04})
+			J.beam(tm, short, on - Vector3(s * 0.35, 1.0, 0), r.randf_range(0.18, 0.26), r.randf_range(0.18, 0.26), "timber_old", seed_ + 40, {"arris": 0.03})
+			for foot: Vector3 in [far, short]:      # what it stands on, so that it doesn't sink
+				J.beam(tm, Vector3(foot.x - 0.36, 0.05, foot.z + r.randfn(0, 0.06)), Vector3(foot.x + r.randf_range(0.3, 0.5), 0.05, foot.z + r.randfn(0, 0.06)), r.randf_range(0.34, 0.46), 0.12, "timber_old", seed_ + 80, {"arris": 0.03, "parts": 1})
 			tm.add_shape(TownMesh.box_shape(Vector3(0.4, 3.4, 0.4)), Transform3D(Basis(Vector3.BACK, s * 0.75), Vector3(on.x + s * 1.6, 1.3, z)), "timber")
 	# her scaffold on the side to the cliff (-x in here), three floors of it, so that the road has the whole of her
-	for floor_ in 3:
-		var y := 1.9 + floor_ * 2.0
-		var out := -5.9
-		for k in 10:
-			J.plank(tm, Vector3(out - 0.7 + (k % 3) * 0.62, y + 0.05, -13.0 + k * 2.8), Vector3(0.58, 0.07, 3.6), "timber", 5460 + floor_ * 10 + k, {"arris": 0.012})
-		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.16, 28.0)), Transform3D(Basis(), Vector3(out - 0.1, y, 0)), "timber")
-	for k in 8:
-		var z := -14.0 + k * 4.0
-		for x: float in [-7.0, -4.95]:
-			J.beam(tm, Vector3(x, -0.3, z), Vector3(x + r.randfn(0, 0.05), 7.4, z), 0.17, 0.17, "timber_old", 5500 + k * 2 + int(x), {"arris": 0.03})
-		for floor_ in 3:
-			J.beam(tm, Vector3(-7.15, 1.84 + floor_ * 2.0, z), Vector3(-4.8, 1.84 + floor_ * 2.0, z), 0.12, 0.14, "timber_old", 5530 + k * 3 + floor_)
-	for floor_ in 3:
-		Kit.rope(tm, Vector3(-7.0, 2.95 + floor_ * 2.0, -14.0), Vector3(-7.0, 2.95 + floor_ * 2.0, 14.0), 0.12, 0.022)
+	Things.scaffold(tm, -7.0, -4.95, 5460)
 	for flight in 3:      # stairs up its end: walkable, all the way to her deck
 		var from := Vector3(-6.0, flight * 2.0 - (0.0 if flight else 0.1), 14.6 + (3.4 if flight % 2 == 0 else 0.0))
 		var to := Vector3(-6.0, 1.95 + flight * 2.0, 14.6 + (0.0 if flight % 2 == 0 else 3.4))
@@ -284,25 +286,15 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	J.beam(tm, top + Vector3(-0.2, -6.6, -2.6), top + Vector3(0.1, -6.5, 2.8), 0.42, 0.36, "timber", 5650, {"arris": 0.05})
 	for s: float in [-1.0, 1.0]:
 		Kit.rope(tm, top - Vector3(0, 5.6, 0), top + Vector3(0, -6.35, s * 1.8), 0.0, 0.025)
-	for stack: Array in [[Vector3(13.0, 0, 6.0), 12.0, 6], [Vector3(-15.0, 0, -9.0), -8.0, 5], [Vector3(14.5, 0, 14.0), 80.0, 4]]:
-		tm.push_at(stack[0], stack[1])
-		for row in 4:
-			for k in int(stack[2]) - row:
-				var x := (k - (int(stack[2]) - row - 1) * 0.5) * 0.52
-				Kit.limb(tm, [Vector3(x, 0.24 + row * 0.44, -3.2 + r.randfn(0, 0.2)), Vector3(x + r.randfn(0, 0.03), 0.24 + row * 0.44, 0), Vector3(x, 0.24 + row * 0.44, 3.1 + r.randfn(0, 0.3))], 0.25, 0.22, "bark" if row % 2 else "timber_old", 5660 + row * 7 + k, 10, 0.1, 0.1)
-		tm.add_shape(TownMesh.box_shape(Vector3(float(stack[2]) * 0.5, 1.7, 6.4)), Transform3D(Basis(), Vector3(0, 0.8, 0)), "timber")
-		tm.pop()
-	for k in 3:      # planks waiting on horses
-		var at := Vector3(-13.5, 0, 2.0 + k * 5.0)
-		tm.push_at(at, r.randfn(0, 8))
-		for z: float in [-1.4, 1.4]:
-			J.beam(tm, Vector3(-0.8, 0.8, z), Vector3(0.8, 0.8, z), 0.14, 0.14, "timber_old", 5700 + k)
-			for s: float in [-1.0, 1.0]:
-				J.beam(tm, Vector3(s * 0.85, -0.1, z + 0.25), Vector3(s * 0.6, 0.8, z), 0.09, 0.09, "timber_old", 5704 + k + int(s))
-		for q in 3:
-			J.plank(tm, Vector3(-0.5 + q * 0.48, 0.92, r.randfn(0, 0.15)), Vector3(0.4, 0.08, 4.4), "timber", 5710 + k * 3 + q, {"arris": 0.012})
-		tm.add_shape(TownMesh.box_shape(Vector3(1.6, 1.0, 4.2)), Transform3D(Basis(), Vector3(0, 0.45, 0)), "timber")
-		tm.pop()
+	W._bound(tm, top - Vector3(0, 0.75, 0), 0.34, 5, "rope", 0.04)
+	Things.logs(tm, Vector3(13.0, 0, 6.0), 12.0, 6, 4, 0.27, 6.4, 5660)
+	Things.logs(tm, Vector3(-15.0, 0, -9.0), -8.0, 4, 3, 0.33, 5.6, 5680)
+	Things.boards(tm, Vector3(13.4, 0, 14.2), 74.0, 2.0, 7, 5.6, 5690)
+	Things.loose_log(tm, Vector3(9.9, 0, 8.6), 31.0, 0.29, 4.7, "bark_felled", 5696)
+	Things.loose_log(tm, Vector3(-12.0, 0, -6.2), -31.0, 0.24, 5.2, "timber_fresh", 5697)      # being peeled
+	Things.chips(tm, Vector3(-11.5, 0, -6.2), 0.9, 40, 5698)
+	for e: Array in [[-13.2, -0.4, 4.0], [-15.1, 4.5, -13.0], [-11.2, 14.6, 21.0]]:      # planks waiting on horses
+		Things.horses(tm, Vector3(e[0], 0, e[1]), e[2], 5700 + int(e[1] * 9.0))
 	TownProps.campfire(tm, Vector3(-14.5, 0.0, 9.6))
 	# along the track by which everything comes to her: a sledge of timber, chocks, rollers, a hawser paid out to a post
 	var by := func(wx: float, wz: float) -> Vector3:      # (from how far east and south of her middle)
@@ -314,7 +306,7 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 		J.beam(tm, Vector3(-1.15, 0.36, -2.4 + q * 2.0), Vector3(1.15, 0.36, -2.4 + q * 2.0), 0.24, 0.22, "timber_old", 5803 + q, {"arris": 0.03})
 	for q in 7:
 		var x := -0.8 + (q % 4) * 0.52 + 0.26 * (q / 4)
-		J.beam(tm, Vector3(x, 0.66 + 0.42 * (q / 4), -3.0 + r.randfn(0, 0.25)), Vector3(x, 0.66 + 0.42 * (q / 4), 2.7 + r.randfn(0, 0.3)), 0.44, 0.36, "timber", 5806 + q, {"arris": 0.04})
+		J.beam(tm, Vector3(x, 0.66 + 0.42 * (q / 4), -3.0 + r.randfn(0, 0.25)), Vector3(x, 0.66 + 0.42 * (q / 4), 2.7 + r.randfn(0, 0.3)), r.randf_range(0.36, 0.46), r.randf_range(0.34, 0.4), "timber_fresh" if q % 3 else "timber", 5806 + q, {"arris": 0.04})
 	for z: float in [-1.5, 1.4]:
 		tm.tube([Vector3(-1.1, 0.4, z), Vector3(-1.05, 1.0, z), Vector3(-0.5, 1.36, z), Vector3(0.6, 1.36, z), Vector3(1.05, 0.9, z), Vector3(1.1, 0.4, z)], [0.03, 0.03, 0.03, 0.03, 0.03, 0.03], "rope", 6)
 	tm.add_shape(TownMesh.box_shape(Vector3(2.4, 1.5, 6.4)), Transform3D(Basis(), Vector3(0, 0.7, 0)), "timber")
@@ -327,18 +319,18 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 			J.beam(tm, on + Vector3(-0.45, 0.17, 0), on + Vector3(0.45, 0.17, r.randfn(0, 0.3)), 0.4, 0.34, "timber", 5815 + q, {"arris": 0.06})
 	# the next one: a keel laid and her ribs stood up, shored, under a crane of her own
 	tm.push(Transform3D(Basis(Vector3.UP, 0.5), by.call(-35.0, -27.0) + Vector3(0, 5.1, 0)))
-	Shipwright.hull(tm, r, Transform3D(), 24.0, 7.4, 4.4, {"skin": "", "lining": "", "n": 14, "strakes": 8, "ribs": 15, "sheer": 1.7, "beam": "timber", "rail": 0.17})
+	Shipwright.hull(tm, r, Transform3D(), 24.0, 7.4, 4.4, {"skin": "", "lining": "", "n": 14, "strakes": 8, "ribs": 15, "sheer": 1.7, "beam": "timber_fresh", "rail": 0.17, "beams": ["timber_fresh", "timber_fresh", "timber", "timber_fresh"]})
 	for q in 6:
 		var z := -8.5 + q * 3.4
 		for s: float in [-1.0, 1.0]:
 			var on := Shipwright.hull_at(z / 12.0, 0.4, s, 24.0, 7.4, 4.4, 1.7)
-			J.beam(tm, Vector3(on.x + s * 2.6, -5.4, z), on, 0.24, 0.24, "timber_old", 5830 + q * 2 + int(s), {"arris": 0.04})
+			J.beam(tm, Vector3(on.x + s * r.randf_range(2.0, 3.1), -5.4, z + r.randfn(0, 0.4)), on, r.randf_range(0.18, 0.28), r.randf_range(0.18, 0.28), "timber_old" if r.randf() < 0.7 else "timber", 5830 + q * 2 + int(s), {"arris": 0.04})
 		Stones.block(tm, Vector3(0, -4.85, z), Vector3(1.3, 0.9, 0.9), "ancient_cut", Vector3(0, q * 3.0, 0), 4, 0.08)
 		tm.add_shape(TownMesh.box_shape(Vector3(4.6, 4.6, 0.5)), Transform3D(Basis(), Vector3(0, -2.6, z)), "timber")
 	for q in 2:      # her first two planks a side
 		for s: float in [-1.0, 1.0]:
 			for n in 8:
-				J.beam(tm, Shipwright.hull_at(-0.84 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), Shipwright.hull_at(-0.63 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), 0.5, 0.08, "timber", 5845 + n, {"arris": 0.012})
+				J.beam(tm, Shipwright.hull_at(-0.84 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), Shipwright.hull_at(-0.63 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), 0.5, 0.08, "timber_fresh", 5845 + n, {"arris": 0.012})
 	var peak := Vector3(1.0, 8.5, 3.0)
 	for q: Vector3 in [Vector3(8.0, -5.4, -1.0), Vector3(8.0, -5.4, 7.0), Vector3(-7.4, -5.4, 3.0)]:
 		Kit.limb(tm, [q, q.lerp(peak, 0.5), peak], 0.24, 0.15, "timber_old", 5860 + int(q.z), 10, 0.07, 0.2)
@@ -347,12 +339,7 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	tm.pop()
 	for q: Vector2 in [Vector2(-46.0, 5.0), Vector2(-16.0, 24.0)]:      # work going on: horses with planks over them, a barrel, a fire with a pitch pot
 		tm.push(Transform3D(Basis(Vector3.UP, q.x), by.call(q.x, q.y)))
-		for z: float in [-1.3, 1.3]:
-			J.beam(tm, Vector3(-0.8, 0.8, z), Vector3(0.8, 0.8, z), 0.14, 0.14, "timber_old", 5870)
-			for s: float in [-1.0, 1.0]:
-				J.beam(tm, Vector3(s * 0.85, -0.2, z + 0.2), Vector3(s * 0.6, 0.8, z), 0.1, 0.1, "timber_old", 5872 + int(s))
-		for n in 3:
-			J.plank(tm, Vector3(-0.5 + n * 0.48, 0.92, r.randfn(0, 0.2)), Vector3(0.42, 0.09, 4.6), "timber", 5875 + n, {"arris": 0.012})
+		Things.horses(tm, Vector3(), 0.0, 5870 + int(q.x))
 		F.barrel(tm, Vector3(2.1, 0, 0.6))
 		F.crate(tm, Vector3(2.4, 0, -0.7), 0.8, 20.0)
 		TownProps.campfire(tm, Vector3(-3.4, 0, 0.4))
@@ -373,30 +360,23 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	TownProps.campfire(tm, Vector3(12.5, 0, -17.5))
 	F.bench(tm, Vector3(10.6, 0, -18.8), 60.0, 1.8)
 	Yard._cart(tm, Vector3(19.5, 0, -2.0), 25.0, J.dice(5762))
-	for k in 4:
-		F.barrel(tm, Vector3(20.0 - 0.8 * (k % 2), 0, -6.0 + 0.85 * (k / 2)))
-		F.crate(tm, Vector3(18.5 + (k % 2) * 1.05, 0.0 if k < 3 else 0.9, 9.5 + (k / 2) * 1.0), 0.95, 8.0 * k)
-	for k in 3:      # new ribs, shaped and stood ready
-		J.sweep(tm, Kit.curve([Vector3(20.5, 0.1, 1.2 + k * 0.5), Vector3(22.6, 0.8, 1.2 + k * 0.5), Vector3(23.6, 2.6, 1.3 + k * 0.5), Vector3(23.4, 4.4, 1.4 + k * 0.5)], 5), 0.26, 0.3, "timber", 5770 + k, {"arris": 0.03})
-	for k in 26:      # shavings and offcuts
-		var a := k * 2.39996
-		J.plank(tm, Vector3(-13.5 + cos(a) * (0.5 + k * 0.09), 0.03, 6.0 + sin(a) * (0.5 + k * 0.16)), Vector3(0.1 + 0.05 * (k % 3), 0.03, 0.4), "timber", 5780 + k, {"arris": 0.006, "yaw": a})
-	for k in 5:      # sailcloth drying between two poles
-		J.cloth(tm, 4, 8, DYES[(k * 3) % DYES.size()], 0, Vector2(1.6, 2.4), func(u: float, v: float) -> Vector3:
-			return Vector3(13.6 + 0.35 * sin(v * 2.2 + k) * v, 3.1 - 0.12 * sin((k + u) / 5.0 * PI) - v * 2.3, 17.5 + (k + u * 0.92) * 1.7), "lrb")
-	for z: float in [17.3, 26.1]:
-		Kit.limb(tm, [Vector3(13.6, -0.3, z), Vector3(13.6, 1.6, z), Vector3(13.6, 3.4, z)], 0.11, 0.07, "timber_old", 5790 + int(z), 9)
-	Kit.rope(tm, Vector3(13.6, 3.2, 17.3), Vector3(13.6, 3.2, 26.1), 0.12, 0.02)
-	for k in 5:
-		F.barrel(tm, Vector3(8.6 + 0.85 * (k % 3), 0, 13.0 + 0.8 * (k / 3)))
-	for k in 4:
-		F.crate(tm, Vector3(-10.5, 0, -16.0 + k * 1.2), 0.9, r.randf() * 40.0)
+	Things.casks(tm, Vector3(19.7, 0, -5.6), [[0.0, 0.0], [0.93, 0.28], [0.35, -0.92], [-1.3, -0.5, 1]])
+	Things.crates(tm, Vector3(18.6, 0, 9.6), [[0.0, 0.0, 0.0, 1.0, 6.0], [1.2, 0.0, 0.25, 0.85, -17.0], [0.12, 1.0, 0.05, 0.7, 31.0], [0.4, 0.0, 1.35, 0.72, 48.0]])
+	for k in 3:      # new ribs, shaped and stood ready, one against the other
+		var z := 1.2 + k * 0.42 + r.randfn(0, 0.05)
+		var tall := r.randf_range(0.88, 1.08)
+		J.sweep(tm, Kit.curve([Vector3(20.5, 0.12, z), Vector3(22.6, 0.75, z), Vector3(20.5 + 3.1 * tall, 2.6 * tall, z + 0.1), Vector3(20.5 + 2.9 * tall, 4.4 * tall, z + 0.25)], 5), r.randf_range(0.22, 0.28), r.randf_range(0.26, 0.32), "timber_fresh", 5770 + k, {"arris": 0.03})
+	Things.drying_line(tm, 5790)
+	Things.casks(tm, Vector3(8.6, 0, 13.4), [[0.0, 0.0], [0.95, -0.2], [0.5, 0.82], [2.3, 0.5], [-1.5, 0.6, 1]])
+	Things.crates(tm, Vector3(-10.6, 0, -15.4), [[0.0, 0.0, 0.0, 0.95, 12.0], [0.15, 0.0, 1.3, 0.8, -9.0], [-0.05, 0.95, 0.1, 0.62, 40.0], [-1.25, 0.0, 0.5, 0.7, 63.0]])
 	W.rope_coil(tm, Vector3(-9.6, 0, -8.0), 0.5, 8)
-	W.rope_coil(tm, Vector3(-9.0, 0, -6.4), 0.42, 6)
+	W.rope_coil(tm, Vector3(-9.0, 0, -10.3), 0.42, 6)
 	tm.pop()
 
 
 static func finish_shipyard(root: Node3D, reach: Reach) -> void:
+	var yard := ReachPlaces.at("shipyard")
+	Things.hang(root, Transform3D(Basis(Vector3.UP, PI * 0.5), Kit.on(ReachShape.ground, yard.x, yard.y)), 5795)
 	for q: Vector2 in [Vector2(-46.0, 5.0), Vector2(9.6, 14.5)]:
 		var on := ReachPlaces.at("shipyard") + q
 		root.add_child(TownFx.smoke(Vector3(on.x, ReachShape.ground(on.x, on.y) + 1.2, on.y)))
@@ -421,7 +401,8 @@ static func finish_shipyard(root: Node3D, reach: Reach) -> void:
 ## 0 keel and ribs, a few strakes left on her; 1 planked; 2 decked, railed, a cabin aft; 3 masts, wings and rigging; 4 her cloud-bag up, lanterns lit.
 static func ship(tm: TownMesh, stage: int) -> void:
 	var r := J.dice(5800)
-	var o := {"skin": "", "lining": "", "n": 20, "strakes": 11, "ribs": 19, "sheer": 1.3, "beam": "timber_old", "rail": 0.15}
+	var o := {"skin": "", "lining": "", "n": 20, "strakes": 11, "ribs": 19, "sheer": 1.3, "beam": "timber_old", "rail": 0.15,
+		"beams": ["timber_old", "timber_old", "timber", "timber_old", "timber_fresh"]}      # Marit puts new ribs in where the old ones went
 	if stage >= 1:
 		o.merge({"skin": "timber", "lining": "timber_old"}, true)
 	Shipwright.hull(tm, J.dice(5801), Transform3D(), SHIP_LONG, SHIP_WIDE, SHIP_DEEP, o)
@@ -435,7 +416,7 @@ static func ship(tm: TownMesh, stage: int) -> void:
 			var prev: Vector3 = skin.call(t0, s0, side)
 			for q in 4:
 				var next: Vector3 = skin.call(lerpf(t0, t1, (q + 1) / 4.0), s0, side)
-				J.beam(tm, prev + Vector3(side * 0.12, 0, 0), next + Vector3(side * 0.12, 0, 0), 0.08, 0.42, "timber_old", 5810 + k, {"arris": 0.015})
+				J.beam(tm, prev + Vector3(side * 0.12, 0, 0), next + Vector3(side * 0.12, 0, 0), 0.08, 0.34 + 0.05 * (k % 4), ["timber_old", "timber_old", "timber"][k % 3], 5810 + k, {"arris": 0.015})
 				prev = next
 	# her solid side, whatever stage
 	for k in 8:

@@ -574,7 +574,9 @@ func player_body() -> Node3D:
 
 
 func _process(_delta: float) -> void:
+	var last := _spot
 	_spot = null
+	var cost := INF
 	var text := ""
 	var p := player_body() if not places.is_empty() else null
 	if p and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _modal_open():
@@ -584,12 +586,20 @@ func _process(_delta: float) -> void:
 			if sp.radius <= 0.0 or not sp.is_visible_in_tree():
 				continue
 			var d := sp.global_position.distance_to(p.global_position + Vector3(0, 0.9, 0))
-			if d < sp.radius and d < best_d:
+			if d >= sp.radius:
+				continue
+			var c := AimedAt.cost(p, sp.global_position - Vector3(0, 0.6, 0), 1.2)
+			var held := c - (AimedAt.HOLD if sp == last else 0.0)
+			if held < best_d:
 				var t := sp.prompt()
 				if t != "":
-					best_d = d
+					best_d = held
+					cost = c
 					_spot = sp
 					text = t
+	if not AimedAt.first(self, cost):
+		_spot = null
+		text = ""
 	Notices.ask(self, "interact", text)
 
 

@@ -522,11 +522,13 @@ func _open(u: Dictionary) -> bool:
 
 
 func _prompts() -> void:
+	var last := _near
 	_near = {}
 	if _busy or dialogue.is_open or Combat.is_dead(player):
 		Notices.ask(hud, "", "")
+		AimedAt.first(self, INF)
 		return
-	var best := INF
+	var offered: Array = []      # of what is in reach, the one the player looks at
 	for id in _live:
 		var uses: Array = _live[id].uses
 		if _live[id].has("rogue") and is_instance_valid(_live[id].rogue):
@@ -536,18 +538,27 @@ func _prompts() -> void:
 				continue
 			var p: Vector3 = u.who.global_position if u.has("who") else u.at
 			var d := player.global_position.distance_to(p)
-			if d < u.r and d < best:
-				best = d
-				_near = u
+			if d < u.r:
+				offered.append([u, p])
 	for u in towns.uses.values() + [towns.home_use()]:
 		if u.is_empty() or u.has("who") and not is_instance_valid(u.who):      # a freed person equals null
 			continue
-		var d2 := player.global_position.distance_to(u.who.global_position if u.has("who") else u.at)
-		if d2 < u.r and d2 < best:
-			best = d2
-			_near = u
-	if _near.is_empty() and DoorKeeper.at_hand():      # the hamlet's houses
-		_near = {"text": DoorKeeper.words(), "run": DoorKeeper.use}
+		var p2: Vector3 = u.who.global_position if u.has("who") else u.at
+		if player.global_position.distance_to(p2) < u.r:
+			offered.append([u, p2])
+	if DoorKeeper.at_hand():      # the hamlet's houses
+		offered.append([{"text": DoorKeeper.words(), "run": DoorKeeper.use, "door": true}, DoorKeeper.where()])
+	var best := INF
+	var cost := INF
+	for o: Array in offered:
+		var c := AimedAt.cost(player, o[1]) + (OutpostHosts.PRIORITY if o[0].has("door") else 0.0)
+		var same: bool = is_same(o[0], last) or o[0].has("door") and last.has("door")
+		if c - (AimedAt.HOLD if same else 0.0) < best:
+			best = c - (AimedAt.HOLD if same else 0.0)
+			cost = c
+			_near = o[0]
+	if not AimedAt.first(self, cost):
+		_near = {}
 	Notices.ask(hud, "interact", _near.get("text", ""), 2)
 
 

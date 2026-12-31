@@ -1,4 +1,5 @@
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## The far land in front of the cliff, close enough to look at through a spyglass.
 ##
 ## CliffVista's own mesh has 1.4 degree triangles: fine at a glance, cones and
@@ -58,7 +59,7 @@ var _bend: FastNoiseLite             # flutes and buttresses: pushes the slopes 
 func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	_prepare(v, mat, detail)
 	if not TownAhead.running() or is_kept():      # or _process() starts it, once the copy of the game has made it
-		_task = WorkerThreadPool.add_task(_work, false, "Vista front")
+		_task = PaceJobs.add_task(_work, false, "Vista front")
 
 
 func _prepare(v: CliffVista, mat: Material, detail: Texture2D) -> void:
@@ -109,17 +110,17 @@ static func keep() -> void:
 func _exit_tree() -> void:
 	_leaving = true      # the worker stops at its next row, so leaving never waits for the whole land
 	if _task != -1:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 
 
 func _process(_delta: float) -> void:
 	if _task == -1 and not _done and (is_kept() or not TownAhead.running()):
-		_task = WorkerThreadPool.add_task(_work, false, "Vista front")
+		_task = PaceJobs.add_task(_work, false, "Vista front")
 	if _task != -1:
-		if not WorkerThreadPool.is_task_completed(_task):
+		if not PaceJobs.task_done(_task):
 			return
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 		_done = true
 	if _done and _meshes_up < _sectors.size():      # one a frame: no hitch

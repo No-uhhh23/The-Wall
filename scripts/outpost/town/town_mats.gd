@@ -109,6 +109,7 @@ const SURFACES := {
 	"boards_barn": [P.PLANKS, Color(0.37, 0.265, 0.215), Color(0.17, 0.11, 0.09), Vector2(2.6, 0.22), {"alt_color": Color(0.47, 0.41, 0.35), "alt_amount": 0.75}],   # red paint, half gone to bare grey wood
 	# timber, floors, furniture
 	"timber": [P.PLANKS, Color(0.33, 0.245, 0.18), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
+	"timber_fresh": [P.PLANKS, Color(0.52, 0.42, 0.30), Color(0.31, 0.23, 0.15), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # sawn this month, not yet greyed
 	"timber_old": [P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # beams greyed by rain
 	"pole_grey": [P.PLANKS, Color(0.50, 0.45, 0.38), Color(0.2, 0.17, 0.14), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # peeled poles left out in the weather
 	"wood": [P.PLANKS, Color(0.53, 0.41, 0.285), Color(0.25, 0.17, 0.1), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
@@ -471,12 +472,19 @@ static func get_mat(key: String) -> Material:
 			pm.set_shader_parameter("glow", Color(0.62, 0.42, 0.2))
 			pm.set_shader_parameter("glow_strength", 0.45)
 		m = pm
-	elif key in ["bark", "bark_pale"]:
+	elif key == "log_end":      # a trunk's sawn face (Kit.trunk)
+		var lm := ShaderMaterial.new()
+		lm.shader = load("res://art/shaders/log_end.gdshader")
+		m = lm
+	elif key in ["bark", "bark_pale", "bark_felled"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()
 		bm.shader = load("res://art/shaders/great_bark.gdshader")
 		bm.set_shader_parameter("swell", 0.0)
 		bm.set_shader_parameter("moss_low", 0.08)
+		if key == "bark_felled":      # brought in this season: hardly any moss on it yet
+			for e: Array in [["moss_low", -0.22], ["moss_most", 0.5], ["wander", 0.22], ["fineness", 1.5]]:
+				bm.set_shader_parameter(e[0], e[1])
 		if key == "bark_pale":
 			bm.set_shader_parameter("furrow", Color(0.27, 0.25, 0.23))
 			bm.set_shader_parameter("plate_a", Color(0.60, 0.57, 0.52))

@@ -35,7 +35,7 @@ var before: Array = []              # [flat, hgt] as they were without the manor
 var unclimbed := PackedFloat32Array() # hgt as it was before the land climbed to the Wall: what grows where was diced on it (no_climb)
 var climbs := true
 var stream := PackedVector2Array()  # its middle, from the spring down (set before finish())
-var _pads: Array = []               # [center, half, yaw, level, feather, yields]
+var _pads: Array = []               # [center, half, yaw, level, feather, yields, round]
 var _noise := FastNoiseLite.new()
 var _fine_chunks := {}              # chunk start -> does it use the 1 m grid?
 
@@ -100,9 +100,9 @@ func stamp_flat_rect(center: Vector2, half: Vector2, yaw: float, feather: float)
 ## Pads are applied together by finish(): every pad's core stays perfectly
 ## level, and only the ground between pads blends. A pad that yields leaves the
 ## cores stamped before it alone (a stall beside a house).
-func stamp_pad(center: Vector2, half: Vector2, yaw: float, level: float, feather: float = 9.0, yields: bool = false) -> void:
+func stamp_pad(center: Vector2, half: Vector2, yaw: float, level: float, feather: float = 9.0, yields: bool = false, round_place: bool = false) -> void:
 	stamp_flat_rect(center, half, yaw, feather)
-	_pads.append([center, half, yaw, level, feather, yields])
+	_pads.append([center, half, yaw, level, feather, yields, round_place])
 
 
 func _apply_pads() -> void:
@@ -222,6 +222,143 @@ func level_plots() -> void:
 	finish()
 
 
+## The last thing done to the grid: nothing but stone may stand steeper than BANK. `held` are the spots
+## [middle, radius] that a wall holds up (Terraces.holding); houses, yards, stalls and the stream's banks stay as they
+## are too. Everything else that is steeper leans back to a bank, half dug off above and half filled in below, and is
+## then rounded, so that no fold shows. The streets and paths are laid level first (_level_ways). (before and unclimbed keep the steps: walls and dice go by them.)
+const BANK := 0.42
+
+func soften(held: Array, ways: Array) -> void:
+	var n := SX * SZ
+	var pin := PackedByteArray()
+	pin.resize(n)
+	for pd: Array in _pads:
+		var half: Vector2 = pd[1]
+		var r := half.length()
+		for j in range(maxi(0, int(pd[0].y - r - Z0)), mini(SZ - 1, int(pd[0].y + r - Z0) + 1) + 1):
+			for i in range(maxi(0, int(pd[0].x - r - X0)), mini(SX - 1, int(pd[0].x + r - X0) + 1) + 1):
+				var q := (Vector2(X0 + i, Z0 + j) - (pd[0] as Vector2)).rotated(pd[2])
+				if pd[6] and q.length() > half.x - 0.5:
+					continue
+				if absf(q.x) <= half.x - 0.4 and absf(q.y) <= half.y - 0.4 and absf(hgt[j * SX + i] - float(pd[3])) < 0.05:
+					pin[j * SX + i] = 1
+	for k in SX * 6:      # the forest's floor begins here (z -196) and meets this ground as it was
+		pin[k] = 1
+	var level := _reach(hgt, pin)      # how high and how low a street may run beside the houses and yards
+	for h: Array in held:
+		_pin_disc(pin, h[0], h[1])
+	for k in n:
+		var i := k % SX
+		if carve[k] > 0.3 or i < 2 or i > SX - 3 or k < SX * 2 or k >= n - SX * 2:
+			pin[k] = 1
+	_level_ways(ways.filter(func(w: Array) -> bool: return w[1] > 1.35), pin, level[1], level[0])
+	_level_ways(ways.filter(func(w: Array) -> bool: return w[1] <= 1.35), pin, level[1], level[0])      # doorsteps to the street as it lies now
+	# what is steeper than BANK, and a few steps round it, settles between what stays, like a sheet laid over it
+	var reach := _reach(hgt)
+	var low := reach[0] as PackedFloat32Array
+	var high := reach[1] as PackedFloat32Array
+	var share := PackedFloat32Array()
+	share.resize(n)
+	for k in n:
+		if pin[k] == 0:
+			share[k] = smoothstep(0.02, 0.25, high[k] - low[k])
+			hgt[k] = lerpf(hgt[k], (low[k] + high[k]) * 0.5, share[k])
+	for turn in 7:
+		var was := share.duplicate()
+		for k in range(SX + 1, n - SX - 1):
+			if pin[k] == 0:
+				share[k] = maxf(was[k], maxf(maxf(was[k - 1], was[k + 1]), maxf(was[k - SX], was[k + SX])) - 0.12)
+	for turn in 80:
+		if turn == 50:      # a crease that is left (where two banks meet) is worn round as well
+			for k in range(SX + 1, n - SX - 1):
+				if pin[k] == 0:
+					var h := hgt[k] * 2.0
+					share[k] = maxf(share[k], smoothstep(0.08, 0.25, maxf(absf(hgt[k - 1] + hgt[k + 1] - h), absf(hgt[k - SX] + hgt[k + SX] - h))))
+		var was := hgt.duplicate()
+		for k in range(SX + 1, n - SX - 1):
+			var sh := share[k]
+			if sh > 0.01 and pin[k] == 0:
+				hgt[k] = lerpf(was[k], (was[k - 1] + was[k + 1] + was[k - SX] + was[k + SX]) * 0.25, 0.85 * sh)
+
+
+## Every street and path lies level from side to side and climbs gently along its length, whatever the hill beside it
+## does. ways: [points a metre apart, half its width]. Marks them in `pin`, so the banks grow from their edges.
+func _level_ways(ways: Array, pin: PackedByteArray, least: PackedFloat32Array, most: PackedFloat32Array) -> void:
+	var sum := {}
+	for w: Array in ways:
+		var pts: PackedVector2Array = w[0]
+		var half: float = w[1]
+		if pts.size() < 2:
+			continue
+		var run := PackedFloat32Array()
+		var kept := PackedByteArray()
+		var low := PackedFloat32Array()
+		var high := PackedFloat32Array()
+		for p in pts:
+			# no bank between its edge and a house's or a manor's ground steeper than need be
+			var a := _cell(least, p.x, p.y) + BANK * (half + 0.3)
+			var b := _cell(most, p.x, p.y) - BANK * (half + 0.3)
+			low.append(a if a <= b else (a + b) * 0.5)
+			high.append(b if a <= b else (a + b) * 0.5)
+			run.append(_cell(hgt, p.x, p.y) + _cell(carve, p.x, p.y) * STREAM_DEPTH)
+			kept.append(pin[(roundi(p.y) - int(Z0)) * SX + roundi(p.x) - int(X0)] if _inside(p) else 1)
+		for turn in 70:
+			var was := run.duplicate()
+			for i in range(1, run.size() - 1):
+				if kept[i] == 0:
+					var v := (was[i - 1] + was[i] * 2.0 + was[i + 1]) * 0.25
+					run[i] = lerpf(v, clampf(v, low[i], high[i]), 0.5)
+		var r := ceili(half + 1.5)
+		for q in pts.size():
+			var p := pts[q]
+			for j in range(maxi(1, roundi(p.y - Z0) - r), mini(SZ - 2, roundi(p.y - Z0) + r) + 1):
+				for i in range(maxi(1, roundi(p.x - X0) - r), mini(SX - 2, roundi(p.x - X0) + r) + 1):
+					var k := j * SX + i
+					var d := Vector2(X0 + i, Z0 + j).distance_to(p)
+					if d > half + 0.3 or pin[k] == 1 or carve[k] > 0.05:
+						continue
+					# as high as the nearest bits of it are (and where two meet, between them)
+					var v := pow(1.0 / (0.4 + d), 4.0)
+					var had: Vector2 = sum.get(k, Vector2.ZERO)
+					sum[k] = had + Vector2(run[q] * v, v)
+	for k: int in sum:
+		hgt[k] = sum[k].x / sum[k].y
+		pin[k] = 1
+
+
+func _inside(p: Vector2) -> bool:
+	return p.x > X0 + 1.0 and p.x < X0 + SX - 2.0 and p.y > Z0 + 1.0 and p.y < Z0 + SZ - 2.0
+
+
+## The lowest [0] and the highest [1] ground that slopes no more than BANK away from every cell of `h` (or only from
+## those marked in `from`).
+static func _reach(h: PackedFloat32Array, from := PackedByteArray()) -> Array:
+	var n := h.size()
+	var lo := h.duplicate()
+	var hi := h.duplicate()
+	if not from.is_empty():
+		for k in n:
+			if from[k] == 0:
+				lo[k] = 1000.0
+				hi[k] = -1000.0
+	var a := BANK
+	var b := BANK * sqrt(2.0)
+	for turn in 2:
+		var ks := range(SX + 1, n - SX - 1) if turn == 0 else range(n - SX - 2, SX, -1)
+		var s := -1 if turn == 0 else 1
+		for k: int in ks:
+			lo[k] = minf(minf(lo[k], lo[k + s] + a), minf(minf(lo[k + s * SX] + a, lo[k + s * (SX + 1)] + b), lo[k + s * (SX - 1)] + b))
+			hi[k] = maxf(maxf(hi[k], hi[k + s] - a), maxf(maxf(hi[k + s * SX] - a, hi[k + s * (SX + 1)] - b), hi[k + s * (SX - 1)] - b))
+	return [lo, hi]
+
+
+func _pin_disc(pin: PackedByteArray, c: Vector2, r: float) -> void:
+	for j in range(maxi(0, int(c.y - r - Z0)), mini(SZ - 1, int(c.y + r - Z0) + 1) + 1):
+		for i in range(maxi(0, int(c.x - r - X0)), mini(SX - 1, int(c.x + r - X0) + 1) + 1):
+			if Vector2(X0 + i, Z0 + j).distance_to(c) <= r:
+				pin[j * SX + i] = 1
+
+
 ## relief() and the flat mask at a point, as they were without the manors.
 func before_plots(x: float, z: float) -> Vector2:
 	return Vector2(_cell(before[0], x, z), old_relief(x, z))
@@ -266,15 +403,31 @@ func old_relief(x: float, z: float) -> float:
 	return r
 
 
+var _laid := PackedFloat32Array()
+
+
 ## Puts back the land as it was before level_plots(), until with_plots(what this returns).
 func without_plots() -> Array:
 	var now := [flat, hgt]
+	_laid = hgt
 	flat = before[0]
 	hgt = before[1]
 	return now
 
 
+## The height people will see, also between without_plots() and with_plots(): for what lies loose on the ground.
+func laid(x: float, z: float) -> float:
+	if _laid.is_empty():
+		return height(x, z)
+	var was := hgt
+	hgt = _laid
+	var y := height(x, z)
+	hgt = was
+	return y
+
+
 func with_plots(now: Array) -> void:
+	_laid = PackedFloat32Array()
 	flat = now[0]
 	hgt = now[1]
 

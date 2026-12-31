@@ -375,6 +375,11 @@ func can_ride() -> bool:
 		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x and sees(player.global_position, global_position)
 
 
+## Near enough, and what the player looks at rather than somebody or something beside it.
+func _meant() -> bool:
+	return AimedAt.first(self, AimedAt.cost(player, global_position) if can_ride() else INF)
+
+
 func ride(who: Adventurer = player) -> void:
 	if rider or who == null:
 		return
@@ -644,12 +649,12 @@ func _process(delta: float) -> void:
 			_body.collision_layer = 0        # nobody is pushed by it on its way
 			_body.collision_mask = 0
 			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if rig.fly > 0.5 else "comes at a run"])
-		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
+		Notices.ask(self, "interact", "Ride %s" % info.name if _meant() else "")
 	elif rider == null:
 		rig.move_speed = 0.0
 		rig.turn_rate = 0.0
 		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
-		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
+		Notices.ask(self, "interact", "Ride %s" % info.name if _meant() else "")
 	_scent_t -= delta
 	if _scent_t <= 0.0:
 		_scent_t = 0.5
@@ -742,14 +747,7 @@ func _follow_rider(delta: float) -> void:
 ## The nearest pack you could take without getting down (freed ones count
 ## until the frame ends, so one press never both takes and dismounts).
 func _bag_in_reach() -> LootBag:
-	var best: LootBag
-	var best_d := LootBag.reach_of(rider)
-	for b: Node3D in get_tree().get_nodes_in_group("loot_bags"):
-		var d := b.global_position.distance_to(rider.global_position)
-		if d <= best_d:
-			best_d = d
-			best = b as LootBag
-	return best
+	return LootBag.meant_by(rider)
 
 
 func _look_for_loot() -> void:
@@ -781,7 +779,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				dismount()
 			get_viewport().set_input_as_handled()
-		elif can_ride():
+		elif _meant():
 			ride()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):

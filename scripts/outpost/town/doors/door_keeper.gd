@@ -44,6 +44,12 @@ static func at_hand() -> Node3D:
 	return _it._pick() if is_instance_valid(_it) else null
 
 
+## Its middle, or far below the ground.
+static func where() -> Vector3:
+	var d := at_hand()
+	return d.global_transform * Vector3(0, 0, d.hang) if d else Vector3(0, -999, 0)
+
+
 static func words() -> String:
 	var d := at_hand()
 	return "" if d == null else "Try the door" if d.barred() and not d.is_open else ("Close the door" if d.is_open else "Open the door")

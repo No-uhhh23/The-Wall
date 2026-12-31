@@ -1,4 +1,5 @@
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## What a boss looks like and how the body shows its fight. Hung under the
 ## MobRig of every "boss": true monster by MobDetail.dress.
 ##
@@ -111,7 +112,7 @@ func _start() -> void:
 		finish_now()
 	else:
 		# The worker only touches the forge object, never nodes or shared data.
-		_task = WorkerThreadPool.add_task(_run_recipe.bind(_forge, id, rig.shape.duplicate(true)), false, "Boss body")
+		_task = PaceJobs.add_task(_run_recipe.bind(_forge, id, rig.shape.duplicate(true)), false, "Boss body")
 
 
 static func _run_recipe(f: RefCounted, boss: String, shape: Dictionary) -> void:
@@ -123,7 +124,7 @@ static func _run_recipe(f: RefCounted, boss: String, shape: Dictionary) -> void:
 
 func _join_task() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 
 
@@ -427,7 +428,7 @@ func _burst() -> void:
 func _process(delta: float) -> void:
 	if not ready_built:
 		if _task >= 0:
-			if not WorkerThreadPool.is_task_completed(_task):
+			if not PaceJobs.task_done(_task):
 				return
 			_join_task()
 		_build_step(MESHES_PER_FRAME)

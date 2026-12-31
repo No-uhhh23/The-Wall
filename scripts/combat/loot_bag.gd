@@ -217,6 +217,19 @@ func summary() -> String:
 	return ", ".join(parts) if not parts.is_empty() else "nothing"
 
 
+## Of the bags within reach, the one the player looks at.
+static func meant_by(who: Node3D) -> LootBag:
+	var best: LootBag
+	var least := INF
+	for b: Node3D in who.get_tree().get_nodes_in_group("loot_bags"):
+		if b.global_position.distance_to(who.global_position) <= reach_of(who):
+			var c := AimedAt.cost(who, b.global_position, 0.8)
+			if c < least:
+				least = c
+				best = b as LootBag
+	return best
+
+
 ## How far someone can be and still take it: you lean down from the saddle.
 static func reach_of(taker: Node) -> float:
 	var look: Variant = taker.get("look") if taker else null

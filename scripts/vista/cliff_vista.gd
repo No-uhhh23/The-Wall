@@ -1,5 +1,6 @@
 class_name CliffVista
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## The view off the cliff: a vast, unreachable land far below the outpost.
 ##
 ## Pure backdrop. Nothing here has collision and the player can never get
@@ -123,18 +124,18 @@ func _ready() -> void:
 		if mesh:
 			_finish_terrain(mesh)
 			return
-	_task = WorkerThreadPool.add_task(_build_terrain_arrays, false, "CliffVista terrain")
+	_task = PaceJobs.add_task(_build_terrain_arrays, false, "CliffVista terrain")
 
 
 func _exit_tree() -> void:
 	if _task != -1:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 
 
 func _process(delta: float) -> void:
-	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if _task != -1 and PaceJobs.task_done(_task):
+		PaceJobs.task_wait(_task)
 		_task = -1
 		var mesh := ArrayMesh.new()
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
