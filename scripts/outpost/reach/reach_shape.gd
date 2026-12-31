@@ -20,6 +20,7 @@ const BRINK := 40.0        ## the brink at the town
 const FRONT := 72.0        ## nothing of the land lies further out than this
 const PIECE := 123.0       ## the land is drawn in PIECES of this length a side
 const PIECES := 16
+const TOWN_PIECES := 5      ## of the cliff under the town, between the two sides
 
 static var _n: FastNoiseLite
 static var _m: FastNoiseLite
@@ -52,7 +53,27 @@ static func edge(x: float) -> float:
 	var z := BRINK - (BRINK - WALL_Z) * pow(u, 1.9)
 	var rough := smoothstep(0.0, 0.05, u) * smoothstep(1.02, 0.86, u)
 	z += (_n.get_noise_1d(x * 1.1 + 300.0) * 52.0 + _m.get_noise_1d(x * 1.3) * 9.0) * rough
+	# the last strip under the Wall has crumbled: bites and noses as deep as there is land left (nothing stands out there)
+	var last := smoothstep(TIP - 66.0, TIP - 40.0, absf(x))
+	if last > 0.0:
+		z += (_m.get_noise_1d(x * 4.6 + 60.0) * 0.75 + _m.get_noise_1d(x * 13.0) * 0.25) * clampf((z - WALL_Z) * 0.62, 0.0, 9.0) * last
 	return maxf(z, WALL_Z - 3.0)
+
+
+## The brow: past the brink the turf rolls over instead of stopping. How wide it rolls changes from place to place.
+static func brow(x: float) -> float:
+	_noise()
+	return clampf(1.0 + _m.get_noise_1d(x * 2.3 - 500.0) * 0.9, 0.55, 1.6)
+
+
+## How far the brow has dropped, `out` metres past the brink. (and the other way round: brow_out)
+static func brow_drop(x: float, out: float) -> float:
+	return 0.5 * pow(maxf(out, 0.0) / brow(x), 2.0)
+
+
+static func brow_out(x: float, down: float) -> float:
+	var o := sqrt(2.0 * minf(down, 2.0)) + 1.2 * (1.0 - exp(-maxf(down - 2.0, 0.0) / 2.4))
+	return o * lerpf(brow(x), 1.0, smoothstep(2.0, 12.0, down))
 
 
 ## z of the middle of the Long Walk, the road that runs the whole length of it.

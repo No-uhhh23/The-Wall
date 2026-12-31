@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 \
 ##     --path . --script res://tests/lily_rooms_shots.gd -- <out dir> <view,view|all> [hour]
 ## The view "station:<recipe>" brews that potion, with a picture of each step.
+## With "lily" after the hour she lies in her bed ("uncovered": without the quilt).
 ## "shut", "shut2" and "shut3" show the doors closed, "ajar" and "ajar3" half open. The shelf holds one of each bottle.
 
 const Items := preload("res://scripts/alchemy/alchemy_items.gd")
@@ -47,6 +48,8 @@ const VIEWS := {
 	"near_hutch": [Vector3(-1.75, 1.6, -2.2), Vector3(-2.1, 1.35, -3.9)],
 	"near_tea": [Vector3(0.15, UP + 1.5, 1.95), Vector3(1.15, UP + 0.45, 0.65)],
 	"near_bed": [Vector3(-2.4, UP + 1.35, 1.9), Vector3(-4.0, UP + 0.65, 0.4)],
+	"asleep": [Vector3(-2.15, UP + 1.75, 1.75), Vector3(-4.0, UP + 0.75, 0.05)],
+	"asleep2": [Vector3(-3.3, UP + 2.1, 0.75), Vector3(-4.15, UP + 0.75, 0.12)],
 	"near_chest": [Vector3(-1.15, UP + 1.45, -0.95), Vector3(-2.26, UP + 0.35, 0.15)],
 	"near_desk": [Vector3(0.75, UP + 1.55, 2.75), Vector3(0.0, UP + 0.8, 3.75)],
 	"window": [Vector3(-3.9, 1.9, 6.0), Vector3(-2.6, 1.7, 1.0)],
@@ -82,6 +85,23 @@ func _initialize() -> void:
 	await home._rooms(0.0)
 	var rooms: Node3D = home.rooms
 	print("rooms up in %d ms" % (Time.get_ticks_msec() - t))
+	if "lily" in args:      # she is in her bed
+		var a: Adventurer = load("res://scenes/characters/adventurer.tscn").instantiate()
+		a.display_name = "Lily"
+		a.class_id = "apothecary"
+		a.sex = "female"
+		home.add_child(a)
+		a.look._is_local = 1
+		a.set_physics_process(false)
+		a.position = preload("res://scripts/housing/lily/lily_plan.gd").BED
+		a.rotation.y = atan2(-1.0, 0.0)
+		var d: Node = a.look.get_driver()
+		d.lie = d.BED_LIE.merged(load("res://scripts/housing/lily/lily_life.gd").ARMS_IN, true)
+		d.begin_wake(true)
+		preload("res://scripts/characters/vrm_face.gd").shut_eyes(a, true)
+		if not "uncovered" in args:
+			rooms.tuck_in(true)
+			a.look.get_node("VrmBody").skirt.tucked(true)
 	var shapes := {}
 	for id: String in Items.RECIPES:
 		if shapes.size() < home.shelf_spots.size() and not shapes.has(Items.RECIPES[id].bottle):

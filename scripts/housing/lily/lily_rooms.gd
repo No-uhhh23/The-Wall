@@ -341,6 +341,8 @@ func tuck_in(on: bool) -> void:
 	for e: Array in [["Quilt", not on], ["BedCushions", not on], ["QuiltTucked", on]]:
 		if parts.has(e[0]):
 			(parts[e[0]] as Node3D).visible = e[1]
+	if parts.has("QuiltTucked"):      # it was sewn a hand too low for her: her knees and hips came through
+		(parts.QuiltTucked as Node3D).scale.y = 1.33
 
 
 # ------------------------------------------------------------ fire, brew and steam

@@ -6,6 +6,25 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
+
+- Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
+  grass edge, floating boulders and a black wedge in the minimap at the far east end).
+- **The brow**: the turf rolls over the brink and hangs down the rock in torn tongues with earth along its edge.
+  `ReachShape.brow / brow_drop / brow_out` give its shape; `bake_reach.gd` `_brow()` bakes it onto the rock's own triangles
+  (meta "brow" of each piece); `scenes/outpost/materials/brink_brow.gdshader` paints and tears it. The rock starts right under
+  the turf and is stained with earth at the top (vertex colour). Grass and the solid ground go down with it.
+- **The cliff under the town** has the same rock and turf now (`land/town_0..4.res`, node group `town_cliff`); before it
+  was the far landscape's smeared picture. `ClimbTrail` hides it while the intro's climb stands, which has its own face.
+  It stays back behind the falls at x 140. Bake: `for s in west east town; ...` (see `bake_reach.gd`).
+- **Far ends** (|x| > 2164): crumbled edge, rubble at the Wall's foot (`Reach.crags_of`), fallen rock never past the brink.
+  The floating boulders were blocks in the carved Wall's own mesh: `tools/wall/trim_tips.gd` takes them out, and
+  `bake_all.sh` now runs it last.
+- `CliffVista._rim_z` lies behind the brink everywhere (it stuck out as a smeared shelf at x 300 to 370); if you move the
+  brink, check that again. `TERRAIN_VERSION` 8.
+- **Minimap**: shows the neighbouring sheet across the town's border (`beside`), and mirrors its last strip past a sheet's end.
+- Tests: reach, cliff_safe, climb_course (run), under_town, town_map_shots. Not timed on a real graphics card.
+
 ## Round hills beyond (Dec 31, thread "Build the new giant fissure")
 
 - Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
@@ -16,6 +35,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   what the passes are cut into.
 - `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
 - `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
 ## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
 
 - Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
@@ -1431,6 +1451,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- **Lily's look** (Noah, Dec 31: mossy green, cottage, a little of the fairies, long straight blonde hair, no pigtails). Her model file is unchanged;
+  `LilyDress` (scripts/characters/lily_dress.gd) changes it as it is read: `GONE` cloth and the pigtails go, `DYES` recolour the painted bodice and
+  sleeves (`VRM_DYE` in vrm_toon.gdshaderinc), the skin under them is drawn as linen, `HAIR_FILE` made longer is her hair, `_crown` the daisies.
+  The skirt is `lily_skirt.gd`: a 12 x 6 net that hangs by its own weight over her legs (about 0.3 ms a frame in the cloud), no springs, smoothed by
+  lily_skirt.gdshader; its pictures come from tools/lily_dress/paint.py. In her bed it is put away under the quilt (`LilyLife._covered`), and
+  the quilt is drawn taller (`LilyRooms.tuck_in`). Pictures: `tests/lily_look_shots.gd` (Vulkan), her bed: `tests/lily_rooms_shots.gd -- DIR asleep,asleep2 14 lily`.
 - Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
   `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
   the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
