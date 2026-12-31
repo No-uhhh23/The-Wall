@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 26
+const VERSION := 27
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -314,6 +314,9 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 ## The court lies on a lip and the land falls away before it, so that the first look out goes far:
 ## a shallow vale, 70 m of it, opening like a fan. Only ever takes ground away.
 func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
+	if spawn == &"glasswind_steppe":
+		_open_vale(pos, yaw)
+		return
 	var out := Basis(Vector3.UP, yaw)
 	const REACH := 130
 	var cx := roundi((pos.x + HALF) / SPACING)
@@ -345,6 +348,55 @@ func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 			floor_ += _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7) * 0.9 * smoothstep(16.0, 34.0, ahead)
 			var i := zi * SIZE + xi
 			heights[i] = minf(heights[i], maxf(floor_, minf(pos.y - 0.5, 4.8)))
+
+
+## Before the first gate one enters: a ledge, a deep vale below it with a river of light, and a gap in the
+## mountains behind, so that the Weeper (gate_sights.gd) stands against the sky. River: metres ahead of the gate and
+## to its right, and half the water's width; the first two lie about her feet.
+const LIGHT_RIVER: Array[Vector3] = [Vector3(114, 35, 25), Vector3(98, 30, 25), Vector3(77, 20, 9), Vector3(66, 7, 4.5), Vector3(63, -6, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
+	Vector3(43, -1, 4.0), Vector3(43, 12, 4.4), Vector3(47, 24, 5.0), Vector3(48, 38, 7.0), Vector3(47, 47, 9.0)]
+const LIGHT_LEVEL := 4.55
+const VALE_TURN := 0.30      # the vale runs this far to the right of straight ahead
+
+## How far (x, z) is from the river's edge, below 0 in the water.
+func river_edge(x: float, z: float) -> float:
+	var at: Vector3 = arrivals[&"glasswind_steppe"][0]
+	var l := Basis(Vector3.UP, float(arrivals[&"glasswind_steppe"][1])).inverse() * Vector3(x - at.x, 0, z - at.z)
+	return _off_river(Vector2(-l.z, l.x))
+
+
+static func _off_river(p: Vector2) -> float:
+	var least := INF
+	for i in LIGHT_RIVER.size() - 1:
+		var a := Vector2(LIGHT_RIVER[i].x, LIGHT_RIVER[i].y)
+		var ab := Vector2(LIGHT_RIVER[i + 1].x, LIGHT_RIVER[i + 1].y) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		least = minf(least, p.distance_to(a + ab * t) - lerpf(LIGHT_RIVER[i].z, LIGHT_RIVER[i + 1].z, t))
+	return least
+
+
+func _open_vale(pos: Vector3, yaw: float) -> void:
+	var out := Basis(Vector3.UP, yaw)
+	const REACH := 330.0
+	var n := int(REACH / SPACING)
+	var cx := roundi((pos.x + HALF) / SPACING)
+	var cz := roundi((pos.z + NORTH) / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
+			var w := Vector3(xi * SPACING - HALF - pos.x, 0, zi * SPACING - NORTH - pos.z)
+			var ahead := -w.dot(out.z)
+			if ahead < 13.0:
+				continue
+			var right := w.dot(out.x)
+			var along := Vector2(ahead, right).rotated(-VALE_TURN)
+			var rough := _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7)
+			var side := maxf(absf(along.y + 6.0 * sin(along.x * 0.04)) - 20.0 - minf(maxf(along.x, 0.0) * 0.42, 60.0), 0.0)
+			var bed := pos.y - 9.0 * smoothstep(14.0, 31.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
+			bed += 0.36 * maxf(along.x - 134.0, 0.0) + 1.3 * maxf(along.x - 236.0, 0.0) + 0.30 * side + 0.014 * side * side
+			bed = maxf(bed, LIGHT_LEVEL + 0.45)
+			bed = lerpf(LIGHT_LEVEL - 0.75, bed, smoothstep(-2.5, 5.0, _off_river(Vector2(ahead, right))))
+			var i := zi * SIZE + xi
+			heights[i] = minf(heights[i], bed)
 
 
 ## The stretches of trail within `reach` of a place, as [from, to].

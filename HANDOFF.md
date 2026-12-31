@@ -13,6 +13,72 @@ Third shape, close to Noah's picture: `tools/wall/maw.py` (`mass`, `steps`, `hol
 `Rockfall.beside/face`, `Rise.scree` and `tp_scree` follow `mass()`: change them together. The gully at x -95 leads to the
 Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dressing.gd. After a change: dump_face, carve_foot
 (maw, foot, high), pack_foot. Not done yet: tests, collision and camera in the hollow, the walk to the altar, critic.
+## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
+Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
+Lily's shop kept by the real Lily, duels, quests) is not begun.
+- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
+  the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
+- `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
+  24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
+  versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
+  `SAME_GROUND` files that differ only bring a warning.
+- `traveller.gd`: the other's body, an Adventurer without brain, walls or harm (`Combat.DOWN`, `Combat.AFAR`), 0.11 s behind the truth. `friend_mount.gd`: their
+  animal. In the group "players", so people make way, and "friends", for which doors open; monsters hunt it, but what reaches it is settled in its own game.
+- One sky: `WorldTime.shift` moves only `hour()` for the guest; `minutes`, `day()` and all that is saved stay the guest's own. `Weather.follow()`: the host's spells
+  come and go for the guest too, each in the kind of the land they stand in. No shift during the guest's intro.
+- The other plays Lily: `Together.lily_is_here`, and OutpostMerchants leaves her place behind the counter empty; the counter still trades.
+- A line that breaks: the guest plays on alone and tries to get back for 3 minutes; the host's door stays open. Somebody silent for 8 s (a long freeze) is taken out
+  of the picture until they are heard again.
+- Menus: title, "Play Together" (`together_panel.gd`); in the game, the Friends page opens, closes or leaves a world.
+- **One set of creatures** (`shared_mobs.gd`, child of Together; `friend_mob.gd`). Whichever game spawned a monster leads it; the other shows a `FriendMob`
+  (`Mob.afar`), 0.15 s behind. Each blow is told when it begins (`Mob.attack_began`) and played on both sides. **Whether it lands on you is decided in your own game**,
+  so rolls and parries count as you saw them. Your blows go to the leader as a share of its health, so each fights it at the level the place has for them.
+- `bands.gd`: a name for every lair, camp, squad and warden band, so that the two games never fill the same place twice. A new way to spawn monsters beyond needs one.
+  When both filled a place before they met, the guest's go, those still queued in `MobSpawner.waiting()` too.
+- Monsters change hands (`give`, `take_over`) when their leader goes too far off, pauses for over a second, dies, leaves or the line breaks. So a settings page still
+  holds your own world still (`WorldHold.alone()`), and theirs goes on.
+- Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).
+- `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
+  it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
+- Quest and story monsters are seen and hit by both but count only for their owner.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop` and `=fight,hand,leave`, each under ten minutes, one after the other;
+  `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
+  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`). Never tried yet on two real computers.
+
+## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
+
+- Noah: "clearly there are a lot of issues at the far beacon". All in `east.gd` (`draw_beacon`, `_beacon_foot`, `_beacon_shed`).
+- **Foot**: the three rings of big tilted blocks had one low drum for a body, so one sank in to the thighs, and the lean-to,
+  wood, crate and barrel were stuck in them. Now worn flags to walk on, and ten boulders at the back, each solid in its own shape.
+- **Lean-to and wood**: boards that end at the round wall, on rafters, posts and braces; logs stacked with `yard_things.logs`.
+- **Things on the round wall** go by `beacon_face(y)` / `_on_face(angle, y)`: ivy (real `herb` leaves, off the door), mooring
+  rings on eyes, window slits. They had stood up to 0.3 m off it.
+- **Shelter** (`West.hut`) stood across the end of the Long Walk with the sign inside it: both are beside the road now. The hut
+  has gables, a dark core (light showed through its joints), square corners and a footing; the gravekeeper's lodge is the same hut.
+- **Fallen rock** (`Reach._rockfall`) keeps off the Long Walk and out of every place now; near the ends, where the land is
+  narrow, it lay all over the path and in the wood shed. `ReachPlaces.SHELTER` is the hut's ground.
+- `Towers._drum(..., rows)`: 4 = flat-faced stones; the default 2 looks like cushions from near by. The town's and mill's keep 2.
+- `tm.weather()` is on for the whole place. Swept leaves (`folk_things`, "sweep") are a brown heap everywhere, mat `leaf_brown`.
+- Tests: `beacon_solid_test.gd` (what one sees is what one stands on). Not timed on a real graphics card.
+
+## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
+
+- Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
+  grass edge, floating boulders and a black wedge in the minimap at the far east end).
+- **The brow**: the turf rolls over the brink and hangs down the rock in torn tongues with earth along its edge.
+  `ReachShape.brow / brow_drop / brow_out` give its shape; `bake_reach.gd` `_brow()` bakes it onto the rock's own triangles
+  (meta "brow" of each piece); `scenes/outpost/materials/brink_brow.gdshader` paints and tears it. The rock starts right under
+  the turf and is stained with earth at the top (vertex colour). Grass and the solid ground go down with it.
+- **The cliff under the town** has the same rock and turf now (`land/town_0..4.res`, node group `town_cliff`); before it
+  was the far landscape's smeared picture. `ClimbTrail` hides it while the intro's climb stands, which has its own face.
+  It stays back behind the falls at x 140. Bake: `for s in west east town; ...` (see `bake_reach.gd`).
+- **Far ends** (|x| > 2164): crumbled edge, rubble at the Wall's foot (`Reach.crags_of`), fallen rock never past the brink.
+  The floating boulders were blocks in the carved Wall's own mesh: `tools/wall/trim_tips.gd` takes them out, and
+  `bake_all.sh` now runs it last.
+- `CliffVista._rim_z` lies behind the brink everywhere (it stuck out as a smeared shelf at x 300 to 370); if you move the
+  brink, check that again. `TERRAIN_VERSION` 8.
+- **Minimap**: shows the neighbouring sheet across the town's border (`beside`), and mirrors its last strip past a sheet's end.
+- Tests: reach, cliff_safe, climb_course (run), under_town, town_map_shots. Not timed on a real graphics card.
 
 ## Round hills beyond (Dec 31, thread "Build the new giant fissure")
 
@@ -24,6 +90,7 @@ Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dre
   what the passes are cut into.
 - `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
 - `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
 ## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
 
 - Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
@@ -49,6 +116,12 @@ Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dre
   and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
 - `Shipwright.hull` takes `beams`: woods to pick each rib from.
 - Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- **Old wood (Dec 31).** Noah: "everything looks too perfect. give it character. have the wood be rough, the fence posts be
+  worn. it should look old. the colors should not be so clean". `tm.weather()` before drawing (and `tm.weather(false)` after)
+  turns all timber into `weathered_wood.gdshader` (silvered, split, mossy, water-stained; `ground_y` per mesh = mud at the
+  foot), beams and boards into `old_wood.gd` (hewn by eye, chipped, some broken off), poles crooked with worn tops, crates
+  and barrels battered, iron rusty. On in the shipyard and the ship only so far: any other place takes that one line.
+  Costs about 1.5 times the triangles there. Sails: `soiled` in `market_cloth.gdshader` (stains, holes, mends).
 - Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
 
 ## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")
@@ -92,6 +165,14 @@ Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dre
   `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
   its bow, sunlit colour on the kites, more change of colour in the wide turf.
+
+**People and wear (Dec 31).** Noah chose "Add people and wear only". `reach_folk.gd` has everybody: POSTS stand and work,
+WALKS go to and fro, led without physics; they come within 120 m and leave at 150 m. The bake paints worn earth under them, so bake again
+after a change there. `places/folk_things.gd` lays the things of each work round each post. New hands in TownWork: mourn, kneel, wind, fly,
+marvel, talk. `town_far_shots.gd --land` shows them (pictures need CharacterLook.all_awake). Critic 7.0 again: what it still wants is
+light with one bright subject by day, ledges and calm planes in the cliff, softer path edges; it also calls the ruins high on the cliff
+see-through, the beacon's beam solid, the mill's tracks hard-edged and the Barrow's crown a toy. Left alone: outside this choice. Then more clutter
+at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd, town_cost, tools/playtest.sh, merge.
 
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
@@ -160,6 +241,16 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - The far side of the Wall breaks down over its last 900 m (`WallShape._worn`). Fern card redrawn in `tools/gen_plant_cards.py` (leaflets two pixels wide read as a sieve of dots).
   - What the critic says keeps it from 9: sights larger in the frame and a second wonder far behind, a route down from a ledge in the dark lower third, finer sculpts
     (faces, knuckles, folds), a sky of its own per land, sharper ground.
+- **One land first, Dec 31: Glasswind Steppe, the first land one enters (`GateLocks.FIRST_GATE`). Critic 7 / 7.5 / 6.5 by night (rebuild alone 6 / 6.5 / 6.5); the aim is 9,
+  so it was not copied to the other lands.** Its sight is its own (`gate_sights.gd` `OWN`), all fixed places, so no `--plan` is needed for pictures.
+  - The Weeper (`tools/sculpt/weeper.py`, 78 m; `python weeper.py out.png` from its folder draws her in 20 s) and the broken ring behind her (270 m wide, 440 m off).
+  - `BeyondWorldGen._open_vale`: a ledge, a vale 9 m below, a gap in the ridge. `LIGHT_RIVER` is the river's course (ahead, right, half width) for the ground, the water,
+    the crystals and what grows; its surface is flat at `LIGHT_LEVEL`. After changing it: VERSION, trails baked again, open_land_test.
+  - `light_river.gdshader` mirrors her by reckoning (uniform `she`), no screen reflections; `light_fall.gdshader` is her fall, her tears and the islands' falls.
+  - `day_night_sky.gdshader` `veils`: curtains of light, driven by `AIR[...]["veils"]`, so any land can have them.
+  - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
+    one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
+  - Not timed on a real graphics card.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
@@ -1116,6 +1207,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody blocks a doorway (Noah, Dec 31). `scripts/outpost/town/doors/door_way.gd`, asked by DoorKeeper five times a second: whoever is
+  in a doorway (any TownDoor) the player walks at goes out of it and to one side (`Adventurer.make_way`, which goes before their brain),
+  waits, then carries on; nobody lingers in one; where there is no room, or they can't move, the two brush past after 0.6 s.
+  `look.resting` means off camera, not asleep. Test: `tests/doorway_free_test.gd` (25 s; also that Q takes the red lock-on mark away).
 - Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
   (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
   walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
@@ -1421,6 +1516,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- **Lily's look** (Noah, Dec 31: mossy green, cottage, a little of the fairies, long straight blonde hair, no pigtails). Her model file is unchanged;
+  `LilyDress` (scripts/characters/lily_dress.gd) changes it as it is read: `GONE` cloth and the pigtails go, `DYES` recolour the painted bodice and
+  sleeves (`VRM_DYE` in vrm_toon.gdshaderinc), the skin under them is drawn as linen, `HAIR_FILE` made longer is her hair, `_crown` the daisies.
+  The skirt is `lily_skirt.gd`: a 12 x 6 net that hangs by its own weight over her legs (about 0.3 ms a frame in the cloud), no springs, smoothed by
+  lily_skirt.gdshader; its pictures come from tools/lily_dress/paint.py. In her bed it is put away under the quilt (`LilyLife._covered`), and
+  the quilt is drawn taller (`LilyRooms.tuck_in`). Pictures: `tests/lily_look_shots.gd` (Vulkan), her bed: `tests/lily_rooms_shots.gd -- DIR asleep,asleep2 14 lily`.
 - Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
   `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
   the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
@@ -1529,11 +1630,17 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     is drawn after all the room's glass and the bottle after that (`HUSH_ORDER`), or the shelf bottles show through the empty one.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
     `_hush()` hides the world's bars, clock and quest tracker while it is open or she brews, held every frame because some turn themselves back on.
-  - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
+  - `alchemy_items.gd`: 8 herbs, 22 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
   - `brewing.gd`: the books. Craft XP comes from brewing and serving; levels widen the gold (`steadiness`), raise prices and open recipes;
     stars per recipe (known by heart) do the same for that recipe. A Masterwork needs two stars.
-  - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
+  - **Variety (Dec 31, Noah: "we need more variety ... busy times and light times more random")**: `Brewing.draw_day` draws each day anew (quiet,
+    steady or busy: `Items.DAYS`), a rush or two at any hour, the rest dropped into the longest gaps; `Brewing.plan` holds the hours still to come.
+    Whoever misses her tries later (`put_off`). Four fit in the shop (`ApothecaryHome.stand`). `Brewing.likely` draws the potion first: mending
+    about 27 % of orders (`Items.MENDING`), always the most asked, seldom twice running; what was asked for lately stands back. Then somebody who
+    needs it, whoever has been away longest likelier. A need may hold several problems, told in turn. `townsfolk.gd`: eight people of the town in
+    work clothes (`garb`), three-scene stories, a keepsake for a gift. Test: `tests/potion_craft_test.gd`, `tests/alchemy_test.gd -- --part=rush`.
+  - `explorers.gd`: ten explorers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
     weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
     Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
     `features` and `wear` give each a face and clothes of their own; a chosen `wear` is the whole outfit, gloves too.
@@ -1545,7 +1652,7 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     words run `tools/voices/dump_shop.gd`, then `tools/voices/lily_shop.py`: CAST at its top describes each person in words, their voice is kept in
     `tools/voices/cast/`, a speech recogniser listens back and bad takes are read again. A stopped run goes on where it was. Lily's own romance
     lines are in her pack too, in the same voice. `Explorers.lines_of(person)` lists a guest's words.
-  - `apothecary_work.gd`: who comes, 5 to 7 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
+  - `apothecary_work.gd`: who comes, 4 to 11 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
     `left(name)`, `paused`. A guest needs name, cls, sex, thrift, hello, thanks; missing words come from `Explorers.GUEST` and `NEED`.
   - Sounds: `audio/sfx/alchemy/`, made by `tools/sfx/alchemy.py` (sources in its CREDITS.md).
   - Tests: `tests/potion_craft_test.gd` (seconds: economy, levels, old saves; prints 30 days of takings) and `tests/alchemy_test.gd`
@@ -2951,9 +3058,16 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
 never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
-(4K: 1080, 900 or 800; a 5120x2880 screen: always 1080), or FSR 2 leaves combs on every edge;
+(4K: 1080, 900 or 800), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
+
+**Screens bigger than 4K (Dec 31).** `scripts/ui/big_screen.gd`: there the land is drawn by a SubViewport of 4K's pixel count,
+through the game's own camera, and laid smoothly under the interface, which keeps every pixel. Reason: FSR 2 and the finished
+picture cost by the window's pixels; at 5120x2813 an 8 GB card ran out of memory at 1440 lines (47 fps, then 13). Up to 4K
+nothing changes. Never set `root.disable_3d` or read `root.scaling_3d_*` in the game: use `BigScreen.show_land`,
+`BigScreen.drawn(root)`, `BigScreen.gpu_ms(root)`. Settings are now kept as they are chosen (`GameSettings.save_soon`): the in-game
+menu never saved them. Not done: the game's own video memory, about 4 GB at 4K (town meshes stored uncompressed are the biggest part).
 
 **The ground beyond the Wall (Dec 26).**
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
@@ -4331,6 +4445,18 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
+
+## The traveller who sat down, and loose skulls (Dec 31, `scripts/wonders/small/sat_down.gd`)
+
+- Noah: "this skeleton looks a little worse for wear make it more real looking". Four stand beyond, each in its land's own snow, salt, sand or moss
+  (`weather()`, from `BeyondRemains.LOOK`; snowy ground in any land counts as Frostpeaks).
+- Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
+  The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
+  A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
+- `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
+  a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
+- Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 

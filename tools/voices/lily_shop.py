@@ -92,6 +92,39 @@ CAST = {
         "warm forewoman, calm and solid, dry humour, a low chuckle in the chest. Never shrill.",
         "Lovely! I'll wait here. I'll try and do it quietly. This is quiet, for me. My whole crew's outside "
         "arguing about who got to come in, and I'll be honest with you, I cheated."),
+    # the town's own people (scripts/alchemy/townsfolk.gd)
+    "hettie": ("A woman in her late forties, a midwife, with a warm, low-pitched, slightly worn voice and a Lancashire accent. "
+        "Brisk, tired, motherly and wry. Natural conversational speech.",
+        "Don't get up, love. I only stopped because I saw a chair. I've two babies due tonight, at opposite ends of town, "
+        "and I put my shoes in the oven this morning."),
+    "jasper": ("A man in his late fifties, a town crier. A rich, rounded, low-pitched baritone with a grand old-fashioned English "
+        "stage accent. Courteous, a little pompous, very fond of words, speaking indoors at an easy volume.",
+        "Good day to this house. The time is now, and all is reasonably well. I rang the bell with great feeling this "
+        "morning, and I am sorry to say that it came off onto my foot."),
+    "dorcas": ("An old woman of eighty with a low, dry, creaky voice and a Cornish country accent. Sly, sharp and unhurried, "
+        "a card player, with a wicked chuckle underneath. Natural speech.",
+        "Let me look at you. You'll do. I've buried three husbands, my bird, and only one of them could dance. Do you play "
+        "dice at all? Only for pennies."),
+    "abel": ("A man of fifty, a night watchman, with a deep, soft, sleepy voice and a gentle Newcastle accent. Slow, kind, "
+        "plain. Quiet and close, as if somebody were asleep next door.",
+        "I walk past here every night, pet. It's the only window that smells nice. I sat down for a minute last night, "
+        "just the one minute, and it was light when I stood up."),
+    "juniper": ("A woman of thirty, a goat farmer, with a relaxed, low, slightly husky voice and an Australian accent. Easygoing, "
+        "sunny, a bit apologetic. Natural conversational speech, a grown woman.",
+        "I've got thirty goats, and one of them's outside. If you hear eating, that's Bishop. He ate a hat, and then he ate "
+        "the hatbox. He's not sorry, but he's very round."),
+    "lionel": ("A man of forty-five, a clerk, with a dry, thin, precise low tenor and an educated English accent. Worried, "
+        "exact and entirely serious, never raising his voice. Natural speech.",
+        "I coughed twice this morning. Once is a tickle. Twice is a pattern. I have brought a list of my symptoms, and it "
+        "is in alphabetical order. Shall I begin?"),
+    "imara": ("A woman of fifty, a ship's captain, with a deep, rich, commanding contralto and a Nigerian accent. Warm, proud, "
+        "amused, unhurried. Natural speech from the chest.",
+        "The ground is too still here, my friend. I am used to a floor with some opinion. We flew three days on your last "
+        "bottle, and nobody was sick on me. That is a record."),
+    "florian": ("A man of thirty-five, a hopeless duellist, with a warm, low, velvety baritone and a French accent. Charming, "
+        "rueful, laughing at himself, never hurried. Natural conversational speech.",
+        "I have a duel at noon. I also had a duel at ten, which is why I'm here. He was very good. He was also my dentist, "
+        "and I don't think that I'll go back."),
     # Lily's four (scripts/romance/)
     "juno": ("A woman of twenty-eight, a glassblower. A grown woman's voice, low-pitched for a woman, strong, full and a little "
         "hoarse from the furnace, with a warm northern English accent. Quick, cheerful, blunt, a laugh never far off. "

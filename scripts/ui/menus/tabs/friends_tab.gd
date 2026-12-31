@@ -22,6 +22,9 @@ var _search: LineEdit
 var _selected := ""
 var _notice := ""
 var _picked_view := false
+var _net: Node
+var _net_word: Label
+var _net_button: Button
 
 
 func _ready() -> void:
@@ -60,9 +63,38 @@ func _ready() -> void:
 
 	var card := UiTheme.panel("Card")
 	card.custom_minimum_size.x = 320
-	row.add_child(card)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var right := UiTheme.vbox(10)
+	row.add_child(right)
+	right.add_child(card)
+	_build_together(right)
 	_detail = UiTheme.vbox(8)
 	card.add_child(_detail)
+
+
+## Your world, open to somebody on the same Wi-Fi or not; or whose world you are in (scripts/net/together.gd).
+func _build_together(to: Control) -> void:
+	_net = get_node_or_null("/root/Together")
+	if _net == null:
+		return
+	to.add_child(section("Play together"))
+	_net_word = UiTheme.label("", "Italic", true)
+	_net_word.custom_minimum_size.x = 320
+	to.add_child(_net_word)
+	_net_button = UiTheme.button("", "GhostButton")
+	to.add_child(_net_button)
+	_net_button.pressed.connect(func() -> void:
+		if _net.role == 0:
+			_net.open_world()
+		else:
+			_net.close("You are alone in your world again."))
+	_net.changed.connect(_show_together)
+	_show_together()
+
+
+func _show_together() -> void:
+	_net_word.text = _net.news if _net.news != "" else "Only you are in this world."
+	_net_button.text = ["OPEN MY WORLD TO THE WI-FI", "CLOSE MY WORLD", "LEAVE THEIR WORLD"][_net.role]
 
 
 func hints() -> Array:

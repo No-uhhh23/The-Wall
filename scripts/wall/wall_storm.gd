@@ -160,7 +160,7 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 		a = a.lerp(Color(grey, grey, grey), 0.65)
 		_mat.set_shader_parameter(["air_horizon", "air_zenith"][k], Vector3(a.r, a.g, a.b))
 	# Render scale below 100% is how the game is told to go easy on the card.
-	var cheap := get_viewport() != null and get_viewport().scaling_3d_scale < 0.99
+	var cheap := is_inside_tree() and BigScreen.drawn(get_tree().root).scaling_3d_scale < 0.99
 	if cheap != _cheap:
 		_cheap = cheap
 		_mat.set_shader_parameter("steps", 20 if cheap else 32)

@@ -204,7 +204,7 @@ static func wing_shadow(parent: Node3D, prey: Node3D, ground: Callable, span: fl
 	parent.add_child(mi)
 	var tw := mi.create_tween()
 	tw.tween_method(func(k: float) -> void:
-		if is_instance_valid(prey) and prey.is_inside_tree():
+		if is_instance_valid(prey) and prey.is_inside_tree() and ground.is_valid():
 			var p := prey.global_position
 			var y := float(ground.call(p))
 			var up := Vector3(y - float(ground.call(p + Vector3(1, 0, 0))), 1.0, y - float(ground.call(p + Vector3(0, 0, 1)))).normalized()

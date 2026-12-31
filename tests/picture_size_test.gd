@@ -93,7 +93,7 @@ func _initialize() -> void:
 	GameSettings._load()
 	ok(int(GameSettings.get_value("render_cap")) == 1, "1440p chosen long ago stays")
 	for h: int in [480, 648, 720, 760, 900, 1080, 1440, 2160, 2813]:
-		var least: int = {2160: 800, 2813: 1080}.get(h, h if h < 792 else 720)      # never stretched more than 2.7 times
+		var least: int = {2160: 800, 2813: 800}.get(h, h if h < 792 else 720)      # never stretched more than 2.7 times
 		root.size = Vector2i(h * 16 / 9, h)
 		GameSettings.set_value("render_cap", GameSettings.AUTOMATIC)
 		p = PictureSize.new()
@@ -101,12 +101,23 @@ func _initialize() -> void:
 		var seen: Array[int] = []
 		for i in p.lines.size():
 			GameSettings.set_auto_share(p.share(i))
-			seen.append(roundi(root.scaling_3d_scale * h))
+			seen.append(roundi(BigScreen.drawn(root).scaling_3d_scale * BigScreen.lines(root)))
 		var good := seen == p.lines and seen[-1] == least and seen[0] == mini(h, 1080)
 		ok(good, "a window of %d lines: draws %s, as the log says" % [h, seen])
 		r = play(p, 10, func(_t: float) -> float: return 40.0)
 		ok(p.lines[p.step] == least and r[0] == signi(p.lines.size() - 1), "   and with a slow card %d, after %d change(s)" % [p.lines[p.step], r[0]])
+	ok(root.disable_3d and BigScreen.drawn(root) != root and BigScreen.lines(root) <= 2162, "bigger than 4K: the land is drawn at 4K's size (%d lines)" % BigScreen.lines(root))
+	BigScreen.show_land(root, false)
+	BigScreen.show_land(root, true)
+	ok(root.disable_3d, "and only once after a curtain")
 	root.size = Vector2i(3840, 2160)
+	ok(not root.disable_3d and BigScreen.drawn(root) == root, "back at 4K the window draws it itself")
+	GameSettings.set_value("render_cap", 1)
+	GameSettings.save_soon()
+	await create_timer(0.7).timeout
+	GameSettings._load()
+	ok(int(GameSettings.get_value("render_cap")) == 1, "a size chosen in the game's menu is kept")
+	GameSettings.set_value("render_cap", GameSettings.AUTOMATIC)
 	GameSettings.set_auto_share(720.0 / 1080.0)
 	GameSettings.set_value("render_cap", 2)
 	ok(is_equal_approx(root.scaling_3d_scale, 0.5), "a chosen size is left alone (%.3f)" % root.scaling_3d_scale)

@@ -192,17 +192,23 @@ func on_attack_start(a: Dictionary) -> void:
 	if a.get("delay") is Array and mob.ai_enabled and randf() < float(a.delay[0]):
 		a["windup"] = float(a.windup) + float(a.delay[1])     # held back: roll on the blow, not the raise
 		a["delayed"] = true
-	_serial += 1
-	a["_n"] = _serial
-	_shots = 0
 	_last_id = String(a.id)
 	if a.get("unblockable", false):
 		_since_peril = 0
-		_hint()
 	elif not a.get("follow_only", false):
 		_since_peril += 1
 	if a.has("next"):       # what a blink turns into: any of these
 		a["then"] = String((a.next as Array).pick_random())
+	shown(a)
+
+
+## What there is to see of a move from its first moment on (also when the other player's game chose it).
+func shown(a: Dictionary) -> void:
+	_serial += 1
+	a["_n"] = _serial
+	_shots = 0
+	if a.get("unblockable", false):
+		_hint()
 	if a.kind == "gust":
 		_gust(a, float(a.windup), a)
 	_tell(&"telegraph", [&"grab" if a.get("grab", false) else StringName(a.kind), float(a.windup)])
@@ -402,7 +408,7 @@ func _open_stage() -> void:
 ## Some stages turn the arena itself against you, between its own moves.
 func _ambient(delta: float) -> void:
 	var am: Dictionary = stage_info().get("ambient", {})
-	if am.is_empty() or _trans_t > 0.0 or not mob.ai_enabled or not mob._valid_target(mob.target):
+	if am.is_empty() or _trans_t > 0.0 or not (mob.ai_enabled or mob.afar) or not mob._valid_target(mob.target):
 		return
 	_ambient_t -= delta
 	if _ambient_t > 0.0 or mob.state == Mob.State.STAGGER or not _grab.is_empty():
@@ -440,6 +446,8 @@ func _gust(o: Dictionary, delay: float, of := {}) -> void:
 
 ## You left the arena and stopped fighting: it goes home.
 func _watch_arena(delta: float) -> void:
+	if mob.afar:
+		return
 	var t = mob.target
 	var leash := float(mob.def.get("leash", 50.0))
 	if mob._valid_target(t) and mob._hurt_t > 4.0 and Mob._flat(t.global_position - mob.home).length() > leash * 1.4:
@@ -652,6 +660,8 @@ func _start_grab(t: Node3D, a: Dictionary) -> void:
 	a["hold"] = float(a.hold) + GRAB_SEC
 	if "_act_len" in mob.rig:
 		mob.rig._act_len.z += GRAB_SEC
+	if mob.afar:
+		mob.call("hold_longer", GRAB_SEC)
 
 
 func _update_grab(delta: float) -> void:

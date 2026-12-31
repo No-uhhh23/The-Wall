@@ -145,6 +145,7 @@ func _process(delta: float) -> void:
 	laid.clear()
 	_hud_parts = hud.taken() if hud else _hud_parts
 	var locked := hud.locked() if hud else null
+	_diamond = Vector2.INF      # before any way out of here: the last redraw must not show it again
 	if locked == null and _bars.is_empty() and _figures.is_empty():
 		if _drawn:
 			_drawn = false
@@ -162,7 +163,6 @@ func _process(delta: float) -> void:
 	for r in blocked:
 		if r.position.y < screen.size.y * 0.3 and r.end.y > roof:
 			roof = r.end.y
-	_diamond = Vector2.INF
 	var body := Rect2()
 	if locked:
 		body = _body(locked, cam, tall)

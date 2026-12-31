@@ -28,20 +28,32 @@ const RECIPES := {
 		"need": {"moonbell": 2, "lavender": 1, "bog_jelly": 1}, "for": "Bad water and swamp fever."},
 	"hearthfire_tonic": {"name": "Hearthfire Tonic", "level": 1, "price": 36, "heal": 55, "heat": 0.75, "color": Color(1.0, 0.55, 0.2), "rarity": "common", "bottle": "squat",
 		"need": {"poppy": 2, "sunpetal": 1, "ember_shard": 1}, "for": "Cold that has got into the bones."},
+	"honeythroat_syrup": {"name": "Honeythroat Syrup", "level": 1, "price": 24, "heal": 25, "heat": 0.55, "color": Color(1.0, 0.76, 0.3), "rarity": "common", "bottle": "tall",
+		"need": {"sunpetal": 2, "lavender": 1}, "for": "Coughs, and voices that have gone missing."},
+	"settlewell_bitters": {"name": "Settlewell Bitters", "level": 1, "price": 26, "heal": 30, "heat": 0.4, "color": Color(0.62, 0.72, 0.3), "rarity": "common", "bottle": "vial",
+		"need": {"sage": 2, "flax": 1}, "for": "Making peace with your supper."},
 	"ramfoot_tonic": {"name": "Ramfoot Tonic", "level": 2, "price": 42, "heal": 50, "heat": 0.5, "color": Color(0.4, 0.6, 0.95), "rarity": "uncommon", "bottle": "square",
 		"need": {"flax": 2, "sage": 1, "ram_wool": 1}, "for": "Sure feet on bad rock."},
+	"candlewatch_tonic": {"name": "Candlewatch Tonic", "level": 2, "price": 44, "heal": 40, "heat": 0.65, "color": Color(1.0, 0.88, 0.45), "rarity": "uncommon", "bottle": "round",
+		"need": {"sunpetal": 2, "sage": 1, "glowmoss": 1}, "for": "Staying awake until it's over."},
 	"owl_eye_drops": {"name": "Owl-Eye Drops", "level": 3, "price": 50, "heal": 40, "heat": 0.25, "color": Color(0.72, 0.62, 1.0), "rarity": "uncommon", "bottle": "vial",
 		"need": {"violet": 2, "moonbell": 1, "wisp_dust": 1}, "for": "Seeing where no lamp should be lit."},
 	"frostward_cordial": {"name": "Frostward Cordial", "level": 3, "price": 64, "heal": 65, "heat": 0.6, "color": Color(0.62, 0.86, 1.0), "rarity": "uncommon", "bottle": "tall",
 		"need": {"sunpetal": 2, "poppy": 1, "rime_pelt": 1}, "for": "Keeping the winter on the outside."},
+	"stoutheart_cordial": {"name": "Stoutheart Cordial", "level": 3, "price": 54, "heal": 55, "heat": 0.7, "color": Color(0.9, 0.34, 0.24), "rarity": "uncommon", "bottle": "heart",
+		"need": {"rosebell": 2, "poppy": 1, "ember_shard": 1}, "for": "Saying the thing out loud."},
 	"stoneskin_draught": {"name": "Stoneskin Draught", "level": 4, "price": 74, "heal": 90, "heat": 0.65, "color": Color(0.62, 0.66, 0.58), "rarity": "uncommon", "bottle": "squat", "stir": true,
 		"need": {"sage": 2, "flax": 1, "chitin_plate": 2}, "for": "Taking a blow you saw coming."},
+	"gentlebeast_drops": {"name": "Gentlebeast Drops", "level": 4, "price": 68, "heal": 60, "heat": 0.3, "color": Color(0.8, 0.66, 0.52), "rarity": "uncommon", "bottle": "drop",
+		"need": {"lavender": 2, "rosebell": 1, "ram_wool": 1}, "for": "Horses, hounds and goats with opinions."},
 	"venomward": {"name": "Venomward", "level": 5, "price": 100, "heal": 100, "heat": 0.4, "color": Color(0.55, 0.9, 0.35), "rarity": "rare", "bottle": "drop", "stir": true,
 		"need": {"moonbell": 2, "poppy": 1, "stinger_venom": 1}, "for": "Stings, before they happen."},
 	"quiet_walker": {"name": "Quiet Walker", "level": 6, "price": 126, "heal": 80, "heat": 0.3, "color": Color(0.42, 0.34, 0.68), "rarity": "rare", "bottle": "tall", "stir": true,
 		"need": {"violet": 2, "lavender": 2, "stalker_pelt": 1}, "for": "Footsteps nobody hears."},
 	"featherstep": {"name": "Featherstep", "level": 6, "price": 118, "heal": 85, "heat": 0.45, "color": Color(0.98, 0.9, 0.62), "rarity": "rare", "bottle": "round", "stir": true,
 		"need": {"flax": 2, "rosebell": 1, "gryphon_feather": 2}, "for": "Falling slowly enough to change your mind."},
+	"rememberwell": {"name": "Rememberwell", "level": 6, "price": 112, "heal": 80, "heat": 0.35, "color": Color(0.5, 0.56, 0.92), "rarity": "rare", "bottle": "round", "stir": true,
+		"need": {"violet": 3, "moonbell": 1, "wisp_dust": 1}, "for": "What was on the tip of your tongue."},
 	"emberblood": {"name": "Emberblood", "level": 7, "price": 134, "heal": 120, "heat": 0.85, "color": Color(1.0, 0.32, 0.12), "rarity": "rare", "bottle": "heart", "stir": true,
 		"need": {"poppy": 3, "sunpetal": 1, "imp_horn": 1}, "for": "Walking where the ground burns."},
 	"stormglass_draught": {"name": "Stormglass Draught", "level": 8, "price": 160, "heal": 130, "heat": 0.7, "color": Color(0.36, 0.72, 1.0), "rarity": "rare", "bottle": "square", "stir": true,
@@ -64,8 +76,15 @@ const LEVEL_NEWS := {
 	6: "People bring better things to trade: steel, and stranger.",
 	9: "Word has crossed the Wall. Rare weapons change hands over your counter.",
 	11: "Heroes drink your potions, and pay like heroes."}
-## People who may come in on one day, at levels 1, 3, 5...
-const DAY_CUSTOMERS := [5, 5, 6, 6, 7, 7]
+## What sort of day it is (Brewing.draw_day): how many come, in how many rushes,
+## and how many in each.
+const DAYS := [
+	{"odds": 0.28, "people": [4, 5], "rushes": [0, 1], "rush": [2, 2]},      # quiet
+	{"odds": 0.44, "people": [6, 7], "rushes": [1, 1], "rush": [2, 3]},
+	{"odds": 0.28, "people": [9, 10], "rushes": [1, 2], "rush": [3, 4]}]      # busy
+## How often the next order is a mending draught, and right after another one.
+const MENDING := 0.32
+const MENDING_AGAIN := 0.1
 
 ## A recipe brewed often is known by heart: stars (0..5) at these many brews.
 const STARS_AT := [2, 5, 9, 14, 20]

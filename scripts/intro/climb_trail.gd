@@ -118,6 +118,17 @@ var course: ClimbCourse
 var wayside: Wayside
 
 
+## The cliff's everyday face (Reach, "TownCliff") would stand in front of the road: it is away while the climb is here.
+func _enter_tree() -> void:
+	add_to_group(&"climb_trail")
+	get_tree().call_group(&"town_cliff", "hide")
+
+
+func _exit_tree() -> void:
+	remove_from_group(&"climb_trail")
+	get_tree().call_group(&"town_cliff", "show")
+
+
 func _ready() -> void:
 	await build()
 	await get_tree().physics_frame
