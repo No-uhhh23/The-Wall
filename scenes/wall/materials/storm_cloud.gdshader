@@ -163,7 +163,7 @@ void fragment() {
 				float open = (1.0 - 0.8 * near) * (1.0 - 0.55 * d);
 				vec3 c = mix(low_light, sky_light, 0.35 * up + 0.65 * open * (0.35 + 0.65 * up)) + sun_light * sun;
 				// Beyond the Wall the evening sun stands behind the crest and sets the bank's upper billows alight.
-				c += sun_light * air_share * (0.12 + 0.88 * open * open) * smoothstep(crest * 0.86, crest * 1.10, p.y) * 0.75;
+				c += (sun_light * 0.6 + air_horizon * vec3(2.6, 1.9, 1.7)) * air_share * (0.10 + 0.90 * open * open) * smoothstep(crest * 0.84, crest * 1.08, p.y);
 				if (flashing) {
 					float h = clamp(dot(p - flash_a, seg) / dot(seg, seg), 0.0, 1.0);
 					vec3 to = p - flash_a - seg * h;

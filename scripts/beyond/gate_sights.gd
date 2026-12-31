@@ -165,7 +165,7 @@ const OWN := {
 		["rim_fang", 96.0, -74.0, 1.3, 40.0, Vector2(3, 5), 0.0, -6.0, true],
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
-		["place_horn_gate", 640.0, 150.0, 118.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
+		["place_horn_gate", 640.0, 150.0, 80.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
 		["rim_buttress", 222.0, -62.0, 2.3, -64.0, Vector2(-2, 3), 0.0, 26.0, true],
 		["rim_sisters", 170.0, 138.0, 1.6, 60.0, Vector2(-4, 5), 0.0, 30.0, true],
@@ -553,7 +553,7 @@ static func _material(what: String, region: String) -> Material:
 	if region == "stonehorn" and what == "place_horn_gate":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
 		if not _stones.has("door"):
 			var door: ShaderMaterial = stone("stonehorn").duplicate()
-			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["cliff", 0.0], ["weathered", 0.7], ["buried", 6.0], ["lichen", 0.15], ["rock_size", Vector2(36.0, 11.0)]]:
+			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["cliff", 0.0], ["weathered", 0.7], ["buried", 6.0], ["lichen", 0.15], ["rock_size", Vector2(15.0, 5.0)]]:
 				door.set_shader_parameter(k[0], k[1])
 			_stones["door"] = door
 		return _stones["door"]
@@ -880,7 +880,7 @@ func _spring(pieces: Array) -> void:
 	for sheet: Array in [[1.0, 0.1, 0.012], [0.62, 0.5, 0.020], [1.35, 0.8, 0.008]]:
 		for k in 41:
 			var f := k / 40.0
-			var mid := way.sample_baked(f * long)
+			var mid := way.sample_baked(f * long) + Vector3.UP * 0.035 * smoothstep(0.55, 0.75, f)      # on the turf, not under it
 			var on := (way.sample_baked(minf(f * long + 0.02, long)) - way.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 			var wide := lerpf(0.012, 0.050, f) * float(sheet[0]) * (1.0 + 0.25 * sin(k * 0.7 + float(sheet[1]) * 9.0))
 			for s: float in [-1.0, 1.0]:

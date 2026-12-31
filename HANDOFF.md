@@ -333,6 +333,9 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
 - **`ASIDE`** turns the traveller on arriving so that the giant stands beside them, never behind their back.
 - **`BeyondWorldGen._own_ground()`** gives a gate its own land's ground: the vale's gate had stood on the Shimmer's. It raises VERSION, so the trails must be baked again.
 - The sleeper lies with the face to the gate; the spring's path (`_spring()`) was measured on that front. After a new bake of the sleeper look at the spring again.
+- Dec 31 evening: the sleeper is a knight's effigy on a hill of its own (COLOR.r = 1 marks the hill, shader `knoll`), the lion the one at the Vienna National Library (head bowed in the bake, breast-deep in the sand), the arch at Stonehorn is `place_horn_gate` (tools/sculpt/places.py; `place_door_frame` still belongs to the Saltmirror's mirror door).
+- `_gate_light()`: two lamps just past each gate (not Glasswind) lift the dark first ground. `terrain_pbr.gdshader`: chiselled slabs on the old way, `cinder` (Ashen, underfoot), `glaze` (Frostpeak's ice). `storm_cloud.gdshader`: lit tops only where `air_share` > 0, so never in town.
+- Critic, round 30 (before those): first 8.8, Deepwood 8.4, Ashen 8.0, Stonehorn 7.9, vale 7.9, fen 7.8, Frostpeak 7.7, Sunscar 7.3. Pictures in /mnt/project-files/beyond_look/round30/.
 - Toad: eyes are spheres with `toad_eye.gdshader` (eyeballs thin away in the bake), its warts are painted (`throat` in `monument.gdshader`). Molten river: plates of crust, `strength` 1.8.
 - Clouds beyond take the evening's rose by day too (`wall_storm.gd`).
 

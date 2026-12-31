@@ -417,10 +417,12 @@ void fragment() {
 	float glaze = 0.0;
 	float smoulder = 0.0;
 	float way_fire = 0.0;
+	float slabs_ = 0.0;
 	if (wb.y > 0.05 && rockiness < 0.99) {
 		// The Ashen lands: the crust has split, and it still burns down there.
 		float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.16), abs(nm.b - 0.47 + (nf.g - 0.5) * 0.18) + 0.006);
 		float where = smoothstep(0.50, 0.66, nb.b * 0.65 + nm.g * 0.35) * wb.y * smoothstep(0.84, 0.94, up) * (1.0 - smoothstep(120.0, 300.0, dist));
+		if (way_.y > -50.0 && way_.y < 50.0) where = max(where, 0.85 * wb.y * smoothstep(30.0, 9.0, abs(way_.y)) * smoothstep(0.30, 0.48, nm.g));      // most of all where one arrives
 		smoulder = smoothstep(0.020, 0.003, split) * where * (0.55 + 0.45 * sin(TIME * 0.5 + nb.r * 50.0 + nm.b * 14.0));
 		g.albedo *= 1.0 - 0.55 * smoothstep(0.075, 0.02, split) * where;
 	}
@@ -685,6 +687,7 @@ void fragment() {
 				way_fire = max(way_fire, max(smoothstep(0.50, 0.10, vein_), 0.8 * smoothstep(0.30, 0.05, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
 			}
 		}
+		slabs_ = laid;
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
 			vec2 g2 = p.xz * 1.55 + (nf.rg - 0.5) * 0.35;
 			vec2 cell = floor(g2);
@@ -725,7 +728,7 @@ void fragment() {
 		float scale_ = smoothstep(0.035, 0.0, abs(k2.r - 0.5 + (k1.g - 0.5) * 0.25));      // edges of the scales
 		vec3 burnt_ = mix(vec3(0.050, 0.043, 0.046), vec3(0.135, 0.105, 0.095), k1.r) * (1.0 - 0.65 * scale_);
 		burnt_ = mix(burnt_, vec3(0.30, 0.275, 0.275), smoothstep(0.56, 0.74, k2.b * 0.55 + k1.b * 0.45) * 0.75);
-		float open_ = cinder * (1.0 - 0.75 * smoothstep(0.35, 0.75, trail.x));
+		float open_ = cinder * (1.0 - 0.75 * smoothstep(0.35, 0.75, trail.x)) * (1.0 - 0.85 * slabs_);
 		result.albedo = mix(result.albedo, burnt_, 0.72 * open_);
 		result.n = normalize(result.n + vec3(k1.g - 0.5, 0.0, k1.a - 0.5) * 0.9 * open_ + vec3(k2.g - 0.5, 0.0, k2.a - 0.5) * 0.5 * open_);
 		way_fire *= 1.0 - 0.80 * cinder * smoothstep(0.48, 0.62, k2.a * 0.6 + k1.r * 0.4);
@@ -790,15 +793,28 @@ void fragment() {
 		c *= mix(1.0, mix(1.0 - 0.42 * shade_relief, 1.0 + 0.16 * shade_relief, smoothstep(0.12, 0.78, result.height)), detail * (1.0 - wet) * (1.0 - snow * 0.7));
 	}
 
+	if (snow > 0.05 && wa.z > 0.05) {      // steep snow is never smooth: it slides down in flutes, blue in between, and tears open where it hangs
+		float steep_ = snow * wa.z * smoothstep(0.95, 0.80, up) * smoothstep(0.34, 0.52, up) * (1.0 - rockiness);
+		if (steep_ > 0.01) {
+			vec2 down_ = normalize(wn.xz + 1e-4);
+			float across = dot(p.xz, vec2(-down_.y, down_.x)) + (nm.r - 0.5) * 5.0;
+			float along = p.y + (nb.g - 0.5) * 14.0;
+			float flute = noise_wide(vec2(across * 5.5, along * 0.55)).r * 0.6 + noise_wide(vec2(across * 14.0, along * 1.1)).g * 0.4;
+			float tear = abs(noise_wide(vec2(across * 0.9, along * 4.2) + 40.0).b - 0.5);
+			c = mix(c, c * vec3(0.52, 0.70, 0.92), steep_ * smoothstep(0.56, 0.36, flute) * 0.85);
+			c = mix(c, vec3(0.05, 0.17, 0.29), steep_ * smoothstep(0.022, 0.004, tear) * 0.8);
+		}
+	}
 	ALBEDO = clamp(c, 0.0, 1.0);
 	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	wet = max(wet, glaze * 0.92);      // the old ice shows the sky
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
-	SPECULAR = mix(0.04, 0.6, wet);
+	SPECULAR = mix(mix(0.04, 0.6, wet), 0.26, glaze);      // (the evening's orange may lie on the ice, never cover its blue)
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
+	EMISSION += c * vec3(0.30, 0.95, 1.25) * glaze * mix(0.42, 0.08, night_amount);      // light goes into the ice and comes out blue
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, way_fire)) * way_fire * 2.4 * (1.0 - rockiness);
 	ALBEDO *= 1.0 - 0.6 * way_fire;
