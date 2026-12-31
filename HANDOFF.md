@@ -91,6 +91,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
   its bow, sunlit colour on the kites, more change of colour in the wide turf.
 
+**People and wear (Dec 31).** Noah chose "Add people and wear only". `reach_folk.gd` has everybody: POSTS stand and work,
+WALKS go to and fro, led without physics; they come within 120 m and leave at 150 m. The bake paints worn earth under them, so bake again
+after a change there. `places/folk_things.gd` lays the things of each work round each post. New hands in TownWork: mourn, kneel, wind, fly,
+marvel, talk. `town_far_shots.gd --land` shows them (pictures need CharacterLook.all_awake). Critic 7.0 again: what it still wants is
+light with one bright subject by day, ledges and calm planes in the cliff, softer path edges; it also calls the ruins high on the cliff
+see-through, the beacon's beam solid, the mill's tracks hard-edged and the Barrow's crown a toy. Left alone: outside this choice. Then more clutter
+at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd, town_cost, tools/playtest.sh, merge.
+
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
 - Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the

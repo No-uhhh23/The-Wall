@@ -71,6 +71,9 @@ func _meet_hosts() -> void:
 			return
 	if hosts == null:
 		return
+	var folk := ReachFolk.new()
+	folk.player = hosts.player
+	add_child(folk)
 	reach.near.add(ReachPlaces.at("lodge"), 130.0, func() -> void: _people(true))
 	reach.near.add(_wright_spot(), 130.0, func() -> void: _people(false))
 	var free := func() -> bool: return not hosts.intro_active and not _flying
