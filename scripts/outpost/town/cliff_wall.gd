@@ -262,7 +262,7 @@ func _pots(tm: TownMesh, height: Callable) -> void:
 				var s := own.randf_range(0.2, 0.34)
 				for n in own.randi_range(2, 6):
 					var y := s * own.randf_range(0.36, 0.5)
-					Stones.block(tm, p + Vector3(own.randfn(0, 0.02), y * 0.5, own.randfn(0, 0.02)), Vector3(s * own.randf_range(1.1, 1.5), y, s * own.randf_range(0.9, 1.2)), "ancient_cut" if own.randf() < 0.6 else "stone_dark_cut", Vector3(own.randfn(0, 3), own.randf() * 180.0, own.randfn(0, 3)), 3, 0.16)
+					Stones.block(tm, p + Vector3(own.randfn(0, 0.02), y * 0.5, own.randfn(0, 0.02)), Vector3(s * own.randf_range(1.1, 1.5), y, s * own.randf_range(0.9, 1.2)), "boulder" if own.randf() < 0.6 else "boulder", Vector3(own.randfn(0, 3), own.randf() * 180.0, own.randfn(0, 3)), 3, 0.16)
 					p.y += y * 0.93
 					s *= own.randf_range(0.68, 0.86)
 			x += own.randf_range(16.0, 34.0)

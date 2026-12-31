@@ -308,6 +308,12 @@ func _mat(kind: String) -> Material:
 	var st: Dictionary = _st
 	var m: Material
 	match kind:
+		"g_boulder":      # broken rock about its foot: photographed, in the gate's own colour
+			var rm: ShaderMaterial = preload("res://scripts/outpost/outpost_rock.gd").look("boulder").duplicate()
+			rm.set_shader_parameter("own_color", st.stone)
+			rm.set_shader_parameter("own_grey", 1.0)
+			rm.set_shader_parameter("cap_amount", st.moss)
+			m = rm
 		"g_carved", "g_ashlar", "g_frieze", "g_rough", "g_medal", "g_court_medal", "g_inner", "g_floor", "g_tymp":
 			var sm := ShaderMaterial.new()
 			sm.shader = SHADER
@@ -1088,7 +1094,7 @@ func _rubble(hw: float) -> void:
 		else:
 			var rock := Block.boulder(gate_seed + k)
 			var at := Transform3D(Basis(Vector3.UP, k * 2.1 + gate_seed).scaled(Vector3(sz, sz * 0.75, sz * 0.9)), Vector3(x, sz * 0.25, z))
-			_piece(rock, at)
+			_piece(rock, at, "g_boulder")
 			if sz > 0.45:
 				_by_main(func() -> void: _tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY))
 	# one great block of the cornice lying in the leaves

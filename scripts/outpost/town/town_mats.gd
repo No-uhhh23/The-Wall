@@ -8,6 +8,7 @@ extends RefCounted
 ## town keeps the one look of the game. Change a look here and every building
 ## follows.
 
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
 
 enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS, GLASS, BLOCK }
@@ -358,6 +359,8 @@ static func get_mat(key: String) -> Material:
 		if WARES.has(key):
 			m.set_shader_parameter("solo", WARES[key])
 			m.set_shader_parameter("solo_color", SURFACES[key][1])
+	elif ROCKS.has(key):
+		m = OutpostRock.look(ROCKS[key])
 	elif SURFACES.has(key):
 		m = _surface(SURFACES[key])
 	elif is_cut(key):
@@ -598,6 +601,7 @@ static func _cut_of(key: String) -> Array:
 ## The vertices say which one they are (look_color); town_surfaces.gdshader reads the rest from a table.
 ## Stone floors and cobbles have carved sheets of their own, so they stay apart. "metals" is the wares' shader,
 ## which has always worked that way, for what is seen from afar (GOODS are not).
+const ROCKS := {"boulder": "boulder", "river_stone": "stream"}      # natural stones: photographed (OutpostRock)
 const JOINED := ["walls", "paving", "setts", "metals"]
 static var _rows := {}      # key -> its row in the table
 
@@ -622,7 +626,7 @@ static func _row_key(key: String) -> String:
 		var rows := {}
 		for k: String in SURFACES:
 			var d: Array = SURFACES[k]
-			if d[0] == P.GLASS or WARES.has(k) or k == "goods" or d[4].has("specular_strength") or d[4].has("emission_energy"):
+			if d[0] == P.GLASS or WARES.has(k) or ROCKS.has(k) or k == "goods" or d[4].has("specular_strength") or d[4].has("emission_energy"):
 				continue
 			rows[k] = rows.size()
 			if d[0] in [P.MASONRY, P.BLOCK, P.FLAGSTONE, P.COBBLES, P.BRICK]:

@@ -408,6 +408,8 @@ static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false)
 		return "Only adventurers accept duels."
 	if is_dead(challenger) or is_dead(target):
 		return "Not now."
+	if RingDuel.busy() and (RingDuel.holds(challenger) or RingDuel.holds(target)):
+		return "One duel at a time."
 	if duel_of(challenger) or duel_of(target):
 		return "%s is already in a duel." % display_name_of(target if duel_of(target) else challenger)
 	if challenger.global_position.distance_to(target.global_position) > DUEL_OFFER_RANGE:
@@ -442,6 +444,8 @@ static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictiona
 	if not accept or not is_instance_valid(challenger) or not is_instance_valid(target):
 		events.challenge_declined.emit(challenger, target)
 		return {}
+	if RingDuel.begin(challenger, target, offer.reclaim):
+		return {}      # it starts once both stand in the ring
 	return start_duel(challenger, target, offer.reclaim)
 
 

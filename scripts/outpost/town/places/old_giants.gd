@@ -42,7 +42,7 @@ static func _king(tm: TownMesh, h: Callable) -> void:
 		var a := TAU * k / 26.0 + r.randf_range(-0.08, 0.08)
 		var p := Vector3(sin(a) * r.randf_range(4.0, 4.6), 0, cos(a) * r.randf_range(2.5, 3.1) - 0.3)
 		var s := r.randf_range(0.5, 1.15)
-		Stones.block(tm, Vector3(p.x, float(low.call(p.x, p.z)) + 0.08, p.z), Vector3(s * 1.25, 0.22, s), "ancient_cut", Vector3(r.randf_range(4, 24) * cos(a), r.randf() * 360.0, -r.randf_range(4, 24) * sin(a)), 3, 0.09)
+		Stones.block(tm, Vector3(p.x, float(low.call(p.x, p.z)) + 0.08, p.z), Vector3(s * 1.25, 0.22, s), "boulder", Vector3(r.randf_range(4, 24) * cos(a), r.randf() * 360.0, -r.randf_range(4, 24) * sin(a)), 3, 0.09)
 	# where they sat to hear it breathe: two rows of worn seats, turned to him
 	for row in 2:
 		for k in 7:
@@ -253,7 +253,7 @@ static func _head(tm: TownMesh, h: Callable) -> void:
 		var a := lerpf(-0.5, PI + 0.5, k / 21.0)
 		var p := Vector3(cos(a) * 3.6 + 0.4, 0, -sin(a) * 2.2 - 0.3)
 		var s2 := r.randf_range(0.35, 0.85)
-		Stones.block(tm, Vector3(p.x, float(low.call(p.x, p.z)) + s2 * 0.12, p.z), Vector3(s2 * 1.2, s2 * 0.6, s2), "ancient_cut", Vector3(r.randf_range(-20, 20), r.randf() * 360.0, r.randf_range(-20, 20)), 4, 0.12)
+		Stones.block(tm, Vector3(p.x, float(low.call(p.x, p.z)) + s2 * 0.12, p.z), Vector3(s2 * 1.2, s2 * 0.6, s2), "boulder", Vector3(r.randf_range(-20, 20), r.randf() * 360.0, r.randf_range(-20, 20)), 4, 0.12)
 	# the drums of her neck, rolled a little way off
 	for e: Array in [[-5.2, 0.9, 74.0], [-6.7, -0.7, 38.0]]:
 		tm.push_at(Vector3(e[0], float(low.call(e[0], e[1])) + 0.5, e[1]), e[2], Vector3(0, 0, 90))

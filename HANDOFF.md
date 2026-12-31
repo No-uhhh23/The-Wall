@@ -16,6 +16,16 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   what the passes are cut into.
 - `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
 - `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
+
+- Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
+  boulders on the open land both sides, in the wood, the town, the stream, the shrine and round the gates were smooth colour.
+- `scripts/outpost/outpost_rock.gd` (preload it): `OutpostRock.look("crag" | "boulder" | "wood" | "stream")`. It is
+  `rock_prop_pbr` with the land's photographs (the view off the cliff has them in memory anyway), turned to the Wall's grey
+  (`own_color`, `own_grey`, new in the shader and off elsewhere), moss on top. `damp_height` below 0 now means no damp band.
+- In a TownMesh use the surface `"boulder"` (or `"river_stone"`) for any natural stone: `TownMats.ROCKS` sends both to it.
+  They are drawn by themselves, not in the shared "walls" draw. `"ancient_cut"` is for stone somebody has dressed.
+- `Kit.rubble` is `"boulder"` by default. Not changed: fallen masonry, laid paving, rocks of the land beyond.
 
 ## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
 
@@ -1410,6 +1420,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- **Duels in the outpost are fought in the Duel Ring** (Noah, Dec 31). `Combat.answer` hands every accepted duel of yours in the safe zone to `RingDuel`
+  (scripts/combat/ring_duel.gd): a short dark, both on the two round floors facing each other, helms on, `weapon_pick.gd` asks for a weapon (held, other
+  slots, bag), then `Combat.start_duel`. Afterwards your own weapon is back in your hand and the bag as it was; the other walks out and is put back at
+  their post once unseen. `ring_crowd.gd`: up to 14 of the 24 strolling townspeople come (none are added), some there at once, the rest walk in by the
+  gaps; they cheer, clap and leave. Code that looks after a person must skip them while `RingDuel.holds(who)`. Duels beyond the Wall, story duels and the
+  practice bout start on the spot. Test and pictures: `tests/ring_duel_test.gd` (`-- --out=DIR`).
 - What E means (Noah, Dec 31: "who you are aimed at"): `AimedAt` (scripts/essentials/aimed_at.gd). Of all in reach, the one nearest the middle of the
   view wins, not the nearest one; the prompt holds on to the last a little, so it cannot flicker. `OutpostHosts`, `QuestBeyond`, `Secrets`, `Mount` and
   `LootBag.meant_by` all ask it, and `AimedAt.first` settles it between them. New prompts must too. Tests must point the camera. Test: `tests/aimed_at_test.gd`.
@@ -2926,7 +2942,8 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
-never fewer (a 900-line window: 900 or 720; one under 792 stays whole);
+never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
+(4K: 1080, 900 or 800; a 5120x2880 screen: always 1080), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
 

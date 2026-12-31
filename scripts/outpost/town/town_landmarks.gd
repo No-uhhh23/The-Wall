@@ -180,7 +180,7 @@ static func strongroom(b: TownBuilding, r: RandomNumberGenerator, chain: Callabl
 			if f[1] == 0.0 and absf(m - b.door_x) < 1.5:
 				continue
 			var tall := r.randf_range(0.65, 1.0)
-			Stones.block(tm, Vector3(m, tall * 0.5 - 0.15, 0.14), Vector3(w - 0.02, tall, 0.66), "stone_dark_cut", Vector3(-9, 0, r.randfn(0, 1.0)), 3, 0.08)
+			Stones.block(tm, Vector3(m, tall * 0.5 - 0.15, 0.14), Vector3(w - 0.02, tall, 0.66), "boulder", Vector3(-9, 0, r.randfn(0, 1.0)), 3, 0.08)
 		tm.pop()
 	# the chain: links as long as a forearm, over iron saddles at the corners, all the way round
 	var y := 2.42
@@ -349,7 +349,7 @@ static func mill(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var top := b.top_y
 	# boulders round its foot, bigger where the wind comes from
 	for row in 3:
-		_ring(tm, 0.12 + row * 0.46, rr + 0.44 - row * 0.15, Vector3(0.78 - row * 0.08, 0.52, 0.72 - row * 0.1), "ancient_cut", r, [[0.0, 0.44]], -9.0)
+		_ring(tm, 0.12 + row * 0.46, rr + 0.44 - row * 0.15, Vector3(0.78 - row * 0.08, 0.52, 0.72 - row * 0.1), "boulder", r, [[0.0, 0.44]], -9.0)
 	# the cap turns on the tower like a boat on its keel: bow over the sails, stern to the tail pole
 	tm.cyl(Vector3(0, top + 0.12, 0), rr + 0.08, 0.42, "timber_old", 22)
 	_ring(tm, top + 0.3, rr + 0.1, Vector3(0.4, 0.16, 0.16), "timber_old", r)
@@ -423,7 +423,7 @@ static func map_tower(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var rr := b.hw
 	var top := b.top_y
 	for row in 5:
-		_ring(tm, 0.1 + row * 0.5, rr + 0.5 - row * 0.115, Vector3(0.95 - row * 0.07, 0.56, 0.7 - row * 0.07), "ancient_cut", r, [[0.0, 0.5 if row < 5 else 0.0]], -13.0)
+		_ring(tm, 0.1 + row * 0.5, rr + 0.5 - row * 0.115, Vector3(0.95 - row * 0.07, 0.56, 0.7 - row * 0.07), "boulder", r, [[0.0, 0.5 if row < 5 else 0.0]], -13.0)
 	# string courses at each floor, the last with teeth under it
 	for k in 3:
 		var y := b.h1 + k * b.hu + 0.05

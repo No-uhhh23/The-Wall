@@ -27,7 +27,9 @@ uniform bool own_up = false;     // "above the ground" follows the instance's ow
 uniform int cap_force = -1;      // this ground on top, whatever the region (L_ numbers)
 uniform vec3 cap_tint : source_color = vec3(1.0);
 uniform float lift = 1.0;         // brighter than the photo
-uniform float damp_height = 0.9; // metres of damp stone above the ground line
+uniform float own_grey : hint_range(0.0, 1.0) = 0.0;   // the photo's relief and grain in a colour of our own (OutpostRock)
+uniform vec3 own_color : source_color = vec3(0.5);
+uniform float damp_height = 0.9; // metres of damp stone above the ground line; below 0: none, for meshes of many stones on uneven ground
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
 uniform float waterline : hint_range(0.0, 1.0) = 0.0;   // stands in a lake (level at y = 0): wet and dark at the water, no sand on top
 uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
@@ -130,6 +132,10 @@ void fragment() {
 	vec3 tint = ROCK_TINT[v_biome] * (0.86 + fract(v_seed * 7.31) * 0.28);
 	vec3 ic = COLOR.rgb / max(dot(COLOR.rgb, vec3(0.3333)), 1e-3);
 	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match * lift;
+	if (own_grey > 0.0) {
+		float l = dot(r.albedo, vec3(0.30, 0.59, 0.11)) / 0.15;      // (0.15: the rock photo's own mean)
+		r.albedo = mix(r.albedo, own_color * mix(l, l * l, 0.35), own_grey);
+	}
 	if (piece_uv) r.albedo *= (0.85 + UV.y * 0.3) * (1.0 - 0.6 * clamp(UV.x, 0.0, 1.0));
 
 	float shade = mix(1.0, clamp(dot(COLOR.rgb, vec3(0.3333)), 0.0, 1.0), carved);
@@ -176,7 +182,7 @@ void fragment() {
 
 	// Damp, darker stone near the ground line.
 	float damp = 1.0 - smoothstep(0.0, damp_height, above + (nm.b - 0.5) * damp_height * 0.67);
-	damp *= even;
+	damp *= even * step(0.0, damp_height);
 	result.albedo *= 1.0 - damp * 0.3;
 	result.rough = mix(result.rough, 0.6, damp * 0.5);
 
@@ -191,7 +197,7 @@ void fragment() {
 	}
 
 	ALBEDO = clamp(result.albedo, 0.0, 1.0);
-	ROUGHNESS = clamp(result.rough, 0.35, 1.0);
+	ROUGHNESS = clamp(result.rough, mix(0.35, 0.88, own_grey), 1.0);      // (dry: the moss photo is of a wet wall)
 	SPECULAR = 0.35;
 	AO = mix(0.5, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.35;
