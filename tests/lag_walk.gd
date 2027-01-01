@@ -6,6 +6,7 @@ extends SceneTree
 ##   On the PC: godot --rendering-driver vulkan --windowed --resolution 1920x1080 --audio-driver Dummy \
 ##     --path . --script res://tests/lag_walk.gd [-- --only=town|beyond --hold=2.5]
 ## --guard: leave a physics step out while every worker thread is busy (Jolt waits for them).
+## --no-brow: hide the turf over the cliff's brink (reach.gd), to see if its first draw is the 1.8 s stop.
 ## --clean-quit: end as when the game is closed (the engine then saves its pipeline store).
 ## Run it twice in a row: the second run shows what is left once the pipeline store is warm.
 
@@ -109,6 +110,10 @@ func _stats(ms: Array[float]) -> String:
 
 func _run() -> void:
 	SaveGame.intro_done = true
+	if "--no-brow" in OS.get_cmdline_user_args():
+		node_added.connect(func(n: Node) -> void:
+			if n is MeshInstance3D and String(n.name).ends_with("_brow"):
+				(func() -> void: if is_instance_valid(n): n.visible = false).call_deferred())
 	if "--guard" in OS.get_cmdline_user_args():
 		physics_frame.connect(_guard)
 	print("LAG start, pipelines made while drawing so far %d" % _pipes())
