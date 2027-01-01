@@ -28,7 +28,7 @@ else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
     STEP, X0, X1, TILES = 0.62, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
-if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = .85, -156.4, 156.4, 4, -6., 262., -4., 52.
+if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = 1.15, -156.4, 156.4, 4, -6., 262., -4., 52.
 STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
 if WING:
     wide, STEP, mid, n = (403.2, 3.6, 604.8, 4) if HIGH else (186., 1.55, 372., 10)
@@ -195,7 +195,7 @@ def tile(k):
         v[sl] = np.minimum(v[sl], np.maximum(r, cut))
     if MAW:      # no chip hangs in the air
         lab, n = nd.label(v < 0)
-        size = np.bincount(lab.ravel(), minlength=n + 1); loose = size < 6000; loose[0] = False
+        size = np.bincount(lab.ravel(), minlength=n + 1); loose = size < 2400; loose[0] = False
         for e in (lab[0], lab[-1], lab[:, 0], lab[:, -1], lab[:, :, 0], lab[:, :, -1]): loose[np.unique(e)] = False
         v[loose[lab]] = STEP
     occ = 1 - ss(-.8 * STEP, .8 * STEP, v)
@@ -255,25 +255,40 @@ def tile(k):
 def shards():
     """The splinters (shards.py), painted like the rock they stand in; how open they lie is read from a coarse block of it all."""
     import shards as sh
-    (P, N, W, L, UV), solid = sh.build()
-    g = 1.7; x, y, d = np.meshgrid(np.arange(-112, 112, g), np.arange(-12, 190, g), np.arange(-6, 62, g), indexing='ij')
+    def front(x, y):
+        d = np.arange(-4, 56, .7); v = great(np.repeat(x[..., None], len(d), -1), np.repeat(y[..., None], len(d), -1), np.broadcast_to(d, x.shape + d.shape))
+        v = np.where(v < 0, d, -9.).max(-1)
+        return np.where(np.abs(x) > 148., np.maximum(out(x, y) + at(S, x, y), at(F, x, y)), v)
+    (P, N, W, L, UV), solid = sh.build(front)
+    g = 1.7; x, y, d = np.meshgrid(np.arange(-154, 154, g), np.arange(-12, 240, g), np.arange(-6, 62, g), indexing='ij')
     occ = (great(x, y, d) < 0).astype('f4')
     # the slabs themselves, by points strewn inside them
     r = np.random.default_rng(5); T = P.reshape(-1, 3, 3); m = T.mean(1) - N[::3] * r.uniform(.3, 1.6, (len(T), 1))
-    i = np.round((m - [-112, -12, -6]) / g).astype(int); ok = ((i >= 0) & (i < occ.shape)).all(1); i = i[ok]; occ[i[:, 0], i[:, 1], i[:, 2]] = 1
-    at3 = lambda f, q: nd.map_coordinates(f, ((q - [-112, -12, -6]) / g).T, order=1, mode='nearest')
+    near = np.abs(m[:, 0]) < 152; m = m[near]
+    i = np.round((m - [-154, -12, -6]) / g).astype(int); ok = ((i >= 0) & (i < occ.shape)).all(1); i = i[ok]; occ[i[:, 0], i[:, 1], i[:, 2]] = 1
+    at3 = lambda f, q: nd.map_coordinates(f, ((q - [-154, -12, -6]) / g).T, order=1, mode='nearest')
     out_ = P + N * 2.2; wide = P + N * 6.
     o = 1 - .62 * at3(nd.gaussian_filter(occ, .9), out_) - .85 * at3(nd.gaussian_filter(occ, 2.6), wide)
     o = np.clip(.12 + .85 * o, .04, .95)
     x, y, d = P.T
     base = np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1)
-    out = ss(-3., 12., d - maw.mass(x, y))                                    # out of the Wall's shade into the light
+    lit = ss(-3., 12., d - maw.mass(x, y))                                    # out of the Wall's shade into the light
     near = maw.steps(x, y) ** 1.3
-    front = np.where(L >= 1, .42 + .58 * out, L)
+    front = np.where(L >= 1, .42 + .58 * lit, L)
     c = base * .58 * front[:, None] * (1 + np.array([.95, .90, .78]) * (.35 + .65 * ss(4., 34., y))[:, None])
+    big = L > 1.5                                                             # the Wall's own blocks: darker with every step in
+    side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
+    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * 1.25, c)
+    c = np.where((L < .33)[:, None] & (d < 24.)[:, None], c * np.array([.80, 1.08, .98]), c)      # deep in, a cold green
     c = c * np.where(W > .5, 1.7, .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = c * .66 * np.array([.98, 1.06, .96]) * (1 + rust[:, None] * np.array([.42, .20, -.20]))
+    c = c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18]))
+    for k in range(6):
+        p, n, w, uv = sh.loose(k); cc = np.median(base[big & (y < 40)], axis=0) * .36 * np.where(w > .5, 1.6, 1.)[:, None] * [1.12, 1.06, .82]
+        oo = .22 + .50 * ss(-1., .9, p[:, 1])
+        with open(f'{src}/chunk_{k}.bin', 'wb') as h:
+            np.array([len(p), len(p) // 3, 0], 'i4').tofile(h)
+            for a, t in ((p, 'f4'), (n, 'f4'), (np.concatenate([cc, oo[:, None]], 1), 'f4'), (uv, 'f4'), (np.arange(len(p)).reshape(-1, 3)[:, ::-1], 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     for k, s in enumerate((-1, 1)):
         on = np.repeat(np.sign(T[:, :, 0].mean(1) + 1e-6) == s, 3)
         q = np.concatenate([P, N, c, o[:, None], UV], 1)[on].astype('f4')

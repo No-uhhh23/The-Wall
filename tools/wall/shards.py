@@ -43,9 +43,12 @@ def slab(r, L, hw, ht, tip, back):
     mid = np.array([tip * .12, 0, L * .12])
     if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): mid = np.array([0, 0, -back * .5])
     if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): return []
+    return worn(r, p, mid, np.clip(.055 * hw, .12, .42))
+
+def worn(r, p, mid, b):
     first = block(p, mid)
     # every hard edge is worn a hand's width: that line of light is what makes it read as stone
-    more = []; b = np.clip(.055 * hw, .12, .42)
+    more = []
     for i in range(len(first)):
         for j in range(i):
             n1, r1 = first[i]; n2, r2 = first[j]
@@ -85,11 +88,72 @@ def sheaf(r, a, ax, L, th, fl, turn, n):
         out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.20, .36), hw * r.uniform(-.7, .7)))
     return out
 
-def build():
+def chunk(r, w, h, back, lean):
+    """One upright block of the Wall, x across, y up, z out to its front (at 0): flat broken faces, corners knocked off."""
+    j = lambda s: r.normal(0, s)
+    p = [plane([lean[0] + j(.05), lean[1] + j(.05), 1], [0, 0, 0]), plane([0, 0, -1], [0, 0, -back]),
+         plane([1, j(.05), j(.06)], [w, 0, 0]), plane([-1, j(.05), j(.06)], [-w, 0, 0]),
+         plane([j(.10), 1, j(.14)], [0, h, 0]), plane([j(.10), -1, j(.14)], [0, -h, 0])]
+    # its front broke in two or three planes, never one
+    s = r.choice([-1, 1]); p.append(plane([s * r.uniform(.25, .8), j(.12), 1], [s * w * r.uniform(.15, .75), 0, 0]))
+    s = r.choice([-1, 1]); p.append(plane([j(.10), s * r.uniform(.2, .7), 1], [0, s * h * r.uniform(.35, .85), 0]))
+    for _ in range(r.integers(3, 6)):
+        s, t = r.choice([-1, 1]), r.choice([-1, 1]); n = np.array([s * r.uniform(.2, 1), t * r.uniform(.1, 1), r.uniform(.3, 1)]); n /= np.linalg.norm(n)
+        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.15, .6)))
+    return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
+
+def blocks(r, face):
+    """The Wall beside the opening as great upright blocks, stacked in columns, and behind the splinters the dim steps of the
+    hole's own sides. face(x, y): how far the carved rock stands out. Gives (origin, half w, half h, thickness, lean, light)."""
+    out = []; x = -285.
+    while x < 285.:
+        w = r.uniform(7.5, 17.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
+        own = r.uniform(-1.2, 2.2)
+        while y < 232.:
+            h = w * r.uniform(.9, 2.6); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+            half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+            low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
+            if abs(xx - mid) - w / 2 < low - 1.5 and low > -3.: continue
+            if float(maw.cleft(np.array(xx), np.array(yc))) < w * .5 + 5.: continue
+            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
+            ok = f > -3.
+            if ok.mean() < .7 or 140. < abs(xx) + w / 2 < 160. and r.random() < .3: continue
+            if r.random() < 1.15 * maw.ss(150., 285., abs(xx) + .25 * yc): continue      # further off the plain Wall takes over, block by block
+            A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
+            s[:2] = np.clip(s[:2], -.35, .35)
+            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.8, 2.4)
+            out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
+    # the sides of the hole behind the brim: every step nearer together and darker than the last
+    for k, (d, part, light) in enumerate([(17., .95, .50), (13., .85, .38), (9., .75, .28), (5., .64, .19), (1.5, .52, .11)]):
+        for side in (-1, 1):
+            y = -5.
+            while y < 128.:
+                h = r.uniform(11., 27.); yc = y + h / 2; y += h * .90
+                half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+                w = r.uniform(20., 30.); edge = max(half * (part + r.uniform(-.07, .05)), 19. if yc < 26. else 2.)
+                out.append((np.array([mid + side * (edge + w / 2), yc, d + r.uniform(-1.5, 1.5)]), w / 2, h / 2, 5.5, np.array([-side * r.uniform(.1, .5), r.uniform(-.2, .2)]), light * r.uniform(.8, 1.2)))
+    return out
+
+def build(face):
     """All slabs: arrays pos, normal, worn, light, along (metres across and along), triangles' slab; and the plain hulls."""
     r = np.random.default_rng(4031)
     P, N, W, S, UV, solid = [], [], [], [], [], []
     count = 0
+    for o, w, h, back, lean, light in blocks(np.random.default_rng(907), face):
+        f = chunk(r, w, h, back, lean); count += 1
+        shift = r.uniform(0, 90, 2)
+        for m, c, wn in f:
+            if m[2] < -.9: continue
+            c = c + o
+            if ((np.abs(c[:, 0]) < 13.) & (c[:, 1] < 14.)).any(): print('in the way', o)
+            tri = [c[[0, i, i + 1]] for i in range(1, len(c) - 1)]
+            if c[:, 1].min() < 30.: solid += tri
+            for t in fine(c, 15.):
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                e = t - o; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3); S.append([light] * 3)
+                UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
+    print(count, 'blocks', len(P), 'triangles')
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
@@ -116,3 +180,19 @@ def build():
                     UV.append(np.stack([e @ v * .8 + e @ u * .6 + shift[0], e @ q + shift[1]], 1))
     print(count, 'slabs', len(P), 'triangles')
     return [np.concatenate(z).astype('f8') if np.ndim(z[0]) > 1 else np.array(z, 'f8').ravel() for z in (P, N, W, S, UV)], np.array(solid)
+
+def loose(k):
+    """One broken block that lies about (half a size of 1): corners, flat normals, worn, uv. Rockfall strews them before the opening."""
+    r = np.random.default_rng(600 + k); P, N, W, UV = [], [], [], []
+    for j in range(2 if k % 2 else 1):
+        f = chunk(r, r.uniform(.8, 1.1) * (1 - .35 * j), r.uniform(.55, 1.2) * (1 - .3 * j), r.uniform(1.2, 1.9), r.normal(0, .25, 2))
+        turn = np.linalg.qr(np.eye(3) + r.normal(0, .35 * j, (3, 3)))[0]; off = np.array([.8 * j, -.3 * j, .75])
+        if np.linalg.det(turn) < 0: turn[0] *= -1
+        for m, c, w in f:
+            m = turn @ m; c = c @ turn.T + off
+            for i in range(1, len(c) - 1):
+                t = c[[0, i, i + 1]]
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                a = np.argsort(-np.abs(m))[1:]; a.sort()
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); UV.append(t[:, a] * 1.9 + 11. * k)
+    return np.concatenate(P), np.concatenate(N), np.array(W).ravel(), np.concatenate(UV)

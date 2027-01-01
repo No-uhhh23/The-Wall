@@ -67,8 +67,8 @@ func _initialize() -> void:
 
 ## The splinters of the great maw (tools/wall/shards.py): hard slabs, no coarser steps (those would round them off).
 func _shards(dir: String) -> void:
-	for k in 2:
-		var f := FileAccess.open(dir.path_join("shard_%d.bin" % k), FileAccess.READ)
+	for name: String in ["shard_0", "shard_1", "chunk_0", "chunk_1", "chunk_2", "chunk_3", "chunk_4", "chunk_5"]:
+		var f := FileAccess.open(dir.path_join(name + ".bin"), FileAccess.READ)
 		var n := f.get_32()
 		var t := f.get_32()
 		var h := f.get_32()
@@ -82,6 +82,9 @@ func _shards(dir: String) -> void:
 		var hull := f.get_buffer(h * 36).to_vector3_array()
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		if name.begins_with("chunk"):
+			ResourceSaver.save(mesh, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
+			continue
 		var strips := {}
 		for q in h:
 			var s := floori((hull[q * 3].x + hull[q * 3 + 1].x + hull[q * 3 + 2].x) / 72.0)
@@ -96,7 +99,7 @@ func _shards(dir: String) -> void:
 		var shade := ArrayMesh.new()
 		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		mesh.set_meta("shade", shade)
-		ResourceSaver.save(mesh, OUT + "shard_%d.res" % k, ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(mesh, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 		print("packed shards ", t)
 
 

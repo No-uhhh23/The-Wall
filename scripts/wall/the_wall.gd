@@ -172,10 +172,7 @@ func build() -> void:
 		_rock_mat.set_shader_parameter("night_sink", 0.0)
 	_shard_mat = _rock_mat
 	if not is_nan(fissure_x):
-		_shard_mat = rock_material(Color.WHITE, height)
-		for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
-				["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0]]:
-			_shard_mat.set_shader_parameter(p[0], p[1])
+		_shard_mat = split_material(height)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	_wing_parts.clear()
@@ -227,6 +224,15 @@ func build() -> void:
 		add_child(amb)
 		if _storm:
 			_storm.connect("lightning", amb.thunder)
+
+
+## Flat split stone: the splinters and blocks round the fissure, and what fell from them.
+static func split_material(tall: float) -> ShaderMaterial:
+	var m := rock_material(Color.WHITE, tall)
+	for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
+			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")]]:
+		m.set_shader_parameter(p[0], p[1])
+	return m
 
 
 ## The Wall's rock material (vertex colours multiply `color`). Other scripts
