@@ -1,0 +1,150 @@
+copy at 7cdea790ba178fd2faf0e6efa4737d9cdf8cc644
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 695,833,577 bytes, 22:27:49
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== W0_warmup: 234 s
+Startup PSO cache (663.6 MiB)
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 2528 ms in Main at (-1.0, 3.0, 33.0) | builders 422.1, scripts 430.7, physics 23.4, late 33.4, rest (drawing, graphics card, OS) 1619.0 ms, last piece "wall: collision strip", pipelines made: specialization 91, surface 378, canvas 6, objects 48880, memory 2806 MB
+[stall] 700 ms in Main at (-1.0, 3.0, 33.0) | builders 19.9, scripts 5.2, physics 15.3, late 5.2, rest (drawing, graphics card, OS) 654.8 ms, pipelines made: specialization 10, surface 217, objects 48979, memory 2815 MB
+[stall] 288 ms in Main at (-1.0, 2.0, 34.0) | builders 211.7, scripts 10.7, physics 15.1, late 2.1, rest (drawing, graphics card, OS) 48.0 ms, pipelines made: surface 6, objects 49258, memory 2834 MB
+[stall] 205 ms in Main at (-1.0, 2.0, 34.0) | builders 46.1, scripts 57.9, physics 8.8, late 1.7, rest (drawing, graphics card, OS) 91.0 ms, pipelines made: surface 6, canvas 4, objects 49582, memory 2840 MB
+[stall] 227 ms in Main at (-1.0, 2.0, 34.0) | builders 96.3, scripts 35.6, physics 14.7, late 26.6, rest (drawing, graphics card, OS) 53.8 ms, pipelines made: surface 9, objects 49934, memory 2859 MB
+[stall] 269 ms in Main at (-1.0, 2.0, 34.0) | builders 186.1, scripts 16.9, physics 14.2, late 1.7, rest (drawing, graphics card, OS) 50.6 ms, objects 50420, memory 2835 MB
+[stall] 1809 ms in Main at (-1.0, 2.0, 34.0) | builders 0.6, scripts 4.8, physics 11.9, late 1.6, rest (drawing, graphics card, OS) 1789.9 ms, pipelines made: specialization 7, objects 53420, memory 2827 MB
+[stall] 214 ms in Main at (-1.0, 2.0, 34.0) | builders 195.9, scripts 4.9, physics 5.2, late 1.5, rest (drawing, graphics card, OS) 6.9 ms, objects 53694, memory 2842 MB
+[stall] 362 ms in Main at (27.0, 42.0, -130.0) | builders 346.1, scripts 3.4, physics 3.5, late 1.8, rest (drawing, graphics card, OS) 7.6 ms, last piece "rockfall: cover", objects 56712, memory 2858 MB
+LAG town 0 (26, -133): 536 frames, mean 18.7 ms (54 fps), 99% 49.4, worst 295, over 25 ms 50, over 50 ms 4, pipelines made while drawing 0
+LAG town 1 (2, 35): 791 frames, mean 12.6 ms (79 fps), 99% 25.9, worst 71, over 25 ms 8, over 50 ms 1, pipelines made while drawing 0
+[stall] 359 ms in Main at (-15.0, 41.0, -64.0) | builders 0.3, scripts 4.2, physics 11.8, late 267.8, rest (drawing, graphics card, OS) 74.9 ms, last piece "person: a piece", pipelines made: surface 6, objects 63322, memory 2918 MB
+[stall] 206 ms in Main at (-15.0, 41.0, -64.0) | builders 175.2, scripts 5.0, physics 12.7, late 3.4, rest (drawing, graphics card, OS) 9.5 ms, objects 62703, memory 2725 MB
+LAG town 2 (-16, -67): 547 frames, mean 19.0 ms (53 fps), 99% 42.4, worst 442, over 25 ms 11, over 50 ms 5, pipelines made while drawing 0
+[stall] 475 ms in Main at (-57.0, 56.0, -101.0) | builders 23.0, scripts 17.2, physics 12.3, late 3.4, rest (drawing, graphics card, OS) 419.0 ms, objects 63735, memory 2733 MB
+LAG town 3 (-58, -104): 730 frames, mean 13.7 ms (73 fps), 99% 21.6, worst 27, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 686 frames, mean 14.6 ms (69 fps), 99% 23.2, worst 31, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 747 frames, mean 13.4 ms (75 fps), 99% 19.2, worst 24, over 25 ms 0, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 777 frames, mean 12.9 ms (78 fps), 99% 22.1, worst 26, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 825 frames, mean 12.1 ms (82 fps), 99% 21.1, worst 28, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 940 frames, mean 10.6 ms (94 fps), 99% 20.3, worst 29, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6579 frames, mean 13.7 ms (73 fps), 99% 27.0, worst 442, over 25 ms 83, over 50 ms 10, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in W0_warmup
+MultiUmaBuffer 'RENDER_LIST_SECONDARY' used a total of 0 buffers. A large number may indicate a waste of VRAM and can be brought down by tweaking MAX_EXTRA_BUFFERS for this buffer.
+13461: Updated PSO cache (666.7 MiB)
+LOD Generation: Triangles 55360, vertices 27720 (merged 27720)
+..
+[first look] 2529 ms, the first frame with: @MeshInstance3D@307 (mesh 0 std2905271863, at once), @MeshInstance3D@312 (mesh 0 std2905271863, at once), Body (mesh 0 plain, at once), Visor (mesh 0 plain, at once), NameLabel (label 01001, at once), Water (vista_water.gdshader, at once), CloudSea (vista_clouds.gdshader, at once), ValleyMist (vista_clouds.gdshader, at once), @MeshInstance3D@322 (toon_soft.gdshader, at once), @MeshInstance3D@325 (toon_soft.gdshader, at once), @MeshInstance3D@328 (toon_soft.gdshader, at once), @MeshInstance3D@329
+13650: Updated PSO cache (676.6 MiB)
+Loading resource: res://scenes/vista/materials/plain/vista_water.gdshader remapped: res://scenes/vista/materials/plain/vista_water.gdshader
+..
+  LOD stop: reached 1.36926865577698 cumulative error (step error 0.88172364234924)
+14534: Updated PSO cache (679.8 MiB)
+[stall] 362 ms in Main at (27.0, 42.0, -130.0) | builders 346.1, scripts 3.4, physics 3.5, late 1.8, rest (drawing, graphics card, OS) 7.6 ms, last piece "rockfall: cover", objects 56712, memory 2858 MB
+..
+Shader cache miss for SceneForwardClusteredShaderRD/5880529ff0e0bbf41a1c5c8428a09933b098c13d5733009aa7e667d97fb6dc43/248fdef8e881a3f2ed3901d4eb954d8d170efe96
+14540: Updated PSO cache (682.9 MiB)
+[stall] 359 ms in Main at (-15.0, 41.0, -64.0) | builders 0.3, scripts 4.2, physics 11.8, late 267.8, rest (drawing, graphics card, OS) 74.9 ms, last piece "person: a piece", pipelines made: surface 6, objects 63322, memory 2918 MB
+..
+Accessibility: window 0 adapter destroyed.
+14608: Updated PSO cache (684.8 MiB)
+Leaked instance: ShaderInclude:9223372080123217443 - Reference count: 8
+..
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== D1: 141 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1308 ms in Main at (-1.0, 3.0, 33.0) | builders 303.9, scripts 124.1, physics 15.4, late 26.3, rest (drawing, graphics card, OS) 838.4 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49795, memory 2143 MB
+[stall] 357 ms in Main at (-1.0, 3.0, 33.0) | builders 18.2, scripts 4.7, physics 11.8, late 6.8, rest (drawing, graphics card, OS) 315.7 ms, pipelines made: specialization 8, surface 205, objects 49896, memory 2153 MB
+[stall] 248 ms in Main at (-1.0, 2.0, 34.0) | builders 161.3, scripts 9.6, physics 12.6, late 1.8, rest (drawing, graphics card, OS) 62.7 ms, objects 50173, memory 2173 MB
+[stall] 247 ms in Main at (-1.0, 2.0, 34.0) | builders 167.2, scripts 16.2, physics 13.2, late 4.0, rest (drawing, graphics card, OS) 46.0 ms, objects 51341, memory 2177 MB
+[stall] 244 ms in Main at (-1.0, 2.0, 34.0) | builders 197.4, scripts 4.2, physics 3.3, late 1.8, rest (drawing, graphics card, OS) 37.7 ms, objects 54603, memory 2173 MB
+[stall] 1843 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 4.2, physics 12.7, late 1.6, rest (drawing, graphics card, OS) 1824.5 ms, pipelines made: specialization 7, objects 54694, memory 2173 MB
+LAG town 0 (26, -133): 551 frames, mean 18.2 ms (55 fps), 99% 53.4, worst 83, over 25 ms 48, over 50 ms 10, pipelines made while drawing 0
+LAG town 1 (2, 35): 794 frames, mean 12.6 ms (79 fps), 99% 28.2, worst 63, over 25 ms 13, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 594 frames, mean 16.9 ms (59 fps), 99% 28.3, worst 86, over 25 ms 10, over 50 ms 2, pipelines made while drawing 0
+[stall] 229 ms in Main at (-57.0, 52.0, -101.0) | builders 0.0, scripts 4.5, physics 11.0, late 1.6, rest (drawing, graphics card, OS) 211.7 ms, objects 64405, memory 2068 MB
+LAG town 3 (-58, -104): 706 frames, mean 14.2 ms (71 fps), 99% 21.1, worst 228, over 25 ms 1, over 50 ms 1, pipelines made while drawing 0
+LAG town 4 (3, -100): 667 frames, mean 15.0 ms (67 fps), 99% 22.3, worst 31, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 746 frames, mean 13.4 ms (75 fps), 99% 19.6, worst 26, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 741 frames, mean 13.5 ms (74 fps), 99% 23.4, worst 28, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 818 frames, mean 12.2 ms (82 fps), 99% 20.4, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 958 frames, mean 10.5 ms (96 fps), 99% 19.6, worst 29, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6575 frames, mean 13.7 ms (73 fps), 99% 26.2, worst 228, over 25 ms 83, over 50 ms 14, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in D1
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== A1s: 141 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1307 ms in Main at (-1.0, 3.0, 33.0) | builders 304.0, scripts 125.7, physics 13.9, late 26.6, rest (drawing, graphics card, OS) 837.2 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49341, memory 2125 MB
+[stall] 358 ms in Main at (-1.0, 3.0, 33.0) | builders 20.0, scripts 4.8, physics 12.0, late 6.2, rest (drawing, graphics card, OS) 315.4 ms, pipelines made: specialization 8, surface 205, objects 49435, memory 2137 MB
+[stall] 231 ms in Main at (-1.0, 2.0, 34.0) | builders 162.6, scripts 9.8, physics 12.5, late 1.8, rest (drawing, graphics card, OS) 44.6 ms, objects 49707, memory 2157 MB
+[stall] 251 ms in Main at (-1.0, 2.0, 34.0) | builders 172.5, scripts 16.6, physics 14.4, late 1.5, rest (drawing, graphics card, OS) 46.5 ms, objects 50869, memory 2160 MB
+[stall] 248 ms in Main at (-1.0, 2.0, 34.0) | builders 198.1, scripts 4.5, physics 5.4, late 2.0, rest (drawing, graphics card, OS) 38.0 ms, objects 54159, memory 2157 MB
+[stall] 1845 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 5.0, physics 13.7, late 1.6, rest (drawing, graphics card, OS) 1825.1 ms, pipelines made: specialization 9, objects 54162, memory 2156 MB
+LAG town 0 (26, -133): 558 frames, mean 18.0 ms (56 fps), 99% 51.1, worst 79, over 25 ms 51, over 50 ms 8, pipelines made while drawing 0
+LAG town 1 (2, 35): 787 frames, mean 12.7 ms (79 fps), 99% 26.9, worst 71, over 25 ms 12, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 595 frames, mean 16.8 ms (60 fps), 99% 27.5, worst 85, over 25 ms 13, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 716 frames, mean 14.0 ms (72 fps), 99% 21.1, worst 25, over 25 ms 0, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 640 frames, mean 15.6 ms (64 fps), 99% 25.3, worst 29, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 724 frames, mean 13.8 ms (72 fps), 99% 19.7, worst 26, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 735 frames, mean 13.6 ms (73 fps), 99% 24.8, worst 39, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 800 frames, mean 12.5 ms (80 fps), 99% 22.6, worst 32, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 957 frames, mean 10.4 ms (96 fps), 99% 19.2, worst 32, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6512 frames, mean 13.8 ms (72 fps), 99% 27.3, worst 85, over 25 ms 97, over 50 ms 11, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in A1s
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== D2: 143 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1342 ms in Main at (-1.0, 3.0, 33.0) | builders 299.9, scripts 132.8, physics 14.7, late 24.7, rest (drawing, graphics card, OS) 870.2 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49508, memory 2133 MB
+[stall] 358 ms in Main at (-1.0, 3.0, 33.0) | builders 16.9, scripts 4.5, physics 13.1, late 4.6, rest (drawing, graphics card, OS) 318.8 ms, pipelines made: specialization 8, surface 205, objects 49607, memory 2145 MB
+[stall] 237 ms in Main at (-1.0, 2.0, 34.0) | builders 163.3, scripts 9.7, physics 12.5, late 1.8, rest (drawing, graphics card, OS) 50.2 ms, objects 49875, memory 2165 MB
+[stall] 220 ms in Main at (-1.0, 2.0, 34.0) | builders 94.2, scripts 38.2, physics 12.9, late 28.1, rest (drawing, graphics card, OS) 46.9 ms, pipelines made: surface 9, objects 50536, memory 2189 MB
+[stall] 226 ms in Main at (-1.0, 2.0, 34.0) | builders 151.5, scripts 16.9, physics 13.0, late 1.6, rest (drawing, graphics card, OS) 43.2 ms, objects 51033, memory 2202 MB
+[stall] 218 ms in Main at (-1.0, 2.0, 34.0) | builders 128.2, scripts 6.1, physics 7.3, late 2.5, rest (drawing, graphics card, OS) 73.7 ms, pipelines made: specialization 1, surface 2, objects 51915, memory 2180 MB
+[stall] 373 ms in Main at (-1.0, 2.0, 34.0) | builders 10.7, scripts 8.8, physics 10.8, late 2.2, rest (drawing, graphics card, OS) 340.7 ms, pipelines made: specialization 1, surface 2, objects 52002, memory 2180 MB
+[stall] 1846 ms in Main at (-1.0, 2.0, 34.0) | builders 15.2, scripts 16.0, physics 13.4, late 2.3, rest (drawing, graphics card, OS) 1798.9 ms, pipelines made: specialization 7, objects 54300, memory 2160 MB
+[stall] 234 ms in Main at (-1.0, 2.0, 34.0) | builders 192.3, scripts 3.7, physics 4.8, late 1.5, rest (drawing, graphics card, OS) 32.2 ms, objects 54318, memory 2163 MB
+LAG town 0 (26, -133): 562 frames, mean 17.9 ms (56 fps), 99% 52.7, worst 90, over 25 ms 48, over 50 ms 11, pipelines made while drawing 0
+LAG town 1 (2, 35): 791 frames, mean 12.6 ms (79 fps), 99% 28.0, worst 66, over 25 ms 11, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 587 frames, mean 17.0 ms (59 fps), 99% 27.5, worst 83, over 25 ms 8, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 711 frames, mean 14.1 ms (71 fps), 99% 22.2, worst 30, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 639 frames, mean 15.6 ms (64 fps), 99% 25.7, worst 29, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 728 frames, mean 13.8 ms (73 fps), 99% 21.0, worst 30, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 748 frames, mean 13.4 ms (75 fps), 99% 23.7, worst 29, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 794 frames, mean 12.6 ms (79 fps), 99% 22.6, worst 29, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 958 frames, mean 10.4 ms (96 fps), 99% 19.9, worst 29, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6518 frames, mean 13.8 ms (72 fps), 99% 26.4, worst 90, over 25 ms 84, over 50 ms 14, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in D2
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== A2s: 141 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1324 ms in Main at (-1.0, 3.0, 33.0) | builders 311.0, scripts 127.4, physics 15.1, late 27.6, rest (drawing, graphics card, OS) 842.5 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49713, memory 2134 MB
+[stall] 352 ms in Main at (-1.0, 3.0, 33.0) | builders 21.4, scripts 4.5, physics 12.6, late 6.1, rest (drawing, graphics card, OS) 307.5 ms, pipelines made: specialization 8, surface 205, objects 49818, memory 2146 MB
+[stall] 231 ms in Main at (-1.0, 2.0, 34.0) | builders 161.9, scripts 9.6, physics 11.8, late 1.8, rest (drawing, graphics card, OS) 45.7 ms, objects 50090, memory 2166 MB
+[stall] 251 ms in Main at (-1.0, 2.0, 34.0) | builders 175.8, scripts 16.7, physics 13.4, late 1.7, rest (drawing, graphics card, OS) 43.7 ms, objects 51246, memory 2170 MB
+[stall] 228 ms in Main at (-1.0, 2.0, 34.0) | builders 193.7, scripts 4.0, physics 3.4, late 2.2, rest (drawing, graphics card, OS) 24.7 ms, objects 54536, memory 2166 MB
+[stall] 1857 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 4.8, physics 12.9, late 1.6, rest (drawing, graphics card, OS) 1837.3 ms, pipelines made: specialization 7, objects 54542, memory 2166 MB
+LAG town 0 (26, -133): 537 frames, mean 18.7 ms (53 fps), 99% 53.4, worst 86, over 25 ms 49, over 50 ms 10, pipelines made while drawing 0
+LAG town 1 (2, 35): 757 frames, mean 13.2 ms (76 fps), 99% 28.0, worst 68, over 25 ms 13, over 50 ms 2, pipelines made while drawing 0
+LAG town 2 (-16, -67): 595 frames, mean 16.9 ms (59 fps), 99% 30.8, worst 84, over 25 ms 11, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 715 frames, mean 14.0 ms (72 fps), 99% 23.6, worst 26, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 637 frames, mean 15.7 ms (64 fps), 99% 24.1, worst 43, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 723 frames, mean 13.8 ms (72 fps), 99% 21.4, worst 29, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 732 frames, mean 13.7 ms (73 fps), 99% 23.5, worst 30, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 792 frames, mean 12.6 ms (79 fps), 99% 23.1, worst 29, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 953 frames, mean 10.5 ms (95 fps), 99% 20.7, worst 27, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6441 frames, mean 14.0 ms (71 fps), 99% 27.8, worst 86, over 25 ms 90, over 50 ms 14, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in A2s
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+saves and settings unchanged: True
+logs in C:\Users\noahm\AppData\Local\Temp\the-wall-lag\out
