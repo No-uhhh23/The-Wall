@@ -349,7 +349,7 @@ void fragment() {
 		hot = mix(hot, (smoothstep(0.004, -0.004, row) * 1.2 + 0.26 * exp(-max(row, 0.0) * 42.0)) * fire_ * bars, in_helm * molten);
 		ALBEDO *= 1.0 - hot;
 		if (up_ < 0.01) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
-			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_) * smoothstep(0.135, 0.150, abs(v_m.x + 0.52));
+			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
 			float t = fract((up_ + 0.31) / 0.103);
 			float tier = floor((up_ + 0.31) / 0.103);

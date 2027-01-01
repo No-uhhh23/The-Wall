@@ -153,7 +153,7 @@ def feather(root, along, side, up, long, wide, rng, cut=1.):
         for t in ts:
             w = wide * min(1., (t / .16) ** .5 if t < .16 else 1.) * max(.10, (1 - max(0., (t - .58) / .42) ** 2.4)) ** .62
             for u in us:
-                h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) - long * .10 * t * t - back * wide * .16
+                h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) * float(ss(.02, .46, t)) - long * .05 * t * t - back * wide * .16      # flat at the root, so that the row above covers it
                 notch = .012 * np.sin(u * 9 + t * 23) * (abs(u) == 1)
                 V.append(root + along * (t * long) + side * (u * w * (1 + notch * 6)) + up * h)
     V = np.array(V); n = len(us); m = len(ts); J = []
@@ -179,7 +179,7 @@ def feathers(P, wing):
                 if rng.random() < (.09 if row < 2 else .03): continue
                 a = -.10 + .46 * t ** 1.4 + rng.normal(0, .034 if row < 2 else .020); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .004)
                 L = long * (.72 + .42 * t) * rng.uniform(.86, 1.10); d = np.array([s * np.sin(a), -np.cos(a), 0.])
-                z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
+                z0 = face(s * x, y) + .002 + .0110 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .006 + .0105 * row
                 d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
                 out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.42, rng, rng.uniform(.50, .88) if rng.random() < .13 else 1.))
     return join(*out)
@@ -246,7 +246,7 @@ def king_iron(h=.0075):
     seat = [((0, .30, -.45), (.52, .32, .16), .014)]
     for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
     cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
-    cast("steps", (-1.32, -.56, -1.30), (1.32, .04, 1.60), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))] + [((-.52, -.030 - .030 * k, .80 + .050 * k), (.135, .030 + .015 * k, .040), .004) for k in range(15)], .42)      # and a stair up over them
+    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))], .42)
     def crag(ax, F):                                                                                       # living rock under the steps, torn on every side
         X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.38, np.abs(Z) - 1.34) * .72 + np.hypot(X, Z) * .10 - .14
         return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .30 - .30 * np.clip(noise(ax, 2.3, 71, 4) - .02, 0, 1)), -Y - 1.45) - F
