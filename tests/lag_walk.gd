@@ -56,7 +56,7 @@ func _wait_loaded(from: Node) -> void:
 	while current_scene == from and Time.get_ticks_msec() < 900000:
 		await process_frame
 	var t := Time.get_ticks_msec()
-	while (loading.get("busy") or not (current_scene and current_scene.get("player"))) and Time.get_ticks_msec() - t < 900000:
+	while (loading.get("busy") or loading.get("_curtain") != null or not (current_scene and current_scene.get("player"))) and Time.get_ticks_msec() - t < 900000:
 		if loading.get("_waiting_key"):
 			var k := InputEventKey.new()
 			k.keycode = KEY_SPACE
@@ -118,7 +118,8 @@ func _run() -> void:
 	print("LAG start, pipelines made while drawing so far %d" % _pipes())
 	if only != "beyond":
 		var was := current_scene
-		change_scene_to_file(BeyondTravel.OUTPOST_SCENE)
+		# Through the real loading screen, as in play (FirstLook treats it differently).
+		load("res://scripts/ui/loading/loading_screen.gd").go(self, BeyondTravel.OUTPOST_SCENE, {})
 		await _wait_loaded(was)
 		await create_timer(8.0).timeout
 		for i in TOWN.size():
