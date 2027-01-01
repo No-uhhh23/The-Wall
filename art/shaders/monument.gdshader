@@ -354,6 +354,19 @@ void fragment() {
 		if (up_ < 0.01) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
+			// great blocks laid in courses, no two of one shade, a dark joint round each and a worn light edge above
+			float course = (up_ + 0.31) / 0.0206;
+			float laid = along / 0.056 + fract(floor(course) * 0.618) * 3.0;
+			vec2 in_block = vec2(fract(laid), fract(course));
+			float shade_ = fract(sin(floor(laid) * 41.3 + floor(course) * 17.9) * 9173.3);
+			float seam = max(smoothstep(0.05, 0.015, min(in_block.x, 1.0 - in_block.x)), smoothstep(0.13, 0.04, min(in_block.y, 1.0 - in_block.y)));
+			vec3 hewn = mix(vec3(0.115, 0.100, 0.092), vec3(0.235, 0.205, 0.180), shade_ * 0.65 + broad * 0.35) * (0.72 + 0.56 * mid);
+			hewn *= (1.0 - 0.72 * seam) * (1.0 + 0.30 * smoothstep(0.70, 0.86, in_block.y) * (1.0 - seam));
+			hewn = mix(hewn, vec3(0.20, 0.185, 0.165) * (0.75 + 0.5 * mid), 1.0 - wall_);      // the treads are paved, and dusty
+			ALBEDO = mix(ALBEDO, hewn * mix(0.55, 1.0, cav), 0.9);
+			METALLIC = 0.0;
+			ROUGHNESS = 0.95;
+			SPECULAR = 0.15;
 			float t = fract((up_ + 0.31) / 0.103);
 			float tier = floor((up_ + 0.31) / 0.103);
 			float k = along / 0.062 + tier * 0.5;

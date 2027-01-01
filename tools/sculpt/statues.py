@@ -318,12 +318,11 @@ def harness(reach=((-.285, .045, .190), (-.275, -.050, .225)), twist=(1.35, 1.15
 def sleeper():
     """Verdant vale: a knight who lay down on a hill, in all his plate, and has been grown over. The hill is his now."""
     P, I = harness(); x, y, z = P.T.copy(); k = 10.4
-    # Flat on his back, head at -x; the helmet turned to whoever comes, and a little larger than life.
-    m = ss(1.400, 1.475, y); a = 1.5 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
-    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
-    Q = P - at; r = .62 * m; P = np.stack([Q[:, 0] * np.cos(r) + Q[:, 1] * np.sin(r), Q[:, 1] * np.cos(r) - Q[:, 0] * np.sin(r), Q[:, 2]], -1) + at      # and lifted off the ground: he is not dead
+    # Flat on his back as on a tomb, head at -x, his visor to the sky and a little to whoever comes.
+    m = ss(1.400, 1.475, y); a = .62 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .10 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
+    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.040, 0, 0]) * m[:, None]
+    Q = P - at; r = .34 * m; P = np.stack([Q[:, 0] * np.cos(r) + Q[:, 1] * np.sin(r), Q[:, 1] * np.cos(r) - Q[:, 0] * np.sin(r), Q[:, 2]], -1) + at      # and lifted off the ground: he is not dead
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
-    P, I = tidy(P, I[(P[I][:, :, 0] < 6.2).all(1)])      # his feet are under the turf
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
     full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=120000); P = P.astype(float); I = I.astype(int)
@@ -334,7 +333,7 @@ def sleeper():
     rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .4), (8, .8), (18, 1.3)))
     # He has sunk into it: the turf stands at his sides, higher at his far side, and has crept between his legs and round his helmet.
     X = (lo[0] + np.arange(n[0]) * h)[:, None]; Z = (lo[1] + np.arange(n[1]) * h)[None]
-    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out) + 1.15 * ss(1.0, 4.6, X) * ss(13., 9., X) + .55 * ss(-.5, -1.8, Z) * ss(-3.5, -1., X) + np.exp(-(out / 1.0) ** 2) * np.clip(.62 + .5 * lump, .15, 1.1) * ss(-5.4, -4.4, X)      # the soil has banked up against his sides; his legs are all but gone into it
+    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out) + .25 * ss(1.0, 4.6, X) * ss(13., 9., X) + .55 * ss(-.5, -1.8, Z) * ss(-3.5, -1., X) + np.exp(-(out / 1.0) ** 2) * np.clip(.42 + .5 * lump, .05, .9) * ss(-5.4, -4.4, X)      # the soil has banked up against his sides
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])

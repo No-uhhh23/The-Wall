@@ -449,15 +449,15 @@ void fragment() {
 		// The badlands: the wind has combed the sand between the tufts, and in the hollows the last water left a cracked skin.
 		float comb = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(14.0, 60.0, dist)) * smoothstep(0.40, 0.66, nm.b * 0.6 + nb.g * 0.4 + (nf.g - 0.5) * 0.10);
 		const vec2 lay = vec2(0.60, 0.80);
-		float ph = dot(p.xz, lay) * 11.0 + nb.r * 34.0 + nm.r * 19.0 + nf.r * 2.6;      // bent and forked, never ruled
+		float ph = dot(p.xz, lay) * 11.0 + nb.r * 34.0 + nm.r * 10.0 + nf.r * 0.9;      // bent and forked, never ruled
 		g.n = normalize(g.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.60 * comb * smoothstep(0.90, 0.98, wn.y));
 		g.albedo = mix(g.albedo, vec3(0.66, 0.40, 0.21), 0.30 * wa.w * (1.0 - rockiness));
 		g.albedo = mix(g.albedo, vec3(0.70, 0.43, 0.23), comb * 0.75) * (1.0 + sin(ph) * 0.22 * comb);
-		g.albedo = mix(g.albedo, vec3(1.0, 0.68, 0.36), smoothstep(0.25, 1.0, sin(ph)) * comb * 0.32 * smoothstep(0.30, 0.62, nf.b * 0.5 + nm.g * 0.5));      // the low sun on every crest
+		g.albedo = mix(g.albedo, vec3(1.0, 0.68, 0.36), smoothstep(0.25, 1.0, sin(ph)) * comb * 0.15 * smoothstep(0.30, 0.62, nf.b * 0.5 + nm.g * 0.5));      // the low sun on every crest
 		float sharp_ = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 30.0, dist)) * mix(0.25, 1.0, smoothstep(0.38, 0.58, nm.g * 0.55 + nf.r * 0.45));
 		if (sharp_ > 0.01) {      // near the eye: small ripples across the great ones, every grain, blue in the lee
 			vec4 s1 = noise4(p.xz, 0.9);
-			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 30.0 + nm.b * 21.0 + nf.g * 3.0 + s1.r * 2.6;
+			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 30.0 + nm.b * 10.0 + nf.g * 1.1 + s1.r * 1.6;
 			float edge_ = smoothstep(0.05, 0.55, sin(ph2)) * (1.0 - 0.7 * smoothstep(0.80, 1.0, sin(ph2 + 0.9)));      // a crisp brow and a soft back
 			float grain_ = noise4(p.zx, 0.16).g;
 			g.albedo *= mix(vec3(1.0), mix(vec3(0.66, 0.64, 0.80), vec3(1.14, 1.10, 1.04), edge_) * (0.74 + 0.52 * grain_), sharp_ * 0.9);
