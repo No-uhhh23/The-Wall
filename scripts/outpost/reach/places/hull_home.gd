@@ -1,7 +1,8 @@
 extends RefCounted
 ## A home under an upturned ship: her gunwales on a low wall of field stones, her keel for a ridge, a chimney let in where
 ## a strake had gone, and the door in what was her stern. Whoever lives here owns little, and every bit of it was made to last.
-##   HullHome.draw(tm, h, at: Vector2, yaw in degrees, seed)      (worker)   the door looks along the home's own -X
+##   HullHome.draw(tm, room, h, at: Vector2, yaw in degrees, seed)      (worker)   the door looks along the home's own -X;
+##                                                                          room: a mesh of its own for what is inside, seen from near by only
 ##   HullHome.finish(root, h, at, yaw, seed)                      (main)     its fire light, lamp, smoke
 ## Weather (tm.weather()) is switched on and off here: the outside is old, what stands inside is kept with care.
 
@@ -52,7 +53,7 @@ static func under(x: float, z: float) -> float:
 	return _rail(t) + (_ridge(t) - _rail(t)) * pow(sin(q), 1.10)
 
 
-static func draw(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
+static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
 	var o := Kit.on(h, at.x, at.y)
 	tm.push_at(o, yaw)
 	tm.weather()
@@ -62,8 +63,10 @@ static func draw(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value:
 	_chimney(tm, seed_value)
 	_about(tm, seed_value)
 	tm.weather(false)
-	_inside(tm, seed_value)
 	tm.pop()
+	room.push_at(o, yaw)
+	_inside(room, seed_value)
+	room.pop()
 
 
 # ---------------------------------------------------------------- outside
@@ -149,8 +152,8 @@ static func _ship(tm: TownMesh, seed_value: int) -> void:
 				var n := Vector3(0, 0.35 + a0, 1.0 - a0 * 0.8).normalized()
 				edge.append(Vector3(p.x, p.y, 0) + Vector3(0, n.y, 0) * 0.024 + Vector3(0, 0, (p.z + n.z * 0.024) * s))
 			J.sweep(tm, edge, 0.030, 0.060, "wood_dark" if q > 0 else mat, seed_value + 100 + q + int(s) * 20, {"arris": 0.007})
-			for k in 15:      # rust has run from her nails
-				var p := _hull(a0 + 0.030, lerpf(-0.96, 0.9, (k + 0.5) / 15.0))
+			for k in 9:      # rust has run from her nails
+				var p := _hull(a0 + 0.030, lerpf(-0.96, 0.9, (k + 0.5) / 9.0))
 				var n := Vector3(0, 0.35 + a0, 1.0 - a0 * 0.8).normalized()
 				var w := p + n * 0.036
 				tm.blob(Vector3(w.x, w.y, w.z * s), Vector3(0.011, 0.011, 0.011), "iron_rust", 5, 3)
@@ -273,6 +276,7 @@ static func _stern(tm: TownMesh, seed_value: int) -> void:
 	tm.blob(pull[-1], Vector3(0.03, 0.03, 0.03), "rope", 7, 5)
 	tm.add_shape(TownMesh.box_shape(Vector3(0.10, 1.9, 0.95)), Transform3D(Basis(), Vector3(0, 0.95, 0.48)), "timber")
 	tm.pop()
+	tm.add_shape(TownMesh.box_shape(Vector3(1.3, 0.16, 1.1)), Transform3D(Basis(Vector3.BACK, atan2(FLOOR, 1.0)), Vector3(BACK - 0.44, FLOOR * 0.5 - 0.075, 0)), "stone")      # one walks up it without a stumble
 	for k in 3:      # the step: one broad stone, and two more where feet go
 		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [0.0, -0.06, -0.09][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "stone_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
 

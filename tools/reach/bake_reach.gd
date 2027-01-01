@@ -152,6 +152,21 @@ func _paint(name: String) -> void:
 						out = Vector2(out.y - s * 0.3, t)
 					stamp.call(c + out.rotated(-deg_to_rad(f[3])), (1.5 if int(e[2]) == 0 else 0.8) + 0.4 * (q % 3), 0.5 + 0.12 * (q % 2))
 				t += 1.1
+	for e: Array in ReachPlaces.TRODDEN:
+		if ReachPlaces.at(e[0]).x * side < 0.0:
+			continue
+		var on: Array = e[1]
+		var n := 0
+		for k in on.size() - 1:
+			var a: Vector2 = on[k]
+			var b: Vector2 = on[k + 1]
+			var steps := maxi(int(a.distance_to(b) / 0.8), 1)
+			for j in steps:
+				n += 1
+				var p := a.lerp(b, float(j) / steps) + Vector2(0.28 * sin(n * 0.9), 0.28 * sin(n * 1.3 + 1.0))
+				stamp.call(ReachPlaces.at(e[0]) + p, 0.62 + 0.22 * (n % 3), 0.42 + 0.12 * (n % 2))
+		for q in 6:      # before a door or a gate many feet turn
+			stamp.call(ReachPlaces.at(e[0]) + (on[-1] as Vector2) + Vector2.from_angle(q * 2.4) * sqrt(float(q)) * 0.55, 0.9 + 0.2 * (q % 2), 0.5)
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
 		var o := ReachFolk.spot(i).origin
 		if o.x * side > 0.0:

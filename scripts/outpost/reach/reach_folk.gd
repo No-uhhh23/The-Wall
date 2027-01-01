@@ -66,6 +66,12 @@ const POSTS := [
 	["last_bell", Vector2(3.2, 3.4), Vector2(-20.0, 8.0), "mourn", "A Pilgrim", "female", "folk_coat", LONG, 0.0],
 	["last_bell", Vector2(-17.6, -2.2), Vector2(-21.0, -3.0), "kneel", "A Pilgrim", "male", "folk_gown", LONG, 0.0],
 	["wagon_w2", Vector2(3.4, 5.4), Vector2(2.0, 4.6), "stir", "A Carter", "male", "folk_vest", DAY, 0.0],
+	# the farms of the east
+	["farm_e0", Vector2(-7.9, -11.4), Vector2(-6.4, -12.8), "kneel", "A Reaper", "female", "folk_gown", DAY, 0.0],
+	["farm_e1", Vector2(3.4, -9.9), Vector2(5.0, -8.2), "wind", "A Gourd-keeper", "male", "folk_vest", DAY, 0.0],
+	["farm_e1", Vector2(10.6, 0.4), Vector2(11.4, 2.0), "sew", "A Gourd-keeper", "female", "folk_gown", DAY, 0.0],
+	["farm_e2", Vector2(7.0, -8.3), Vector2(8.6, -6.6), "reach", "A Leaf-curer", "male", "folk_vest", DAY, 0.0],
+	["farm_e3", Vector2(3.9, -8.3), Vector2(4.5, -6.6), "stir", "A Root-washer", "female", "folk_gown", DAY, 0.0],
 ]
 ## To and fro: [place, points from its middle ([] = along the Long Walk from x to x), what they carry, called, sex, clothes, pace, hours]
 const WALKS := [
@@ -83,6 +89,8 @@ const WALKS := [
 	["", [-460.0, -700.0], "", "A Mourner", "female", "folk_gown", 0.95, LONG],
 	["", [-930.0, -1240.0], "", "A Pilgrim", "female", "folk_coat", 1.15, LONG],
 	["", [-1260.0, -1660.0], "", "A Pilgrim", "male", "folk_vest", 1.2, LONG],
+	["farm_e0", [Vector2(-13.0, -11.6), Vector2(-7.0, -9.8), Vector2(-1.5, -9.4), Vector2(3.4, -5.0)], "carry", "A Farmhand", "male", "folk_vest", 1.0, DAY],
+	["farm_e3", [Vector2(0.4, -3.4), Vector2(0.0, -7.0), Vector2(3.0, -11.2), Vector2(6.0, -11.6)], "carry", "A Farmhand", "male", "folk_vest", 1.0, DAY],
 ]
 
 var player: Node3D

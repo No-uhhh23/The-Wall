@@ -17,7 +17,7 @@ const DYES := {      ## the instance's own colour, from .. to
 	"pennon": [Color(0.88, 0.78, 0.50), Color(0.62, 0.38, 0.36)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.42, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
-	"sailleaf": {"mottle": 0.35, "veins": 1.0, "translucency": 1.1, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
+	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.18, "translucency": 0.5, "translucency_color": Color(1.0, 0.80, 0.55), "supple": 2.6},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
 
@@ -297,7 +297,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var tone := func(u: float, w: float) -> Color:
 			var s := absf(u * 2.0 - 1.0)
 			var rib := pow(absf(sin(u * 9.0 * PI)), 0.5)
-			var col := Color(0.30, 0.42, 0.27, 1.0).lerp(Color(0.50, 0.52, 0.28, 1.0), 0.5 + 0.5 * sin(w * 3.0 + u * 4.0 + ph))
+			var col := Color(0.40, 0.52, 0.34, 1.0).lerp(Color(0.60, 0.61, 0.35, 1.0), 0.5 + 0.5 * sin(w * 3.0 + u * 4.0 + ph))
 			col = col.lerp(Color(0.52, 0.24, 0.17, 0.5), smoothstep(0.62, 1.0, s) * 0.75 + 0.35 * smoothstep(0.8, 1.0, w))      # the rims have gone the colour of old sails
 			return shade(col, lerpf(0.66, 1.05, rib))
 		swing_by = func(p: Vector3) -> float: return 0.10 * smoothstep(0.02, 0.30, p.x) * smoothstep(0.3, 1.4, p.y - top.y + YARD[1]) if top.y > 0.5 else 0.05 * smoothstep(0.1, 1.2, -p.y)

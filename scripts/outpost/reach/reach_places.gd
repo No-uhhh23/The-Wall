@@ -138,6 +138,14 @@ static func in_field(p: Vector2, margin := 0.0) -> bool:
 	return false
 
 
+## Ways worn bare at the farms by going to and fro: [place, points from its middle]
+const TRODDEN := [
+	["farm_e0", [Vector2(0, -16), Vector2(4.5, -13.5), Vector2(9.3, -10.3)]], ["farm_e0", [Vector2(0, -16), Vector2(0.2, -10), Vector2(0.4, -4)]], ["farm_e0", [Vector2(9.3, -10.3), Vector2(7.6, -4), Vector2(9.0, 2.6)]],
+	["farm_e1", [Vector2(0, -14), Vector2(6.0, -12.6), Vector2(11.9, -11.6)]], ["farm_e1", [Vector2(0, -14), Vector2(0.8, -9), Vector2(-3.0, -6)]], ["farm_e1", [Vector2(11.9, -11.6), Vector2(8.6, -4.6), Vector2(12.0, 2.6)]],
+	["farm_e2", [Vector2(0, -12), Vector2(5.4, -10.2), Vector2(14.6, -7.2)]], ["farm_e2", [Vector2(0, -12), Vector2(-1.0, -9), Vector2(-3.2, -6.6)]],
+	["farm_e3", [Vector2(0, -13), Vector2(3.6, -13.2), Vector2(7.6, -14.1)]], ["farm_e3", [Vector2(0, -13), Vector2(0.4, -9), Vector2(-4.6, -7.2)]], ["farm_e3", [Vector2(7.6, -14.1), Vector2(7.2, -8), Vector2(9.0, -4.6)]],
+]
+
 ## Is this under a roof of HOMES?
 static func in_home(p: Vector2) -> bool:
 	for e: Array in HOMES:
@@ -148,6 +156,21 @@ static func in_home(p: Vector2) -> bool:
 					return true
 			elif d.x > -4.5 and d.x < 4.4 and absf(d.y) < 2.2 * minf(1.0, (4.6 - d.x) / 2.2):
 				return true
+	return false
+
+
+## Is this where a farm is worked: in or beside its fields, round its home, on its ways? No rocks or bushes there.
+static func worked(p: Vector2) -> bool:
+	if in_field(p, 3.4):
+		return true
+	for e: Array in HOMES:
+		if p.distance_to(at(e[0]) + e[1]) < 7.5:
+			return true
+	for e: Array in TRODDEN:
+		if absf(p.x - float(SPOTS[e[0]][0])) < 40.0:
+			for q: Vector2 in e[1]:
+				if p.distance_to(at(e[0]) + q) < 4.4:
+					return true
 	return false
 
 

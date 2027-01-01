@@ -32,6 +32,9 @@ const SOWN := [
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
+const ROOM_SEEN := 46.0      ## metres from which a home is more than its outside
+
+static var _rooms := {}      ## farm -> what is inside its home
 static var _later := {}      ## farm -> [[kind, [Transform3D...]], ...]
 
 
@@ -67,6 +70,8 @@ static func _homes(k: int) -> Array:      ## -> [[where, degrees, seed, kind], .
 
 static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	_later[k] = []
+	_rooms[k] = TownMesh.new()
+	_rooms[k].plants = []
 	tm.weather()
 	for e: Array in _plots(k):
 		Farm.field_soil(tm, h, e[1])
@@ -82,9 +87,9 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
 	for e: Array in _homes(k):
 		if e[3] == "hull":
-			HullHome.draw(tm, h, e[0], e[1], e[2])
+			HullHome.draw(tm, _rooms[k], h, e[0], e[1], e[2])
 		else:
-			for w: Array in DeckHome.draw(tm, h, e[0], e[1], e[2], {"afloat": e[3] == "afloat"}):
+			for w: Array in DeckHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"afloat": e[3] == "afloat"}):
 				_note(k, w[0], w[1])
 	tm.weather()
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
@@ -95,7 +100,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 
 static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
-		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "from": 22.0 if e[0] == "pennon" else 34.0})
+		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 160.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0])}, 77 + k)
 	_later.erase(k)
@@ -106,6 +111,15 @@ static func finish(root: Node3D, k: int) -> void:
 			DeckHome.finish(root, ReachShape.ground, e[0], e[1], {"afloat": e[3] == "afloat"})
 	if k == 1 and not _hen.is_empty():
 		_hang_hen_house(root)
+	var room: TownMesh = _rooms.get(k)
+	_rooms.erase(k)
+	if room and not room.is_empty():
+		var inside := Node3D.new()
+		inside.name = "Inside"
+		root.add_child(inside)
+		await room.commit_paced(inside, "Room", false)
+		for mi: GeometryInstance3D in inside.find_children("*", "GeometryInstance3D", true, false):
+			mi.visibility_range_end = minf(ROOM_SEEN, mi.visibility_range_end) if mi.visibility_range_end > 0.0 else ROOM_SEEN
 
 
 # ---------------------------------------------------------------- what they share

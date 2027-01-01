@@ -2,7 +2,7 @@ extends RefCounted
 ## A home that was the deck cabin of a ship: one room with a bent roof, her stern lights at one end and a window seat under
 ## them. On the gourd farm it never quite came down: bunches of gourds under its eaves hold it a step off the ground, four
 ## anchors keep it there, and one goes in over a gangplank. On the leaf farm it stands on stones under a roof of cured leaves.
-##   DeckHome.draw(tm, h, at, yaw, seed, {"afloat": bool}) -> [[what (FarmCrops kind), Transform3D], ...] to be laid by finish
+##   DeckHome.draw(tm, room, h, at, yaw, seed, {"afloat": bool}) -> [[what (FarmCrops kind), Transform3D], ...] to be laid by finish
 ##   DeckHome.finish(root, h, at, yaw, seed, {...})         its door looks along the home's own +Z
 
 const Kit := preload("res://scripts/outpost/town/places/kit.gd")
@@ -30,7 +30,7 @@ static func _roof(z: float) -> float:
 	return EAVE + RISE * (1.0 - pow(absf(z) / (HZ + 0.0), 2.2))
 
 
-static func draw(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int, o := {}) -> Array:
+static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int, o := {}) -> Array:
 	var laid := []
 	tm.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	tm.weather()
@@ -41,8 +41,10 @@ static func draw(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value:
 	_door(tm, seed_value)
 	_under(tm, h, at, yaw, seed_value, o, laid)
 	tm.weather(false)
-	_inside(tm, seed_value, o, laid)
 	tm.pop()
+	room.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
+	_inside(room, seed_value, o, laid)
+	room.pop()
 	return laid
 
 

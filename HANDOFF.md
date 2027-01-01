@@ -7,6 +7,17 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The farms of the east (Jan 1 2027)
+
+- Noah asked for gentler land, small poor homes with very good insides, and farms with crops nobody can name. East side only (x > 272); the town is untouched.
+- `ReachShape.HILLS_EAST` 15 -> 3.5 m. `ReachPlaces`: `farm_e0..e3` in SPOTS/NAMES/LEVEL/WAYS, `FIELDS` (ploughed land: no grass, painted as earth), `HOMES`, `TRODDEN` (worn ways). After changing any of these bake again: `tools/reach/bake_reach.gd -- east`.
+- `places/farm_things.gd` (for both sides): `field_soil` + `plant` (rows of any crop, near and far meshes), `spots`, `round_field`, `rib_fence`, `wattle_fence`, `gate`, `rick`, `cart(load)`, `plough`, `trough`, `skeps`, `anchor`, `figurehead`, `oar`. Draw on the worker, `plant`/`set_out` on the main thread.
+- `places/farm_crops.gd`: liftgourd (floats, pegged down), sailleaf (climbs a mast), pennon (ribbons that stream downwind), keelroot (little upturned boats); picked: gourd, cutleaf, sheaf, keel. Shaders `farm_crops`, `ploughed_soil`.
+- `places/farms_east.gd`: the four farms. Quirks: hen-house on gourds (`farm_sway.gd`), a clothes line held up by gourds, a cart that would fly off, a curing mast, a boat to wash roots in.
+- Homes, open to walk in: `hull_home.gd` (upturned ship), `deck_home.gd` (ship's cabin, `afloat` or under cured leaves). Outside is drawn with `tm.weather()`, inside without.
+- "iron" shows rust flakes that are too big on large flat things: the stove uses "coal".
+- `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
+
 ## Towards 90 fps in town and beyond (Jan 1)
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
