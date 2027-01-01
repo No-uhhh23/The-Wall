@@ -135,6 +135,7 @@ func _lift_north() -> void:
 	var fallen := Rockfall.sites(-HALF_WIDTH + 4.0, HALF_WIDTH - 4.0, forest_seed, clear)
 	var heaps := Rockfall.cones(fallen, clear)
 	await Rockfall.build_heaps(self, heaps, _forest_floor.material_override, Rise.north)
+	await Rockfall.strew(self, heaps, forest_seed + 3, Rise.north, clear)
 	await Rockfall.build(self, fallen, forest_seed, func(x: float, z: float) -> float: return Rise.north(x, z) + Rockfall.heap(heaps, x, z))
 	await Pace.rest("outpost: rise ground")
 

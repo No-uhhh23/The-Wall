@@ -136,6 +136,18 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	var x0 := cave.fx
 	for k in 16:
 		rng.randf()      # (once drawn for the ribs: what follows stands where it always did)
+	# Deep in the maw the dark is not quite dark: a cold breath of light behind the last steps of rock, gone for who walks up to it.
+	var glow := MeshInstance3D.new()
+	glow.name = "MawGlow"
+	var gq := QuadMesh.new()
+	gq.size = Vector2(74, 92)
+	glow.mesh = gq
+	glow.position = Vector3(x0 + 1.0, 36.0, fz + 4.0)
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://scenes/wall/materials/maw_glow.gdshader")
+	glow.material_override = gm
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(glow)
 	# Cold mist the maw breathes out, slowly: it rolls through the hollow and out between the lowest spikes.
 	var mist := MawBreath.new()
 	mist.name = "Mist"

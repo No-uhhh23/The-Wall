@@ -67,8 +67,8 @@ func _initialize() -> void:
 
 ## The splinters of the great maw (tools/wall/shards.py): hard slabs, no coarser steps (those would round them off).
 func _shards(dir: String) -> void:
-	for k in 2:
-		var f := FileAccess.open(dir.path_join("shard_%d.bin" % k), FileAccess.READ)
+	for name: String in ["shard_0", "shard_1", "tall_0", "tall_1", "chunk_0", "chunk_1", "chunk_2", "chunk_3", "chunk_4", "chunk_5"]:
+		var f := FileAccess.open(dir.path_join(name + ".bin"), FileAccess.READ)
 		var n := f.get_32()
 		var t := f.get_32()
 		var h := f.get_32()
@@ -82,6 +82,9 @@ func _shards(dir: String) -> void:
 		var hull := f.get_buffer(h * 36).to_vector3_array()
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		if h == 0:
+			ResourceSaver.save(mesh, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
+			continue
 		var strips := {}
 		for q in h:
 			var s := floori((hull[q * 3].x + hull[q * 3 + 1].x + hull[q * 3 + 2].x) / 72.0)
@@ -91,12 +94,21 @@ func _shards(dir: String) -> void:
 		mesh.set_meta("solid", strips.keys().map(func(s: int) -> Array: return [s * 24.0 + 12.0, strips[s]]))
 		var b := []
 		b.resize(Mesh.ARRAY_MAX)
-		b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
-		b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+		var sunk: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()      # a little inside the stone, or its shade falls on itself in a weave
+		for q in sunk.size():
+			sunk[q] -= (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)[q] * 1.1
+		b[Mesh.ARRAY_VERTEX] = sunk
+		var low := PackedInt32Array()      # (no higher, or its shade lies over half the town)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for q in range(0, idx.size(), 3):
+			if maxf(at[idx[q]].y, maxf(at[idx[q + 1]].y, at[idx[q + 2]].y)) < 112.0 and absf(at[idx[q]].x) < 150.0:
+				low.append_array(idx.slice(q, q + 3))
+		b[Mesh.ARRAY_INDEX] = low
 		var shade := ArrayMesh.new()
 		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		mesh.set_meta("shade", shade)
-		ResourceSaver.save(mesh, OUT + "shard_%d.res" % k, ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(mesh, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 		print("packed shards ", t)
 
 

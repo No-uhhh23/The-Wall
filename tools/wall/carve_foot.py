@@ -26,9 +26,9 @@ if HIGH:
     Y0, Y1, D0, D1 = 84., 756., -42., 46.
 else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
-    STEP, X0, X1, TILES = 0.62, -372., 372., 8
+    STEP, X0, X1, TILES = 0.775, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
-if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = .85, -156.4, 156.4, 4, -6., 262., -4., 52.
+if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = 1.15, -156.4, 156.4, 4, -6., 262., -4., 52.
 STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
 if WING:
     wide, STEP, mid, n = (403.2, 3.6, 604.8, 4) if HIGH else (186., 1.55, 372., 10)
@@ -182,6 +182,8 @@ def tile(k):
     xp = np.arange(-pad, len(xs) + pad) * STEP + xs[0]
     x, y, d = np.meshgrid(xp, ys, ds, indexing='ij')
     v = solid(x, y, d)
+    if MAW:      # behind the blocks that line the hole it lies well back, so that none of it pushes through between them
+        v = v + 3.6 * ss(7., 15., d) * (1 - ss(5., 12., np.abs(x - maw.hole_mid(y)) - maw.hole_half(y))) * ss(-4., 0., maw.hole_half(y) + 3.)
     base = at(S, xp, np.zeros(len(xp)))[:, None, None]
     # what broke off lies at the foot
     for c, s, q in [b for j in (-1, 0, 1) for b in boxes(x0 + j * w, x0 + (j + 1) * w)]:
@@ -195,7 +197,7 @@ def tile(k):
         v[sl] = np.minimum(v[sl], np.maximum(r, cut))
     if MAW:      # no chip hangs in the air
         lab, n = nd.label(v < 0)
-        size = np.bincount(lab.ravel(), minlength=n + 1); loose = size < 6000; loose[0] = False
+        size = np.bincount(lab.ravel(), minlength=n + 1); loose = size < 2400; loose[0] = False
         for e in (lab[0], lab[-1], lab[:, 0], lab[:, -1], lab[:, :, 0], lab[:, :, -1]): loose[np.unique(e)] = False
         v[loose[lab]] = STEP
     occ = 1 - ss(-.8 * STEP, .8 * STEP, v)
@@ -241,6 +243,10 @@ def tile(k):
         c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + (spike * (.05 + .95 * ss(8., 38., y)))[:, None] * np.array([1.15, 1.0, .72]))
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
+        # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
+        lt = (.10 + .86 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(6., 14., side)) * (1 - ss(34., 44., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
+        c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .36 * lt * [.76, .88, .78]
+        o = np.maximum(o, .36 * of[:, 0])
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)
@@ -252,28 +258,69 @@ def tile(k):
         for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     return len(tri), round(float(pos[:, 2].max()), 1)
 
+def stone(c, x, y):
+    """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
+    tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
+    rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
+    return c * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
+
+def tall():
+    import shards as sh
+    def front(x, y):
+        keep = ss(.03, .55, at(SUNK, x, y)); f = at(F, x, y) - at(S, x, y)
+        return at(S, x, y) + out(x, y) * keep + (f - 1.6) * (1 - keep)
+    P, N, W_, UV = sh.build_tall(front); x, y, d = P.T
+    c = np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * np.where(W_ > .5, 1.5, .88 + .24 * rnd(np.repeat(np.floor(UV[::3, 0] * .05), 3) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = stone(c, x, y); o = .40 + .28 * np.clip(N[:, 2], 0, 1)
+    for k, s in enumerate((-1, 1)):
+        on = np.repeat(np.sign(P.reshape(-1, 3, 3)[:, :, 0].mean(1) + 1e-6) == s, 3)
+        q = np.concatenate([P, N, c, o[:, None], UV], 1)[on].astype('f4')
+        u, back = np.unique(np.round(q, 3), axis=0, return_inverse=True); tri = back.ravel().reshape(-1, 3)[:, ::-1]
+        with open(f'{src}/tall_{k}.bin', 'wb') as h:
+            np.array([len(u), len(tri), 0], 'i4').tofile(h)
+            for a, t in ((u[:, :3], 'f4'), (u[:, 3:6], 'f4'), (u[:, 6:10], 'f4'), (u[:, 10:], 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
+        print('tall', k, len(u), 'points', len(tri), 'triangles')
+
 def shards():
     """The splinters (shards.py), painted like the rock they stand in; how open they lie is read from a coarse block of it all."""
     import shards as sh
-    (P, N, W, L, UV), solid = sh.build()
-    g = 1.7; x, y, d = np.meshgrid(np.arange(-112, 112, g), np.arange(-12, 190, g), np.arange(-6, 62, g), indexing='ij')
+    def front(x, y):
+        d = np.arange(-4, 56, .7); v = great(np.repeat(x[..., None], len(d), -1), np.repeat(y[..., None], len(d), -1), np.broadcast_to(d, x.shape + d.shape))
+        v = np.where(v < 0, d, -9.).max(-1)
+        return np.where(np.abs(x) > 148., np.maximum(out(x, y) + at(S, x, y), at(F, x, y)), v)
+    (P, N, W, L, UV), solid = sh.build(front)
+    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6),):                # a gap between blocks that one could drop into and not leave (way_out_test)
+        q = np.array([[cx + a * hx, cy + b * hy, cd + e * hx] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)])
+        solid = np.concatenate([solid, q[np.array([[2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])]])
+    g = 1.7; x, y, d = np.meshgrid(np.arange(-154, 154, g), np.arange(-12, 240, g), np.arange(-6, 62, g), indexing='ij')
     occ = (great(x, y, d) < 0).astype('f4')
     # the slabs themselves, by points strewn inside them
     r = np.random.default_rng(5); T = P.reshape(-1, 3, 3); m = T.mean(1) - N[::3] * r.uniform(.3, 1.6, (len(T), 1))
-    i = np.round((m - [-112, -12, -6]) / g).astype(int); ok = ((i >= 0) & (i < occ.shape)).all(1); i = i[ok]; occ[i[:, 0], i[:, 1], i[:, 2]] = 1
-    at3 = lambda f, q: nd.map_coordinates(f, ((q - [-112, -12, -6]) / g).T, order=1, mode='nearest')
+    near = np.abs(m[:, 0]) < 152; m = m[near]
+    i = np.round((m - [-154, -12, -6]) / g).astype(int); ok = ((i >= 0) & (i < occ.shape)).all(1); i = i[ok]; occ[i[:, 0], i[:, 1], i[:, 2]] = 1
+    at3 = lambda f, q: nd.map_coordinates(f, ((q - [-154, -12, -6]) / g).T, order=1, mode='nearest')
     out_ = P + N * 2.2; wide = P + N * 6.
     o = 1 - .62 * at3(nd.gaussian_filter(occ, .9), out_) - .85 * at3(nd.gaussian_filter(occ, 2.6), wide)
     o = np.clip(.12 + .85 * o, .04, .95)
     x, y, d = P.T
     base = np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1)
-    out = ss(-3., 12., d - maw.mass(x, y))                                    # out of the Wall's shade into the light
+    lit = ss(-3., 12., d - maw.mass(x, y))                                    # out of the Wall's shade into the light
     near = maw.steps(x, y) ** 1.3
-    front = np.where(L >= 1, .42 + .58 * out, L)
+    front = np.where(L >= 1, .42 + .58 * lit, L)
     c = base * .58 * front[:, None] * (1 + np.array([.95, .90, .78]) * (.35 + .65 * ss(4., 34., y))[:, None])
-    c = c * np.where(W > .5, 1.7, .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    big = L > 1.5                                                             # the Wall's own blocks: darker with every step in
+    side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
+    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * .92, c * 1.0)
+    inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
+    c = c * np.where(W > .5, np.where(inner, 1.35, 1.5), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = c * .66 * np.array([.98, 1.06, .96]) * (1 + rust[:, None] * np.array([.42, .20, -.20]))
+    c = np.where(big[:, None], stone(c, x, y), c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
+    for k in range(6):
+        p, n, w, uv = sh.loose(k); cc = np.median(base[big & (y < 40)], axis=0) * .36 * np.where(w > .5, 1.6, 1.)[:, None] * [1.12, 1.06, .82]
+        oo = .22 + .50 * ss(-1., .9, p[:, 1])
+        with open(f'{src}/chunk_{k}.bin', 'wb') as h:
+            np.array([len(p), len(p) // 3, 0], 'i4').tofile(h)
+            for a, t in ((p, 'f4'), (n, 'f4'), (np.concatenate([cc, oo[:, None]], 1), 'f4'), (uv, 'f4'), (np.arange(len(p)).reshape(-1, 3)[:, ::-1], 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     for k, s in enumerate((-1, 1)):
         on = np.repeat(np.sign(T[:, :, 0].mean(1) + 1e-6) == s, 3)
         q = np.concatenate([P, N, c, o[:, None], UV], 1)[on].astype('f4')
@@ -285,6 +332,7 @@ def shards():
         print('shard', k, len(u), 'points', len(tri), 'triangles', len(S_), 'solid')
 
 if __name__ == '__main__':
+    if 'tall' in sys.argv[2:]: tall(); sys.exit()
     if 'shards' in sys.argv[2:]: MAW = True; shards(); sys.exit()
     with mp.Pool(4) as pool:
         print(pool.map(tile, range(TILES), 1))

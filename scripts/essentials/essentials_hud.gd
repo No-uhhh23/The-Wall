@@ -127,6 +127,9 @@ func _ready() -> void:
 			_scan_t = 0.05)      # their marks go (or come back) at once
 
 
+var _strip_seen := []
+
+
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		_strip.visible = false
@@ -152,7 +155,14 @@ func _process(delta: float) -> void:
 		minimap.rescan()
 	if minimap.visible:
 		minimap.refresh(delta)
-	_strip.queue_redraw()
+	if not show:
+		return
+	# Standing and looking the same way: nothing on it has moved. (Twice a second it is drawn anyway, for
+	# what the scan found and the names that gave way to a foe's.)
+	var now := [snappedf(heading(), 0.02), player.global_position.snapped(Vector3(0.1, 100.0, 0.1)), Notices.fight_wide, _scan_t == 0.5]
+	if now != _strip_seen:
+		_strip_seen = now
+		_strip.queue_redraw()
 
 
 ## True when nothing covers the world (no menu, shop, dialogue or death).

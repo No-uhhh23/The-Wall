@@ -727,6 +727,22 @@ static var all_awake := false
 var _watch := randi() % 5
 
 
+var _taken_out: Array = []
+
+
+## Nobody resting is in the picture, and neither is their shadow (could_be_seen): the renderer needn't
+## know of them. It bent and shaded them for the sun's wide outer rings all the same. Said to the renderer
+## only, so what a node is set to (a hidden hat, somebody gone indoors) stays as it is.
+func _take_out(on: bool) -> void:
+	if on:
+		_taken_out = (get_parent().find_children("*", "GeometryInstance3D", true, false))
+	for g: Variant in _taken_out:
+		if is_instance_valid(g):
+			RenderingServer.instance_set_visible(g.get_instance(), not on and g.is_visible_in_tree())
+	if not on:
+		_taken_out.clear()
+
+
 func rest(on: bool) -> void:
 	if on == resting:
 		return
@@ -739,6 +755,7 @@ func rest(on: bool) -> void:
 			with.append(n)
 	for n in with:
 		n.set_process(not on)
+	_take_out(on)
 	if on:
 		anim_frame = false
 		_offscreen = true

@@ -209,6 +209,8 @@ func _process(_delta: float) -> void:
 
 const PRIORITY := 0.2      # radians
 var _look := 0      # frames until the next look at who and what is near
+var _looked := 0    # looks so far
+var _looked_from := Vector3.INF
 
 
 func _update_prompt() -> void:
@@ -226,11 +228,22 @@ func _update_prompt() -> void:
 	_current = {}
 	var best := INF
 	var cost := INF      # without what holds on to the last one
-	for it in _interactables:
+	# What is across the town needn't be asked about at every look: the further off, the later again
+	# (never more than 7 looks, a third of a second).
+	_looked += 1
+	var from := player.global_position
+	var jumped := from.distance_squared_to(_looked_from) > 9.0      # carried off somewhere: everybody anew
+	_looked_from = from
+	for it: Dictionary in _interactables:
+		if it.get("next", 0) > _looked and not jumped:
+			continue
 		if not it["enabled"].call():
+			it["next"] = _looked + 2
 			continue
 		var at: Vector3 = it["pos"].call()
-		if player.global_position.distance_to(at) >= it["radius"]:
+		var off: float = from.distance_to(at) - it["radius"]
+		if off >= 0.0:
+			it["next"] = _looked + clampi(int(off / 4.0), 1, 7)
 			continue
 		var c := AimedAt.cost(player, at) - PRIORITY * int(it.get("priority", 0))
 		var held := c - (AimedAt.HOLD if is_same(it, last) else 0.0)

@@ -172,10 +172,7 @@ func build() -> void:
 		_rock_mat.set_shader_parameter("night_sink", 0.0)
 	_shard_mat = _rock_mat
 	if not is_nan(fissure_x):
-		_shard_mat = rock_material(Color.WHITE, height)
-		for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
-				["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0]]:
-			_shard_mat.set_shader_parameter(p[0], p[1])
+		_shard_mat = split_material(height)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	_wing_parts.clear()
@@ -196,7 +193,7 @@ func build() -> void:
 			r[part] = r[part].map(_pack)
 		if with_foot:
 			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k)) + range(4).map(func(k: int) -> ArrayMesh: return load(FOOT + "maw_%d.res" % k)) + range(2).map(func(k: int) -> ArrayMesh: return load(FOOT + "shard_%d.res" % k))
-			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
+			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k)) + range(2).map(func(k: int) -> ArrayMesh: return load(FOOT + "tall_%d.res" % k))
 		if winged:
 			var face: Resource = load(WINGS + "face.res")
 			for part in ["lower", "upper"]:
@@ -227,6 +224,15 @@ func build() -> void:
 		add_child(amb)
 		if _storm:
 			_storm.connect("lightning", amb.thunder)
+
+
+## Flat split stone: the splinters and blocks round the fissure, and what fell from them.
+static func split_material(tall: float) -> ShaderMaterial:
+	var m := rock_material(Color.WHITE, tall)
+	for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
+			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")]]:
+		m.set_shader_parameter(p[0], p[1])
+	return m
 
 
 ## The Wall's rock material (vertex colours multiply `color`). Other scripts
@@ -555,7 +561,7 @@ func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Foot" if low else "High"
 	mi.mesh = m
-	mi.material_override = _shard_mat if m.resource_path.contains("shard_") else _rock_mat
+	mi.material_override = _shard_mat if m.resource_path.contains("shard_") or m.resource_path.contains("tall_") else _rock_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (as the plain face up there)
 	g.add_child(mi, true)
 	if low:
@@ -817,7 +823,7 @@ func _build_foot_mist() -> void:
 		return
 	# On both sides of the great maw it lies high and thick, at any hour.
 	_bank_mat = m.duplicate()
-	_bank_mat.set_shader_parameter("density", 0.8)
+	_bank_mat.set_shader_parameter("density", 1.0)
 	_bank_mat.set_shader_parameter("bank", 1.0)
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.25)
@@ -826,7 +832,7 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
 	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)
-		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [22.0, 50.0, 88.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
+		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [34.0, 74.0, 118.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for k in vs.size():
 			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + [30.0, 16.0, 7.0][layer]
