@@ -13,8 +13,8 @@ class Late extends Node:
 		moved.emit()
 
 const Motions := preload("res://tests/cloth_motions.gd")
-const DEEP := 0.05          # metres a sole may go in, times the animal's size
-const HIGH := 0.05          # and how far above the ground the lowest point of its step may be
+const DEEP := 0.02          # metres a sole may go in, times the animal's size
+const HIGH := 0.02          # and how far above the ground the lowest point of its step may be
 
 var fails := 0
 var say := false
@@ -123,7 +123,7 @@ func _ride(id: String, land: String, slope: float, way: float, late: Late) -> vo
 			low = [0.0]
 		var worst: float = low.min()
 		var least: float = low.max()
-		var room := size * (2.4 if land == "bumps" and pace == "gallop" else 1.0)
+		var room := size
 		_check(worst > -DEEP * room and least < HIGH * room, "%s %s %s: soles between %.1f cm in and %.1f cm above at their lowest" % [id, land, pace, -worst * 100.0, least * 100.0])
 		_check(off == 0 or land == "bumps", "%s %s %s: on the ground all the time (%d of 70 pictures in the air)" % [id, land, pace, off])
 		if land != "bumps":

@@ -59,7 +59,7 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_trot = lerpf(_trot, rig._trot * (1.0 - rig._gallop) * moving, ease)
 	_walk = lerpf(_walk, (1.0 - rig._trot) * (1.0 - rig._gallop) * moving, ease)
 	_air = lerpf(_air, clampf(rig.fly, 0.0, 1.0) * clampf(rig._speed / 12.0, 0.0, 1.0), ease)
-	var quiet := clampf(2.7 / maxf(rig.pace, 0.1), 0.5, 1.0)
+	var quiet := clampf(2.7 / maxf(rig.pace, 0.1), 0.65, 1.0)
 
 	# Thrown and caught. The saddle in the world, the ground under it included.
 	var here := rig.global_position + seat.origin
@@ -89,7 +89,7 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 
 	var post := 0.5 - 0.5 * cos(phase - 0.45 * TAU)          # up on one pair of legs, down on the other
 	var bound := cos(phase - 0.02 * TAU)                      # +1 between two bounds, when nothing is on the ground
-	var riding := _trot * post * 0.095 * quiet + _run * (0.038 + 0.022 * bound * quiet) + _walk * 0.020 * (1.0 + sin(phase * 2.0))
+	var riding := _trot * post * 0.095 * quiet + _run * (0.062 + 0.052 * bound * quiet) + _walk * 0.020 * (1.0 + sin(phase * 2.0))
 	rise = riding + _off
 	squash = clampf(-_off / 0.055, 0.0, 1.0)
 	beat = seat.origin.y + rise
@@ -98,15 +98,15 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_side = sin(phase) * (1.9 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
-	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
-	_hand = (0.17 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
+	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.54 - 0.34 * cos(phase - 0.10 * TAU) * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
+	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.10 * sin(phase - 0.6) * _run) * quiet
+	_hand = (0.34 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 
 	var slope: float = ground.pitch if ground else 0.0
 	# Uphill they lean into it, downhill they sit back: the trunk stays nearer upright than the saddle.
-	fold += clampf(slope * 0.42, -0.24, 0.34)
+	fold += clampf(slope * (1.35 if slope > 0.0 else 0.95), -0.48, 0.7)
 	var turn: Basis = (ground.basis if ground else Basis()) * Basis(Vector3.RIGHT, climb)
-	look.seat_shift = turn * (seat.origin + Vector3(sin(phase) * 0.030 * _walk, rise, -0.035 * _trot * post - 0.04 * _run + 0.012 * _walk * sin(phase * 2.0)))
+	look.seat_shift = turn * (seat.origin + Vector3(sin(phase) * 0.030 * _walk, rise, -0.035 * _trot * post - _run * (0.045 + 0.035 * sin(phase)) * quiet - clampf(slope, -0.5, 0.6) * 0.09 + 0.012 * _walk * sin(phase * 2.0)))
 	look.seat_pitch = climb * 0.85 + _back * 0.75 + slope * 0.55
 	look.seat_roll = _roll * 0.85
 	if ground:
@@ -150,7 +150,7 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 	# the ball of the foot on the tread, the heel a little below it
 	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.050 * tall
 	# the leathers swing with the stride, and the lower leg with them
-	ankle += on * (0.022 * sin(_beat_at - 0.8 + (0.35 if s == "l" else 0.0)) * (_run + 0.7 * _trot + 0.5 * _walk) - 0.05 * _air) * tall
+	ankle += on * (0.022 * sin(_beat_at - 0.8 + (0.35 if s == "l" else 0.0)) * (2.2 * _run + 0.7 * _trot + 0.5 * _walk) - 0.05 * _air) * tall
 	var to := ankle - hip
 	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
 	var n := to.normalized()
@@ -165,7 +165,7 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 			want = try_it
 			break
 	_apart[s] = lerpf(_apart[s], want, 1.0 - exp(-6.0 * delta))
-	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.24 + squash * 0.16 + 0.05 * _run)
+	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.24 + squash * 0.16 + _run * (0.05 + 0.16 * sin(_beat_at - 0.3)))
 	return [ankle, on + out * float(_apart[s]), foot, smoothstep(0.0, 1.0, _held)]
 
 
