@@ -78,6 +78,19 @@ func _all(kind: String) -> Array:
 	return root.find_children("*", kind, true, false)
 
 
+## The game's own split of a frame (FrameLog.parts), mean: builders, scripts, physics, late, the rest (drawing, card, system)
+func _split(n: int) -> String:
+	var log_: Array = root.find_children("*", "", true, false).filter(func(x: Node) -> bool: return x is FrameLog)
+	if log_.is_empty():
+		return ""
+	var sum := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in n:
+		await process_frame
+		for k in mini(5, log_[0].parts.size()):
+			sum[k] += float(log_[0].parts[k]) / n
+	return "builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest %.1f" % sum
+
+
 ## name -> Callable(false) to switch it off, Callable(true) to put it back
 func _things() -> Dictionary:
 	var env: Environment = root.get_camera_3d().environment if root.get_camera_3d().environment else root.world_3d.environment
@@ -258,6 +271,7 @@ func _spot(label: String, at: Vector2) -> void:
 	print("PART %s facing %d, all on: frame %.1f, drawing on the processor %.1f, card %.1f | %d draws, %.1f M triangles" % [label, yaw, on.x, on.y, on.z,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+	print("PART %s split: %s" % [label, await _split(frames)])
 	var got := []
 	for nm: String in things:
 		var n := frames / 4 if nm.begins_with("part ") else frames
