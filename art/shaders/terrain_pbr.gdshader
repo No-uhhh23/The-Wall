@@ -430,7 +430,7 @@ void fragment() {
 		// The badlands: the wind has combed the sand between the tufts, and in the hollows the last water left a cracked skin.
 		float comb = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(14.0, 60.0, dist)) * smoothstep(0.40, 0.58, nm.b * 0.6 + nb.g * 0.4);
 		const vec2 lay = vec2(0.60, 0.80);
-		float ph = dot(p.xz, lay) * 11.0 + nb.r * 70.0 + nm.r * 26.0 + nf.r * 3.0;
+		float ph = dot(p.xz, lay) * 11.0 + nb.r * 34.0 + nm.r * 13.0 + nf.r * 1.6;
 		g.n = normalize(g.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.60 * comb * smoothstep(0.90, 0.98, wn.y));
 		g.albedo = mix(g.albedo, vec3(0.66, 0.40, 0.21), 0.30 * wa.w * (1.0 - rockiness));
 		g.albedo = mix(g.albedo, vec3(0.70, 0.43, 0.23), comb * 0.75) * (1.0 + sin(ph) * 0.22 * comb);
@@ -438,11 +438,11 @@ void fragment() {
 		float sharp_ = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 30.0, dist));
 		if (sharp_ > 0.01) {      // near the eye: small ripples across the great ones, every grain, blue in the lee
 			vec4 s1 = noise4(p.xz, 0.9);
-			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 42.0 + nm.b * 60.0 + s1.r * 5.0;
+			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 30.0 + nm.b * 15.0 + s1.r * 2.2;
 			float edge_ = smoothstep(-0.2, 0.9, sin(ph2));
 			float grain_ = noise4(p.zx, 0.16).g;
-			g.albedo *= mix(vec3(1.0), mix(vec3(0.60, 0.60, 0.78), vec3(1.10), edge_) * (0.72 + 0.56 * grain_), sharp_ * 0.85);
-			g.n = normalize(g.n + vec3(0.45, 0.0, 0.89) * cos(ph2) * 0.42 * sharp_ + vec3(s1.g - 0.5, 0.0, s1.b - 0.5) * 0.35 * sharp_);
+			g.albedo *= mix(vec3(1.0), mix(vec3(0.82, 0.80, 0.90), vec3(1.05), edge_) * (0.74 + 0.52 * grain_), sharp_ * 0.9);
+			g.n = normalize(g.n + vec3(0.45, 0.0, 0.89) * cos(ph2) * 0.17 * sharp_ + vec3(s1.g - 0.5, 0.0, s1.b - 0.5) * 0.35 * sharp_);
 		}
 	}
 
@@ -627,6 +627,8 @@ void fragment() {
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
 		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
 		swept_ += 0.13 * smoothstep(7.5, 3.0, abs(way_.y + (nm.b - 0.5) * 5.0)) * smoothstep(4.0, 12.0, way_.x) * smoothstep(74.0, 58.0, way_.x);
+		swept_ -= 0.10 * smoothstep(7.0, 26.0, abs(way_.y + (nm.r - 0.5) * 9.0));      // one sheet about the way, and little of it elsewhere
+		ice *= smoothstep(0.955, 0.985, up);
 		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.50, 0.555, swept_) * 0.85);      // the snow's lip stands bright over it
 		float under_lip = smoothstep(0.590, 0.562, swept_);
 		ice *= smoothstep(0.560, 0.574, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
@@ -645,8 +647,8 @@ void fragment() {
 				split = min(split, (sqrt(a2) - sqrt(a1)) * (s == 0 ? 1.0 : 1.6));
 			}
 			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
-			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.42 + 0.20 * smoothstep(0.22, 0.0, split) + 0.30 * smoothstep(0.50, 0.75, nf.b) * smoothstep(0.62, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
+			vec3 deep = mix(vec3(0.018, 0.085, 0.15), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.70 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
 			if (abs(way_.y) < 9.0) {      // deep in it lies something as long as the way itself, whole, ribs and all
 				float a_ = way_.x;
 				float s_ = way_.y - 1.1 * sin(a_ * 0.11);

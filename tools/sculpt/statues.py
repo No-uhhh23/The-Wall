@@ -350,7 +350,7 @@ def fen_toad():
     P, I = tidy(P, I[near[I].all(1)]); P = P - [mid[0], .022, mid[2]];
     P = P * [-1, 1, -1]
     P = P / P[:, 1].max()
-    Q = crisp(P, I, .7)                                                                                    # its eyes are put in by gate_sights.gd (_wake)
+    Q = crisp(P, I, .3)                                                                                    # its eyes are put in by gate_sights.gd (_wake)
     Q[:, 1] -= .30 * ss(.13, .05, Q[:, 1])                                                                  # its belly goes on down into the mud
     a = .40 * ss(-.55, .35, Q[:, 2]); c, s_ = np.cos(a), np.sin(a); z = Q[:, 2] + .45                          # it bends down over whoever comes: both eyes on them, its mouth open at the water
     Q = np.stack([Q[:, 0], Q[:, 1] * c - z * s_, z * c + Q[:, 1] * s_ - .45], -1)

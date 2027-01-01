@@ -260,6 +260,7 @@ void fragment() {
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
+	d *= 1.0 - throat * smoothstep(0.0, -0.35, v_mn.y);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
 	if (bark > 0.0) {      // moss lies thick on whatever faces up and creeps down the sides in tongues
 		float creep = tri(vec3(v_m.x * 9.0, v_m.y * 3.2, v_m.z * 9.0), tb) * 0.55 + tri(v_m * 27.0, tb) * 0.25 + tri(v_m * 70.0, tb) * 0.16 - 0.08;
@@ -283,7 +284,7 @@ void fragment() {
 		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
 		float drift = smoothstep(0.52, 0.72, sn_noise(v_w.xz * 0.05 + 17.0));      // flowers in drifts, thick and thin
 		float bloom = drift * smoothstep(0.70, 0.78, sn_noise(v_w.xz * 1.7 + 5.0));
-		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.85);
+		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.45);
 		c = mix(c, sward, grown * mat_);
 		d = mix(d, mat_, grown);
 	}

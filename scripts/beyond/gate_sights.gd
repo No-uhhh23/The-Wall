@@ -152,7 +152,7 @@ const OWN := {
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 116.0, 4.0, 46.0, -4.0, Vector2(2, -2), 0.0, -38.0, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 116.0, 4.0, 46.0, -4.0, Vector2(2, -2), 0.17, -38.0, true],
 		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(2, -5), 0.10, 0.0, true],
 		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
@@ -552,7 +552,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "wonder_forge_king":      # iron that rusted for an age, black where the heat still reaches it
 		if not _stones.has("king"):
 			var king: ShaderMaterial = Monuments.iron_material(Color(0.20, 0.16, 0.14)).duplicate()
-			for k: Array in [["metal", 0.78], ["molten", 1.0], ["base", Color(0.17, 0.165, 0.17)], ["band", Color(0.21, 0.10, 0.05)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
+			for k: Array in [["metal", 0.55], ["rock", 0.6], ["tint", 0.6], ["rock_size", Vector2(12.0, 3.2)], ["cracked", 0.35], ["molten", 1.0], ["base", Color(0.17, 0.165, 0.17)], ["band", Color(0.21, 0.10, 0.05)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
 				king.set_shader_parameter(k[0], k[1])
 			_stones["king"] = king
 		return _stones["king"]
@@ -785,7 +785,7 @@ const INNER := {
 ## The gate's own light falls past the traveller onto the ground before them, which mostly lies in the gate's shadow.
 func _gate_light(gen: BeyondWorldGen, spawn: StringName) -> void:
 	var out := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
-	for l: Array in [[Vector3(-4.5, 5.0, -4.0), 21.0, 2.0], [Vector3(5.0, 4.5, -19.0), 17.0, 1.3]]:
+	for l: Array in [[Vector3(-4.5, 5.0, -4.0), 21.0, 2.0], [Vector3(6.5, 4.5, -19.0), 17.0, 0.8]]:
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(0.80, 0.86, 1.0) if spawn == &"frostpeak_ledge" else Color(1.0, 0.86, 0.68)
 		var at: Vector3 = _gate + out * (l[0] as Vector3)
@@ -978,6 +978,9 @@ func _wake(pieces: Array) -> void:
 	ball.rings = 24
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/toad_eye.gdshader")
+	var skin: ShaderMaterial = _material("wonder_fen_toad", "mire").duplicate()
+	for k: Array in [["buried", 0.0], ["dust_amount", 0.25]]:
+		skin.set_shader_parameter(k[0], k[1])
 	for q: Array in [[Vector3(-0.030, 0.378, -0.880), 0.22], [Vector3(0.362, 0.390, -0.870), -0.22]]:
 		var eye := MeshInstance3D.new()
 		eye.name = "Eye"
@@ -986,6 +989,47 @@ func _wake(pieces: Array) -> void:
 		eye.transform = it * Transform3D(Basis(Vector3.UP, q[1]) * Basis(Vector3.RIGHT, -0.38), q[0])
 		eye.visibility_range_end = SEEN
 		add_child(eye, true)
+		var lids := MeshInstance3D.new()
+		lids.name = "Lids"
+		lids.mesh = _lids(ball.radius)
+		lids.material_override = skin
+		lids.transform = eye.transform
+		lids.visibility_range_end = SEEN
+		add_child(lids, true)
+
+
+## Folds of its own hide over an eye and under it, thick at the edge. The eye looks along -z.
+static func _lids(r: float) -> ArrayMesh:
+	const ACROSS := 40
+	const ROUND := 26
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.9 / r * 1.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color.WHITE)
+	st.set_smooth_group(0)
+	var base := 0
+	for part: Array in [[0.10, 3.5, 0.20], [-0.42, -2.6, -0.12]]:      # [angle of its edge above where it looks, where it ends behind, how far the edge bows]
+		for k in ROUND + 1:
+			for i in ACROSS + 1:
+				var x := lerpf(-1.0, 1.0, float(i) / ACROSS)
+				var t := maxf(float(k - 1), 0.0) / (ROUND - 1)
+				var open: float = part[0] + part[2] * (1.0 - x * x) * (0.6 if part[0] > 0.0 else 1.0)
+				var a := lerpf(open, part[1], pow(t, 1.5))
+				var q := Vector3(x, sin(a) * sqrt(maxf(1.0 - x * x, 0.0)), -cos(a) * sqrt(maxf(1.0 - x * x, 0.0)))
+				var thick := 0.97 if k == 0 else 1.07 + 0.07 * exp(-t * 9.0) + 0.030 * sin(t * 30.0) * exp(-t * 3.5) + 0.05 * noise.get_noise_3dv(q * r)
+				st.add_vertex(q * r * thick)
+		for k in ROUND:
+			for i in ACROSS:
+				var o := base + k * (ACROSS + 1) + i
+				var turn := [o, o + 1, o + ACROSS + 1, o + 1, o + ACROSS + 2, o + ACROSS + 1]
+				if part[1] > 0.0:
+					turn.reverse()
+				for at: int in turn:
+					st.add_index(at)
+		base += (ROUND + 1) * (ACROSS + 1)
+	st.generate_normals()
+	return st.commit()
 
 
 ## The furnace in the smith king's breast, and the metal that runs from his seat down the vale, going cold on its way.
@@ -1024,6 +1068,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 		var mid := pour.sample_baked(f * long)
 		var on := (pour.sample_baked(minf(f * long + 0.02, long)) - pour.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 		var wide := lerpf(0.036, 0.085, f * f) * (1.0 + 0.10 * sin(i * 0.31) + 0.06 * sin(i * 0.83 + 1.0))
+		wide *= 1.0 + 0.55 * (1.0 - absf(on.y)) * f      # it spreads where it lands
 		for k in 7:
 			var s := k / 3.0 - 1.0
 			run.set_uv(Vector2(s * wide * size, f * long * size))
@@ -1319,6 +1364,17 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(fall)
 	_gleam(she * Vector3(0.055, 1.215, -0.37), size * 0.16, COLOUR, 0.38)
 	_gleam(she * Vector3(-0.41, 0.88, -0.46), size * 0.10, COLOUR, 0.5)
+	var soft := OmniLight3D.new()      # the half of her face that the low sun leaves black
+	soft.light_color = Color(1.0, 0.80, 0.66)
+	soft.position = she * Vector3(0.36, 1.66, -0.72)
+	soft.omni_range = she.basis.x.length() * 0.62
+	soft.omni_attenuation = 0.7
+	soft.light_specular = 0.1
+	soft.distance_fade_enabled = true
+	soft.distance_fade_begin = 300.0
+	soft.distance_fade_length = 80.0
+	add_child(soft)
+	_by_hour.append([soft, 5.0, 1.5])
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
 		_gleam(she * Vector3(0.0465 + s * 0.036, 1.676, -0.402), size * 0.030, COLOUR, 1.1)
 		var tear := MeshInstance3D.new()
