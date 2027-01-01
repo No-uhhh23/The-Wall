@@ -496,7 +496,9 @@ def crag():
     ("Rocks" by rodrigogelmi.)"""
     import fast_simplification
     P, I = weld(*read(fetch("630c92c7ad7343a3b04b187f60965856"))); P = P - [*((P.min(0) + P.max(0)) / 2 * [1, 0, 1])]; P[:, 1] -= np.percentile(P[:, 1], 2); P = P / P[:, 1].max() * [1, 1.9, 1]; P = crisp(P / 2., I, .6) * 2.
-    P, I = tidy(P, I[(P[I][:, :, 1] > -.02).all(1)]); r = np.abs(P[:, [0, 2]]).max(1); P[:, 1] -= 1.5 * ss(r.max() - .30, r.max() - .02, r)      # its edge goes on down: it stands on slopes
+    P, I = tidy(P, I[(P[I][:, :, 1] > -.02).all(1)])
+    a = np.arctan2(P[:, 2], P[:, 0]); r = np.hypot(P[:, 0], P[:, 2]) / (2.16 * (1 + .09 * np.sin(3 * a + 1) + .05 * np.sin(7 * a) + .03 * np.sin(13 * a + 2)))      # no square corner of the scan is left
+    P, I = tidy(P - np.stack([0 * r, 1.7 * ss(.62, 1., r) ** 1.3, 0 * r], -1), I[(r[I] < 1.).all(1)])      # its flanks go on down: it stands on slopes
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=26000)
     return done(P.astype(float), I.astype(int))
 

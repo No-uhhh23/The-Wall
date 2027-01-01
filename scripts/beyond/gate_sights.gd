@@ -161,7 +161,6 @@ const OWN := {
 		["place_ash_ahead", 46.0, -4.4, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
 		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
 		["wonder_keep", 104.0, -78.4, 17.0, -30.0, Vector2(-3, 1), 0.0, -3.7, true],
-		["wonder_crag", 92.0, -80.0, 18.9, 60.0, Vector2(-3, 1), 0.0, -3.1, true],
 		["wonder_crag", 140.0, -56.6, 17.6, 170.0, Vector2(-3, -3), 0.0, -2.9, true]],
 	# What everyone took for an island. It is not asleep.
 	&"mirefen_shallows": [["wonder_fen_toad", 134.0, -14.0, 71.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
@@ -169,8 +168,8 @@ const OWN := {
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
 		["wonder_keep", 196.0, -104.0, 30.0, 140.0, Vector2(-3, 2), 0.0, -4.0, true],
-		["wonder_crag", 138.0, -92.0, 17.6, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
-		["wonder_crag", 96.0, -84.0, 18.9, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
+		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
+		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -5.5, true],
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
@@ -216,10 +215,9 @@ const OWN := {
 		["place_ash_back", 71.0, -25.0, 3.2, 165.0, Vector2(0, 3), 0.04, 0.0, true],
 		["place_ash_trudge", 60.0, -33.0, 2.8, 140.0, Vector2(4, 0), 0.04, 0.0, true],
 		["place_ash_kneel", 78.0, -21.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true],
-		["wonder_crag", 94.0, -88.0, 17.6, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
+		["wonder_crag", 94.0, -92.0, 14.0, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
 		["wonder_keep", 118.0, -92.0, 18.0, -20.0, Vector2(-3, -3), 0.0, -4.0, true],
-		["wonder_crag", 122.0, 12.8, 17.6, 150.0, Vector2(-3, -1), 0.0, -2.9, true],
-		["wonder_crag", 108.0, 62.0, 14.9, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
+		["wonder_crag", 116.0, 82.0, 11.0, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
 }
 
 ## Ahead, right, half its width: where the molten metal runs from the smith king's seat.
@@ -301,7 +299,7 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 			var low := spot.y
 			for k in 8:
 				low = minf(low, gen.height_at(spot.x + cos(k * TAU / 8.0) * size * 1.9, spot.z + sin(k * TAU / 8.0) * size * 1.9))
-			spot.y = maxf(low + 0.25 * size, spot.y - 1.15 * size)
+			spot.y = maxf(low + 0.25 * size, spot.y - 0.72 * size)
 		for smaller in 3:      # no room between the trails: a smaller one still fits
 			if spot.is_finite():
 				break
@@ -636,7 +634,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "wonder_frost_mammoth":      # old bone under rime, snow lying on whatever looks up
 		if not _stones.has("bone"):
 			var bone: ShaderMaterial = stone("frost").duplicate()
-			for k: Array in [["base", Color(0.66, 0.60, 0.50)], ["band", Color(0.46, 0.41, 0.36)], ["deep", Color(0.04, 0.09, 0.20)], ["dust", Color(0.90, 0.94, 1.0)], ["dust_amount", 0.9], ["bed_size", 9.0], ["rock", 0.5], ["rock_size", Vector2(26.0, 6.0)], ["cracked", 0.7], ["buried", 5.0], ["weathered", 0.7]]:
+			for k: Array in [["base", Color(0.61, 0.585, 0.535)], ["band", Color(0.43, 0.41, 0.41)], ["deep", Color(0.04, 0.09, 0.20)], ["dust", Color(0.90, 0.94, 1.0)], ["dust_amount", 0.9], ["bed_size", 9.0], ["rock", 0.5], ["rock_size", Vector2(26.0, 6.0)], ["cracked", 0.7], ["buried", 5.0], ["weathered", 0.7]]:
 				bone.set_shader_parameter(k[0], k[1])
 			_stones["bone"] = bone
 		return _stones["bone"]
@@ -964,7 +962,7 @@ const INNER := {
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(-0.608, 0.274, -0.300), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(-0.670, 0.181, -0.288), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.335, 0.535, -0.70), 0.10, Color(1.0, 0.36, 0.08), 1.1, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
+	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.555, -0.74), 0.17, Color(1.0, 0.34, 0.07), 1.7, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
 }
 
@@ -1425,7 +1423,7 @@ func _sun_in_leaves(gen: BeyondWorldGen, spawn: StringName) -> void:
 	for q: Array in [[31.0, -9.0, 4.5, 0.13], [44.0, 12.5, 6.0, 0.15], [58.0, -21.0, 7.5, 0.12], [63.0, 27.0, 7.0, 0.11], [38.0, -24.0, 4.0, 0.10], [27.0, 15.5, 3.2, 0.10]]:
 		var at := gate + face * Vector3(q[1], 0, -float(q[0]))
 		at.y = gen.drawn_height_at(at.x, at.z) + 17.0
-		_by_hour.append([_gleam(at, 30.0, Color(1.0, 0.90, 0.56), q[3], true), float(q[3]), 0.02])
+		_by_hour.append([_gleam(at, 30.0, Color(1.0, 0.90, 0.56), q[3]), float(q[3]), 0.02])
 		((get_child(get_child_count() - 1) as MeshInstance3D).mesh as QuadMesh).size = Vector2(float(q[2]) * 2.0, 52.0)
 
 
@@ -2813,7 +2811,7 @@ func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
 			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
 			# Before its breast the sand lies under the paws.
 			var off := Vector2((x - 0.13 * size) * 0.62, z + 1.02 * size)
-			var heap := on.origin.y + 0.115 * size + 0.8 * sin(x * 0.13 - z * 0.06) - 0.52 * (sqrt(off.length_squared() + 90.0) - 9.5)
+			var heap := on.origin.y + 0.175 * size + 0.8 * sin(x * 0.13 - z * 0.06) - 0.52 * (sqrt(off.length_squared() + 90.0) - 9.5)
 			q.y = maxf(q.y, heap) + 1.4 * exp(-absf(q.y - heap) * 0.5) * smoothstep(-14.0, 0.0, heap - q.y)
 			verts.append(q)
 			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
