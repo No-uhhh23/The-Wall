@@ -16,6 +16,8 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
   fragment shader twice. `FirstPass` (`scripts/essentials/first_pass.gd`, `art/shaders/include/first_pass.gdshaderinc`)
   skips all of it the first time. A NEW OPAQUE SHADER of more than a few lines should use it too: wrap the body of
   `fragment()` as the include says. Not for shaders with discard, ALPHA or DEPTH.
+  Shaders whose body sits in an include (town_surface, plant_bark_body, plant_card_body) were missed at first and have it since PR 626:
+  the cloud draws one town building 23-46% faster, and it looks the same. `vrm_toon` and `climb_rock_body` cut holes and still do it all twice.
 - Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
