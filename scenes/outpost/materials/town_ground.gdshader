@@ -127,6 +127,7 @@ void fragment() {
 	float rut = 0.0;
 	float soft = 0.0;
 	float blob = 0.0;
+	float lane_side = 1.0;
 	float tuft = 0.0;
 	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
 	if (earth_here) {
@@ -140,6 +141,7 @@ void fragment() {
 		if (lane.g > 0.0) {
 			float off = (lane.r - 0.5) * 8.0 + (sn_noise(xz * 0.31 + 17.0) - 0.5) * 0.9 + (sn_noise(xz * 1.3 + 3.0) - 0.5) * 0.16;
 			soft = smoothstep(0.30, 0.62, sn_fbm(xz * 0.13 + 57.0));
+			lane_side = off < 0.0 ? -1.0 : 1.0;
 			blob = smoothstep(0.36, 0.66, sn_noise(xz * 0.47 + 5.0 + 23.0 * step(0.0, off)) * 0.75 + sn_noise(xz * 1.7 + 41.0) * 0.25);      // here it has run together, there it is dry
 			rut = (1.0 - smoothstep(0.05, mix(0.28, 0.62, blob), abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
 			crown = (1.0 - smoothstep(0.18, 0.48, abs(off))) * lane.g;
@@ -222,6 +224,8 @@ void fragment() {
 			float wetness = rut * low;
 			dc = mix(dc, dc * vec3(0.62, 0.59, 0.57), smoothstep(0.02, 0.6, wetness));
 			float shore = wetness * mix(0.25, 1.12, blob) + (dents - 0.5) * 0.50 + (crumb - 0.5) * 0.22 + (sn_noise(xz * 0.83 + 13.0) - 0.5) * 0.85;      // broken up, never a strip
+			// never both ruts at once: a matched pair of puddles looks laid out
+			shore -= 0.55 * smoothstep(0.02, -0.06, (sn_noise(xz * 0.10 + 7.0) - 0.5) * lane_side);
 			float level = smoothstep(0.988, 0.997, normalize(v_world_normal).y);      // water does not stand on a slope
 			dc = mix(dc, dc * vec3(0.62, 0.585, 0.56), smoothstep(0.15, 0.80, shore) * level);      // mud round it
 			pool = smoothstep(0.64, 1.16, shore) * 0.88 * dirt * level;
@@ -320,5 +324,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * bump_strength * 0.03 * fade, det));
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool * 0.92));
 	ROUGHNESS = mix(1.0, 0.13, pool);
-	SPECULAR = 0.11 * pool;
+	SPECULAR = 0.35 * pool;
 }

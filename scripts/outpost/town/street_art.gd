@@ -407,7 +407,7 @@ static func standing_stones(tm: TownMesh, c: Vector3, radius: float) -> void:
 ## dressed for the letters, smaller ones and moss about its foot.
 ## old: split from a bigger rock and never squared: only the field with the words is flat.
 static func name_boulder(foot: TownMesh, face: TownMesh, old := false) -> void:
-	Stones.block(face, Vector3(0, 0.92, 0), Vector3(3.1, 1.95, 0.36), "ancient_cut" if old else "ancient_smooth", Vector3(0, 0, 0), 9, 0.02, 0.10)
+	Stones.block(face, Vector3(0, 0.92, 0), Vector3(3.1, 1.95, 0.36), "stone_cut" if old else "ancient_smooth", Vector3(0, 0, 0), 9, 0.02, 0.10)
 	if old:
 		for e: Array in [[-1.62, 0.55, 0.7, 1.1, 7.0], [-1.56, 1.45, 0.62, 0.9, 24.0], [-0.95, 1.92, 0.95, 0.42, 11.0], [-0.1, 2.02, 1.0, 0.46, -5.0], [0.72, 1.86, 0.8, 0.34, -17.0], [1.62, 1.22, 0.5, 0.85, -12.0], [1.68, 0.45, 0.6, 1.0, 5.0]]:
 			Stones.block(face, Vector3(e[0], e[1], 0.0), Vector3(e[2], e[3], 0.52), "ancient_cut", Vector3(4, 5.0 * sin(e[1] * 9.0), e[4]), 7, 0.2)

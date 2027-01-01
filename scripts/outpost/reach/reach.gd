@@ -668,7 +668,8 @@ func _place(n: String) -> void:
 		if from == West and _graves.is_empty() and n in ["rows_a", "rows_b", "kindled"]:
 			await _lay_graves()
 		from.call("finish_" + n, root, self)
-	in_open(root)
+	if n != "lodge":      # (one looks in under its roof: there it is dim)
+		in_open(root)
 	places[n] = root
 	place_up.emit(n, root)
 

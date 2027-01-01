@@ -13,6 +13,7 @@ const FONT := "res://scenes/ui/fonts/Cinzel-Bold.ttf"
 const LOOKS := {
 	"stone": {"depth": 0.07, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.1, 0.085, 0.075), "inlay": Color(0.95, 0.72, 0.36), "amount": 0.93, "glow": 0.55},
 	"slab": {"depth": 0.035, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.36, 0.34, 0.31), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
+	"slab_old": {"depth": 0.05, "floor": Color(0.10, 0.09, 0.085), "wall": Color(0.42, 0.395, 0.355), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
 	# signs: cut deep with sloping sides, and the bottom of every letter limed
 	# pale, whole and even (Noah: the wood is worn, the words never are)
 	"wood": {"depth": 0.023, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.27, 0.17, 0.1), "inlay": Color(0.97, 0.88, 0.66), "amount": 1.0, "glow": 0.8},
@@ -599,7 +600,7 @@ static func stone(parent: Node, at: Vector3, yaw: float, text: String, old := fa
 	shape.commit(root, "Slab")
 	for side in 2:
 		var b := Basis(Vector3.UP, PI * side)
-		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.45, 1.0), "slab", 60.0)
+		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.1, 1.05) if old else Vector2(2.45, 1.0), "slab_old" if old else "slab", 60.0)
 	return root
 
 

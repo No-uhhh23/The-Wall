@@ -41,7 +41,7 @@ static func gallery(tm: TownMesh, k: int) -> void:
 	for q in 2:      # the colours it flew, or what is left of them
 		var x: float = [-13.5, 2.7][q]
 		J.cloth(tm, 12, 26, [["cloth_slate", "cloth_moss"], ["cloth_crimson", "cloth_gold"]][k][q], 5, Vector2(3.4, 17.0), func(u: float, v: float) -> Vector3:
-			var torn := 0.62 + 0.20 * sin(u * 11.0 + q * 2.0) + 0.18 * sin(u * 27.0 + q)      # in rags from the hem up
+			var torn := 0.78 + 0.12 * sin(u * 7.0 + q * 2.0) + 0.06 * sin(u * 23.0 + q)      # in rags from the hem up
 			return Vector3(x + (u - 0.5) * (3.3 - 0.9 * v + 0.35 * sin(v * 13.0 + q) * v), 0.2 - v * 17.0 * torn, 4.1 + 0.6 * sin(v * 5.0 + u * 2.0 + q) * v), "lrb")
 	for q in 34:      # a stair down the face, and where it broke off
 		if q in [21, 22, 23]:
@@ -70,7 +70,7 @@ static func build(reach: Reach, side: float) -> void:
 		if key == "canvas":      # a hundred years of weather: what is left of its colour
 			var left := PackedColorArray()
 			for c: Color in cut._surfaces[key].c:
-				left.append(Color(c.r, c.g, c.b).lerp(Color(0.20, 0.18, 0.15), 0.7) * 0.36)
+				left.append(Color(c.r, c.g, c.b).lerp(Color(0.30, 0.20, 0.11), 0.7) * 0.34)
 			cut._add_surface(mesh, key, cut._surfaces[key], left)
 			var rag := StandardMaterial3D.new()
 			rag.vertex_color_use_as_albedo = true

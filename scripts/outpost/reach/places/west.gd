@@ -282,6 +282,11 @@ static func draw_lodge(tm: TownMesh, h: Callable) -> void:
 		var on := Vector3(r.randf_range(-3.6, 3.6), 0.0, 2.35 + r.randfn(0, 0.45))
 		var s := r.randf_range(0.5, 0.95) if k < 7 else r.randf_range(0.08, 0.26)
 		Stones.block(tm, on + Vector3(0, -0.03 if k < 7 else s * 0.1, 0), Vector3(s, 0.14 if k < 7 else s * 0.55, s * 0.75), "ancient_cut" if k % 3 else "stone_dark_cut", Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 5, 0.22)
+	Things.logs(tm, Vector3(4.55, 0.0, 1.3), 84.0, 5, 4, 0.13, 1.5, 4784)      # his wood for the winter, against the end wall
+	for e: Array in [["bush", 4.7, 3.0, 2.1], ["bush", 5.5, 3.9, 1.5], ["bush", 3.6, 4.6, 1.2], ["plume", 4.1, 3.8, 1.7], ["tussock", 2.6, 4.9, 1.7], ["plume", 1.1, 5.1, 1.5], ["tussock", -0.9, 4.8, 1.6], ["dock", 5.2, 2.2, 1.5], ["nettle", 4.5, 0.2, 1.4], ["nettle", 4.9, -0.8, 1.5], ["tussock", -2.9, 5.1, 1.5]]:
+		tm.herb(e[0], Vector3(e[1], -0.05, e[2]), e[3], r.randf() * TAU, Color(0.72, 0.66, 0.44))
+	for k in 40:      # turf hangs over the eave in rags
+		tm.herb(["tussock", "meadow", "trail"][k % 3], Vector3(r.randf_range(-4.2, 4.2), 2.33, 2.42 + r.randfn(0, 0.06)), r.randf_range(0.35, 0.8), r.randf() * TAU, Color(0.74, 0.7, 0.46))
 	for k in 26:      # grass has come in under the eaves
 		var a := r.randf_range(-4.2, 4.2)
 		tm.herb(["meadow", "spikes", "meadow", "daisy"][k % 4], Vector3(a, 0, 2.2 + absf(r.randfn(0, 0.5))), r.randf_range(0.6, 1.1), r.randf() * TAU, Color(0.93, 0.92, 0.86))
@@ -308,15 +313,15 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float, graves := 
 				if x + w > long - 0.12:      # the corner stone ends at the corner
 					w = long + 0.26 - x
 				var p := a.lerp(b, (x + w * 0.5) / long) + out * r.randfn(0, 0.028)
-				var key: String = ["ancient_cut", "ancient_cut", "stone_cut", "stone_dark_cut"][r.randi() % 4] if graves else ("stone_cut" if r.randf() < 0.6 else "stone_warm_cut")
-				if y < 0.3 and r.randf() < 0.6:      # damp at the foot
+				var key: String = ["ancient_cut", "ancient_cut", "ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 5] if graves else ("stone_cut" if r.randf() < 0.6 else "stone_warm_cut")
+				if y < 0.25 and r.randf() < 0.35:      # damp at the foot
 					key = "stone_dark_cut"
-				Stones.block(tm, Vector3(p.x, y + high * 0.5, p.y), Vector3(w * 0.95, high * r.randf_range(0.84, 1.0), 0.6), key, Vector3(r.randfn(0, 3.0), turn + r.randfn(0, 3.5), r.randfn(0, 3.0)), 4, 0.19)
+				Stones.block(tm, Vector3(p.x, y + high * 0.5, p.y), Vector3(w * 1.0, high * r.randf_range(0.93, 1.06), 0.6), key, Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.15)
 				x += w
 			y += high
 		tm.push_at(Vector3((a.x + b.x) * 0.5, 1.2, (a.y + b.y) * 0.5), turn)
 		tm.add_shape(TownMesh.box_shape(Vector3(long, 2.5, 0.55)), Transform3D(), "stone")
-		tm.box(Vector3(0, -0.4, 0), Vector3(long, 2.9, 0.3), "stone_dark", Vector3.ZERO, false)      # so no light shows through its joints
+		tm.box(Vector3(0, -0.4, 0), Vector3(long, 2.9, 0.38), "stone_smoked", Vector3.ZERO, false)      # so no light shows through its joints
 		tm.pop()
 	for s: float in [-1.0, 1.0]:      # the gables, up to the underside of the roof
 		for row in range(8, 12):
@@ -366,7 +371,7 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float, graves := 
 
 static func finish_lodge(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("lodge")
-	TownFx.light(root, Vector3(c.x - 1.0, ReachShape.ground(c.x, c.y) + 2.0, c.y + 2.0), Color(1, 0.68, 0.36), 1.3, 9.0)
+	TownFx.light(root, Vector3(c.x - 1.0, ReachShape.ground(c.x, c.y) + 1.9, c.y + 2.3), Color(1, 0.72, 0.42), 2.4, 9.0)
 
 
 # ---------------------------------------------------------------- the old rows
@@ -459,7 +464,7 @@ static func finish_kindled(root: Node3D, reach: Reach) -> void:
 	reach.set_graves(root, list)
 	candles.commit(root, "Candles", false)
 	var from := Vector2(c.x + 12.0, c.y - 13.5)
-	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's Row", true), "Kindled's Row", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's\nRow", true), "Kindled's Row", Vector3(c.x, 0, c.y))
 	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 11.0, c.y), Color(1, 0.58, 0.26), 15.0, 42.0)
 
 
@@ -646,7 +651,7 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 			continue
 		var g := r.randf_range(0.5, 1.3) * (1.6 if r.randf() < 0.15 else 1.0)
 		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.2), Vector3(r.randf_range(1.3, 2.3), g, r.randf_range(0.6, 1.0)), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 8), 90.0 - rad_to_deg(a) + r.randfn(0, 9), r.randfn(0, 6)), 5, 0.17)
-	for q in 26:      # its crown has slumped: stones of the cairn inside show through, scrub has taken hold
+	for q in 54:      # its crown has slumped: stones of the cairn inside show through, scrub has taken hold
 		var a := r.randf() * TAU
 		var p := c + Vector2.from_angle(a) * 13.0 * sqrt(r.randf())
 		if absf(angle_difference(a, PI * 0.5 * south)) < 0.5:
@@ -680,7 +685,7 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 	tm.box(Vector3(0.06, 1.85, -2.33), Vector3(0.26, 1.75, 0.06), "window", Vector3.ZERO, false)
 	for s: float in [-1.0, 1.0]:      # its two leaves, a hand's breadth of light between them
 		tm.push(Transform3D(Basis(Vector3.UP, s * -0.30), Vector3(s * 0.62 + 0.06, 0.98, -2.12)))
-		var leaf := Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s))
+		var leaf := Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s), "ancient_dark")
 		Old.cut(tm, leaf, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.25), 0.55), 0.035, "rune_old")
 		tm.pop()
 		W.candle(tm, Vector3(s * 0.85, 1.05, -1.85), 0.24, false)
@@ -1168,15 +1173,27 @@ static func _camp(tm: TownMesh, h: Callable, c: Vector2, seed_value: int) -> voi
 		J.cloth(tm, 6, 7, ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_moss"][(k + seed_value) % 4], [4, 0, 1, 2][k], Vector2(a.distance_to(b) * wide, long), func(u: float, v: float) -> Vector3:
 			var t := t0 + u * wide
 			return a.lerp(b, t) + Vector3(0.10 * sin(u * 7.0 + k) * v, -0.64 * t * (1.0 - t) - long * v, -0.16 * v * v + 0.05 * sin(u * 9.0 + k) * v))
-	for k in 70:      # the slope round about, trodden and littered: stones, chips, what grass is left
-		var on := f + Vector2.from_angle(r.randf() * TAU) * r.randf_range(2.6, 9.0)
-		if absf(on.x - c.x) < 3.2 and absf(on.y - c.y) < 1.9 or ReachShape.off_road(on.x, on.y) < 1.2:
+	for k in 190:      # the slope round about, trodden and littered: stones, chips, what grass is left
+		var on := f + Vector2.from_angle(r.randf() * TAU) * r.randf_range(2.6, 14.0)
+		if absf(on.x - c.x) < 3.2 and absf(on.y - c.y) < 1.9 or ReachShape.off_road(on.x, on.y) < 1.7 or ReachShape.edge(on.x) - on.y < 3.2:
 			continue
 		if k % 5 < 3:
 			var s := r.randf_range(0.07, 0.24) * (2.4 if r.randf() < 0.1 else 1.0)
 			Stones.block(tm, Kit.on(h, on.x, on.y, s * 0.08), Vector3(s * 1.3, s * 0.6, s), "boulder" if k % 2 else "ancient_cut", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 9)), 3, 0.22)
 		else:
 			tm.herb(["tussock", "dock", "meadow", "nettle"][r.randi() % 4], Kit.on(h, on.x, on.y, -0.01), r.randf_range(0.35, 0.9), r.randf() * TAU, Color(0.74, 0.68, 0.45))
+	for k in 34:      # the bank down to the road: washed out, stones and roots standing in it
+		var x := c.x + r.randf_range(-8.0, 13.0)
+		var to := 1.0 if c.y > ReachShape.road(x) else -1.0
+		var on := Vector2(x, ReachShape.road(x) + to * r.randf_range(1.9, 4.2))
+		if Vector2(on.x - c.x, on.y - c.y).length() < 2.6 or on.distance_to(f) < 1.9:
+			continue
+		for q in r.randi_range(1, 3):
+			var p := on + Vector2(r.randfn(0, 0.45), r.randfn(0, 0.3)) * float(q > 0)
+			var s := r.randf_range(0.3, 0.75) if q == 0 else r.randf_range(0.1, 0.28)
+			Stones.block(tm, Kit.on(h, p.x, p.y, s * 0.04), Vector3(s * 1.3, s * 0.6, s), "boulder", Vector3(r.randfn(0, 11), r.randf() * 180.0, r.randfn(0, 11)), 4, 0.21)
+		for q in r.randi_range(1, 4):
+			tm.herb(["tussock", "meadow", "dock", "nettle"][r.randi() % 4], Kit.on(h, on.x + r.randfn(0, 0.5), on.y + r.randfn(0, 0.35), -0.02), r.randf_range(0.4, 1.0), r.randf() * TAU, Color(0.72, 0.68, 0.44))
 	F.crate(tm, Kit.on(h, c.x - 2.7, c.y + 2.5), 0.6, 22.0)
 	F.barrel(tm, Kit.on(h, c.x - 0.6, c.y + 1.9))
 	W.sack(tm, Kit.on(h, c.x - 2.0, c.y + 2.2), 50.0)
