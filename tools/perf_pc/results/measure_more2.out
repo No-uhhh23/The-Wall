@@ -1,0 +1,68 @@
+copy at 7048b9a1e9d5711694ebd622b8c7232c7664248b
+== import: 24 s
+== beyond0: 380 s
+PART beyond 0 (-339, -159) facing 0: frame 13.6, drawing on the processor 4.5, card 13.0
+PART beyond 0 (-339, -159) facing 90: frame 13.9, drawing on the processor 4.3, card 13.5
+PART beyond 0 (-339, -159) facing 180: frame 13.7, drawing on the processor 4.4, card 13.1
+PART beyond 0 (-339, -159) facing 270: frame 12.0, drawing on the processor 4.1, card 10.8
+PART beyond 0 (-339, -159) facing 90, all on: frame 13.8, drawing on the processor 4.1, card 13.6 | 1770 draws, 7.0 M triangles
+PART beyond 0 (-339, -159) split: builders 0.2, scripts 3.6, physics 0.8, late 1.5, rest 7.9
+[main watch] frames again after 27 s
+PART beyond 0 (-339, -159) | the land (no 3D at all)                  saves   6.9 /   3.1 /  13.9
+PART beyond 0 (-339, -159) | sun shadows                              saves   2.8 /   0.6 /   3.4
+PART beyond 0 (-339, -159) | shadows of fields (MultiMesh)            saves   1.2 /   0.2 /   1.1
+PART beyond 0 (-339, -159) | sun shadows, 2 splits for 4              saves   1.1 /   0.2 /   1.2
+PART beyond 0 (-339, -159) | lamps and spots                          saves   1.0 /   0.4 /   1.0
+PART beyond 0 (-339, -159) | SSAO                                     saves   0.4 /  -0.3 /   0.9
+PART beyond 0 (-339, -159) | 5/6 of the lines (900 for 1080)          saves   0.5 /   0.1 /   0.8
+PART beyond 0 (-339, -159) | shadow splits blended                    saves   0.6 /   0.0 /   0.7
+PART beyond 0 (-339, -159) | sun shadows, half the reach              saves   0.5 /   0.1 /   0.5
+PART beyond 0 (-339, -159) | finer models (LOD threshold x2)          saves   0.4 /  -0.1 /   0.5
+PART beyond 0 (-339, -159) | sky                                      saves   0.3 /  -0.0 /   0.4
+PART beyond 0 (-339, -159) | glow                                     saves   0.3 /   0.1 /   0.2
+PART beyond 0 (-339, -159) | layer /root/Beyond/EssentialsHud         saves   0.3 /   0.1 /  -0.0
+PART beyond 0 (-339, -159) | shadows of buildings (Shadow nodes)      saves   0.3 /   0.2 /  -0.0
+PART beyond 0 (-339, -159) | physics at 60                            saves   0.2 /   0.0 /  -0.2
+PART beyond 0 (-339, -159) | layer /root/Beyond/LowHealth             saves   0.2 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/FallenNotes/@CanvasLayer@12272 saves   0.2 /   0.2 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/SongbookMenu          saves   0.2 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | layer /root/Beyond/SideQuestScene/Towns/@CanvasLayer@12348 saves   0.2 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | painterly finish                         saves   0.2 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | fog                                      saves   0.0 /  -0.0 /   0.2
+PART beyond 0 (-339, -159) | layer /root/Beyond/QuestCorner           saves   0.2 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | layer /root/Beyond/Player/PlayerCombatInput/CombatHud/DeathWords saves   0.1 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | layer /root/Beyond/Player/SkillCaster/SkillBar saves   0.1 /   0.1 /  -0.2
+PART beyond 0 (-339, -159) | layer /root/Essentials/LootFeed          saves   0.1 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | animation players                        saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | sun shadow map 2048 for 4096             saves   0.1 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Essentials/Notices           saves  -0.1 /  -0.1 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/SongbookMenu/@CanvasLayer@12290 saves   0.1 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | SSAO very low, 1 blur                    saves   0.1 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/Player/PlayerCombatInput/CombatHud saves   0.1 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | people and creatures                     saves   0.1 /   0.2 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/HUD                   saves  -0.2 /  -0.1 /   0.1
+PART beyond 0 (-339, -159) | SSAO very low                            saves   0.0 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | SSAO 1 blur for 2                        saves   0.0 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | layer /root/Loading                      saves   0.1 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | layer /root/Beyond/StoryBeyond/@CanvasLayer@375 saves  -0.1 /  -0.1 /   0.0
+PART beyond 0 (-339, -159) | people's shadows past 30 m               saves   0.0 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | whole game paused                        saves   0.0 /   0.6 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/SideQuestScene/@CanvasLayer@12329 saves  -0.3 /  -0.2 /   0.0
+PART beyond 0 (-339, -159) | small pictures in pictures               saves   0.0 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/SideQuestScene/@CanvasLayer@12334 saves   0.0 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | layer /root/Beyond/GameMenu              saves  -0.4 /  -0.2 /   0.0
+PART beyond 0 (-339, -159) | particles                                saves   0.0 /   0.1 /  -0.1
+PART beyond 0 (-339, -159) | HUD                                      saves  -0.0 /   0.2 /  -0.1
+PART beyond 0 (-339, -159) | people's shadows                         saves  -0.0 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Secrets/@CanvasLayer@316     saves  -0.0 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/DayNight/ClockHud     saves  -0.0 /  -0.1 /  -0.0
+PART beyond 0 (-339, -159) | FSR 2 (plain stretch)                    saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | layer /root/Essentials/KeysAndAccessibility saves  -0.1 /  -0.1 /  -0.0
+PART beyond 0 (-339, -159) | shadows of single things under 2 m past 30 m saves  -0.0 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | skeletons                                saves  -0.1 /   0.1 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/@CanvasLayer@10028    saves  -0.1 /  -0.0 /  -0.2
+PART beyond 0 (-339, -159) | lamps' shadows                           saves  -0.1 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | layer /root/Beyond/StoryBeyond/@CanvasLayer@376 saves  -0.2 /  -0.1 /  -0.2
+PART beyond 0 (-339, -159) | soft shadow filter                       saves  -2.6 /  -0.8 /  -2.5
+PART done
+[main watch] NO FRAME for 20 s. Last piece: 'chest: shape', loading screen false, worker jobs 0
