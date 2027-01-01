@@ -7,6 +7,7 @@ extends SceneTree
 ##     --path . --script res://tests/lag_walk.gd [-- --only=town|beyond --hold=2.5]
 ## --guard: leave a physics step out while every worker thread is busy (Jolt waits for them).
 ## --no-brow: hide the turf over the cliff's brink (reach.gd), to see if its first draw is the 1.8 s stop.
+## --load-only: end once the town stands and the curtain is gone (for hangs while loading).
 ## --clean-quit: end as when the game is closed (the engine then saves its pipeline store).
 ## Run it twice in a row: the second run shows what is left once the pipeline store is warm.
 
@@ -122,6 +123,11 @@ func _run() -> void:
 		# Through the real loading screen, as in play (FirstLook treats it differently).
 		load("res://scripts/ui/loading/loading_screen.gd").go(self, BeyondTravel.OUTPOST_SCENE, {})
 		await _wait_loaded(was)
+		if "--load-only" in OS.get_cmdline_user_args():
+			await create_timer(2.0).timeout
+			print("LAG load only: through after %.1f s" % (Time.get_ticks_msec() / 1000.0))
+			quit()
+			return
 		await create_timer(8.0).timeout
 		for i in TOWN.size():
 			await _spot("town %d" % i, TOWN[i])
