@@ -14,7 +14,9 @@ void vertex() {
 	v_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 d = normalize(v_o - v_eye);
 	d.y = min(d.y, -0.03);
 	float r = radius * (1.0 + 0.03 * breath);
@@ -32,4 +34,5 @@ void fragment() {
 	float light = exp(-deep * 0.20);
 	float ember = exp(-pow((deep - 22.0) / 7.0, 2.0)) * (0.55 + 0.45 * breath);
 	ALBEDO = flesh * light * 1.6 + vec3(0.16, 0.030, 0.018) * ember * (0.4 + 0.6 * ring);
+}      // FIRST_PASS
 }

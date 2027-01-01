@@ -35,6 +35,8 @@ const FINISH := {
 		"reflect_strength": 0.9, "brush_strength": 0.0, "paint_strength": 0.03, "sky_color": Color(1.25, 1.25, 1.3), "horizon_color": Color(1.0, 1.0, 1.0), "ground_color": Color(0.55, 0.52, 0.6)},
 }
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
 static var _mats: Dictionary = {}
 static var _meshes: Dictionary = {}
 
@@ -50,6 +52,17 @@ static func build(id: StringName, open := false) -> Node3D:
 	var n := _stand(_meshes[key])
 	n.name = key
 	return n
+
+
+## build(), shaped on a worker the first time (20 to 40 ms for a treasure). Await it, then ask build().
+static func ready_made(id: StringName) -> void:
+	var key := String(id)
+	if _meshes.has(key) or ResourceLoader.exists(DIR + key + ".res"):
+		return
+	var got := []
+	await Pace.on_worker(func() -> void: got.append(shape_mesh(id)), "loot: shape")
+	if not _meshes.has(key) and not got.is_empty():
+		_meshes[key] = got[0]
 
 
 static func build_shape(shape: String, c1s: String, c2s: String, glows: String = "") -> Node3D:

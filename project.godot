@@ -51,6 +51,10 @@ lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
 
+first_pass={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
+}
 night_amount={
 "type": "float",
 "value": 0.0

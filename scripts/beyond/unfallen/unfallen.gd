@@ -194,6 +194,8 @@ func _build_all() -> void:
 		_kept.append(await _loaded(f))
 	for i in UnfallenRunners.PEOPLE + 1:
 		_kept.append(await _loaded(UnfallenRunners.FILE % i))
+	await Pace.on_worker(Foley.stream.bind("wind"), "unfallen: wind")      # made by sum the first time, 60 ms
+	await UnfallenFinds.shape_all()
 	await Pace.rest("unfallen: files")
 	_far("mouths", near)
 	_solid("wave_shape.res", near, "stone")

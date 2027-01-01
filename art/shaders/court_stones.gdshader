@@ -27,7 +27,9 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float n1 = sn_noise(v_w.xz * 4.0 + v_h.xy * 20.0);
 	float n2 = sn_noise(v_w.xz * 21.0);
 	vec3 c = stone.rgb * (0.62 + 0.4 * v_h.y) * (0.90 + 0.20 * n1);
@@ -50,4 +52,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

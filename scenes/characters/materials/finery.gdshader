@@ -90,7 +90,9 @@ float relief(vec2 uv, float d, float tw, int pat) {
 	return texture(patterns, vec3(uv / TILE[pat], float(pat))).r * DEEP[pat] * smoothstep(0.0, 0.003, d - tw - 0.002);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
@@ -260,6 +262,7 @@ void fragment() {
 	EMISSION = emit;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }
 
 void light() {

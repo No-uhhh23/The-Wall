@@ -20,7 +20,9 @@ void vertex() {
 	v_up = v_w.y - textureLod(land_height, (v_w.xz - land_from + 4.0) / land_size, 0.0).r;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	// the ground's own colour at this very place
 	vec4 wide = texture(noise_tex, vec2(v_w.x * 0.94 + v_w.z * 0.34, v_w.z * 0.94 - v_w.x * 0.34) / 340.0);
@@ -43,4 +45,5 @@ void fragment() {
 	AO = mix(0.6, 1.0, max(open, 1.0 - smoothstep(0.0, 0.10, v_up)));
 	AO_LIGHT_AFFECT = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}      // FIRST_PASS
 }

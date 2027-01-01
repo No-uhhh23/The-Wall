@@ -25,7 +25,9 @@ float tri(vec3 p, vec3 w) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 w = abs(normalize(v_n));
 	w *= w;
 	w /= w.x + w.y + w.z;
@@ -78,4 +80,5 @@ void fragment() {
 	SPECULAR = 0.35;
 	AO = mix(0.4, 1.0, cav);
 	AO_LIGHT_AFFECT = 0.4;
+}      // FIRST_PASS
 }

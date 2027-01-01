@@ -75,7 +75,9 @@ void vertex() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up + side * -sign(v.x) * sin(open) * 0.6), 0.0)).xyz);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	// UV: x from the body to the tip, y along the wing's edge (0.5 = its middle)
 	float u = v_wing.x;
 	float w = v_wing.y * 2.0 - 1.0;
@@ -94,4 +96,5 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+}      // FIRST_PASS
 }

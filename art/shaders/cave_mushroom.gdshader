@@ -34,7 +34,9 @@ void vertex() {
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	float r = length(v_l.xz) / 0.42;
 	float t = atan(v_l.z, v_l.x);
@@ -85,4 +87,5 @@ void fragment() {
 	NORMAL = vn;
 	ROUGHNESS = rough;
 	EMISSION = col * 1.35 * v_own.w * glow_light;
+}      // FIRST_PASS
 }

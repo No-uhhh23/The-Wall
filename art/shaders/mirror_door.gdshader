@@ -28,7 +28,9 @@ vec3 sky(vec3 d) {
 	return mix(day, night, other_night);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 d = normalize(v_w - CAMERA_POSITION_WORLD);
 	vec3 n = v_n * -sign(dot(v_n, d));
 	vec2 o = (UV - vec2(0.5, 0.86)) * vec2(4.26, -7.36);                         // metres on the pane, from its foot
@@ -56,4 +58,5 @@ void fragment() {
 	float edge = smoothstep(0.34, 0.5, abs(UV.x - 0.5)) + smoothstep(0.40, 0.5, abs(UV.y - 0.5));
 	c += vec3(0.20, 0.27, 0.42) * (fres * 0.3 + edge * 0.22);
 	ALBEDO = c;
+}      // FIRST_PASS
 }

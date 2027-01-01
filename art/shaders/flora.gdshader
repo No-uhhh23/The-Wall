@@ -65,7 +65,9 @@ void vertex() {
 	VERTEX = p;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = v_col;
 	float u = UV.x;
 	float v = UV.y * 2.0 - 1.0;
@@ -106,6 +108,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = c * night * v_petal * vec3(0.16, 0.20, 0.30) * 0.35;
+}      // FIRST_PASS
 }
 
 // The game's soft two bands, and light coming through: petals and leaves glow against the sun.

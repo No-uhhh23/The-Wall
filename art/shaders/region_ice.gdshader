@@ -54,7 +54,9 @@ float cracks(vec2 p, float wide, float seed) {
 }
 
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
 	w *= w;
@@ -104,4 +106,5 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.14 * near, det));
+}      // FIRST_PASS
 }

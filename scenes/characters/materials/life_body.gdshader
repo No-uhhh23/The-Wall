@@ -18,7 +18,9 @@ void vertex() {
 	body_pos = CUSTOM0.xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec3 p = body_pos;
 	// Fibres run along the limbs (mostly vertical).
@@ -39,4 +41,5 @@ void fragment() {
 	SPECULAR = 0.35;
 	float pulse = 0.55 + 0.45 * sin(TIME * 1.4 - p.y * 5.0);
 	EMISSION = vein_glow * vein * 0.28 * pulse + vec3(0.04, 0.09, 0.02) * fres_pow(NORMAL, VIEW, 2.5);
+}      // FIRST_PASS
 }

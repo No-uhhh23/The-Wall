@@ -36,7 +36,9 @@ float veil(vec3 p) {
 	return sheets * 0.8 + a * b * 0.9;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 nn = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	if (dot(nn, VIEW) < 0.0) { nn = -nn; }
 	float h = faceted ? UV.y : clamp(v_o.y * 0.5 + 0.5, 0.0, 1.0);
@@ -117,4 +119,5 @@ void fragment() {
 	ROUGHNESS = mix(0.1, 0.55, max(etched, root));
 	SPECULAR = 0.6;
 	RIM = 0.0;
+}      // FIRST_PASS
 }

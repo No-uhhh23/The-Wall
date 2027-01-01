@@ -25,7 +25,9 @@ void vertex() {
 	v_n = NORMAL;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 an = abs(v_n);
 	vec2 q = an.y > 0.6 ? v_o.xz : vec2(abs(v_o.x) > abs(v_o.z) ? v_o.z : v_o.x, v_o.y);
 	float n1 = sn_noise(q * 3.0 + v_h.xy * 40.0);
@@ -68,4 +70,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.016 * fade, det));
 	ROUGHNESS = mix(0.95, 0.4, under);
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

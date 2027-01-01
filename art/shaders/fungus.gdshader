@@ -21,7 +21,9 @@ void vertex() {
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_wn);
 	float under = smoothstep(0.05, -0.2, n.y);
 	vec2 p = v_w.xz / scale;
@@ -41,4 +43,5 @@ void fragment() {
 	EMISSION = glow * glow_strength * night_amount * breath * (under * (0.45 + 0.55 * line) + (1.0 - under) * open * (1.0 - flakes) * 0.16);
 	ROUGHNESS = mix(0.85, 0.7, under);
 	SPECULAR = 0.12;
+}      // FIRST_PASS
 }

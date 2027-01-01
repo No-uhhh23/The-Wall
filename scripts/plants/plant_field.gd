@@ -69,6 +69,7 @@ func finish() -> void:
 		await _drop_leaves(first)
 	for k: Array in cells:
 		await Pace.rest("plants: far cell %s" % k[2])
+		await PlantMesh.whole_ready(k[2], toon)
 		var ids: PackedInt32Array = cells[k]
 		var low := PlantMesh.is_low(k[2])
 		var mmi := _instance(PlantMesh.whole(k[2], toon), ids.size())

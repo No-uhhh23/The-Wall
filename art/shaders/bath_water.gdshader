@@ -62,7 +62,9 @@ vec3 band(float row, float along, float corner, vec3 field) {
 	return d < 1.5 ? gold : (d < 2.5 ? cream : (d < 3.5 ? sky : cobalt));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	vec3 d = normalize(v_p - eye);
 	vec2 p = UV;
@@ -143,4 +145,5 @@ void fragment() {
 	float splash = length(p - vec2(0.0, -half_pool.y + 0.31));
 	col = mix(col, vec3(0.78, 0.86, 0.84), smoothstep(0.22, 0.03, splash) * (0.35 + 0.5 * sn_noise(p * 40.0 + TIME * 5.0)));
 	ALBEDO = col;
+}      // FIRST_PASS
 }

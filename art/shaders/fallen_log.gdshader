@@ -17,7 +17,9 @@ void vertex() {
 	VERTEX += NORMAL * (sn_noise(vec2(v_o.x * 1.6 + v_w.z, a * 2.0)) - 0.5) * 0.09 * step(abs(NORMAL.x), 0.6);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float a = atan(v_o.y - 0.35, v_o.z);
 	float id = floor(MODEL_MATRIX[3].x) * 0.37;
 	float n = sn_noise(vec2(v_o.x * 5.0, a * 3.0) + id);
@@ -45,4 +47,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.03 * (1.0 - smoothstep(5.0, 16.0, length(VERTEX))), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

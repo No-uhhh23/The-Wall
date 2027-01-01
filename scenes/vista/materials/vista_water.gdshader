@@ -14,7 +14,9 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float h = vista_haze(wp, CAMERA_POSITION_WORLD);
 	vec2 uv = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 1450.0;
 	float n1 = texture(detail_noise, uv + TIME * 0.004).r;
@@ -37,4 +39,5 @@ void fragment() {
 	ROUGHNESS = 0.1;
 	SPECULAR = 0.5 * (1.0 - h);
 	EMISSION = (glow_color * 0.05 * sky_light + sky * clamp(mirror, 0.0, 0.85) + sun_light * glint * 0.8) * (1.0 - h) + haze_color * h;
+}      // FIRST_PASS
 }

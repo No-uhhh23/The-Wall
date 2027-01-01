@@ -15,7 +15,9 @@ void vertex() {
 	v_id = fract(dot(MODEL_MATRIX[3].xyz, vec3(0.37, 0.11, 0.53)));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 w = abs(normalize(v_n));
 	w /= w.x + w.y + w.z;
 	vec3 p = v_o * 3.0 + v_id * 20.0;
@@ -31,4 +33,5 @@ void fragment() {
 	ROUGHNESS = 0.55 + 0.25 * broad;
 	SPECULAR = 0.35;
 	BACKLIGHT = c * 0.35;
+}      // FIRST_PASS
 }

@@ -48,7 +48,9 @@ void vertex() {
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = (FRONT_FACING ? base_color.rgb : inner_color.rgb) * texture(albedo_texture, UV * uv_scale).rgb;
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
@@ -67,4 +69,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = trim_color.rgb * edge * trim_glow;
+}      // FIRST_PASS
 }

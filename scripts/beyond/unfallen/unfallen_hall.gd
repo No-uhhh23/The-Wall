@@ -39,6 +39,7 @@ func build() -> void:
 	_earth()
 	await _shell()
 	_light()
+	await Pace.rest("unfallen: light")
 	await _road()
 	await Pace.rest("unfallen: road")
 	runners = UnfallenRunners.new()
@@ -46,11 +47,12 @@ func build() -> void:
 	runners.wave = wave
 	add_child(runners)
 	await runners.build()
-	await _street()
-	await _houses()
-	await _street_life()
-	await _floor()
-	await _drift()
+	for part: Callable in [_street, _houses, _street_life, _floor, _drift]:
+		if not is_inside_tree():      # you left meanwhile
+			return
+		await part.call()
+	if not is_inside_tree():
+		return
 	await Pace.rest("unfallen: adrift")
 	_out_of_the_sun(self)
 	await _palm()
@@ -306,7 +308,7 @@ func _road() -> void:
 				TownProps.boulder(tm, Vector3(x, g + 0.05, z), Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.16, 0.34), rng.randf_range(0.3, 0.6)), rng.randi(), ROCK)
 		z -= rng.randf_range(2.4, 7.0)
 		await Pace.rest("unfallen: kerb")
-	tm.commit(self, "Road", false)
+	await tm.commit_paced(self, "Road", false)
 
 
 # --- the street ------------------------------------------------------------------------
@@ -357,7 +359,7 @@ func _street() -> void:
 		shape.set_faces(faces)
 		tm.add_shape(shape, Transform3D.IDENTITY, "stone")
 		tm.one_shadow = true
-		tm.commit(self, "Street%d" % part)
+		await tm.commit_paced(self, "Street%d" % part)
 		await Pace.rest("unfallen: street")
 
 
@@ -469,12 +471,16 @@ func _houses() -> void:
 		[6, "Chapel", {"w": 8.0, "d": 7.6, "floors": 1, "h1": 4.8, "kind": "chapel", "wall": "stone_big", "roof": "slate", "gable_front": true}],
 	]
 	for s: Array in specs:
+		if not is_inside_tree():
+			return
 		var l: Array = LEVEL[s[0]]
 		var a: float = l[0]
 		var spec: Dictionary = s[2]
 		var out := HALF + 0.5 + float(spec.d) * 0.5
 		spec.merge({"name": s[1], "pos": spot(a, out, -0.02), "yaw": facing(a), "seed": 4400 + int(s[0]) * 17, "title": "", "stairs": false, "ivy": int(s[0]) % 2 == 0})
-		var made: Dictionary = await TownBuilding.build(self, spec)
+		var made: Dictionary = await BeyondHouse.put_up(self, spec)
+		if made.is_empty():
+			return
 		var node: Node3D = made.node
 		# The ground it was torn out with.
 		var tm := TownMesh.new()
@@ -494,7 +500,7 @@ func _houses() -> void:
 			_roots(tm, from, rng.randf_range(1.1, 1.7))
 			await Pace.rest("unfallen: clump root")
 		tm.one_shadow = true
-		tm.commit(self, String(s[1]) + "Ground")
+		await tm.commit_paced(self, String(s[1]) + "Ground")
 		await Pace.rest("unfallen: clump commit")
 		if s[1] == "Tipped":
 			# It landed on its side. One walks in along the wall.
@@ -563,7 +569,7 @@ func _street_life() -> void:
 	TownProps.well(tm, spot(sq + 0.10, 6.2, 0.0), func(_x: float, _z: float) -> float: return spot(sq, 0.0).y)
 	await Pace.rest("unfallen: well")
 	tm.one_shadow = true
-	tm.commit(self, "StreetLife", true, 60.0)
+	await tm.commit_paced(self, "StreetLife", true, 60.0)
 	await Pace.rest("unfallen: lamps")
 	await TownProps.grow(self, [["oak", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.62), spot(sq - 0.13, 6.4, -0.1)), LEAF]])
 	_loot(self, spot(sq + 0.2, 4.6, 0.1), "deepwood", 2, "satchel", 1.0)
@@ -573,11 +579,12 @@ func _street_life() -> void:
 	for s: Array in [[3.35, "fruit"], [8.35, "pottery"], [10.75, "books"], [13.2, "bread"]]:
 		var b: float = s[0]
 		tm.push_at(spot(b, 2.5, -0.05), facing(b))
-		W.wheelbarrow(tm, Vector3(-1.6, 0.1, 0.2), 30.0, "hay")
-		TownDetails.crates(tm, Vector3(0.6, 0.0, 0.3), rng)
-		W.basket(tm, Vector3(-0.2, 0.05, -0.9), "apple" if s[1] == "fruit" else "bread", rng)
+		var goods := tm
+		await Pace.on_worker(func() -> void:
+			W.wheelbarrow(goods, Vector3(-1.6, 0.1, 0.2), 30.0, "hay")
+			TownDetails.crates(goods, Vector3(0.6, 0.0, 0.3), rng)
+			W.basket(goods, Vector3(-0.2, 0.05, -0.9), "apple" if s[1] == "fruit" else "bread", rng), "unfallen: barrow")
 		tm.pop()
-		await Pace.rest("unfallen: barrow")
 	for b: float in [5.6, 11.1, 15.3]:
 		TownDetails.barrels(tm, spot(b, 2.9, 0.0), Vector3(-sin(b), 0, cos(b)), rng)
 	await Pace.rest("unfallen: barrels")
@@ -585,15 +592,17 @@ func _street_life() -> void:
 	W.boots(tm, spot(16.75, 2.2, 0.1), facing(16.75))
 	W.boots(tm, spot(16.77, 2.6, 0.1), facing(16.77) + 20.0)
 	tm.one_shadow = true
-	tm.commit(self, "LeftBehind", true, 60.0)
+	await tm.commit_paced(self, "LeftBehind", true, 60.0)
 	await Pace.rest("unfallen: left behind")
 	_loot(self, spot(5.95, 2.4, 0.1), "mire", 1, "satchel", 2.0)
 	_loot(self, spot(11.4, 2.9, 0.1), "badlands", 2, "crate", 0.6)
 	# The end of the street, and a slab bridge across to the hand.
 	tm = TownMesh.new()
-	TownProps.bridge(tm, spot(A1 - 0.03, -HALF + 0.6, 0.0), Vector3(10.0, PALM.y + 0.2, C.z + 0.4), 2.8, true)
+	var slab := tm
+	await Pace.on_worker(func() -> void:      # 126 ms of stones
+		TownProps.bridge(slab, spot(A1 - 0.03, -HALF + 0.6, 0.0), Vector3(10.0, PALM.y + 0.2, C.z + 0.4), 2.8, true), "unfallen: bridge")
 	tm.one_shadow = true
-	tm.commit(self, "ToTheHand")
+	await tm.commit_paced(self, "ToTheHand")
 	await Pace.rest("unfallen: street things")
 
 
@@ -647,7 +656,7 @@ func _floor() -> void:
 		TownProps.boulder(tm, p, Vector3(rng.randf_range(0.5, 1.8), rng.randf_range(0.4, 1.1), rng.randf_range(0.5, 1.6)), rng.randi(), ROCK)
 		await Pace.rest("unfallen: floor stone")
 	tm.one_shadow = true
-	tm.commit(self, "Floor", true, 70.0)
+	await tm.commit_paced(self, "Floor", true, 70.0)
 	_loot(self, on.call(-22.0, -17.0) + Vector3(0, 0.1, 0), "highlands", 2, "satchel", 0.7)
 	_loot(self, on.call(31.0, 22.0) + Vector3(0, 0.1, 0), "deepwood", 3, "rootbound", -2.2)
 	_loot(self, on.call(-15.5, 11.2) + Vector3(0, 0.1, 0), "vale", 1, "hamper", 1.6)
@@ -688,7 +697,7 @@ func _drift() -> void:
 		tm.pop()
 		await Pace.rest("unfallen: adrift")
 	tm._shapes.clear()     # nobody can reach them, and they move
-	tm.commit(_drifting, "Things", false)
+	await tm.commit_paced(_drifting, "Things", false)
 
 
 # --- the palm ---------------------------------------------------------------------------
