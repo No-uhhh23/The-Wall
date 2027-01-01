@@ -28,7 +28,7 @@ void fragment() {
 	}
 	// Tears near the hem that open and close slowly.
 	float holes = fbm3(vec3(uv.x * 16.0, uv.y * 7.0 - TIME * 0.15, 3.0));
-	float hole_cut = 0.8 - smoothstep(0.45, 1.0, uv.y) * 0.18;
+	float hole_cut = 1.1 - smoothstep(0.35, 0.55, uv.y) * 0.3 - smoothstep(0.45, 1.0, uv.y) * 0.18;      // whole cloth over the shoulders
 	if (dissolve > 0.5 && holes > hole_cut) {
 		discard;
 	}

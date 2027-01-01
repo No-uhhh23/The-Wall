@@ -474,16 +474,16 @@ func feet_at() -> Array[Vector3]:
 	return _feet
 
 
-## How much higher (metres, along its own up) each foot's ground is than the plane it stands on, and how steep that is.
+## The ground (MountGround) each leg asks how high its own spot is, and how steep it is.
 ## Uphill the legs hang more to the tail, downhill to the head: they carry the weight straight down.
-func stand_on(more: PackedFloat32Array, slope: float) -> void:
+func stand_on(ground: RefCounted, slope: float) -> void:
 	var hang := clampf(tan(slope) * 0.45, -0.32, 0.32)
 	if _gait:
-		_gait.stand(more, hang, size)
+		_gait.stand(ground, hang, size)
 	elif _sprawl:
-		_sprawl.stand(more, size)
+		_sprawl.stand(ground, size)
 	elif _beast:
-		_beast.rig.motion.stand(more, hang, size)
+		_beast.rig.motion.stand(ground, hang, size)
 
 
 ## Where the soles are now, in the world.

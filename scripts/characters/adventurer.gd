@@ -256,6 +256,7 @@ func _physics_interval() -> int:
 var _leaping := false
 var _leap := Vector3.ZERO
 var _wedged := 0.0
+var _aloft := 0.0
 
 
 func _in_a_leap(target: Vector3, delta: float) -> bool:
@@ -263,6 +264,10 @@ func _in_a_leap(target: Vector3, delta: float) -> bool:
 	if not aloft:
 		_leaping = false
 		_wedged = 0.0
+		_aloft = 0.0
+		return false
+	_aloft += delta
+	if not _leaping and _aloft < 0.12 and velocity.y < 2.0:      # a bump in the road at a gallop, not a jump
 		return false
 	if not _leaping:
 		_leaping = true

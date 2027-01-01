@@ -43,7 +43,7 @@ const SLIP := 0.16             # and along the cloth
 const SKIRT_KEEP := 0.968        # skirts and coats are heavier stuff than cloaks: they swing longer, and the wind lifts them less
 const SKIRT_CATCH := 0.5
 const SKIRT_WEIGHT := 1.45
-const HEFT := 1.0             # how much of the mount's own push it feels
+const HEFT := 1.5             # how much of the mount's own push it feels
 const SKIRT_GAP := 0.012
 const OVER := 0.060            # the cape's net over the skirt's
 const CAPE_GAP := 0.058        # over the skirt
@@ -90,6 +90,8 @@ var _t := randf() * 40.0
 var _at := Vector3.INF
 var _vel := Vector3.ZERO
 var _push := Vector3.ZERO
+var _cape_pull := Vector3.ZERO
+var _heave := 0.0                      # the stride, for the skirt's hem (RiderMotion.heave)
 var _bars: Array = []                  # legs and tail this step: [from, along, 1 / length squared, radius, radius]
 var _task := -1
 var _shown_skirt: Array = [PackedVector3Array(), PackedVector3Array()]      # the last two steps that are finished
@@ -135,7 +137,7 @@ func _init(look: CharacterLook, rig: MountRig) -> void:
 	_back = _backs.get(String(rig.look.get("id", "")), {})
 	if _back.is_empty():
 		return
-	_rad = _back.rad
+	_rad = _back.drape
 	# Rocks or folded wings standing up behind the saddle: the air banks up before them and lies still.
 	var wall := 0.0
 	for r in range(int((AHEAD + 0.4) / LONG * SLICES), int((AHEAD + 1.0) / LONG * SLICES)):
@@ -182,7 +184,7 @@ func _steps(n: int, hang: Transform3D, C: Transform3D, pull: Vector3, air: Vecto
 			_step_skirt(hang, pull, air, tall)
 		if not cape.is_empty():
 			_cape_old = cape.duplicate()
-			_step_cape(C, pull, air, tall, trunk)
+			_step_cape(C, _cape_pull, air, tall, trunk)
 
 
 func fits(rig: MountRig) -> bool:
@@ -337,9 +339,12 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 		_shown_owed = _owed
 		if _owed >= STEP:
 			var turn := F.basis.transposed()
-			var air := turn * (wind - _vel)
+			# (the air near a hill follows the hill: riding down it does not blow up from below)
+			var air := turn * (wind - _vel * Vector3(1.0, 0.25, 1.0))
 			air *= _lee / (1.0 + air.length() / SHELTER)
 			var pull := turn * (Vector3.DOWN * GRAVITY - _push * HEFT)
+			_heave = _look.rides.heave if _look.rides else 0.0
+			_cape_pull = turn * (Vector3.DOWN * GRAVITY - _push * lerpf(0.6, HEFT, smoothstep(7.5, 10.5, _vel.length())))      # at a trot a cloak would jump at every bump
 			var steps := int(_owed / STEP)
 			_owed -= steps * STEP
 			_bars.clear()
@@ -442,6 +447,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
 	var fast := smoothstep(5.5, 9.0, blow)
+	var gust := 0.7 + 0.5 * sin(_t * 2.3) * sin(_t * 0.9 + 2.0)
 	var reach_on := maxf(full, 0.5 * calm if _open < ROWS - 1 else 0.0)      # at speed a coat streams back off the thighs
 	var room := maxf(_stop - 0.10 - (_body_in * _lap - (_back.seat as Vector3)).z, 0.05) if _stop < INF else INF
 	for i in range(ROUND, n):
@@ -465,6 +471,12 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		_skirt_was[i] = p
 		acc += (hang.basis.x.normalized() * sin(TAU * c / ROUND) * 0.8 + Vector3.UP * 0.7) * _lift * 5.0 * row * lee
 		acc += air / maxf(blow, 0.1) * fast * lee * 5.0 * row      # it streams out behind them
+		# and the tails fly: up off the rump and down again, in waves that grow towards the hem
+		var tail := fast * smoothstep(0.75, -0.15, fore) * (row - 1) / (ROWS - 2.0)
+		if tail > 0.0:
+			acc += (Vector3.UP * (lerpf(18.0, 10.0, full) * gust + lerpf(24.0, 0.0, full) * sin(_t * 7.3 - row * 0.8 + (0.5 if c > ROUND / 2 else 0.0))) + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(56.0, 30.0, full)) * tail
+		# every bound throws the hem up and lets it drop again
+		acc += (Vector3.UP * lerpf(34.0, 22.0, full) + out * 18.0) * _heave * (1.0 - smoothstep(0.1, 0.9, fore)) * row / (ROWS - 1.0)
 		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -482,7 +494,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee + 0.24 * tail * gust + 0.16 * maxf(_heave, 0.0) * row / (ROWS - 1.0)) * tall
 		if p.y > high:
 			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
@@ -562,6 +574,10 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		cape[i] = C * _cut[i]
 	var fall := pull * STEP * STEP
 	var blow := air.length()
+	# at a gallop the air carries it: it streams out behind, and swells run down to the hem, wider the further they get
+	var fast := smoothstep(6.0, 9.5, blow)
+	var gust := 0.75 + 0.45 * sin(_t * 1.9) * sin(_t * 0.7 + 1.0)
+	var stream := (air / maxf(blow, 0.1) * 3.0 + Vector3.UP * 4.6 * gust) * fast
 	for i in range(first, n):
 		var c := i % W
 		var p := cape[i]
@@ -573,6 +589,9 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var row := i / W
 		var flap := sin(_t * 9.0 - row * 1.15 + c * 0.9) + 0.6 * sin(_t * 15.1 - row * 1.8 - c * 1.7)
 		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * minf(blow, 8.0) * 0.09) + u * SLIP
+		if fast > 0.0:
+			var far := (row - 1) / float(CAPE_LONG - 2)
+			acc += stream * (0.4 + far) + out * sin(_t * 10.5 - row * 1.05 + c * 0.55) * 17.0 * far * fast
 		_cape_was[i] = p
 		p += v * KEEP + fall + acc * STEP * STEP
 		# the end of it trails, it doesn't curl up on what it lies on
@@ -587,6 +606,8 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 	var back := C.basis.z.normalized()
 	var touched := PackedByteArray()
 	touched.resize(n)
+	var over := OVER + 0.02 * fast
+	var least := lerpf(0.74, 0.70, fast)      # the air keeps it spread
 	for turn in TURNS:
 		for i in range(first, n):
 			var p := cape[i]
@@ -605,22 +626,26 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				d = cape[i + 1] - p
 				l = d.length()
 				want = _cape_along[i] * tall
-				if l > want or l < want * 0.35:
-					var fix := d * ((l - clampf(l, want * 0.35, want)) / maxf(l, 1e-4) * 0.5)
+				if l > want or l < want * least:
+					var fix := d * ((l - clampf(l, want * least, want)) / maxf(l, 1e-4) * 0.5)
 					p += fix
 					cape[i + 1] -= fix
 			if i % W < W - 2:               # and it is too stiff to fold up like a fan
 				d = cape[i + 2] - p
 				l = d.length()
-				want = (_cape_along[i] + _cape_along[i + 1]) * tall * 0.62
+				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.86, 0.84, fast)
 				if l < want:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix
 					cape[i + 2] += fix
+			if i % W == 0 or i % W == W - 1:   # nor does its edge fold over and show the lining
+				var way := 1 if i % W == 0 else -1
+				var flat := cape[i + way] * 2.0 - cape[i + way * 2]
+				p += (flat - p) * 0.25
 			var above := cape[i - W * 2]
 			d = p - above
 			l = d.length()
-			want = (_cape_down[i] + _cape_down[i - W]) * tall * 0.74
+			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.80, 0.945, fast)
 			if l < want:
 				p += d * ((want - l) / maxf(l, 1e-4) * 0.5)
 			cape[i] = p
@@ -641,8 +666,8 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				if under >= 0:              # over the skirt
 					var from := p - skirt[under]
 					var off := from.dot(_skirt_out[under])
-					if off < OVER and from.length_squared() < 0.03:
-						p += _skirt_out[under] * minf(OVER - off, 0.03)
+					if off < over and from.length_squared() < 0.03:
+						p += _skirt_out[under] * minf(over - off, 0.03)
 				p = _clear(_off_bars(p, CAPE_GAP, 0, 6), CAPE_GAP)
 				if p != cape[i]:
 					touched[i] = 1
