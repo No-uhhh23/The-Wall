@@ -150,7 +150,9 @@ vec3 cells(vec2 p) {
 	return vec3(d1, d2, id);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 ax = normalize(grain_axis);
 	float u = dot(v_obj, ax);
 	vec3 perp = v_obj - ax * u;
@@ -318,4 +320,5 @@ void fragment() {
 
 	ALBEDO = clamp(c, 0.0, 1.0);
 	EMISSION = emit;
+}      // FIRST_PASS
 }

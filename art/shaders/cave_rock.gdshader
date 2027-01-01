@@ -91,7 +91,9 @@ Skin blend(Skin a, Skin b, float t) {      // the higher stone shows first
 	return Skin(mix(a.c, b.c, t), mix(a.bump, b.bump, t), mix(a.rough, b.rough, t), mix(a.cav, b.cav, t));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	vec3 dx = dFdx(v_p);
 	vec3 dy = dFdy(v_p);
@@ -228,6 +230,7 @@ void fragment() {
 		FOG = mix(FOG, r.fog, face);
 	}
 #endif
+}      // FIRST_PASS
 }
 
 #ifdef MOUTH

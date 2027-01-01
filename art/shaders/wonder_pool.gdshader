@@ -30,7 +30,9 @@ vec3 stars(vec2 p, float scale, float seed) {
 	return sum;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 slope = vec2(0.0);
 	for (int i = 0; i < 4; i++) {
 		vec2 a = v_l.xz - drops[i].xy;
@@ -83,4 +85,5 @@ void fragment() {
 	float f = pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
 	c += vec3(0.05, 0.065, 0.085) * f;
 	ALBEDO = c;
+}      // FIRST_PASS
 }

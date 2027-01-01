@@ -45,7 +45,9 @@ void vertex() {
 
 global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 p = v_w;
 	vec3 n = normalize(v_n);
 	float dist = length(VERTEX);
@@ -131,4 +133,5 @@ void fragment() {
 		ROUGHNESS *= mix(1.0, 0.75, rain_wet.x);
 		SPECULAR = max(SPECULAR, (1.0 - smoothstep(25.0, 60.0, length(VERTEX))) * 0.45 * rain_wet.x);
 	}
+}      // FIRST_PASS
 }

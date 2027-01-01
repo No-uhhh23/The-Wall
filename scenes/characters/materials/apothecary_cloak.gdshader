@@ -16,7 +16,9 @@ void vertex() {
 	cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec2 uv = UV;
 	// Twill: fine diagonal weave.
@@ -39,4 +41,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
+}      // FIRST_PASS
 }

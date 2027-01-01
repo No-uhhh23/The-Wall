@@ -11,7 +11,9 @@ void vertex() { v_o = VERTEX; v_n = NORMAL; }
 
 float tri(vec3 p, vec3 w) { return sn_noise(p.zy) * w.x + sn_noise(p.xz + 7.0) * w.y + sn_noise(p.xy + 13.0) * w.z; }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 w = v_n * v_n;
 	float a = tri(v_o * 5.0, w);
 	float b = tri(v_o * 38.0, w);
@@ -28,4 +30,5 @@ void fragment() {
 	ROUGHNESS = mix(0.92 - 0.25 * a, 0.75, wood);
 	SPECULAR = 0.25;
 	AO = mix(0.4, 1.0, COLOR.r);
+}      // FIRST_PASS
 }

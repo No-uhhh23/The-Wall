@@ -60,7 +60,9 @@ void vertex() {
 	}
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float dist = length(VERTEX);
 	float detail = 1.0 - smoothstep(detail_end * 0.6, detail_end, dist);
 	vec3 p = v_local + vec3(v_seed * 17.0, 0.0, fract(v_seed * 9.1) * 23.0);
@@ -121,4 +123,5 @@ void fragment() {
 	AO = mix(0.55, 1.0, a.a);
 	AO_LIGHT_AFFECT = 0.4;
 	NORMAL = nn;
+}      // FIRST_PASS
 }

@@ -514,7 +514,9 @@ void uv_frame(vec3 vtx, vec3 nrm, vec2 uv, out vec3 T, out vec3 B) {
 	B *= invmax;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 uv = UV;
 	if (style == 3) {
 		// rough stone has no carving to follow: flat projections of the place
@@ -693,4 +695,5 @@ void fragment() {
 	if (crack_glow > 0.0) {
 		EMISSION += glow_color.rgb * cracks(gu) * crack_glow * pulse;
 	}
+}      // FIRST_PASS
 }

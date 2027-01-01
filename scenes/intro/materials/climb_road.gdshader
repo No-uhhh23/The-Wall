@@ -23,7 +23,9 @@ float nz(vec2 uv) {
 	return texture(noise_tex, uv).g;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 p = v_wp.xz;
 	float big = nz(p / 23.0);
 	float mid = nz(p / 5.1 + 0.3);
@@ -51,4 +53,5 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

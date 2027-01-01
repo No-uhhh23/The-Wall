@@ -45,7 +45,9 @@ void vertex() {
 	v_obj_n = NORMAL;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, matter == 1 ? 0.07 : 0.10);
 	vec3 an = normalize(v_obj_n);
 	float n = sn_triplanar(v_obj * paint_scale, an);
@@ -137,4 +139,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emit;
+}      // FIRST_PASS
 }

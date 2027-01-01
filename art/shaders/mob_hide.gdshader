@@ -161,7 +161,9 @@ vec3 slime(vec3 p, vec3 n) {
 	return vec3(a * 0.6, 0.78 + 0.4 * a, 0.55);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float kind = floor(v_code / 16.0);
 	float mask = (v_code - kind * 16.0) / 15.0;
 	vec3 an = vec3(v_face.z, sqrt(max(0.0, 1.0 - dot(v_face.zw, v_face.zw))), v_face.w);
@@ -260,4 +262,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emit;
+}      // FIRST_PASS
 }

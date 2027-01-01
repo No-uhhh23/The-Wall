@@ -40,7 +40,9 @@ float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
 global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float id = v_me.x * 97.0;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(8.0, 34.0, dist);
@@ -108,4 +110,5 @@ void fragment() {
 		ROUGHNESS *= mix(1.0, 0.6, rain_wet.x);
 		SPECULAR = max(SPECULAR, 0.35 * rain_wet.x);
 	}
+}      // FIRST_PASS
 }

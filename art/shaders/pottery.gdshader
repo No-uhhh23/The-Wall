@@ -27,7 +27,9 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float id = v_me.x * 61.0;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(5.0, 22.0, dist);
@@ -130,4 +132,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.007 * (1.0 - smoothstep(6.0, 18.0, dist)), det));
 	ROUGHNESS = mix(0.95, 0.3, shine);
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

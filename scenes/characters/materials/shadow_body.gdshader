@@ -18,7 +18,9 @@ void vertex() {
 	body_pos = CUSTOM0.xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec3 view_w = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float f = fres_pow(NORMAL, VIEW, edge_power);
@@ -36,4 +38,5 @@ void fragment() {
 	ROUGHNESS = 0.05 + ripple * 0.08;
 	SPECULAR = 0.85;
 	EMISSION = nebula_color * neb * 0.22 + edge_col * star * 0.9 + edge_col * f * edge_strength;
+}      // FIRST_PASS
 }

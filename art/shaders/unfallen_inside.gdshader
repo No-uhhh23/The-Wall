@@ -75,7 +75,9 @@ float shadow_of(vec3 v, float ground_y, float facing, float deep, float along, f
 	return 1.0 - textureLod(crowd_tex, uv, max(soft, log2(max(lod_px * 64.0 / size, 1.0)))).r;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_normal);
 	vec3 to_eye = CAMERA_POSITION_WORLD - v_world;
 	float dist = length(to_eye);
@@ -157,4 +159,5 @@ void fragment() {
 	EMISSION = lit;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

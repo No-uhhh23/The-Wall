@@ -28,7 +28,9 @@ vec3 melt(float t) {
 	return mix(c, vec3(1.0, 0.46, 0.08), smoothstep(0.45, 1.0, t));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	float dist = length(VERTEX);
 	float detail = 1.0 - smoothstep(45.0, 90.0, dist);
@@ -80,4 +82,5 @@ void fragment() {
 	AO = mix(0.45, 1.0, r.height);
 	AO_LIGHT_AFFECT = 0.4;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.n, 0.0)).xyz);
+}      // FIRST_PASS
 }

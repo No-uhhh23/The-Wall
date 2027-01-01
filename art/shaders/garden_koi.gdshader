@@ -49,7 +49,9 @@ void vertex() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(f.x * n.x + s.x * n.z, n.y, f.y * n.x + s.y * n.z, 0.0)).xyz);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	// white, with patches of red, orange or gold; some inked with black
 	float kind = fract(v_lot * 5.7);
 	vec3 patch_c = kind < 0.4 ? vec3(0.86, 0.12, 0.03) : (kind < 0.75 ? vec3(0.95, 0.34, 0.04) : vec3(0.95, 0.58, 0.08));
@@ -67,4 +69,5 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+}      // FIRST_PASS
 }

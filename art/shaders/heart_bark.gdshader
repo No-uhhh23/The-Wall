@@ -49,7 +49,9 @@ float vein(vec2 q) {
 	return clamp(thread(n, px, 0.050 * swell) + thread(m, px, 0.028 * swell) * 0.6 * smoothstep(0.42, 0.6, sn_noise(q * 0.4)), 0.0, 1.0);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(10.0, 40.0, dist);
 	vec2 b = vec2(0.5);
@@ -104,4 +106,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.07, 0.03, earth) * (1.0 - smoothstep(8.0, 30.0, dist)), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

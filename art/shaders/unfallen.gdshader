@@ -80,7 +80,9 @@ float motes(vec2 m, float cell, float px, float seed) {
 	return smoothstep(r, r * 0.25, length(f - at)) * step(0.62, h) * keep * tw * (0.4 + 0.6 * h);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_normal);
 	float n_front = smoothstep(0.05, 0.45, n.z);   // the face looks south
 	vec3 to_eye = CAMERA_POSITION_WORLD - v_world;
@@ -262,4 +264,5 @@ void fragment() {
 	EMISSION = lit;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

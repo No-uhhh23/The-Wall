@@ -25,7 +25,9 @@ void vertex() {
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = COLOR.rgb;  // linear
 	float m = vnoise(world_pos.xz * 0.08) * 0.6 + vnoise(world_pos.xz * 0.6) * 0.4;
 	c *= 1.0 + (m - 0.5) * 2.0 * mottle_strength;
@@ -35,4 +37,5 @@ void fragment() {
 	c *= 1.0 + (band - 0.5) * 2.0 * band_strength * steep;
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
+}      // FIRST_PASS
 }

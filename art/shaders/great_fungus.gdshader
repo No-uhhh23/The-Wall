@@ -16,7 +16,9 @@ void vertex() {
 	v_id = fract(dot(MODEL_MATRIX[3].xz, vec2(0.137, 0.071)));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(18.0, 60.0, dist);
 	float breath = 0.9 + 0.1 * sin(TIME * 0.7 + v_id * 40.0);
@@ -45,4 +47,5 @@ void fragment() {
 	EMISSION = lit * power * breath;
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }
