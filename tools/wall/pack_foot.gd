@@ -95,7 +95,13 @@ func _shards(dir: String) -> void:
 		var b := []
 		b.resize(Mesh.ARRAY_MAX)
 		b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
-		b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+		var low := PackedInt32Array()      # (no higher, or its shade lies over half the town)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for q in range(0, idx.size(), 3):
+			if maxf(at[idx[q]].y, maxf(at[idx[q + 1]].y, at[idx[q + 2]].y)) < 112.0 and absf(at[idx[q]].x) < 150.0:
+				low.append_array(idx.slice(q, q + 3))
+		b[Mesh.ARRAY_INDEX] = low
 		var shade := ArrayMesh.new()
 		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		mesh.set_meta("shade", shade)

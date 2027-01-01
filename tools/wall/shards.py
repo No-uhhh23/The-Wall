@@ -123,15 +123,18 @@ def blocks(r, face):
             s[:2] = np.clip(s[:2], -.35, .35)
             d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.8, 2.4)
             out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
-    # the sides of the hole behind the brim: every step nearer together and darker than the last
-    for k, (d, part, light) in enumerate([(17., .95, .50), (13., .85, .38), (9., .75, .28), (5., .64, .19), (1.5, .52, .11)]):
-        for side in (-1, 1):
-            y = -5.
-            while y < 128.:
-                h = r.uniform(11., 27.); yc = y + h / 2; y += h * .90
-                half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
-                w = r.uniform(20., 30.); edge = max(half * (part + r.uniform(-.07, .05)), 19. if yc < 26. else 2.)
-                out.append((np.array([mid + side * (edge + w / 2), yc, d + r.uniform(-1.5, 1.5)]), w / 2, h / 2, 5.5, np.array([-side * r.uniform(.1, .5), r.uniform(-.2, .2)]), light * r.uniform(.8, 1.2)))
+    # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
+    x = -62.
+    while x < 62.:
+        w = r.uniform(4.5, 9.5); xc = x + w / 2; x += w * .96; y = -6. - r.uniform(0, 8)
+        while y < 150.:
+            h = w * r.uniform(1.2, 3.2); yc = y + h / 2; y += h * .97
+            half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+            if abs(xc - mid) > half + w * .8 + 1.: continue
+            gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
+            if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
+            d = np.percentile(f, 66) + r.uniform(.3, 2.6)
+            out.append((np.array([xc, yc, d]), w / 2 - .05, h / 2 - .05, 9., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .04 + .74 * float(maw.ss(3., 30., d)) ** 1.25))
     return out
 
 def build(face):
