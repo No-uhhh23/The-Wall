@@ -105,6 +105,7 @@ func stand_at(spawn: StringName) -> void:
 		if old:
 			old.free()
 	args.gate = String(spawn)
+	_hour = -1.0      # the sky of another land: its light has to be worked out anew
 	marker = Marker3D.new()
 	marker.name = String(spawn)
 	marker.position = land.gen.arrivals[spawn][0]

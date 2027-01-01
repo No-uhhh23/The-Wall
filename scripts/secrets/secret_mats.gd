@@ -127,6 +127,7 @@ static func commit_beside(tm: TownMesh, parent: Node, node_name: String) -> void
 			mi.free()
 			return
 		parent.add_child(mi)
+		FarLater.add(mi, FarLater.of_town(tm._surfaces, tm._surfaces.keys()))
 		tm._surfaces.clear()
 		await Pace.rest("secret: stone placed")
 		if not is_instance_valid(parent):
@@ -151,6 +152,7 @@ static func commit_beside(tm: TownMesh, parent: Node, node_name: String) -> void
 	tm.commit_rugs(parent)
 
 
+const FarLater := preload("res://scripts/beyond/far_later.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 

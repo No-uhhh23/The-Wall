@@ -281,6 +281,7 @@ func _sculpt() -> void:
 				WorkerThreadPool.add_group_task(carve, blocks.size(), Pace.crew(), true, "gate: sculpted blocks")), "gate: sculpted blocks")
 	if not is_inside_tree():
 		return
+	_near_node.add_child(_shade(blocks))
 	for i in blocks.size():
 		var b: Array = blocks[i]
 		var at: Transform3D = b[0]
@@ -288,12 +289,46 @@ func _sculpt() -> void:
 		mi.mesh = got[i][0]
 		mi.transform = at
 		mi.material_override = _mat(b[2])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (_shade() does)
 		mi.set_instance_shader_parameter("sculpted", 1.0)
 		mi.set_instance_shader_parameter("gate_seed", float((gate_seed * 7 + i * 13) % 97) * 1.7)
 		_near_node.add_child(mi)
 		await Pace.rest("gate: sculpted block in")
 		if not is_instance_valid(_near_node):
 			return
+
+
+## What casts the carved blocks' shadow: plain boxes, all in one piece, turned inside out. So only the sides
+## away from the sun cast, and a sign cut into the sunny side does not lie in the shadow of the uncut box.
+## The carving itself, drawn again for each distance of the sun's shadow, was a million triangles at a gate.
+func _shade(blocks: Array) -> MeshInstance3D:
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for b: Array in blocks:
+		var at: Transform3D = b[0]
+		var h: Vector3 = (b[1] as Vector3) * 0.5
+		var lost: float = b[3]      # as Block.mesh has it: how much narrower at the top, and on which side
+		var first := v.size()
+		for k in 8:
+			var p := Vector3(h.x if k & 1 else -h.x, h.y if k & 2 else -h.y, h.z if k & 4 else -h.z)
+			if k & 2 and lost != 0.0:
+				p.x = (p.x + h.x * signf(lost)) * (1.0 - absf(lost)) - h.x * signf(lost)
+			v.append(at * p)
+		for side: Array in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+			for c: int in [0, 2, 1, 0, 3, 2]:
+				idx.append(first + int(side[c]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mi := MeshInstance3D.new()
+	mi.name = "Shade"
+	var m := ArrayMesh.new()
+	if not v.is_empty():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return mi
 
 
 ## A mesh of its own in the gate's stone (heads, boulders).

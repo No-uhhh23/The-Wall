@@ -173,7 +173,7 @@ Surf ground_one(int layer, Lay lay, vec3 wn, float k, float kf, float detail, fl
 	s.albedo = vec3(0.0); s.height = 0.0; s.n = wn; s.rough = 0.85;
 	vec4 t;
 	if (far < 1.0) {
-		vec4 a = tex_free(fl, lay.xz / ground_tile, lay.dx / ground_tile, lay.dy / ground_tile, k + fl * 3.0, TAU, detail > 0.0, t);
+		vec4 a = tex_free(fl, lay.xz / ground_tile, lay.dx / ground_tile * 0.6, lay.dy / ground_tile * 0.6, k + fl * 3.0, TAU, detail > 0.0, t);
 		s.albedo = a.rgb; s.height = a.a;
 		if (detail > 0.0) {
 			vec3 tn = unpack_n(t, normal_strength);
@@ -701,7 +701,7 @@ void fragment() {
 				vec2 breath_ = ice_plates((p.xz + under_ * 0.10) * 5.5);
 				float flock_ = smoothstep(0.56, 0.68, nm.r * 0.6 + nf.g * 0.4);
 				result.albedo = mix(result.albedo, vec3(0.66, 0.82, 0.88), ice * close_ * flock_ * smoothstep(0.24, 0.13, breath_.x) * 0.75);
-				float hair_ = smoothstep(0.022, 0.004, ice_plates(p.xz * 1.9 + (nf.rg - 0.5) * 0.3).y) * smoothstep(0.42, 0.60, nm.b * 0.5 + nf.b * 0.5);
+				float hair_ = smoothstep(0.022, 0.004, ice_plates(p.xz * 1.9 + (nf.rg - 0.5) * 0.3).y) * smoothstep(0.52, 0.66, nm.b * 0.5 + nf.b * 0.5);
 				result.albedo = mix(result.albedo, vec3(0.74, 0.87, 0.93), ice * close_ * hair_ * 0.7);
 			}
 			if (abs(way_.y) < 9.0) {      // deep in it lies something as long as the way itself, whole, ribs and all
@@ -716,8 +716,13 @@ void fragment() {
 				result.albedo = mix(result.albedo, vec3(0.012, 0.055, 0.105), ice * smoothstep(girth + 1.6, girth - 0.6, abs(s_)) * 0.55 * (1.0 - bone_));
 				result.albedo = mix(result.albedo, vec3(0.50, 0.68, 0.74), ice * bone_ * dim);
 			}
+			// The wind has laid thin snow over it, in long tongues that fray at their edges; between them it is black and clear.
+			vec2 blow_ = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p.xz;
+			float dust_ = noise4(blow_ * vec2(0.28, 1.0) + (nm.rg - 0.5) * 4.0, 46.0).r * 0.62 + nf.r * 0.20 + noise4(blow_ * vec2(0.25, 1.0), 7.0).g * 0.18;
+			dust_ = smoothstep(0.57, 0.67, dust_);
+			result.albedo = mix(result.albedo * 0.82, vec3(0.60, 0.67, 0.80), ice * dust_ * 0.86);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
-			glaze = ice * mix(1.0, 0.82, smoothstep(0.45, 0.65, nb.g)) * (1.0 - 0.6 * smoothstep(0.05, 0.0, split));      // one sheet, dull only where it has split
+			glaze = ice * (1.0 - 0.9 * dust_) * mix(1.0, 0.82, smoothstep(0.45, 0.65, nb.g)) * (1.0 - 0.6 * smoothstep(0.05, 0.0, split));      // one sheet, dull only where it has split
 		}
 	}
 
@@ -909,6 +914,22 @@ void fragment() {
 		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
 	}
 
+	// Within a few steps of the eye one photo over metres of ground is a smear: grains, twigs and cracks the size of a finger come back.
+	float close_ = (1.0 - smoothstep(8.0, 26.0, dist)) * (1.0 - wet) * (1.0 - glaze) * smoothstep(0.62, 0.80, up);
+	if (close_ > 0.01 && rim_beds == 0.0) {
+		int fine_ = max(wa.z, snow) > 0.5 ? L_SNOW : wb.y > 0.5 ? L_BASALT : wa.w > 0.5 ? L_BADLAND : wb.x > 0.5 ? L_MUD : slabs_ > 0.5 ? L_ROCK : wa.y > 0.5 ? L_FOREST : L_DIRT;
+		const mat2 ASKEW = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79));
+		vec2 q_ = ASKEW * p.xz / 0.95 + (nm.rg - 0.5) * 0.8;
+		vec2 qx = ASKEW * dpx.xz / 0.95 * 0.7;
+		vec2 qy = ASKEW * dpy.xz / 0.95 * 0.7;
+		vec4 f_ = textureGrad(albedo_height, vec3(q_, float(fine_)), qx, qy);
+		float mean_ = max(dot(photo_mean(fine_), vec3(0.3, 0.6, 0.1)), 0.01);
+		float bite = fine_ == L_SNOW ? 0.35 : 0.62;
+		c *= mix(1.0, clamp(mix(dot(f_.rgb, vec3(0.3, 0.6, 0.1)) / mean_, 0.35 + 1.3 * f_.a, 0.45), 0.35, 1.75), close_ * bite);
+		vec2 g_ = (textureGrad(normal_rough, vec3(q_, float(fine_)), qx, qy).rg - 0.5) * vec2(1.0, -1.0) * ASKEW;
+		result.n = normalize(result.n + vec3(g_.x, 0.0, g_.y) * 1.5 * close_ * bite);
+	}
+
 	// In the shade everything was lit alike from all round and the ground went flat. The open sky lies to the
 	// north, away from the Wall: what faces it is paler, and the hollows between blades and stones are darker.
 	if (detail > 0.0) {
@@ -948,12 +969,12 @@ void fragment() {
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	wet = max(wet, glaze * 0.92);      // the old ice shows the sky
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
-	SPECULAR = mix(mix(0.04, 0.6, wet), 0.15, glaze);      // (the evening's orange may lie on the ice, never cover its blue)
+	SPECULAR = mix(mix(0.04, 0.6, wet), 0.34, glaze);      // (the evening's orange may lie on the ice, never cover its blue)
 	ROUGHNESS = mix(ROUGHNESS, 1.0, charred);      // soot gives no sun back: a low one drew rows of red dots on it
 	SPECULAR *= 1.0 - charred;
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
-	EMISSION += c * vec3(0.30, 0.95, 1.25) * glaze * mix(0.22, 0.08, night_amount);      // light goes into the ice and comes out blue
+	EMISSION += c * vec3(0.30, 0.95, 1.25) * glaze * mix(0.15, 0.07, night_amount);      // light goes into the ice and comes out blue
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, way_fire)) * way_fire * 2.4 * (1.0 - rockiness);
 	ALBEDO *= 1.0 - 0.6 * way_fire;
