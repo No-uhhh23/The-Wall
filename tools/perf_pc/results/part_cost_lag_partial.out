@@ -1,0 +1,238 @@
+PART town 0 (26, -133) facing 0: frame 11.7, drawing on the processor 3.4, card 9.5
+PART town 0 (26, -133) facing 90: frame 13.9, drawing on the processor 4.7, card 11.6
+PART town 0 (26, -133) facing 180: frame 15.7, drawing on the processor 5.4, card 11.0
+PART town 0 (26, -133) facing 270: frame 13.2, drawing on the processor 4.0, card 11.3
+PART town 0 (26, -133) facing 180, all on: frame 15.6, drawing on the processor 5.5, card 10.9 | 2949 draws, 11.9 M triangles
+PART town 0 (26, -133) | whole game paused                        saves   4.8 /   1.3 /  -0.2
+PART town 0 (26, -133) | sun shadows                              saves   3.7 /   2.0 /   2.0
+PART town 0 (26, -133) | SSAO                                     saves  -4.2 /  -1.2 /   3.0
+PART town 0 (26, -133) | part Town/Ground                         saves   0.1 /  -0.1 /   1.8
+PART town 0 (26, -133) | sun shadows, half the reach              saves   1.8 /   1.0 /   0.8
+PART town 0 (26, -133) | 5/6 of the lines (900 for 1080)          saves   0.0 /   0.0 /   1.7
+PART town 0 (26, -133) | people and creatures                     saves   1.6 /   0.7 /   0.0
+PART town 0 (26, -133) | part Town/Plaza                          saves   1.5 /  -0.0 /   0.3
+PART town 0 (26, -133) | part Main/Vista                          saves   0.3 /   0.1 /   1.4
+PART town 0 (26, -133) | part Town/ShrineCrystal                  saves   1.3 /   0.1 /  -0.2
+PART town 0 (26, -133) | part Main/ApothecaryHome                 saves   1.3 /  -0.2 /   0.0
+PART town 0 (26, -133) | HUD                                      saves   1.3 /   0.3 /  -0.1
+PART town 0 (26, -133) | part Town/CliffEdge                      saves   1.2 /   0.3 /   0.1
+PART town 0 (26, -133) | part Town/Places                         saves   1.2 /   0.7 /  -0.3
+PART town 0 (26, -133) | part Main/Ilsabet                        saves   1.2 /   0.1 /   0.1
+PART town 0 (26, -133) | part Town/Grass                          saves   0.6 /   0.1 /   1.1
+PART town 0 (26, -133) | part Town/Chapel                         saves   1.1 /   0.0 /  -0.0
+PART town 0 (26, -133) | part Town/LastHearthInn                  saves   1.0 /   0.7 /   1.0
+PART town 0 (26, -133) | part Main/Regular_dorran                 saves   1.0 /   0.2 /  -0.0
+PART town 0 (26, -133) | part Main/Wildlife                       saves   1.0 /   0.0 /  -0.0
+PART town 0 (26, -133) | part Outpost/Ground                      saves   1.0 /  -0.1 /   0.0
+PART town 0 (26, -133) | part Main/Regular_jory                   saves   0.9 /   0.7 /  -0.0
+PART town 0 (26, -133) | part Main/Regular_tam                    saves   0.9 /  -0.0 /  -0.0
+PART town 0 (26, -133) | part Outpost/ForestGrass                 saves   0.8 /  -0.1 /   0.0
+PART town 0 (26, -133) | sun shadows, 2 splits for 4              saves   0.8 /   0.5 /   0.8
+PART town 0 (26, -133) | part Town/Runesmith                      saves   0.8 /   0.4 /  -0.0
+PART town 0 (26, -133) | part Town/WallstoneArmory                saves   0.8 /  -0.0 /   0.0
+PART town 0 (26, -133) | part Town/Carving                        saves   0.7 /   0.3 /   0.0
+PART town 0 (26, -133) | part Town/Nature                         saves   0.1 /  -0.1 /   0.7
+PART town 0 (26, -133) | part Town/SpyglassSpot                   saves   0.7 /   0.2 /  -0.6
+PART town 0 (26, -133) | part Town/MarketThings                   saves   0.7 /   0.0 /   0.2
+PART town 0 (26, -133) | part Town/Lamps                          saves   0.7 /   0.3 /  -0.0
+PART town 0 (26, -133) | part Main/Odric                          saves   0.7 /   0.0 /   0.3
+PART town 0 (26, -133) | part Town/NameStone                      saves   0.7 /   0.1 /   0.1
+PART town 0 (26, -133) | part Town/Stables                        saves   0.7 /   0.0 /  -0.0
+PART town 0 (26, -133) | part Town/Meadow                         saves   0.7 /   0.2 /  -0.0
+PART town 0 (26, -133) | part Town/Apothecary                     saves   0.7 /   0.0 /   0.0
+PART town 0 (26, -133) | part Town/MarketShade                    saves   0.6 /  -0.2 /   0.6
+PART town 0 (26, -133) | part Town/Tailor                         saves   0.6 /   0.1 /   0.0
+PART town 0 (26, -133) | lamps and spots                          saves   0.6 /   0.3 /   0.3
+PART town 0 (26, -133) | part Town/Scribe                         saves   0.6 /   0.0 /   0.0
+PART town 0 (26, -133) | part Town/PlayersStageGoods              saves   0.6 /   0.2 /  -0.0
+PART town 0 (26, -133) | part Town/Sign                           saves   0.6 /  -0.1 /   0.1
+PART town 0 (26, -133) | part Town/Districts                      saves   0.5 /  -0.2 /   0.1
+PART town 0 (26, -133) | part Town/CartographerTower              saves   0.5 /   0.3 /  -0.0
+PART town 0 (26, -133) | part Main/PlayersStand                   saves   0.5 /   0.2 /  -0.0
+PART town 0 (26, -133) | part Town/Bakery                         saves   0.5 /  -0.1 /  -0.0
+PART town 0 (26, -133) | glow                                     saves   0.5 /   0.3 /   0.3
+PART town 0 (26, -133) | part Town/RuneRing                       saves   0.5 /  -0.1 /  -0.0
+PART town 0 (26, -133) | part Town/Cobbles                        saves  -3.5 /  -0.6 /   0.5
+PART town 0 (26, -133) | part Outpost/Reach                       saves   0.4 /   0.1 /   0.1
+PART town 0 (26, -133) | part Town/ShrineOfAccord                 saves   0.4 /   0.3 /  -0.1
+PART town 0 (26, -133) | finer models (LOD threshold x2)          saves  -1.0 /   0.1 /   0.4
+PART town 0 (26, -133) | part Town/PlazaPots                      saves   0.4 /  -0.0 /  -0.1
+PART town 0 (26, -133) | part Main/WaterWorld                     saves   0.4 /   0.2 /  -0.1
+PART town 0 (26, -133) | part Town/Cottage                        saves   0.4 /   0.1 /   0.0
+PART town 0 (26, -133) | part Main/Merchant_stall_loot            saves   0.4 /   0.0 /   0.0
+PART town 0 (26, -133) | part Town/Herbs                          saves   0.4 /  -0.0 /  -0.1
+PART town 0 (26, -133) | part Town/Windmill                       saves   0.4 /   0.0 /   0.0
+PART town 0 (26, -133) | part Town/Emberforge                     saves   0.3 /  -0.3 /   0.0
+PART town 0 (26, -133) | part Town/Plants                         saves  -0.0 /   0.2 /   0.3
+PART town 0 (26, -133) | sun shadow map 2048 for 4096             saves  -0.3 /  -0.2 /   0.3
+PART town 0 (26, -133) | part Town/CliffWall                      saves   0.3 /   0.0 /   0.2
+PART town 0 (26, -133) | part Main/Stablemaster                   saves   0.3 /  -0.1 /  -0.0
+PART town 0 (26, -133) | part Town/Ruins                          saves   0.3 /  -0.0 /   0.1
+PART town 0 (26, -133) | part Main/MountStable                    saves   0.3 /  -0.0 /  -0.0
+PART town 0 (26, -133) | part Town/Bunkhouse                      saves   0.3 /  -0.2 /   0.0
+PART town 0 (26, -133) | part Town/Market                         saves   0.3 /   0.2 /   0.2
+PART town 0 (26, -133) | part Outpost/Wallwood                    saves  -0.3 /   0.2 /   0.3
+PART town 0 (26, -133) | part Outpost/Trails                      saves   0.3 /   0.1 /  -0.0
+PART town 0 (26, -133) | part Town/PlazaPotsFar                   saves   0.3 /   0.1 /  -0.0
+PART town 0 (26, -133) | part Town/StreamLip                      saves   0.3 /   0.1 /   0.0
+PART town 0 (26, -133) | part Town/GPUParticles                   saves  -0.7 /  -0.4 /   0.2
+PART town 0 (26, -133) | part Town/Stream                         saves  -0.5 /  -0.0 /   0.2
+PART town 0 (26, -133) | part Town/PlayersStageShade              saves  -0.2 /   0.0 /   0.2
+PART town 0 (26, -133) | part Town/HeartTree                      saves   0.0 /  -0.1 /   0.2
+PART town 0 (26, -133) | fog                                      saves  -0.1 /  -0.1 /   0.2
+PART town 0 (26, -133) | part Town/LootExchange                   saves  -0.8 /  -0.1 /   0.2
+PART town 0 (26, -133) | part Town/PlayersStage                   saves   0.1 /   0.0 /  -0.3
+PART town 0 (26, -133) | part Outpost/Wall                        saves  -0.3 /  -0.2 /   0.1
+PART town 0 (26, -133) | particles                                saves   0.0 /   0.1 /   0.1
+PART town 0 (26, -133) | part Town/Fletcher                       saves  -0.5 /   0.2 /   0.1
+PART town 0 (26, -133) | part Outpost/Cavern                      saves  -0.3 /  -0.0 /   0.1
+PART town 0 (26, -133) | camera attributes and effects            saves  -0.0 /  -0.0 /   0.1
+PART town 0 (26, -133) | lamps' shadows                           saves  -0.3 /  -0.3 /   0.1
+PART town 0 (26, -133) | painterly finish                         saves   0.1 /  -0.0 /  -0.1
+PART town 0 (26, -133) | FSR 2 (plain stretch)                    saves  -0.1 /  -0.2 /   0.0
+PART town 0 (26, -133) | part Main/Quillon                        saves  -0.6 /   0.0 /   0.0
+PART town 0 (26, -133) | part Outpost/Rockfall                    saves  -0.4 /  -0.2 /   0.0
+PART town 0 (26, -133) | part Main/Secrets                        saves  -0.3 /  -0.1 /   0.0
+PART town 0 (26, -133) | part Town/NorthHouse                     saves  -0.0 /  -0.1 /  -0.2
+PART town 0 (26, -133) | part Town/Bathhouse                      saves  -0.8 /   0.0 /  -0.0
+PART town 0 (26, -133) | part Main/Regular_kes                    saves  -0.3 /  -0.1 /  -0.0
+PART town 0 (26, -133) | part Main/Regular_wren                   saves  -1.7 /   0.2 /  -0.0
+PART town 0 (26, -133) | part Main/Manors                         saves  -0.0 /   0.3 /  -0.3
+PART town 0 (26, -133) | part Town/YardPots                       saves  -0.0 /   0.3 /  -0.5
+PART town 0 (26, -133) | part Town/WardenLodge                    saves  -0.5 /   0.3 /  -0.0
+PART town 0 (26, -133) | small pictures in pictures               saves  -0.1 /   0.0 /  -0.3
+PART town 0 (26, -133) | sky                                      saves  -0.1 /   0.2 /  -0.1
+PART town 0 (26, -133) | part Town/SignPost                       saves  -0.1 /  -0.1 /  -0.2
+PART town 0 (26, -133) | part Town/MeshInstance                   saves  -0.2 /   0.1 /  -0.2
+PART town 0 (26, -133) | part Town/StreamStones                   saves  -0.4 /  -0.1 /  -0.2
+PART town 0 (26, -133) | part Town/MoonwellStones                 saves  -0.4 /  -0.3 /  -0.5
+PART town 1 (-16, -67) facing 0: frame 13.7, drawing on the processor 4.5, card 11.1
+PART town 1 (-16, -67) facing 90: frame 13.5, drawing on the processor 4.4, card 12.4
+PART town 1 (-16, -67) facing 180: frame 15.7, drawing on the processor 5.0, card 11.7
+PART town 1 (-16, -67) facing 270: frame 17.7, drawing on the processor 5.8, card 12.6
+PART town 1 (-16, -67) facing 270, all on: frame 17.6, drawing on the processor 5.9, card 12.5 | 2524 draws, 10.8 M triangles
+PART town 1 (-16, -67) | whole game paused                        saves   5.2 /   1.6 /  -0.1
+PART town 1 (-16, -67) | SSAO                                     saves   0.7 /   0.3 /   2.9
+PART town 1 (-16, -67) | part Town/PlayersStage                   saves   2.0 /   0.1 /  -0.2
+PART town 1 (-16, -67) | sun shadows                              saves   1.5 /   1.1 /   1.9
+PART town 1 (-16, -67) | people and creatures                     saves   1.8 /   0.8 /  -0.1
+PART town 1 (-16, -67) | part Town/Herbs                          saves   1.6 /  -0.0 /  -0.4
+PART town 1 (-16, -67) | part Town/Emberforge                     saves   1.5 /   1.5 /  -0.5
+PART town 1 (-16, -67) | part Main/Vista                          saves   0.2 /  -0.1 /   1.5
+PART town 1 (-16, -67) | 5/6 of the lines (900 for 1080)          saves  -0.3 /  -0.0 /   1.5
+PART town 1 (-16, -67) | part Town/Node                           saves   1.4 /   0.3 /  -0.3
+PART town 1 (-16, -67) | part Town/Fletcher                       saves   1.3 /   0.1 /   0.1
+PART town 1 (-16, -67) | part Main/Regular_madge                  saves   1.3 /   0.1 /   0.2
+PART town 1 (-16, -67) | part Town/Runesmith                      saves   1.3 /   1.0 /  -0.1
+PART town 1 (-16, -67) | part Outpost/Reach                       saves   1.2 /   0.2 /   0.8
+PART town 1 (-16, -67) | part Town/Places                         saves   1.2 /   0.6 /  -0.6
+PART town 1 (-16, -67) | part Main/Regular_mordecai               saves   1.1 /  -0.0 /  -0.3
+PART town 1 (-16, -67) | sun shadows, half the reach              saves   1.1 /   0.9 /  -3.4
+PART town 1 (-16, -67) | sun shadow map 2048 for 4096             saves   0.2 /   0.1 /   1.1
+PART town 1 (-16, -67) | sun shadows, 2 splits for 4              saves   1.0 /   0.5 /  -0.5
+PART town 1 (-16, -67) | part Main/PlayersStand                   saves   1.0 /   0.7 /   0.0
+PART town 1 (-16, -67) | part Town/Districts                      saves   1.0 /   0.2 /   0.1
+PART town 1 (-16, -67) | part Outpost/Rockfall                    saves   1.0 /   0.1 /   0.1
+PART town 1 (-16, -67) | part Town/Plants                         saves   0.8 /   0.2 /   1.0
+PART town 1 (-16, -67) | part Town/StreamStones                   saves   0.9 /   0.2 /   0.1
+PART town 1 (-16, -67) | HUD                                      saves   0.9 /   0.1 /  -0.0
+PART town 1 (-16, -67) | part Town/PlayersStageGoods              saves   0.9 /   0.2 /  -0.1
+PART town 1 (-16, -67) | part Town/RelicVault                     saves   0.9 /   0.5 /  -0.3
+PART town 1 (-16, -67) | part Main/Merchant_stall_charms          saves   0.8 /   0.1 /  -0.1
+PART town 1 (-16, -67) | part Town/RuneRing                       saves   0.8 /   0.1 /   0.1
+PART town 1 (-16, -67) | part Town/MarketThings                   saves   0.1 /  -0.1 /   0.8
+PART town 1 (-16, -67) | part Outpost/Cavern                      saves   0.8 /   0.2 /  -0.1
+PART town 1 (-16, -67) | part Town/CliffWall                      saves   0.8 /   0.1 /   0.5
+PART town 1 (-16, -67) | part Town/Apothecary                     saves   0.3 /   0.1 /   0.8
+PART town 1 (-16, -67) | part Main/Manors                         saves   0.8 /   0.0 /  -0.1
+PART town 1 (-16, -67) | part Main/Wildlife                       saves   0.2 /   0.1 /   0.8
+PART town 1 (-16, -67) | part Town/Stables                        saves   0.8 /  -0.2 /   0.3
+PART town 1 (-16, -67) | part Main/Regular_pell                   saves   0.7 /   0.1 /   0.7
+PART town 1 (-16, -67) | part Main/ApothecaryHome                 saves  -0.8 /  -0.5 /   0.7
+PART town 1 (-16, -67) | part Main/NPCs                           saves   0.7 /   0.4 /  -0.8
+PART town 1 (-16, -67) | finer models (LOD threshold x2)          saves   0.1 /   0.1 /   0.7
+PART town 1 (-16, -67) | part Main/Quillon                        saves   0.7 /   0.1 /  -0.1
+PART town 1 (-16, -67) | part Outpost/Trails                      saves   0.7 /  -0.2 /  -0.3
+PART town 1 (-16, -67) | part Town/StreamLip                      saves   0.7 /   0.1 /  -0.0
+PART town 1 (-16, -67) | part Town/Cobbles                        saves   0.4 /   0.1 /   0.7
+PART town 1 (-16, -67) | part Outpost/TunnelRock                  saves   0.1 /  -0.0 /   0.7
+PART town 1 (-16, -67) | part Town/StashHouse                     saves   0.6 /   0.2 /  -0.2
+PART town 1 (-16, -67) | part Town/Bunkhouse                      saves   0.5 /   0.0 /   0.6
+PART town 1 (-16, -67) | part Outpost/Wall                        saves   0.4 /   0.3 /   0.6
+PART town 1 (-16, -67) | part Town/LastHearthInn                  saves   0.6 /  -0.1 /   0.0
+PART town 1 (-16, -67) | part Town/SpyglassSpot                   saves  -0.7 /  -0.1 /   0.6
+PART town 1 (-16, -67) | part Town/NameStone                      saves   0.0 /   0.0 /   0.6
+PART town 1 (-16, -67) | part Town/Cottage                        saves   0.6 /  -0.1 /   0.3
+PART town 1 (-16, -67) | part Main/Merchant_stall_brews           saves   0.4 /  -0.0 /   0.6
+PART town 1 (-16, -67) | part Outpost/Heap                        saves   0.6 /  -0.1 /  -0.3
+PART town 1 (-16, -67) | part Main/MountStable                    saves  -0.2 /   0.1 /   0.6
+PART town 1 (-16, -67) | part Main/Regular_kes                    saves   0.6 /   0.1 /  -0.3
+PART town 1 (-16, -67) | part Main/Regular_jory                   saves   0.5 /   0.1 /  -0.2
+PART town 1 (-16, -67) | part Outpost/ForestGrass                 saves   0.5 /  -0.3 /   0.4
+PART town 1 (-16, -67) | part Town/PlazaPotsFar                   saves   0.5 /   0.1 /   0.1
+PART town 1 (-16, -67) | part Town/Motes                          saves   0.5 /   0.1 /   0.2
+PART town 1 (-16, -67) | part Main/Secrets                        saves   0.5 /  -0.2 /  -0.1
+PART town 1 (-16, -67) | part Main/OutpostWork                    saves   0.5 /  -0.1 /  -0.1
+PART town 1 (-16, -67) | part Main/Merchant_stall_gems            saves   0.5 /  -0.2 /  -0.4
+PART town 1 (-16, -67) | part Main/Odric                          saves   0.3 /  -0.2 /   0.5
+PART town 1 (-16, -67) | part Town/Ground                         saves  -0.1 /  -0.2 /   0.4
+PART town 1 (-16, -67) | part Main/Regular_tam                    saves   0.4 /  -0.0 /   0.1
+PART town 1 (-16, -67) | part Town/WallstoneArmory                saves   0.4 /  -0.2 /  -0.4
+PART town 1 (-16, -67) | part Town/Grass                          saves   0.4 /  -0.1 /   0.4
+PART town 1 (-16, -67) | part Town/WardenLodge                    saves  -0.5 /  -0.4 /   0.4
+PART town 1 (-16, -67) | camera attributes and effects            saves  -0.5 /  -0.3 /   0.4
+PART town 1 (-16, -67) | part Town/Stream                         saves  -0.0 /  -0.1 /   0.4
+PART town 1 (-16, -67) | lamps and spots                          saves   0.4 /   0.5 /  -0.3
+PART town 1 (-16, -67) | part Main/Merchant_stall_rations         saves  -0.7 /  -0.2 /   0.4
+PART town 1 (-16, -67) | part Town/CartographerTower              saves   0.4 /  -0.3 /   0.3
+PART town 1 (-16, -67) | part Town/MarketShade                    saves   0.4 /  -0.1 /  -0.1
+PART town 1 (-16, -67) | part Main/Regular_wren                   saves  -0.9 /  -0.2 /   0.4
+PART town 1 (-16, -67) | part Town/Bakery                         saves   0.4 /  -0.1 /   0.1
+PART town 1 (-16, -67) | part Town/Meadow                         saves   0.4 /  -0.2 /   0.2
+PART town 1 (-16, -67) | part Main/Finch                          saves   0.4 /   0.0 /   0.1
+PART town 1 (-16, -67) | part Outpost/Ground                      saves   0.4 /  -0.2 /   0.1
+PART town 1 (-16, -67) | part Main/Merchant_apothecary            saves   0.4 /   0.2 /  -0.1
+PART town 1 (-16, -67) | part Town/PlazaPots                      saves   0.4 /  -0.1 /  -0.8
+PART town 1 (-16, -67) | part Main/Merchant_stall_cloth           saves   0.4 /  -0.0 /  -0.2
+PART town 1 (-16, -67) | part Town/Market                         saves   0.2 /  -0.0 /   0.4
+PART town 1 (-16, -67) | glow                                     saves   0.1 /   0.0 /   0.4
+PART town 1 (-16, -67) | part Town/LootExchange                   saves   0.3 /  -0.0 /  -0.0
+PART town 1 (-16, -67) | part Town/YardPotsFar                    saves  -0.1 /  -0.4 /   0.3
+PART town 1 (-16, -67) | part Town/Windmill                       saves  -0.6 /  -0.1 /   0.3
+PART town 1 (-16, -67) | part Main/TourProps                      saves   0.3 /  -0.1 /  -0.2
+PART town 1 (-16, -67) | part Town/ShrineOfAccord                 saves   0.3 /   0.4 /   0.2
+PART town 1 (-16, -67) | part Main/Regular_grenn                  saves   0.3 /  -0.1 /   0.3
+PART town 1 (-16, -67) | part Main/Stablemaster                   saves   0.1 /   0.0 /   0.3
+PART town 1 (-16, -67) | part Town/MeshInstance                   saves   0.3 /  -0.0 /  -0.1
+PART town 1 (-16, -67) | part Town/SignPost                       saves   0.3 /   0.2 /  -0.2
+PART town 1 (-16, -67) | part Main/Ilsabet                        saves   0.0 /  -0.0 /   0.3
+PART town 1 (-16, -67) | part Main/Maren                          saves  -0.1 /  -0.1 /   0.3
+PART town 1 (-16, -67) | part Town/NorthHouse                     saves   0.2 /   0.1 /   0.3
+PART town 1 (-16, -67) | sky                                      saves   0.3 /   0.1 /  -0.4
+PART town 1 (-16, -67) | part Outpost/Wallwood                    saves  -0.0 /   0.1 /   0.3
+PART town 1 (-16, -67) | part Town/Terraces                       saves   0.3 /  -0.1 /  -0.0
+PART town 1 (-16, -67) | FSR 2 (plain stretch)                    saves   0.2 /   0.2 /   0.2
+PART town 1 (-16, -67) | part Town/Bathhouse                      saves  -0.1 /   0.0 /   0.2
+PART town 1 (-16, -67) | part Main/WaterWorld                     saves   0.2 /  -0.3 /  -0.6
+PART town 1 (-16, -67) | particles                                saves   0.0 /  -0.1 /   0.2
+PART town 1 (-16, -67) | part Town/Plaza                          saves   0.2 /  -0.2 /  -0.5
+PART town 1 (-16, -67) | part Town/GPUParticles                   saves  -0.8 /   0.0 /   0.1
+PART town 1 (-16, -67) | fog                                      saves   0.1 /   0.1 /   0.1
+PART town 1 (-16, -67) | lamps' shadows                           saves  -0.1 /   0.1 /   0.1
+PART town 1 (-16, -67) | part Town/Chapel                         saves  -0.4 /  -0.0 /   0.0
+PART town 1 (-16, -67) | painterly finish                         saves  -0.2 /  -0.1 /   0.0
+PART town 1 (-16, -67) | part Main/Regular_dorran                 saves  -0.3 /  -0.1 /   0.0
+PART town 1 (-16, -67) | small pictures in pictures               saves  -0.1 /  -0.0 /   0.0
+PART town 1 (-16, -67) | part Town/PlayersStageShade              saves  -0.5 /  -0.1 /   0.0
+PART town 1 (-16, -67) | part Town/CliffEdge                      saves   0.0 /  -0.3 /  -0.3
+PART town 1 (-16, -67) | part Town/Nature                         saves  -1.9 /  -0.6 /  -0.0
+PART town 1 (-16, -67) | part Town/Smoke                          saves  -0.6 /  -0.3 /  -0.0
+PART town 1 (-16, -67) | part Main/Merchant_stall_bolts           saves  -0.5 /  -0.1 /  -0.1
+PART town 1 (-16, -67) | part Main/Regular_seraphine              saves  -0.3 /   0.1 /  -0.2
+PART town 1 (-16, -67) | part Town/Sign                           saves  -0.2 /   0.0 /  -0.3
+PART town 1 (-16, -67) | part Main/Regular_ottoline               saves  -0.3 /  -0.0 /  -0.3
+PART town 2 (3, -100) facing 0: frame 13.5, drawing on the processor 4.0, card 9.0
+PART town 2 (3, -100) facing 90: frame 14.3, drawing on the processor 4.7, card 10.8
+PART town 2 (3, -100) facing 180: frame 18.9, drawing on the processor 5.8, card 9.4
+PART town 2 (3, -100) facing 270: frame 16.6, drawing on the processor 4.7, card 10.0
+PART town 2 (3, -100) facing 180, all on: frame 17.4, drawing on the processor 5.6, card 9.4 | 2298 draws, 11.2 M triangles
