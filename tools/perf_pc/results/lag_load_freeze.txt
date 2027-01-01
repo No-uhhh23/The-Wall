@@ -1,0 +1,879 @@
+L1 froze while loading (commit 211fd7ec). L1.log = stdout, 5214 lines; L1.log.err = stderr, 1441755 lines. The two files have no shared clock.
+
+=== 1. L1.log: has 0 self_list lines, so its last 400 lines (output ends at the freeze)
+  LOD 3: 1952 triangles, error 0.04553605616093 (step error 0.04553605616093)
+  LOD 4: 976 triangles, error 0.0746703594923 (step error 0.0746703594923)
+  LOD 5: 488 triangles, error 0.16344432532787 (step error 0.16344432532787)
+  LOD stop: got 382 triangles when asking for 244
+LOD Generation: Triangles 15616, vertices 7995 (merged 7995)
+Loading resource: res://art/cave/pool_0.webp remapped: res://art/cave/pool_0.webp
+  LOD 1: 7808 triangles, error 0.00827805045992 (step error 0.00827805045992)
+Loading resource: res://.godot/imported/pool_0.webp-8736f0bd68831d3f87c29d0be3256e0e.ctex remapped: res://.godot/imported/pool_0.webp-8736f0bd68831d3f87c29d0be3256e0e.ctex
+  LOD 2: 3904 triangles, error 0.024060273543 (step error 0.024060273543)
+Completed load for: 'res://art/cave/pool_0.webp' remapped 'res://art/cave/pool_0.webp' at thread -1
+Loading resource: res://art/cave/pool_1.webp remapped: res://art/cave/pool_1.webp
+  LOD 3: 1950 triangles, error 0.04399262368679 (step error 0.04399262368679)
+Loading resource: res://.godot/imported/pool_1.webp-c0346083ede653c68d9dd372a4628576.ctex remapped: res://.godot/imported/pool_1.webp-c0346083ede653c68d9dd372a4628576.ctex
+  LOD 4: 974 triangles, error 0.07854200154543 (step error 0.07854200154543)
+  LOD 5: 486 triangles, error 0.20480279624462 (step error 0.20480279624462)
+  LOD stop: got 378 triangles when asking for 243
+Completed load for: 'res://art/cave/pool_1.webp' remapped 'res://art/cave/pool_1.webp' at thread -1
+Loading resource: res://art/cave/pool_2.webp remapped: res://art/cave/pool_2.webp
+Loading resource: res://.godot/imported/pool_2.webp-e72ea804b14e8bdbbf49d7a0113d20ea.ctex remapped: res://.godot/imported/pool_2.webp-e72ea804b14e8bdbbf49d7a0113d20ea.ctex
+LOD Generation: Triangles 15616, vertices 7995 (merged 7995)
+Completed load for: 'res://art/cave/pool_2.webp' remapped 'res://art/cave/pool_2.webp' at thread -1
+Loading resource: res://art/cave/pool_3.webp remapped: res://art/cave/pool_3.webp
+Loading resource: res://.godot/imported/pool_3.webp-28adb4d3c291a8a65fe03eaa8b58d5b3.ctex remapped: res://.godot/imported/pool_3.webp-28adb4d3c291a8a65fe03eaa8b58d5b3.ctex
+  LOD 1: 7808 triangles, error 0.01014870870858 (step error 0.01014870870858)
+Completed load for: 'res://art/cave/pool_3.webp' remapped 'res://art/cave/pool_3.webp' at thread -1
+Loading resource: res://art/cave/pool_4.webp remapped: res://art/cave/pool_4.webp
+Loading resource: res://.godot/imported/pool_4.webp-8873dc4040de8e47b5d8df328e6655fc.ctex remapped: res://.godot/imported/pool_4.webp-8873dc4040de8e47b5d8df328e6655fc.ctex
+  LOD 2: 3904 triangles, error 0.02705940790474 (step error 0.02705940790474)
+Completed load for: 'res://art/cave/pool_4.webp' remapped 'res://art/cave/pool_4.webp' at thread -1
+Loading resource: res://art/cave/pool_5.webp remapped: res://art/cave/pool_5.webp
+Loading resource: res://.godot/imported/pool_5.webp-dd749ee1433a17d502552413afdab403.ctex remapped: res://.godot/imported/pool_5.webp-dd749ee1433a17d502552413afdab403.ctex
+  LOD 3: 1952 triangles, error 0.04683286324143 (step error 0.04683286324143)
+  LOD 4: 976 triangles, error 0.07593494653702 (step error 0.07593494653702)
+  LOD 5: 488 triangles, error 0.2362257540226 (step error 0.2362257540226)
+  LOD stop: got 404 triangles when asking for 244
+Completed load for: 'res://art/cave/pool_5.webp' remapped 'res://art/cave/pool_5.webp' at thread -1
+Loading resource: res://art/cave/pool_6.webp remapped: res://art/cave/pool_6.webp
+Loading resource: res://.godot/imported/pool_6.webp-d64db91a6d41d9ee12c2473cd0c1c420.ctex remapped: res://.godot/imported/pool_6.webp-d64db91a6d41d9ee12c2473cd0c1c420.ctex
+LOD Generation: Triangles 15616, vertices 7995 (merged 7995)
+Completed load for: 'res://art/cave/pool_6.webp' remapped 'res://art/cave/pool_6.webp' at thread -1
+Loading resource: res://models/cave/mushroom.res remapped: res://models/cave/mushroom.res
+  LOD 1: 7808 triangles, error 0.00892786867917 (step error 0.00892786867917)
+Completed load for: 'res://models/cave/mushroom.res' remapped 'res://models/cave/mushroom.res' at thread -1
+  LOD 2: 3904 triangles, error 0.02465443685651 (step error 0.02465443685651)
+  LOD 3: 1952 triangles, error 0.04553082957864 (step error 0.04553082957864)
+  LOD 4: 976 triangles, error 0.07785533368587 (step error 0.07785533368587)
+  LOD 5: 488 triangles, error 0.1950049996376 (step error 0.1950049996376)
+  LOD stop: got 396 triangles when asking for 244
+LOD Generation: Triangles 15616, vertices 7995 (merged 7995)
+Loading resource: res://models/cave/people_light.res remapped: res://models/cave/people_light.res
+Completed load for: 'res://models/cave/people_light.res' remapped 'res://models/cave/people_light.res' at thread -1
+  LOD 1: 7808 triangles, error 0.01050902623683 (step error 0.01050902623683)
+  LOD 2: 3904 triangles, error 0.02666219323874 (step error 0.02666219323874)
+  LOD 3: 1952 triangles, error 0.0468460842967 (step error 0.0468460842967)
+  LOD 4: 976 triangles, error 0.07433094084263 (step error 0.07433094084263)
+  LOD 5: 488 triangles, error 0.22656516730785 (step error 0.22656516730785)
+  LOD stop: got 392 triangles when asking for 244
+LOD Generation: Triangles 5856, vertices 3075 (merged 3075)
+  LOD 1: 2928 triangles, error 0.01487290672958 (step error 0.01487290672958)
+  LOD 2: 1464 triangles, error 0.04045174270868 (step error 0.04045174270868)
+  LOD 3: 732 triangles, error 0.08245919644833 (step error 0.08245919644833)
+  LOD 4: 366 triangles, error 0.26883447170258 (step error 0.26883447170258)
+  LOD stop: got 306 triangles when asking for 183
+Loading resource: res://scripts/wall/foot/0.res remapped: res://scripts/wall/foot/0.res
+Completed load for: 'res://scripts/wall/foot/0.res' remapped 'res://scripts/wall/foot/0.res' at thread 2
+Loading resource: res://scripts/wall/foot/1.res remapped: res://scripts/wall/foot/1.res
+Completed load for: 'res://scripts/wall/foot/1.res' remapped 'res://scripts/wall/foot/1.res' at thread 2
+Loading resource: res://scripts/wall/foot/2.res remapped: res://scripts/wall/foot/2.res
+Completed load for: 'res://scripts/wall/foot/2.res' remapped 'res://scripts/wall/foot/2.res' at thread 2
+Loading resource: res://scripts/wall/foot/3.res remapped: res://scripts/wall/foot/3.res
+Completed load for: 'res://scripts/wall/foot/3.res' remapped 'res://scripts/wall/foot/3.res' at thread 2
+Loading resource: res://scripts/wall/foot/4.res remapped: res://scripts/wall/foot/4.res
+Completed load for: 'res://scripts/wall/foot/4.res' remapped 'res://scripts/wall/foot/4.res' at thread 2
+Loading resource: res://scripts/wall/foot/5.res remapped: res://scripts/wall/foot/5.res
+Completed load for: 'res://scripts/wall/foot/5.res' remapped 'res://scripts/wall/foot/5.res' at thread 2
+Loading resource: res://scripts/wall/foot/6.res remapped: res://scripts/wall/foot/6.res
+Completed load for: 'res://scripts/wall/foot/6.res' remapped 'res://scripts/wall/foot/6.res' at thread 2
+Loading resource: res://scripts/wall/foot/7.res remapped: res://scripts/wall/foot/7.res
+Completed load for: 'res://scripts/wall/foot/7.res' remapped 'res://scripts/wall/foot/7.res' at thread 2
+Loading resource: res://scripts/wall/foot/maw_0.res remapped: res://scripts/wall/foot/maw_0.res
+Completed load for: 'res://scripts/wall/foot/maw_0.res' remapped 'res://scripts/wall/foot/maw_0.res' at thread 2
+Loading resource: res://scripts/wall/foot/maw_1.res remapped: res://scripts/wall/foot/maw_1.res
+Completed load for: 'res://scripts/wall/foot/maw_1.res' remapped 'res://scripts/wall/foot/maw_1.res' at thread 2
+Loading resource: res://scripts/wall/foot/maw_2.res remapped: res://scripts/wall/foot/maw_2.res
+Completed load for: 'res://scripts/wall/foot/maw_2.res' remapped 'res://scripts/wall/foot/maw_2.res' at thread 2
+Loading resource: res://scripts/wall/foot/maw_3.res remapped: res://scripts/wall/foot/maw_3.res
+Wallwood: 950 trees
+LOD Generation: Triangles 936, vertices 494 (merged 469)
+  LOD 1: 468 triangles, error 0.04253897815943 (step error 0.04253897815943)
+  LOD 2: 234 triangles, error 0.10472102463245 (step error 0.10472102463245)
+  LOD 3: 116 triangles, error 0.36384332180023 (step error 0.36384332180023)
+  LOD stop: got 88 triangles when asking for 58
+Completed load for: 'res://scripts/wall/foot/maw_3.res' remapped 'res://scripts/wall/foot/maw_3.res' at thread 2
+Loading resource: res://scripts/wall/foot/shard_0.res remapped: res://scripts/wall/foot/shard_0.res
+LOD Generation: Triangles 936, vertices 494 (merged 469)
+  LOD 1: 468 triangles, error 0.03976347669959 (step error 0.03976347669959)
+  LOD 2: 234 triangles, error 0.09415622055531 (step error 0.09415622055531)
+  LOD 3: 116 triangles, error 0.32651695609093 (step error 0.32651695609093)
+  LOD 4: 84 triangles, error 0.97678750753403 (step error 0.97678750753403)
+  LOD stop: got 82 triangles when asking for 42
+LOD Generation: Triangles 936, vertices 494 (merged 469)
+  LOD 1: 468 triangles, error 0.03822102770209 (step error 0.03822102770209)
+  LOD 2: 234 triangles, error 0.09178683161736 (step error 0.09178683161736)
+  LOD 3: 116 triangles, error 0.30124285817146 (step error 0.30124285817146)
+  LOD 4: 86 triangles, error 0.89483737945557 (step error 0.89483737945557)
+Completed load for: 'res://scripts/wall/foot/shard_0.res' remapped 'res://scripts/wall/foot/shard_0.res' at thread 2
+  LOD stop: got 86 triangles when asking for 43
+Loading resource: res://scripts/wall/foot/shard_1.res remapped: res://scripts/wall/foot/shard_1.res
+LOD Generation: Triangles 936, vertices 494 (merged 469)
+  LOD 1: 468 triangles, error 0.03982065990567 (step error 0.03982065990567)
+  LOD 2: 234 triangles, error 0.10016994178295 (step error 0.10016994178295)
+  LOD 3: 116 triangles, error 0.35152426362038 (step error 0.35152426362038)
+  LOD 4: 86 triangles, error 0.94158446788788 (step error 0.94158446788788)
+  LOD stop: got 84 triangles when asking for 43
+LOD Generation: Triangles 936, vertices 494 (merged 469)
+Completed load for: 'res://scripts/wall/foot/shard_1.res' remapped 'res://scripts/wall/foot/shard_1.res' at thread 2
+  LOD 1: 468 triangles, error 0.03891928493977 (step error 0.03891928493977)
+Loading resource: res://scripts/wall/foot/high_0.res remapped: res://scripts/wall/foot/high_0.res
+  LOD 2: 234 triangles, error 0.0992958843708 (step error 0.0992958843708)
+  LOD 3: 116 triangles, error 0.32648691534996 (step error 0.32648691534996)
+  LOD stop: got 88 triangles when asking for 58
+Completed load for: 'res://scripts/wall/foot/high_0.res' remapped 'res://scripts/wall/foot/high_0.res' at thread 2
+Loading resource: res://scripts/wall/foot/high_1.res remapped: res://scripts/wall/foot/high_1.res
+Completed load for: 'res://scripts/wall/foot/high_1.res' remapped 'res://scripts/wall/foot/high_1.res' at thread 2
+Loading resource: res://scripts/wall/foot/high_2.res remapped: res://scripts/wall/foot/high_2.res
+Completed load for: 'res://scripts/wall/foot/high_2.res' remapped 'res://scripts/wall/foot/high_2.res' at thread 2
+Loading resource: res://scripts/wall/foot/high_3.res remapped: res://scripts/wall/foot/high_3.res
+Completed load for: 'res://scripts/wall/foot/high_3.res' remapped 'res://scripts/wall/foot/high_3.res' at thread 2
+Loading resource: res://scripts/wall/foot/high_4.res remapped: res://scripts/wall/foot/high_4.res
+LOD Generation: Triangles 432, vertices 664 (merged 452)
+Completed load for: 'res://scripts/wall/foot/high_4.res' remapped 'res://scripts/wall/foot/high_4.res' at thread 2
+  LOD 1: 132 triangles, error 0.21974813938141 (step error 0.21974813938141)
+Loading resource: res://scripts/wall/foot/high_5.res remapped: res://scripts/wall/foot/high_5.res
+  LOD 2: 44 triangles, error 0.32962220907211 (step error 0.06231658160686)
+  LOD 3: 12 triangles, error 0.49443331360817 (step error 0.1778442710638)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 160, vertices 284 (merged 195)
+  LOD 1: 80 triangles, error 0.2794437110424 (step error 0.2794437110424)
+  LOD 2: 32 triangles, error 0.41916555166245 (step error 0.17792651057243)
+  LOD 3: 12 triangles, error 0.62874829769135 (step error 0.22577470541)
+  LOD stop: got 12 triangles when asking for 6
+Completed load for: 'res://scripts/wall/foot/high_5.res' remapped 'res://scripts/wall/foot/high_5.res' at thread 2
+Loading resource: res://scripts/wall/wings/face.res remapped: res://scripts/wall/wings/face.res
+LOD Generation: Triangles 405, vertices 635 (merged 550)
+  LOD 1: 154 triangles, error 0.03852016478777 (step error 0.03852016478777)
+  LOD 2: 54 triangles, error 0.05778024718165 (step error 0.04752846807241)
+  LOD 3: 20 triangles, error 0.08667036890984 (step error 0.06903196126223)
+  LOD stop: got 20 triangles when asking for 10
+LOD Generation: Triangles 500, vertices 760 (merged 530)
+  LOD 1: 76 triangles, error 0.30193608999252 (step error 0.30193608999252)
+  LOD 2: 26 triangles, error 0.45290413498878 (step error 0.19675269722939)
+  LOD stop: got 26 triangles when asking for 13
+LOD Generation: Triangles 224, vertices 344 (merged 320)
+  LOD 1: 104 triangles, error 0.16622151434422 (step error 0.16622151434422)
+  LOD 2: 40 triangles, error 0.2493322789669 (step error 0.08027599751949)
+  LOD 3: 6 triangles, error 0.37399840354919 (step error 0.2438939511776)
+LOD Generation: Triangles 191, vertices 278 (merged 249)
+  LOD 1: 84 triangles, error 0.25006130337715 (step error 0.25006130337715)
+  LOD 2: 24 triangles, error 0.37509196996689 (step error 0.18545600771904)
+Completed load for: 'res://scripts/wall/wings/face.res' remapped 'res://scripts/wall/wings/face.res' at thread 2
+  LOD 3: 6 triangles, error 0.56263792514801 (step error 0.24679155647755)
+Loading resource: res://scripts/wall/wings/9.res remapped: res://scripts/wall/wings/9.res
+Completed load for: 'res://scripts/wall/wings/9.res' remapped 'res://scripts/wall/wings/9.res' at thread 2
+Loading resource: res://scripts/wall/wings/8.res remapped: res://scripts/wall/wings/8.res
+Completed load for: 'res://scripts/wall/wings/8.res' remapped 'res://scripts/wall/wings/8.res' at thread 2
+Loading resource: res://scripts/wall/wings/7.res remapped: res://scripts/wall/wings/7.res
+Completed load for: 'res://scripts/wall/wings/7.res' remapped 'res://scripts/wall/wings/7.res' at thread 2
+Loading resource: res://scripts/wall/wings/10.res remapped: res://scripts/wall/wings/10.res
+Completed load for: 'res://scripts/wall/wings/10.res' remapped 'res://scripts/wall/wings/10.res' at thread 2
+Loading resource: res://scripts/wall/wings/11.res remapped: res://scripts/wall/wings/11.res
+Completed load for: 'res://scripts/wall/wings/11.res' remapped 'res://scripts/wall/wings/11.res' at thread 2
+Loading resource: res://scripts/wall/wings/12.res remapped: res://scripts/wall/wings/12.res
+Completed load for: 'res://scripts/wall/wings/12.res' remapped 'res://scripts/wall/wings/12.res' at thread 2
+Loading resource: res://scripts/wall/wings/high_3.res remapped: res://scripts/wall/wings/high_3.res
+Completed load for: 'res://scripts/wall/wings/high_3.res' remapped 'res://scripts/wall/wings/high_3.res' at thread 2
+Loading resource: res://scripts/wall/wings/high_4.res remapped: res://scripts/wall/wings/high_4.res
+Completed load for: 'res://scripts/wall/wings/high_4.res' remapped 'res://scripts/wall/wings/high_4.res' at thread 2
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_2.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_2.res remapped: res://scripts/wall/wings/high_2.res
+Completed load for: 'res://scripts/wall/wings/high_2.res' remapped 'res://scripts/wall/wings/high_2.res' at thread 0
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.0260962843895 (step error 0.0260962843895)
+  LOD 2: 240 triangles, error 0.05497221276164 (step error 0.05497221276164)
+  LOD 3: 120 triangles, error 0.11156683415174 (step error 0.11156683415174)
+  LOD 4: 60 triangles, error 0.19046352803707 (step error 0.19046352803707)
+  LOD 5: 30 triangles, error 0.29654601216316 (step error 0.29654601216316)
+  LOD 6: 14 triangles, error 0.4448190331459 (step error 0.42847445607185)
+  LOD 7: 6 triangles, error 0.66722857952118 (step error 0.55812442302704)
+LOD Generation: Triangles 1280, vertices 642 (merged 642)
+  LOD 1: 640 triangles, error 0.01537794154137 (step error 0.01537794154137)
+  LOD 2: 320 triangles, error 0.03020637854934 (step error 0.03020637854934)
+  LOD 3: 160 triangles, error 0.06617935746908 (step error 0.06617935746908)
+  LOD 4: 80 triangles, error 0.11636548489332 (step error 0.11636548489332)
+  LOD 5: 40 triangles, error 0.20179504156113 (step error 0.20179504156113)
+  LOD 6: 20 triangles, error 0.46319332718849 (step error 0.46319332718849)
+  LOD 7: 10 triangles, error 0.78289204835892 (step error 0.78289204835892)
+  LOD stop: reached 1.1743381023407 cumulative error (step error 0.93665540218353)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02061247639358 (step error 0.02061247639358)
+  LOD 2: 240 triangles, error 0.0490915030241 (step error 0.0490915030241)
+  LOD 3: 120 triangles, error 0.09667026251554 (step error 0.09667026251554)
+  LOD 4: 60 triangles, error 0.16654151678085 (step error 0.16654151678085)
+  LOD 5: 30 triangles, error 0.24981227517128 (step error 0.24677343666553)
+  LOD 6: 14 triangles, error 0.37471842765808 (step error 0.34857025742531)
+  LOD 7: 6 triangles, error 0.56207764148712 (step error 0.55258584022522)
+LOD Generation: Triangles 1280, vertices 642 (merged 642)
+  LOD 1: 640 triangles, error 0.02100208029151 (step error 0.02100208029151)
+  LOD 2: 320 triangles, error 0.04399742558599 (step error 0.04399742558599)
+  LOD 3: 160 triangles, error 0.07910090684891 (step error 0.07910090684891)
+  LOD 4: 80 triangles, error 0.14435443282127 (step error 0.14435443282127)
+  LOD 5: 40 triangles, error 0.28994247317314 (step error 0.28994247317314)
+  LOD 6: 20 triangles, error 0.55670928955078 (step error 0.55670928955078)
+  LOD 7: 10 triangles, error 0.83506393432617 (step error 0.70804369449615)
+  LOD stop: reached 1.25259590148926 cumulative error (step error 0.70101177692413)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02242720499635 (step error 0.02242720499635)
+  LOD 2: 240 triangles, error 0.04682433232665 (step error 0.04682433232665)
+  LOD 3: 120 triangles, error 0.09858404844999 (step error 0.09858404844999)
+  LOD 4: 60 triangles, error 0.17139972746372 (step error 0.17139972746372)
+  LOD 5: 30 triangles, error 0.25709959864616 (step error 0.21982818841934)
+  LOD 6: 14 triangles, error 0.38564938306808 (step error 0.31855991482735)
+  LOD 7: 6 triangles, error 0.5784740447998 (step error 0.5381875038147)
+LOD Generation: Triangles 1280, vertices 642 (merged 642)
+  LOD 1: 640 triangles, error 0.0151440249756 (step error 0.0151440249756)
+  LOD 2: 320 triangles, error 0.03401132300496 (step error 0.03401132300496)
+  LOD 3: 160 triangles, error 0.06168237328529 (step error 0.06168237328529)
+  LOD 4: 80 triangles, error 0.11949051171541 (step error 0.11949051171541)
+  LOD 5: 40 triangles, error 0.20135729014874 (step error 0.20135729014874)
+  LOD 6: 20 triangles, error 0.4034044444561 (step error 0.4034044444561)
+  LOD 7: 10 triangles, error 0.60510665178299 (step error 0.59421896934509)
+  LOD 8: 4 triangles, error 0.90766000747681 (step error 0.82534372806549)
+LOD Generation: Triangles 1600, vertices 810 (merged 810)
+  LOD 1: 800 triangles, error 0.02339738421142 (step error 0.02339738421142)
+  LOD 2: 400 triangles, error 0.04920957237482 (step error 0.04920957237482)
+  LOD 3: 200 triangles, error 0.10125413537025 (step error 0.10125413537025)
+  LOD 4: 100 triangles, error 0.19595597684383 (step error 0.19595597684383)
+  LOD 5: 50 triangles, error 0.29393395781517 (step error 0.28673639893532)
+  LOD 6: 24 triangles, error 0.44090092182159 (step error 0.32494187355042)
+  LOD 7: 12 triangles, error 0.66135138273239 (step error 0.3670372068882)
+  LOD 8: 6 triangles, error 0.99202704429626 (step error 0.5134339928627)
+LOD Generation: Triangles 1280, vertices 642 (merged 642)
+  LOD 1: 640 triangles, error 0.01821080781519 (step error 0.01821080781519)
+  LOD 2: 320 triangles, error 0.04092758521438 (step error 0.04092758521438)
+  LOD 3: 160 triangles, error 0.07453632354736 (step error 0.07453632354736)
+  LOD 4: 80 triangles, error 0.14575873315334 (step error 0.14575873315334)
+  LOD 5: 40 triangles, error 0.28534114360809 (step error 0.28534114360809)
+  LOD 6: 20 triangles, error 0.50726997852325 (step error 0.50726997852325)
+  LOD 7: 10 triangles, error 0.76090496778488 (step error 0.73902571201324)
+  LOD stop: reached 1.141357421875 cumulative error (step error 0.75099074840546)
+Loading resource: res://art/textures/nature/nature_albedo_height.webp remapped: res://art/textures/nature/nature_albedo_height.webp
+Loading resource: res://.godot/imported/nature_albedo_height.webp-7daccc050ccf1f917f3946af37f4e164.bptc.ctexarray remapped: res://.godot/imported/nature_albedo_height.webp-7daccc050ccf1f917f3946af37f4e164.bptc.ctexarray
+Completed load for: 'res://art/textures/nature/nature_albedo_height.webp' remapped 'res://art/textures/nature/nature_albedo_height.webp' at thread -1
+Loading resource: res://art/textures/plants/plant_cards.res remapped: res://art/textures/plants/plant_cards.res
+Completed load for: 'res://art/textures/plants/plant_cards.res' remapped 'res://art/textures/plants/plant_cards.res' at thread -1
+Loading resource: res://art/textures/nature/nature_normal_rough.webp remapped: res://art/textures/nature/nature_normal_rough.webp
+Loading resource: res://.godot/imported/nature_normal_rough.webp-dd6acb590419249d311260f822245c8d.bptc.ctexarray remapped: res://.godot/imported/nature_normal_rough.webp-dd6acb590419249d311260f822245c8d.bptc.ctexarray
+Completed load for: 'res://art/textures/nature/nature_normal_rough.webp' remapped 'res://art/textures/nature/nature_normal_rough.webp' at thread -1
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_1.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_1.res remapped: res://scripts/wall/wings/high_1.res
+Completed load for: 'res://scripts/wall/wings/high_1.res' remapped 'res://scripts/wall/wings/high_1.res' at thread 4
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.0260962843895 (step error 0.0260962843895)
+  LOD 2: 240 triangles, error 0.05497221276164 (step error 0.05497221276164)
+  LOD 3: 120 triangles, error 0.11156683415174 (step error 0.11156683415174)
+  LOD 4: 60 triangles, error 0.19046352803707 (step error 0.19046352803707)
+  LOD 5: 30 triangles, error 0.29654601216316 (step error 0.29654601216316)
+  LOD 6: 14 triangles, error 0.4448190331459 (step error 0.42847445607185)
+  LOD 7: 6 triangles, error 0.66722857952118 (step error 0.55812442302704)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02061247639358 (step error 0.02061247639358)
+  LOD 2: 240 triangles, error 0.0490915030241 (step error 0.0490915030241)
+  LOD 3: 120 triangles, error 0.09667026251554 (step error 0.09667026251554)
+  LOD 4: 60 triangles, error 0.16654151678085 (step error 0.16654151678085)
+  LOD 5: 30 triangles, error 0.24981227517128 (step error 0.24677343666553)
+  LOD 6: 14 triangles, error 0.37471842765808 (step error 0.34857025742531)
+  LOD 7: 6 triangles, error 0.56207764148712 (step error 0.55258584022522)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02242720499635 (step error 0.02242720499635)
+  LOD 2: 240 triangles, error 0.04682433232665 (step error 0.04682433232665)
+  LOD 3: 120 triangles, error 0.09858404844999 (step error 0.09858404844999)
+  LOD 4: 60 triangles, error 0.17139972746372 (step error 0.17139972746372)
+  LOD 5: 30 triangles, error 0.25709959864616 (step error 0.21982818841934)
+  LOD 6: 14 triangles, error 0.38564938306808 (step error 0.31855991482735)
+  LOD 7: 6 triangles, error 0.5784740447998 (step error 0.5381875038147)
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_5.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_5.res remapped: res://scripts/wall/wings/high_5.res
+Completed load for: 'res://scripts/wall/wings/high_5.res' remapped 'res://scripts/wall/wings/high_5.res' at thread 2
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_6.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_6.res remapped: res://scripts/wall/wings/high_6.res
+Completed load for: 'res://scripts/wall/wings/high_6.res' remapped 'res://scripts/wall/wings/high_6.res' at thread 1
+Loading resource: user://cache/town_3a664cfce5a73954/001.scn remapped: user://cache/town_3a664cfce5a73954/001.scn
+Loading resource: user://cache/town_3a664cfce5a73954/002.scn remapped: user://cache/town_3a664cfce5a73954/002.scn
+Loading resource: user://cache/town_3a664cfce5a73954/000.scn remapped: user://cache/town_3a664cfce5a73954/000.scn
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+Loading resource: res://art/textures/stone/pottery_motifs.png remapped: res://art/textures/stone/pottery_motifs.png
+  LOD 1: 60 triangles, error 0.34115535020828 (step error 0.34115535020828)
+Loading resource: res://art/textures/doors/motifs.png remapped: res://art/textures/doors/motifs.png
+  LOD 2: 10 triangles, error 0.51173305511475 (step error 0.4111410677433)
+Loading resource: res://.godot/imported/pottery_motifs.png-00d2566c6b5cfb3fe2ad0e63af9448c3.bptc.ctex remapped: res://.godot/imported/pottery_motifs.png-00d2566c6b5cfb3fe2ad0e63af9448c3.bptc.ctex
+Loading resource: res://.godot/imported/motifs.png-e267dff189ea141efd49e02a59f63699.ctex remapped: res://.godot/imported/motifs.png-e267dff189ea141efd49e02a59f63699.ctex
+  LOD stop: got 10 triangles when asking for 5
+Completed load for: 'res://art/textures/stone/pottery_motifs.png' remapped 'res://art/textures/stone/pottery_motifs.png' at thread -1
+Loading resource: res://art/textures/doors/bands.png remapped: res://art/textures/doors/bands.png
+Loading resource: res://.godot/imported/bands.png-2c4955c9405e059ca1d45d8063f1e3fb.ctex remapped: res://.godot/imported/bands.png-2c4955c9405e059ca1d45d8063f1e3fb.ctex
+Completed load for: 'user://cache/town_3a664cfce5a73954/000.scn' remapped 'user://cache/town_3a664cfce5a73954/000.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/003.scn remapped: user://cache/town_3a664cfce5a73954/003.scn
+Completed load for: 'res://art/textures/doors/bands.png' remapped 'res://art/textures/doors/bands.png' at thread -1
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+  LOD 1: 50 triangles, error 0.33434548974037 (step error 0.33434548974037)
+  LOD stop: got 50 triangles when asking for 25
+LOD Generation: Triangles 350, vertices 590 (merged 397)
+  LOD 1: 150 triangles, error 0.19119852781296 (step error 0.19119852781296)
+  LOD 2: 50 triangles, error 0.28679779171944 (step error 0.16809189319611)
+  LOD 3: 12 triangles, error 0.43019670248032 (step error 0.31234690546989)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 420, vertices 708 (merged 470)
+  LOD 1: 180 triangles, error 0.19153575599194 (step error 0.19153575599194)
+  LOD 2: 60 triangles, error 0.28730362653732 (step error 0.16660951077938)
+  LOD 3: 30 triangles, error 0.43095543980598 (step error 0.2494690567255)
+  LOD 4: 12 triangles, error 0.64643317461014 (step error 0.3693890273571)
+  LOD 5: 6 triangles, error 0.96964979171753 (step error 0.40304961800575)
+LOD Generation: Triangles 104, vertices 141 (merged 102)
+  LOD 1: 52 triangles, error 0.08582926541567 (step error 0.08582926541567)
+  LOD 2: 22 triangles, error 0.23196394741535 (step error 0.23196394741535)
+  LOD stop: got 22 triangles when asking for 11
+LOD Generation: Triangles 145, vertices 218 (merged 191)
+  LOD 1: 42 triangles, error 0.26653528213501 (step error 0.26653528213501)
+  LOD 2: 14 triangles, error 0.39980292320251 (step error 0.22463311254978)
+  LOD stop: got 14 triangles when asking for 7
+LOD Generation: Triangles 52, vertices 92 (merged 59)
+  LOD 1: 26 triangles, error 0.0916356742382 (step error 0.0916356742382)
+  LOD 2: 4 triangles, error 0.24926918745041 (step error 0.24926918745041)
+LOD Generation: Triangles 168, vertices 248 (merged 219)
+  LOD 1: 62 triangles, error 0.27603062987328 (step error 0.27603062987328)
+  LOD 2: 12 triangles, error 0.41404592990875 (step error 0.24453631043434)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 350, vertices 590 (merged 394)
+  LOD 1: 150 triangles, error 0.27592033147812 (step error 0.27592033147812)
+  LOD 2: 50 triangles, error 0.41388049721718 (step error 0.21463726460934)
+  LOD 3: 12 triangles, error 0.62082076072693 (step error 0.37816417217255)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 74, vertices 113 (merged 77)
+  LOD 1: 34 triangles, error 0.11356472969055 (step error 0.11356472969055)
+Completed load for: 'user://cache/town_3a664cfce5a73954/003.scn' remapped 'user://cache/town_3a664cfce5a73954/003.scn' at thread -1
+  LOD 2: 12 triangles, error 0.24908106029034 (step error 0.24908106029034)
+Loading resource: user://cache/town_3a664cfce5a73954/004.scn remapped: user://cache/town_3a664cfce5a73954/004.scn
+  LOD 3: 6 triangles, error 0.37362158298492 (step error 0.37022027373314)
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+  LOD 1: 30 triangles, error 0.41726979613304 (step error 0.41726979613304)
+  LOD 2: 5 triangles, error 0.6259046792984 (step error 0.50030565261841)
+Loading resource: res://art/textures/stone/pave_relief.png remapped: res://art/textures/stone/pave_relief.png
+Completed load for: 'res://art/textures/doors/motifs.png' remapped 'res://art/textures/doors/motifs.png' at thread -1
+Loading resource: res://.godot/imported/pave_relief.png-6f9d1a15b6848956dadad56a5283765d.bptc.ctex remapped: res://.godot/imported/pave_relief.png-6f9d1a15b6848956dadad56a5283765d.bptc.ctex
+Completed load for: 'res://art/textures/stone/pave_relief.png' remapped 'res://art/textures/stone/pave_relief.png' at thread -1
+Loading resource: res://art/textures/stone/pave_paint.png remapped: res://art/textures/stone/pave_paint.png
+Loading resource: res://.godot/imported/pave_paint.png-ae8a80aae098edc28575c7fdef3e3091.bptc.ctex remapped: res://.godot/imported/pave_paint.png-ae8a80aae098edc28575c7fdef3e3091.bptc.ctex
+Completed load for: 'res://art/textures/stone/pave_paint.png' remapped 'res://art/textures/stone/pave_paint.png' at thread -1
+Loading resource: res://art/textures/stone/cobble_relief.png remapped: res://art/textures/stone/cobble_relief.png
+Loading resource: res://.godot/imported/cobble_relief.png-49b112df63f6cc0aece521e078ede44b.bptc.ctex remapped: res://.godot/imported/cobble_relief.png-49b112df63f6cc0aece521e078ede44b.bptc.ctex
+Completed load for: 'res://art/textures/stone/cobble_relief.png' remapped 'res://art/textures/stone/cobble_relief.png' at thread -1
+Loading resource: res://art/textures/stone/cobble_paint.png remapped: res://art/textures/stone/cobble_paint.png
+Loading resource: res://.godot/imported/cobble_paint.png-8f8698b069fa7bf3d59ed189564f290c.bptc.ctex remapped: res://.godot/imported/cobble_paint.png-8f8698b069fa7bf3d59ed189564f290c.bptc.ctex
+Completed load for: 'res://art/textures/stone/cobble_paint.png' remapped 'res://art/textures/stone/cobble_paint.png' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/002.scn' remapped 'user://cache/town_3a664cfce5a73954/002.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/005.scn remapped: user://cache/town_3a664cfce5a73954/005.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/005.scn' remapped 'user://cache/town_3a664cfce5a73954/005.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/006.scn remapped: user://cache/town_3a664cfce5a73954/006.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/006.scn' remapped 'user://cache/town_3a664cfce5a73954/006.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/007.scn remapped: user://cache/town_3a664cfce5a73954/007.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/001.scn' remapped 'user://cache/town_3a664cfce5a73954/001.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/008.scn remapped: user://cache/town_3a664cfce5a73954/008.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/004.scn' remapped 'user://cache/town_3a664cfce5a73954/004.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/009.scn remapped: user://cache/town_3a664cfce5a73954/009.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/008.scn' remapped 'user://cache/town_3a664cfce5a73954/008.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/010.scn remapped: user://cache/town_3a664cfce5a73954/010.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/010.scn' remapped 'user://cache/town_3a664cfce5a73954/010.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/011.scn remapped: user://cache/town_3a664cfce5a73954/011.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/011.scn' remapped 'user://cache/town_3a664cfce5a73954/011.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/012.scn remapped: user://cache/town_3a664cfce5a73954/012.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/009.scn' remapped 'user://cache/town_3a664cfce5a73954/009.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/013.scn remapped: user://cache/town_3a664cfce5a73954/013.scn
+Loading resource: res://art/materials/water_lake.tres remapped: res://art/materials/water_lake.tres
+Completed load for: 'res://art/materials/water_lake.tres' remapped 'res://art/materials/water_lake.tres' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/007.scn' remapped 'user://cache/town_3a664cfce5a73954/007.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/014.scn remapped: user://cache/town_3a664cfce5a73954/014.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/013.scn' remapped 'user://cache/town_3a664cfce5a73954/013.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/015.scn remapped: user://cache/town_3a664cfce5a73954/015.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/012.scn' remapped 'user://cache/town_3a664cfce5a73954/012.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/016.scn remapped: user://cache/town_3a664cfce5a73954/016.scn
+Loading resource: res://art/textures/bath/koi_paint.png remapped: res://art/textures/bath/koi_paint.png
+Completed load for: 'user://cache/town_3a664cfce5a73954/014.scn' remapped 'user://cache/town_3a664cfce5a73954/014.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/017.scn remapped: user://cache/town_3a664cfce5a73954/017.scn
+Loading resource: res://.godot/imported/koi_paint.png-29a944d84615aec35d69ed2e1ecba35d.bptc.ctex remapped: res://.godot/imported/koi_paint.png-29a944d84615aec35d69ed2e1ecba35d.bptc.ctex
+Completed load for: 'res://art/textures/bath/koi_paint.png' remapped 'res://art/textures/bath/koi_paint.png' at thread -1
+Loading resource: res://art/textures/bath/koi_relief.png remapped: res://art/textures/bath/koi_relief.png
+Loading resource: res://.godot/imported/koi_relief.png-67f4ae18a21bda4b89247e5caa52e352.bptc.ctex remapped: res://.godot/imported/koi_relief.png-67f4ae18a21bda4b89247e5caa52e352.bptc.ctex
+Completed load for: 'res://art/textures/bath/koi_relief.png' remapped 'res://art/textures/bath/koi_relief.png' at thread -1
+Loading resource: res://art/textures/bath/glaze.png remapped: res://art/textures/bath/glaze.png
+Loading resource: res://.godot/imported/glaze.png-b9d3337b6b49c16e3b0d67d8b59e3afb.bptc.ctex remapped: res://.godot/imported/glaze.png-b9d3337b6b49c16e3b0d67d8b59e3afb.bptc.ctex
+Completed load for: 'res://art/textures/bath/glaze.png' remapped 'res://art/textures/bath/glaze.png' at thread -1
+
+=== 2. L1.log.err: everything before the first self_list error (line 6)
+WARNING: GENERAL - Message Id Number: 0 | Message Id Name: Loader Message
+	windows_read_data_files_in_registry: Registry lookup failed to get layer manifest files.
+	Objects - 1
+		Object[0] - VK_OBJECT_TYPE_INSTANCE, Handle 1967125899552
+   at: _debug_messenger_callback (drivers/vulkan/rendering_context_driver_vulkan.cpp:657)
+
+=== 3. L1.log.err: first 60 errors (120 lines from line 6)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+
+=== 4. L1.log.err: lines after line 6 that are not the two repeated errors: 0 (number = lines after line 6)
+
+=== 5. L1.log.err: last 40 lines
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+ERROR: Condition "p_elem->_root" is true.
+   at: add (./core/templates/self_list.h:56)
+ERROR: Condition "p_elem->_root != this" is true.
+   at: remove (./core/templates/self_list.h:90)
+
+=== 6. L2.log: lines 5052 to 5352, around its first town_3a664cfce5a73954/017.scn (line 5202)
+  LOD 2: 320 triangles, error 0.04092758521438 (step error 0.04092758521438)
+  LOD 3: 160 triangles, error 0.07453632354736 (step error 0.07453632354736)
+  LOD 4: 80 triangles, error 0.14575873315334 (step error 0.14575873315334)
+  LOD 5: 40 triangles, error 0.28534114360809 (step error 0.28534114360809)
+  LOD 6: 20 triangles, error 0.50726997852325 (step error 0.50726997852325)
+  LOD 7: 10 triangles, error 0.76090496778488 (step error 0.73902571201324)
+  LOD stop: reached 1.141357421875 cumulative error (step error 0.75099074840546)
+Loading resource: res://art/textures/nature/nature_albedo_height.webp remapped: res://art/textures/nature/nature_albedo_height.webp
+Loading resource: res://.godot/imported/nature_albedo_height.webp-7daccc050ccf1f917f3946af37f4e164.bptc.ctexarray remapped: res://.godot/imported/nature_albedo_height.webp-7daccc050ccf1f917f3946af37f4e164.bptc.ctexarray
+Completed load for: 'res://art/textures/nature/nature_albedo_height.webp' remapped 'res://art/textures/nature/nature_albedo_height.webp' at thread -1
+Loading resource: res://art/textures/plants/plant_cards.res remapped: res://art/textures/plants/plant_cards.res
+Completed load for: 'res://art/textures/plants/plant_cards.res' remapped 'res://art/textures/plants/plant_cards.res' at thread -1
+Loading resource: res://art/textures/nature/nature_normal_rough.webp remapped: res://art/textures/nature/nature_normal_rough.webp
+Loading resource: res://.godot/imported/nature_normal_rough.webp-dd6acb590419249d311260f822245c8d.bptc.ctexarray remapped: res://.godot/imported/nature_normal_rough.webp-dd6acb590419249d311260f822245c8d.bptc.ctexarray
+Completed load for: 'res://art/textures/nature/nature_normal_rough.webp' remapped 'res://art/textures/nature/nature_normal_rough.webp' at thread -1
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_1.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_1.res remapped: res://scripts/wall/wings/high_1.res
+Completed load for: 'res://scripts/wall/wings/high_1.res' remapped 'res://scripts/wall/wings/high_1.res' at thread 10
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.0260962843895 (step error 0.0260962843895)
+  LOD 2: 240 triangles, error 0.05497221276164 (step error 0.05497221276164)
+  LOD 3: 120 triangles, error 0.11156683415174 (step error 0.11156683415174)
+  LOD 4: 60 triangles, error 0.19046352803707 (step error 0.19046352803707)
+  LOD 5: 30 triangles, error 0.29654601216316 (step error 0.29654601216316)
+  LOD 6: 14 triangles, error 0.4448190331459 (step error 0.42847445607185)
+  LOD 7: 6 triangles, error 0.66722857952118 (step error 0.55812442302704)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02061247639358 (step error 0.02061247639358)
+  LOD 2: 240 triangles, error 0.0490915030241 (step error 0.0490915030241)
+  LOD 3: 120 triangles, error 0.09667026251554 (step error 0.09667026251554)
+  LOD 4: 60 triangles, error 0.16654151678085 (step error 0.16654151678085)
+  LOD 5: 30 triangles, error 0.24981227517128 (step error 0.24677343666553)
+  LOD 6: 14 triangles, error 0.37471842765808 (step error 0.34857025742531)
+  LOD 7: 6 triangles, error 0.56207764148712 (step error 0.55258584022522)
+LOD Generation: Triangles 960, vertices 486 (merged 486)
+  LOD 1: 480 triangles, error 0.02242720499635 (step error 0.02242720499635)
+  LOD 2: 240 triangles, error 0.04682433232665 (step error 0.04682433232665)
+  LOD 3: 120 triangles, error 0.09858404844999 (step error 0.09858404844999)
+  LOD 4: 60 triangles, error 0.17139972746372 (step error 0.17139972746372)
+  LOD 5: 30 triangles, error 0.25709959864616 (step error 0.21982818841934)
+  LOD 6: 14 triangles, error 0.38564938306808 (step error 0.31855991482735)
+  LOD 7: 6 triangles, error 0.5784740447998 (step error 0.5381875038147)
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_5.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_5.res remapped: res://scripts/wall/wings/high_5.res
+Completed load for: 'res://scripts/wall/wings/high_5.res' remapped 'res://scripts/wall/wings/high_5.res' at thread 6
+load_threaded_get_status(): No threaded load for resource path 'res://scripts/wall/wings/high_6.res' has been initiated or its result has already been collected.
+Loading resource: res://scripts/wall/wings/high_6.res remapped: res://scripts/wall/wings/high_6.res
+Completed load for: 'res://scripts/wall/wings/high_6.res' remapped 'res://scripts/wall/wings/high_6.res' at thread 7
+Loading resource: user://cache/town_3a664cfce5a73954/000.scn remapped: user://cache/town_3a664cfce5a73954/000.scn
+Loading resource: user://cache/town_3a664cfce5a73954/002.scn remapped: user://cache/town_3a664cfce5a73954/002.scn
+Loading resource: user://cache/town_3a664cfce5a73954/001.scn remapped: user://cache/town_3a664cfce5a73954/001.scn
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+Loading resource: res://art/textures/stone/pottery_motifs.png remapped: res://art/textures/stone/pottery_motifs.png
+  LOD 1: 60 triangles, error 0.34115535020828 (step error 0.34115535020828)
+Loading resource: res://art/textures/doors/motifs.png remapped: res://art/textures/doors/motifs.png
+  LOD 2: 10 triangles, error 0.51173305511475 (step error 0.4111410677433)
+Loading resource: res://.godot/imported/pottery_motifs.png-00d2566c6b5cfb3fe2ad0e63af9448c3.bptc.ctex remapped: res://.godot/imported/pottery_motifs.png-00d2566c6b5cfb3fe2ad0e63af9448c3.bptc.ctex
+  LOD stop: got 10 triangles when asking for 5
+Loading resource: res://.godot/imported/motifs.png-e267dff189ea141efd49e02a59f63699.ctex remapped: res://.godot/imported/motifs.png-e267dff189ea141efd49e02a59f63699.ctex
+Completed load for: 'res://art/textures/stone/pottery_motifs.png' remapped 'res://art/textures/stone/pottery_motifs.png' at thread -1
+Loading resource: res://art/textures/doors/bands.png remapped: res://art/textures/doors/bands.png
+Loading resource: res://.godot/imported/bands.png-2c4955c9405e059ca1d45d8063f1e3fb.ctex remapped: res://.godot/imported/bands.png-2c4955c9405e059ca1d45d8063f1e3fb.ctex
+Completed load for: 'user://cache/town_3a664cfce5a73954/000.scn' remapped 'user://cache/town_3a664cfce5a73954/000.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/003.scn remapped: user://cache/town_3a664cfce5a73954/003.scn
+Completed load for: 'res://art/textures/doors/bands.png' remapped 'res://art/textures/doors/bands.png' at thread -1
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+  LOD 1: 50 triangles, error 0.33434548974037 (step error 0.33434548974037)
+  LOD stop: got 50 triangles when asking for 25
+LOD Generation: Triangles 350, vertices 590 (merged 397)
+  LOD 1: 150 triangles, error 0.19119852781296 (step error 0.19119852781296)
+  LOD 2: 50 triangles, error 0.28679779171944 (step error 0.16809189319611)
+  LOD 3: 12 triangles, error 0.43019670248032 (step error 0.31234690546989)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 420, vertices 708 (merged 470)
+  LOD 1: 180 triangles, error 0.19153575599194 (step error 0.19153575599194)
+  LOD 2: 60 triangles, error 0.28730362653732 (step error 0.16660951077938)
+  LOD 3: 30 triangles, error 0.43095543980598 (step error 0.2494690567255)
+  LOD 4: 12 triangles, error 0.64643317461014 (step error 0.3693890273571)
+  LOD 5: 6 triangles, error 0.96964979171753 (step error 0.40304961800575)
+LOD Generation: Triangles 104, vertices 141 (merged 102)
+  LOD 1: 52 triangles, error 0.08582926541567 (step error 0.08582926541567)
+  LOD 2: 22 triangles, error 0.23196394741535 (step error 0.23196394741535)
+  LOD stop: got 22 triangles when asking for 11
+LOD Generation: Triangles 145, vertices 218 (merged 191)
+  LOD 1: 42 triangles, error 0.26653528213501 (step error 0.26653528213501)
+  LOD 2: 14 triangles, error 0.39980292320251 (step error 0.22463311254978)
+  LOD stop: got 14 triangles when asking for 7
+LOD Generation: Triangles 52, vertices 92 (merged 59)
+  LOD 1: 26 triangles, error 0.0916356742382 (step error 0.0916356742382)
+  LOD 2: 4 triangles, error 0.24926918745041 (step error 0.24926918745041)
+LOD Generation: Triangles 168, vertices 248 (merged 219)
+  LOD 1: 62 triangles, error 0.27603062987328 (step error 0.27603062987328)
+  LOD 2: 12 triangles, error 0.41404592990875 (step error 0.24453631043434)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 350, vertices 590 (merged 394)
+  LOD 1: 150 triangles, error 0.27592033147812 (step error 0.27592033147812)
+  LOD 2: 50 triangles, error 0.41388049721718 (step error 0.21463726460934)
+  LOD 3: 12 triangles, error 0.62082076072693 (step error 0.37816417217255)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 74, vertices 113 (merged 77)
+  LOD 1: 34 triangles, error 0.11356472969055 (step error 0.11356472969055)
+  LOD 2: 12 triangles, error 0.24908106029034 (step error 0.24908106029034)
+  LOD 3: 6 triangles, error 0.37362158298492 (step error 0.37022027373314)
+LOD Generation: Triangles 150, vertices 210 (merged 210)
+  LOD 1: 30 triangles, error 0.41726979613304 (step error 0.41726979613304)
+  LOD 2: 5 triangles, error 0.6259046792984 (step error 0.50030565261841)
+Loading resource: res://art/textures/stone/pave_relief.png remapped: res://art/textures/stone/pave_relief.png
+Completed load for: 'res://art/textures/doors/motifs.png' remapped 'res://art/textures/doors/motifs.png' at thread -1
+Loading resource: res://.godot/imported/pave_relief.png-6f9d1a15b6848956dadad56a5283765d.bptc.ctex remapped: res://.godot/imported/pave_relief.png-6f9d1a15b6848956dadad56a5283765d.bptc.ctex
+Completed load for: 'res://art/textures/stone/pave_relief.png' remapped 'res://art/textures/stone/pave_relief.png' at thread -1
+Loading resource: res://art/textures/stone/pave_paint.png remapped: res://art/textures/stone/pave_paint.png
+Completed load for: 'user://cache/town_3a664cfce5a73954/003.scn' remapped 'user://cache/town_3a664cfce5a73954/003.scn' at thread -1
+Loading resource: res://.godot/imported/pave_paint.png-ae8a80aae098edc28575c7fdef3e3091.bptc.ctex remapped: res://.godot/imported/pave_paint.png-ae8a80aae098edc28575c7fdef3e3091.bptc.ctex
+Loading resource: user://cache/town_3a664cfce5a73954/004.scn remapped: user://cache/town_3a664cfce5a73954/004.scn
+Completed load for: 'res://art/textures/stone/pave_paint.png' remapped 'res://art/textures/stone/pave_paint.png' at thread -1
+Loading resource: res://art/textures/stone/cobble_relief.png remapped: res://art/textures/stone/cobble_relief.png
+Loading resource: res://.godot/imported/cobble_relief.png-49b112df63f6cc0aece521e078ede44b.bptc.ctex remapped: res://.godot/imported/cobble_relief.png-49b112df63f6cc0aece521e078ede44b.bptc.ctex
+Completed load for: 'res://art/textures/stone/cobble_relief.png' remapped 'res://art/textures/stone/cobble_relief.png' at thread -1
+Loading resource: res://art/textures/stone/cobble_paint.png remapped: res://art/textures/stone/cobble_paint.png
+Loading resource: res://.godot/imported/cobble_paint.png-8f8698b069fa7bf3d59ed189564f290c.bptc.ctex remapped: res://.godot/imported/cobble_paint.png-8f8698b069fa7bf3d59ed189564f290c.bptc.ctex
+Completed load for: 'res://art/textures/stone/cobble_paint.png' remapped 'res://art/textures/stone/cobble_paint.png' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/002.scn' remapped 'user://cache/town_3a664cfce5a73954/002.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/005.scn remapped: user://cache/town_3a664cfce5a73954/005.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/005.scn' remapped 'user://cache/town_3a664cfce5a73954/005.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/006.scn remapped: user://cache/town_3a664cfce5a73954/006.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/001.scn' remapped 'user://cache/town_3a664cfce5a73954/001.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/007.scn remapped: user://cache/town_3a664cfce5a73954/007.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/004.scn' remapped 'user://cache/town_3a664cfce5a73954/004.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/008.scn remapped: user://cache/town_3a664cfce5a73954/008.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/006.scn' remapped 'user://cache/town_3a664cfce5a73954/006.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/009.scn remapped: user://cache/town_3a664cfce5a73954/009.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/008.scn' remapped 'user://cache/town_3a664cfce5a73954/008.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/010.scn remapped: user://cache/town_3a664cfce5a73954/010.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/010.scn' remapped 'user://cache/town_3a664cfce5a73954/010.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/011.scn remapped: user://cache/town_3a664cfce5a73954/011.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/007.scn' remapped 'user://cache/town_3a664cfce5a73954/007.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/012.scn remapped: user://cache/town_3a664cfce5a73954/012.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/011.scn' remapped 'user://cache/town_3a664cfce5a73954/011.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/013.scn remapped: user://cache/town_3a664cfce5a73954/013.scn
+Loading resource: res://art/materials/water_lake.tres remapped: res://art/materials/water_lake.tres
+Completed load for: 'user://cache/town_3a664cfce5a73954/009.scn' remapped 'user://cache/town_3a664cfce5a73954/009.scn' at thread -1
+Completed load for: 'res://art/materials/water_lake.tres' remapped 'res://art/materials/water_lake.tres' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/014.scn remapped: user://cache/town_3a664cfce5a73954/014.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/012.scn' remapped 'user://cache/town_3a664cfce5a73954/012.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/015.scn remapped: user://cache/town_3a664cfce5a73954/015.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/013.scn' remapped 'user://cache/town_3a664cfce5a73954/013.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/016.scn remapped: user://cache/town_3a664cfce5a73954/016.scn
+Loading resource: res://art/textures/bath/koi_paint.png remapped: res://art/textures/bath/koi_paint.png
+Loading resource: res://.godot/imported/koi_paint.png-29a944d84615aec35d69ed2e1ecba35d.bptc.ctex remapped: res://.godot/imported/koi_paint.png-29a944d84615aec35d69ed2e1ecba35d.bptc.ctex
+Completed load for: 'user://cache/town_3a664cfce5a73954/014.scn' remapped 'user://cache/town_3a664cfce5a73954/014.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/017.scn remapped: user://cache/town_3a664cfce5a73954/017.scn
+Completed load for: 'res://art/textures/bath/koi_paint.png' remapped 'res://art/textures/bath/koi_paint.png' at thread -1
+Loading resource: res://art/textures/bath/koi_relief.png remapped: res://art/textures/bath/koi_relief.png
+Loading resource: res://.godot/imported/koi_relief.png-67f4ae18a21bda4b89247e5caa52e352.bptc.ctex remapped: res://.godot/imported/koi_relief.png-67f4ae18a21bda4b89247e5caa52e352.bptc.ctex
+Completed load for: 'res://art/textures/bath/koi_relief.png' remapped 'res://art/textures/bath/koi_relief.png' at thread -1
+Loading resource: res://art/textures/bath/glaze.png remapped: res://art/textures/bath/glaze.png
+Loading resource: res://.godot/imported/glaze.png-b9d3337b6b49c16e3b0d67d8b59e3afb.bptc.ctex remapped: res://.godot/imported/glaze.png-b9d3337b6b49c16e3b0d67d8b59e3afb.bptc.ctex
+Completed load for: 'user://cache/town_3a664cfce5a73954/015.scn' remapped 'user://cache/town_3a664cfce5a73954/015.scn' at thread -1
+Completed load for: 'res://art/textures/bath/glaze.png' remapped 'res://art/textures/bath/glaze.png' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/018.scn remapped: user://cache/town_3a664cfce5a73954/018.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/017.scn' remapped 'user://cache/town_3a664cfce5a73954/017.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/019.scn remapped: user://cache/town_3a664cfce5a73954/019.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/018.scn' remapped 'user://cache/town_3a664cfce5a73954/018.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/020.scn remapped: user://cache/town_3a664cfce5a73954/020.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/016.scn' remapped 'user://cache/town_3a664cfce5a73954/016.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/021.scn remapped: user://cache/town_3a664cfce5a73954/021.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/020.scn' remapped 'user://cache/town_3a664cfce5a73954/020.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/022.scn remapped: user://cache/town_3a664cfce5a73954/022.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/019.scn' remapped 'user://cache/town_3a664cfce5a73954/019.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/022.scn' remapped 'user://cache/town_3a664cfce5a73954/022.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/023.scn remapped: user://cache/town_3a664cfce5a73954/023.scn
+Loading resource: user://cache/town_3a664cfce5a73954/024.scn remapped: user://cache/town_3a664cfce5a73954/024.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/021.scn' remapped 'user://cache/town_3a664cfce5a73954/021.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/025.scn remapped: user://cache/town_3a664cfce5a73954/025.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/023.scn' remapped 'user://cache/town_3a664cfce5a73954/023.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/026.scn remapped: user://cache/town_3a664cfce5a73954/026.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/024.scn' remapped 'user://cache/town_3a664cfce5a73954/024.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/027.scn remapped: user://cache/town_3a664cfce5a73954/027.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/025.scn' remapped 'user://cache/town_3a664cfce5a73954/025.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/028.scn remapped: user://cache/town_3a664cfce5a73954/028.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/027.scn' remapped 'user://cache/town_3a664cfce5a73954/027.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/029.scn remapped: user://cache/town_3a664cfce5a73954/029.scn
+LOD Generation: Triangles 421, vertices 635 (merged 584)
+  LOD 1: 198 triangles, error 0.29468595981598 (step error 0.29468595981598)
+  LOD 2: 68 triangles, error 0.44202893972397 (step error 0.18955858051777)
+  LOD 3: 12 triangles, error 0.66304337978363 (step error 0.26031422615051)
+  LOD stop: got 12 triangles when asking for 6
+LOD Generation: Triangles 1156, vertices 1676 (merged 1162)
+  LOD 1: 226 triangles, error 0.15048068761826 (step error 0.15048068761826)
+  LOD 2: 96 triangles, error 0.2680701315403 (step error 0.2680701315403)
+  LOD 3: 42 triangles, error 0.44537508487701 (step error 0.44537508487701)
+  LOD stop: got 42 triangles when asking for 21
+Completed load for: 'user://cache/town_3a664cfce5a73954/026.scn' remapped 'user://cache/town_3a664cfce5a73954/026.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/030.scn remapped: user://cache/town_3a664cfce5a73954/030.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/028.scn' remapped 'user://cache/town_3a664cfce5a73954/028.scn' at thread -1
+LOD Generation: Triangles 1080, vertices 1536 (merged 1080)
+Loading resource: user://cache/town_3a664cfce5a73954/031.scn remapped: user://cache/town_3a664cfce5a73954/031.scn
+  LOD 1: 402 triangles, error 0.06015649810433 (step error 0.06015649810433)
+  LOD 2: 96 triangles, error 0.09023474901915 (step error 0.07511143386364)
+  LOD stop: got 96 triangles when asking for 48
+LOD Generation: Triangles 258, vertices 358 (merged 286)
+  LOD 1: 72 triangles, error 0.05577029287815 (step error 0.05577029287815)
+  LOD 2: 8 triangles, error 0.12556204199791 (step error 0.12556204199791)
+LOD Generation: Triangles 110, vertices 168 (merged 151)
+Completed load for: 'user://cache/town_3a664cfce5a73954/029.scn' remapped 'user://cache/town_3a664cfce5a73954/029.scn' at thread -1
+  LOD 1: 34 triangles, error 0.24713052809238 (step error 0.24713052809238)
+Loading resource: user://cache/town_3a664cfce5a73954/032.scn remapped: user://cache/town_3a664cfce5a73954/032.scn
+  LOD stop: got 34 triangles when asking for 17
+Completed load for: 'user://cache/town_3a664cfce5a73954/031.scn' remapped 'user://cache/town_3a664cfce5a73954/031.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/030.scn' remapped 'user://cache/town_3a664cfce5a73954/030.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/033.scn remapped: user://cache/town_3a664cfce5a73954/033.scn
+Loading resource: user://cache/town_3a664cfce5a73954/034.scn remapped: user://cache/town_3a664cfce5a73954/034.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/032.scn' remapped 'user://cache/town_3a664cfce5a73954/032.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/035.scn remapped: user://cache/town_3a664cfce5a73954/035.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/035.scn' remapped 'user://cache/town_3a664cfce5a73954/035.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/036.scn remapped: user://cache/town_3a664cfce5a73954/036.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/033.scn' remapped 'user://cache/town_3a664cfce5a73954/033.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/037.scn remapped: user://cache/town_3a664cfce5a73954/037.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/034.scn' remapped 'user://cache/town_3a664cfce5a73954/034.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/038.scn remapped: user://cache/town_3a664cfce5a73954/038.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/036.scn' remapped 'user://cache/town_3a664cfce5a73954/036.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/039.scn remapped: user://cache/town_3a664cfce5a73954/039.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/037.scn' remapped 'user://cache/town_3a664cfce5a73954/037.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/040.scn remapped: user://cache/town_3a664cfce5a73954/040.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/038.scn' remapped 'user://cache/town_3a664cfce5a73954/038.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/041.scn remapped: user://cache/town_3a664cfce5a73954/041.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/039.scn' remapped 'user://cache/town_3a664cfce5a73954/039.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/042.scn remapped: user://cache/town_3a664cfce5a73954/042.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/042.scn' remapped 'user://cache/town_3a664cfce5a73954/042.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/043.scn remapped: user://cache/town_3a664cfce5a73954/043.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/043.scn' remapped 'user://cache/town_3a664cfce5a73954/043.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/044.scn remapped: user://cache/town_3a664cfce5a73954/044.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/044.scn' remapped 'user://cache/town_3a664cfce5a73954/044.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/045.scn remapped: user://cache/town_3a664cfce5a73954/045.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/045.scn' remapped 'user://cache/town_3a664cfce5a73954/045.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/046.scn remapped: user://cache/town_3a664cfce5a73954/046.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/046.scn' remapped 'user://cache/town_3a664cfce5a73954/046.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/041.scn' remapped 'user://cache/town_3a664cfce5a73954/041.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/040.scn' remapped 'user://cache/town_3a664cfce5a73954/040.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/047.scn remapped: user://cache/town_3a664cfce5a73954/047.scn
+Loading resource: user://cache/town_3a664cfce5a73954/048.scn remapped: user://cache/town_3a664cfce5a73954/048.scn
+Loading resource: res://models/town/heart_tree.res remapped: res://models/town/heart_tree.res
+Completed load for: 'user://cache/town_3a664cfce5a73954/048.scn' remapped 'user://cache/town_3a664cfce5a73954/048.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/049.scn remapped: user://cache/town_3a664cfce5a73954/049.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/049.scn' remapped 'user://cache/town_3a664cfce5a73954/049.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/050.scn remapped: user://cache/town_3a664cfce5a73954/050.scn
+Loading resource: user://cache/town_3a664cfce5a73954/051.scn remapped: user://cache/town_3a664cfce5a73954/051.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/050.scn' remapped 'user://cache/town_3a664cfce5a73954/050.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/051.scn' remapped 'user://cache/town_3a664cfce5a73954/051.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/052.scn remapped: user://cache/town_3a664cfce5a73954/052.scn
+Loading resource: user://cache/town_3a664cfce5a73954/053.scn remapped: user://cache/town_3a664cfce5a73954/053.scn
+Completed load for: 'res://models/town/heart_tree.res' remapped 'res://models/town/heart_tree.res' at thread -1
+Loading resource: res://models/town/heart_tree_limbs.res remapped: res://models/town/heart_tree_limbs.res
+Completed load for: 'user://cache/town_3a664cfce5a73954/052.scn' remapped 'user://cache/town_3a664cfce5a73954/052.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/053.scn' remapped 'user://cache/town_3a664cfce5a73954/053.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/054.scn remapped: user://cache/town_3a664cfce5a73954/054.scn
+Loading resource: user://cache/town_3a664cfce5a73954/055.scn remapped: user://cache/town_3a664cfce5a73954/055.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/054.scn' remapped 'user://cache/town_3a664cfce5a73954/054.scn' at thread -1
+Completed load for: 'res://models/town/heart_tree_limbs.res' remapped 'res://models/town/heart_tree_limbs.res' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/056.scn remapped: user://cache/town_3a664cfce5a73954/056.scn
+Loading resource: res://models/town/heart_tree_shape.res remapped: res://models/town/heart_tree_shape.res
+Completed load for: 'user://cache/town_3a664cfce5a73954/056.scn' remapped 'user://cache/town_3a664cfce5a73954/056.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/057.scn remapped: user://cache/town_3a664cfce5a73954/057.scn
+Completed load for: 'res://models/town/heart_tree_shape.res' remapped 'res://models/town/heart_tree_shape.res' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/057.scn' remapped 'user://cache/town_3a664cfce5a73954/057.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/055.scn' remapped 'user://cache/town_3a664cfce5a73954/055.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/058.scn remapped: user://cache/town_3a664cfce5a73954/058.scn
+Loading resource: user://cache/town_3a664cfce5a73954/059.scn remapped: user://cache/town_3a664cfce5a73954/059.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/059.scn' remapped 'user://cache/town_3a664cfce5a73954/059.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/060.scn remapped: user://cache/town_3a664cfce5a73954/060.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/060.scn' remapped 'user://cache/town_3a664cfce5a73954/060.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/061.scn remapped: user://cache/town_3a664cfce5a73954/061.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/061.scn' remapped 'user://cache/town_3a664cfce5a73954/061.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/062.scn remapped: user://cache/town_3a664cfce5a73954/062.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/062.scn' remapped 'user://cache/town_3a664cfce5a73954/062.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/063.scn remapped: user://cache/town_3a664cfce5a73954/063.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/063.scn' remapped 'user://cache/town_3a664cfce5a73954/063.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/064.scn remapped: user://cache/town_3a664cfce5a73954/064.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/058.scn' remapped 'user://cache/town_3a664cfce5a73954/058.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/065.scn remapped: user://cache/town_3a664cfce5a73954/065.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/065.scn' remapped 'user://cache/town_3a664cfce5a73954/065.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/064.scn' remapped 'user://cache/town_3a664cfce5a73954/064.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/066.scn remapped: user://cache/town_3a664cfce5a73954/066.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/047.scn' remapped 'user://cache/town_3a664cfce5a73954/047.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/067.scn remapped: user://cache/town_3a664cfce5a73954/067.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/067.scn' remapped 'user://cache/town_3a664cfce5a73954/067.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/068.scn remapped: user://cache/town_3a664cfce5a73954/068.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/066.scn' remapped 'user://cache/town_3a664cfce5a73954/066.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/069.scn remapped: user://cache/town_3a664cfce5a73954/069.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/069.scn' remapped 'user://cache/town_3a664cfce5a73954/069.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/068.scn' remapped 'user://cache/town_3a664cfce5a73954/068.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/070.scn remapped: user://cache/town_3a664cfce5a73954/070.scn
+Loading resource: user://cache/town_3a664cfce5a73954/071.scn remapped: user://cache/town_3a664cfce5a73954/071.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/071.scn' remapped 'user://cache/town_3a664cfce5a73954/071.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/072.scn remapped: user://cache/town_3a664cfce5a73954/072.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/070.scn' remapped 'user://cache/town_3a664cfce5a73954/070.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/073.scn remapped: user://cache/town_3a664cfce5a73954/073.scn
+Completed load for: 'user://cache/town_3a664cfce5a73954/072.scn' remapped 'user://cache/town_3a664cfce5a73954/072.scn' at thread -1
+Completed load for: 'user://cache/town_3a664cfce5a73954/073.scn' remapped 'user://cache/town_3a664cfce5a73954/073.scn' at thread -1
+Loading resource: user://cache/town_3a664cfce5a73954/074.scn remapped: user://cache/town_3a664cfce5a73954/074.scn
+Loading resource: user://cache/town_3a664cfce5a73954/075.scn remapped: user://cache/town_3a664cfce5a73954/075.scn
