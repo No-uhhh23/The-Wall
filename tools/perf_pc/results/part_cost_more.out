@@ -108,3 +108,8 @@ PART beyond 3 (-558, 99) facing 270: frame 14.5, drawing on the processor 5.0, c
 [stall] 224 ms in Beyond at (-561.0, 0.0, 100.0) | builders 0.0, scripts 4.6, physics 5.0, late 3.0, rest (drawing, graphics card, OS) 211.1 ms, objects 85089, memory 2270 MB
 PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 12.9, drawing on the processor 4.3, card 10.6
 PART done
+more_town STOPPED: another Godot was opened
+== more_town: 54 s
+ENDED EARLY: another Godot was opened
+saves and settings unchanged: True
+logs in %TEMP%\the-wall-parts\out
