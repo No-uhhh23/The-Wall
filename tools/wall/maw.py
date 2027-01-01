@@ -109,13 +109,14 @@ def _splinters():
             L = r.uniform(22., 36.); w = r.uniform(5.6, 8.0)
             made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5))); KIND.append('root')
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
-    for j in range(48):                      # (in tufts of six, one tall, the rest leaning away from it)
+    for j in range(30):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
-        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 4.; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
+        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 2.5; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
         turn = r.uniform(0, 6.28); tall = j % 6 == 0
+        if j % 6 > 3: continue
         a = hub + (0. if tall else 1.) * np.array([np.cos(turn) * 4.5, r.uniform(-3., 0.), np.sin(turn) * 4.5])
         q = np.array([-side * .3 + (0. if tall else .55) * np.cos(turn), 1., .15 + (0. if tall else .5) * np.sin(turn)]); q /= np.linalg.norm(q)
-        th = r.uniform(3.0, 4.4) + 1.0 * far if tall else r.uniform(1.7, 2.8)
+        th = r.uniform(4.2, 6.2) + 1.0 * far if tall else r.uniform(2.6, 3.8)
         made.append((a, q, 9. + th * r.uniform(3.6, 5.6), th * .85, th * r.uniform(.4, .6), 1., r.uniform(-.6, .6))); KIND.append('tooth')
     return made
 

@@ -317,7 +317,7 @@ def shards():
     side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
     c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * .92, c * 1.0)
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
-    c = c * np.where(W > .5, np.where(inner, 1.35, 1.5), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = c * np.where(W > .5, np.where(inner, 1.5, np.where(big, 1.5, 2.3)), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
     c = np.where(big[:, None], stone(c, x, y), c * .54 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):

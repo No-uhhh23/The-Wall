@@ -60,7 +60,7 @@ def shaft(r, L, hw, ht, tip, back, chips=6, blunt=1.):
             n[2] = (hw + ht) / 2 / L * r.uniform(.3, 1.5); p.append(plane(n, at - n * ht * f * r.uniform(.15, .55)))
         mid = np.array([0, 0, 0.])
         if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): continue
-        f = worn(r, p, mid, np.clip(.045 * hw, .12, .42))
+        f = worn(r, p, mid, np.clip(.055 * hw, .16, .6))
         if f and max(c[:, 2].max() for _, c, _ in f) >  .9 * L * blunt ** 1.3: return f
     return []
 
@@ -259,7 +259,7 @@ def build(face):
                 for t in ([c[[0, i, i + 1]] for i in range(1, len(c) - 1)] if c[:, 1].min() < 30. else []): solid.append(t)
                 for t in fine(c, most):
                     if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
-                    e = t - o; s = light if light >= 1 else max(light, .32) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
+                    e = t - o; s = light if light >= 1 else max(light, .48) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
                     P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); S.append(list(np.broadcast_to(s, 3)))
                     UV.append(np.stack([e @ v * .8 + e @ u * .6 + shift[0], e @ q + shift[1]], 1))
     print(count, 'slabs', len(P), 'triangles')

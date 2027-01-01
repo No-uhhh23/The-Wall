@@ -12,6 +12,8 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float iron : hint_range(0.0, 1.0) = 0.0;
 // The splinters round the fissure: stone split along its grain, which runs along UV.y (tools/wall/shards.py).
 uniform float split : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2DArray scan_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // the cave's photo scans, layer 1: cracked slate
+uniform sampler2DArray scan_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D slate_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;      // tools/wall/slate_tex.py
 #include "res://art/shaders/include/wall_look.gdshaderinc"
 #define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
@@ -40,15 +42,17 @@ void fragment() {
 	if (split > 0.0) {
 		// Flat chipped facets and open cracks, once small for who stands before it and once great for who looks from the town.
 		float far = smoothstep(50.0, 170.0, length(VERTEX));
-		vec4 a = texture(slate_tex, UV / 15.0), b = texture(slate_tex, UV.yx / vec2(61.0, 47.0) + 0.31);
-		vec4 t = mix(a, b, 0.14 + 0.6 * far);
+		vec4 b = texture(slate_tex, UV.yx / vec2(61.0, 47.0) + 0.31);
 		float near = 1.0 - smoothstep(18.0, 70.0, length(VERTEX));
-		vec4 e = texture(slate_tex, UV.yx / 4.7 + 0.13);      // small breaks, for who stands before it
-		t.r += (e.r - 0.5) * 0.55 * near;
-		float k = mix(0.42 + 0.32 * far, 1.58 - 0.36 * far, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
+		const vec3 MEAN = vec3(0.227, 0.199, 0.181);
+		vec3 g = texture(scan_tex, vec3(UV / 27.0, 1.0)).rgb / MEAN;
+		vec3 e = mix(vec3(1.0), texture(scan_tex, vec3(UV / 7.3 + 0.37, 1.0)).rgb / MEAN, near);      // small breaks, for who stands before it
+		float gl = dot(g, vec3(0.3, 0.5, 0.2)), el = dot(e, vec3(0.3, 0.5, 0.2));
+		float k = 0.92 * pow(gl, 1.25 - 0.25 * far) * mix(1.0, el, 0.75) * mix(0.72, 1.28, b.r) * mix(0.55, 1.0, b.g);
 		// Ochre where the stone broke lately, dark and wet where water comes down.
 		vec3 hue = mix(vec3(0.90, 0.97, 1.03), mix(vec3(1.28, 1.04, 0.74), vec3(1.12, 1.02, 0.88), far), smoothstep(0.50, 0.72, b.r));
 		hue *= mix(1.0, 0.50, smoothstep(0.54, 0.70, texture(noise_tex, vec2(v_world_pos.x * 0.017, v_world_pos.y * 0.0016)).r));
+		hue *= mix(vec3(1.0), g / max(gl, 0.05), 0.5);
 		r.albedo *= mix(vec3(1.0), hue, split);
 		r.emission *= mix(vec3(1.0), hue, split);
 		// It mostly lies in the Wall's own shade: the sky's light from the upper left picks out its planes.
@@ -63,7 +67,7 @@ void fragment() {
 		vec2 ux = dFdx(UV), uy = dFdy(UV);
 		vec3 across = cross(py, flat_n) * ux.x + cross(flat_n, px) * uy.x, along = cross(py, flat_n) * ux.y + cross(flat_n, px) * uy.y;
 		float s = inversesqrt(max(max(dot(across, across), dot(along, along)), 1e-12)) * sign(dot(cross(px, py), flat_n));
-		vec2 tilt = (a.ba - 0.5) * (1.0 - 0.7 * far) + (b.ab - 0.5) * 0.7 + (e.ab - 0.5) * 0.6 * near;
+		vec2 tilt = (texture(scan_relief, vec3(UV / 27.0, 1.0)).xy - 0.5) * 1.1 + (b.ab - 0.5) * 0.7 + (texture(scan_relief, vec3(UV / 7.3 + 0.37, 1.0)).xy - 0.5) * 0.8 * near;
 		r.normal = normalize(mix(r.normal, flat_n, 0.55 * split) + (across * tilt.x - along * tilt.y) * s * 1.7 * split);
 	}
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
