@@ -47,7 +47,9 @@ vec3 lumps(vec3 p) {
 	return best;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
 	w *= w;
@@ -106,4 +108,5 @@ void fragment() {
 	float steep = abs(det);
 	grad *= min(1.0, 1.4 * steep / max(length(grad), 1e-6));
 	NORMAL = normalize(steep * NORMAL - grad * near * (1.0 - lies * 0.7));
+}      // FIRST_PASS
 }

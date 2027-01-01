@@ -13,7 +13,9 @@ void vertex() {
 	v_look = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	// Three sheets further and further in, each sliding behind the one before as you walk past.
 	vec3 look = normalize(v_look);
 	vec2 slip = look.xy / max(-look.z, 0.35);
@@ -33,4 +35,5 @@ void fragment() {
 	float deep = exp(-d * d * 3.2);
 	c += seen * mix(colour, core, deep) * (0.8 + 1.5 * deep) * breath;
 	ALBEDO = c;
+}      // FIRST_PASS
 }

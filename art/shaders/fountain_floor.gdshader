@@ -50,7 +50,9 @@ void vertex() {
 	v_world = VERTEX;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 p = v_world.xz - centre.xz;
 	const float S = 0.043;
 	float r = length(p);
@@ -78,6 +80,7 @@ void fragment() {
 	SPECULAR = 0.5;
 	v_net = garden_caustics(p + wn.xz * 0.15, plant_wind.w);
 	EMISSION = c * vec3(0.4, 0.95, 1.0) * glow * (0.35 + 0.5 * v_net);
+}      // FIRST_PASS
 }
 
 void light() {

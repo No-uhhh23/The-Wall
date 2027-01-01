@@ -59,7 +59,9 @@ float height(vec2 p) {
 	return h - carving(p) * 0.030;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 p = vec2(at.x, -at.z);      // as in the sculpt: forward positive
 	vec2 f = flags(p);
 	float cut = carving(p);
@@ -113,4 +115,5 @@ void fragment() {
 	vec3 flat_ = normalize(mix(NORMAL, up, 0.55 * level) + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * level);
 	vec3 rippled = up + 0.012 * (VIEW_MATRIX * vec4(sin(p.x * 7.0 + p.y * 3.0 + TIME), 0.0, sin(p.y * 8.0 - TIME * 1.2), 0.0)).xyz;
 	NORMAL = normalize(mix(flat_, rippled, wet * level));
+}      // FIRST_PASS
 }

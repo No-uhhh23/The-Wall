@@ -24,7 +24,9 @@ void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 xz = v_world.xz;
 	float d = clamp((forest_z - xz.y) / (forest_z - wall_z), 0.0, 1.0);
 	float trail = texture(mask_tex, (xz - mask_rect.xy) / mask_rect.zw).r;
@@ -75,4 +77,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.016 * fade, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

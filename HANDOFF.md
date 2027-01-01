@@ -11,6 +11,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
   435 m away works out its lamps and sights every 16th frame (`gate_sights.gd`). Cloud, beyond: 3.4-4.3 -> 3.1-3.5 ms.
+- PC, Jan 1 (`/mnt/project-files/perf/jan1_part_cost/`): town 11-18 ms, held up by the processor; beyond 12-19 ms, held up
+  by the graphics card. SSAO cost 4.4-5.8 ms beyond: it needs every normal, so Godot runs each opaque surface's whole
+  fragment shader twice. `FirstPass` (`scripts/essentials/first_pass.gd`, `art/shaders/include/first_pass.gdshaderinc`)
+  skips all of it the first time. A NEW OPAQUE SHADER of more than a few lines should use it too: wrap the body of
+  `fragment()` as the include says. Not for shaders with discard, ALPHA or DEPTH.
+- Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
 
@@ -374,6 +380,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - Islands that differ (roots, a dead tree, ruins), and `wonder_leviathan` swimming slowly through the air round her.
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
+
+- **Round 37, Jan 1 (after PR 601).** Needs `pip install fast-simplification` beside the other Python tools.
+  - `harness()` in statues.py: the sleeper lies in a real suit of armour (scan); `forge_king` wears a real helmet, its slits painted molten in helmet coordinates (`monument.gdshader`).
+  - Godot's own thinning collapses scans with open edges (an armour went to 1,270 triangles): thin with `fast_simplification` in Python first.
+  - `sand_lion`: Fernkorn's body, its head cut off, a face from a Thames embankment lion turned toward the gate, a made ruff between the two. Eyes are two gleams (`INNER` table).
+  - `_village` (huts and lanterns on the toad, 2 draws), `_burning` (flames along the horse's mane, 1 draw), `crag_` in `terrain_pbr.gdshader` (dark ribs and ice clefts on frozen cliffs).
+  - Puddles show the sky of the gate visited before in a picture server: draw the first land and the fen first in a fresh one.
 
 - **The old way**: `GateSights.way_line()` gives 16 points from gate to giant (`way_ends()` says where from and where to); the ground shader paves them (`old_way`, `way_count` in `terrain_pbr.gdshader`), also where no trail lies. Along it the Ashen ground has split and glows, Frostpeak's ice holds a giant skeleton, and `clearings()` keeps the grass off.
 - **`ASIDE`** turns the traveller on arriving so that the giant stands beside them, never behind their back.

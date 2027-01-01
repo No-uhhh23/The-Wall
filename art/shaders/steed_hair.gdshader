@@ -30,7 +30,9 @@ void vertex() {
 	VERTEX += vec3(sin(TIME * 2.3 + p.y * 5.0 + p.z * 3.0), sin(TIME * 1.7 + p.z * 6.0) * 0.5, cos(TIME * 2.0 + p.y * 4.0)) * sway * t * (1.0 + length(drift) * 3.0);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float near = 1.0 - smoothstep(9.0, 22.0, length(VERTEX));
 	float strand = sn_noise(vec2((v_obj.x + v_obj.z) * 170.0 + v_obj.y * 40.0, v_along * 9.0));
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.06);
@@ -46,4 +48,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = c * c * glow * smoothstep(0.08, 0.35, v_along);
+}      // FIRST_PASS
 }

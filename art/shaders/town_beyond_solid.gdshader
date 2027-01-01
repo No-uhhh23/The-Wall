@@ -8,7 +8,9 @@ void vertex() {
 
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec4 rel = texture(relief, vec3(UV, v_layer));
 	vec4 tex = texture(surfaces, vec3(UV, v_layer));
 	vec3 col = tex.rgb * v_tint;
@@ -38,4 +40,5 @@ void fragment() {
 	AO = v_ao;
 	AO_LIGHT_AFFECT = 0.0;
 	EMISSION = col * lit + lit * hot * (metal ? 1.2 : 0.35) * mix(vec3(1.0), col, metal ? 0.7 : 0.0) + tex.rgb * v_tint * shine * glow_level * beat * glow_tint;
+}      // FIRST_PASS
 }

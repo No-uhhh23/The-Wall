@@ -23,7 +23,9 @@ float tri(vec3 p, vec3 n) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_n);
 	float near = 1.0 - smoothstep(25.0, 70.0, length(VERTEX));
 	float broad = tri(v_o * 0.22, n);
@@ -54,4 +56,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.16 * near, det));
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.3;
+}      // FIRST_PASS
 }

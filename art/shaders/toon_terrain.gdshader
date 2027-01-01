@@ -40,7 +40,9 @@ void vertex() {
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float up = v_world_normal.y;
 	float rockiness = 1.0 - smoothstep(rock_slope_start, rock_slope_end, up);
 	vec3 c;
@@ -67,4 +69,5 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

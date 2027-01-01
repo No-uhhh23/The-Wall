@@ -43,6 +43,7 @@ func _on_window_input(ev: InputEvent) -> void:
 
 
 func _ready() -> void:
+	FirstPass.start(get_tree())      # before the first camera
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_window().window_input.connect(_on_window_input)
 	PlayerData.notifier.changed.connect(_on_news)

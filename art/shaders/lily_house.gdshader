@@ -10,7 +10,9 @@ void vertex() {
 	#include "res://art/shaders/include/lily_vertex.gdshaderinc"
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec4 rel = texture(relief, vec3(UV, v_layer));
 	float calm = abs(v_layer - STONE) < 0.5 ? calm_stone : 0.0;
 	rel.xyz = mix(rel.xyz, vec3(0.5), vec3(calm, calm, calm * 0.7));
@@ -52,6 +54,7 @@ void fragment() {
 	NORMAL = fine;
 	ROUGHNESS = 1.0;
 	EMISSION = seen;
+}      // FIRST_PASS
 }
 
 void light() {

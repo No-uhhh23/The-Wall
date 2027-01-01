@@ -21,7 +21,9 @@ void vertex() {
 	}
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = COLOR.rgb;
 	float near = 1.0 - smoothstep(0.004, 0.03, length(fwidth(UV)));
 	float hgt = 0.0;
@@ -59,4 +61,5 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

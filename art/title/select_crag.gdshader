@@ -36,7 +36,9 @@ void vertex() {
 	facing = NORMAL;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float h = relief(at);
 	// bump from how the relief changes across the screen
 	vec3 dx = dFdx(VERTEX);
@@ -53,4 +55,5 @@ void fragment() {
 	ALBEDO = c * smoothstep(-1.5, -0.1, at.y);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
+}      // FIRST_PASS
 }

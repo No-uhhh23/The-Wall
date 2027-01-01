@@ -19,7 +19,9 @@ void vertex() {
 	body_pos = CUSTOM0.xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec3 p = body_pos * vec3(scale_size, scale_size * 0.8, scale_size);
 	vec3 v = voronoi3(p);
@@ -41,4 +43,5 @@ void fragment() {
 	SPECULAR = 0.6;
 	float flicker = 0.65 + 0.35 * sin(TIME * 2.2 + v.z * 40.0);
 	EMISSION = ember * crack * flicker * 0.6 * (1.0 - bel);
+}      // FIRST_PASS
 }

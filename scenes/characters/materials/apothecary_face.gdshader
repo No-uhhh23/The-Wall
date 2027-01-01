@@ -34,7 +34,9 @@ float cut(float d, float px) {           // 1 inside (d < 0), one soft pixel at 
 	return clamp(0.5 - d / px, 0.0, 1.0);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = tint * mix(vec3(0.86, 0.66, 0.62), vec3(1.0), smoothstep(0.0, 0.6, COLOR.a));
 	float side = sign(at.x);
 	vec2 p = vec2(abs(at.x), at.y);
@@ -122,6 +124,7 @@ void fragment() {
 	EMISSION = c * eye_glow * 0.10;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }
 
 // Cel light: one soft step, a warm shadow, and only a hint of cast shadows, so

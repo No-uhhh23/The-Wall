@@ -26,7 +26,9 @@ void vertex() {
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float along = UV.x > 4000.0 ? UV.x - 6144.0 : UV.x;
 	float id = floor(along / 64.0);
 	along -= id * 64.0;
@@ -101,4 +103,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sign(det) * sn_tilt(dFdx(h) * a1 + dFdy(h) * a2, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }
