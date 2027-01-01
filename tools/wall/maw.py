@@ -55,7 +55,7 @@ def cleft(x, y):
 def hole_mid(y): return -1. + 5.5 * np.sin(y * .031 + .4) * ss(20., 90., y) + 2.2 * np.abs(((y / 17.) % 2) - 1) * 2 - 2.2
 def hole_half(y):
     """Where the funnel begins at the front: widest a third of the way up, drawn together slowly into the crack above."""
-    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 118, 134, 148, 158, 262], [38, 42, 49, 51, 46, 39, 30, 19, 9, 1, -6, -8])
+    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 118, 134, 148, 158, 262], [38, 42, 49, 51, 47, 41, 33, 23, 12, 2, -6, -8])
     return q + 1.5 * (np.abs((y / 7.3) % 2 - 1) - .5) * ss(0., 20., y)
 
 def sink(x, y):
@@ -126,7 +126,7 @@ def _rows():
     for row, (n, d0, d1, reach, thick, shine) in enumerate([(7, 15., 27., .68, .115, .46), (9, 5., 15., .86, .085, .20)]):
         for side in (-1, 1):
             for j in range(n):
-                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 104.])
+                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 90.])
                 h = float(hole_half(np.array([y]))[0]); m = float(hole_mid(np.array([y]))[0])
                 up = np.interp(y, [0, 40, 66, 134], [1.15, .35, -.3, -1.5]) + r.normal(0, .16)
                 a = np.array([m + side * (h + 5.), y - 4. * up, d0])

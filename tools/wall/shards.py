@@ -162,6 +162,7 @@ def blocks(r, face):
             h = w * r.uniform(1.2, 3.2); yc = y + h / 2; y += h * .97
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             if abs(xc - mid) > half + 10.: continue
+            if yc > 30. and abs(xc - mid) + w * .5 < half * np.interp(yc, [30, 60, 120], [.62, .5, .3]): continue      # the middle stays open and black, all the way up into the arch
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > (.34 if yc < 84. else .62) or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
