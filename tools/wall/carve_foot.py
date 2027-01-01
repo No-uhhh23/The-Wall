@@ -183,6 +183,7 @@ def tile(k):
     x, y, d = np.meshgrid(xp, ys, ds, indexing='ij')
     v = solid(x, y, d)
     if MAW:      # behind the blocks that line the hole it lies well back, so that none of it pushes through between them
+        v = v + 3.8 * ss(17., 25., y) * ss(5., 11., d) * ss(3., 9., np.abs(x - maw.hole_mid(y)) - maw.hole_half(y))      # (and behind the pillars beside it)
         v = v + 3.6 * ss(7., 15., d) * (1 - ss(5., 12., np.abs(x - maw.hole_mid(y)) - maw.hole_half(y))) * ss(-4., 0., maw.hole_half(y) + 3.)
     base = at(S, xp, np.zeros(len(xp)))[:, None, None]
     # what broke off lies at the foot
@@ -294,7 +295,7 @@ def shards():
         v = np.where(v < 0, d, -9.).max(-1)
         return np.where(np.abs(x) > 148., np.maximum(out(x, y) + at(S, x, y), at(F, x, y)), v)
     (P, N, W, L, UV), solid = sh.build(front)
-    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6),):                # a gap between blocks that one could drop into and not leave (way_out_test)
+    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6), (-90.3, 32.4, 1.8, 2.6, 3.4)):                # a gap between blocks that one could drop into and not leave (way_out_test)
         q = np.array([[cx + a * hx, cy + b * hy, cd + e * hx] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)])
         solid = np.concatenate([solid, q[np.array([[2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])]])
     g = 1.7; x, y, d = np.meshgrid(np.arange(-154, 154, g), np.arange(-12, 240, g), np.arange(-6, 62, g), indexing='ij')
@@ -317,9 +318,9 @@ def shards():
     side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
     c = np.where(big[:, None], base * ((1 - .70 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * .92, c * 1.0)
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
-    c = c * np.where(W > .5, np.where(inner, 1.5, np.where(big, 1.5, 2.3)), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = c * np.where(W > .5, np.where(inner, 1.5, np.where(big, 1.5, 2.0)), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = np.where(big[:, None], stone(c, x, y), c * .54 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
+    c = np.where(big[:, None], stone(c, x, y), c * .45 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):
         p, n, w, uv = sh.loose(k); cc = np.median(base[big & (y < 40)], axis=0) * .36 * np.where(w > .5, 1.6, 1.)[:, None] * [1.12, 1.06, .82]
         oo = .22 + .50 * ss(-1., .9, p[:, 1])

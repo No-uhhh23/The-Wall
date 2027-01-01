@@ -131,26 +131,29 @@ def ledges(r, out, x, y, d, w, h, s, big, most=3):
 def blocks(r, face):
     """The Wall beside the opening as great upright blocks, stacked in columns, and behind the splinters the dim steps of the
     hole's own sides. face(x, y): how far the carved rock stands out. Gives (origin, half w, half h, thickness, lean, light)."""
-    out = []; x = -366.
-    while x < 366.:
-        w = r.uniform(15., 33.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
-        own = r.uniform(-.5, 9.); turn = r.normal(0, .10); was = None      # tall pillars, each its own depth, with deep cracks between
-        while y < (232. if abs(xc) - w / 2 < 152. else 120.):
-            h = w * r.uniform(1.8, 5.0); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
-            half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
-            low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
-            if abs(xx - mid) - w / 2 < low - 1.5 and low > -3.: continue
-            if float(maw.cleft(np.array(xx), np.array(yc))) < w * .5 + 5.: continue
-            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
-            ok = f > -3.
-            if ok.mean() < .35: continue
-            if r.random() < .55 * maw.ss(330., 372., abs(xx)): continue      # further off the plain Wall takes over, block by block
-            A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
-            s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
-            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62); was = d if was is None else .72 * was + .28 * d      # the pillar runs on, block upon block
-            d = max(was, d - 2.5) + own + r.uniform(-.4, .6)
-            out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
-            ledges(r, out, xx, yc, d, w, h, s, 1., 2)
+    out = []
+    for layer in (0, 1):      # a second row of pillars stands behind the first, seen wherever that one leaves a cleft
+        x = -366. if layer == 0 else -158.
+        while x < (366. if layer == 0 else 158.):
+            w = r.uniform(15., 33.) if layer == 0 else r.uniform(11., 19.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
+            own = r.uniform(-.5, 9.) if layer == 0 else r.uniform(-2.6, -.8); turn = r.normal(0, .10); was = None      # tall pillars, each its own depth, with deep cracks between
+            while y < (232. if abs(xc) - w / 2 < 152. else 120.):
+                h = w * r.uniform(1.8, 5.0); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+                half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+                low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
+                if abs(xx - mid) - w / 2 < low - 1.5 and low > -3.: continue
+                if float(maw.cleft(np.array(xx), np.array(yc))) < w * .5 + 5.: continue
+                gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
+                ok = f > -3.
+                if ok.mean() < .35: continue
+                if r.random() < .55 * maw.ss(330., 372., abs(xx)): continue      # further off the plain Wall takes over, block by block
+                A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
+                s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
+                d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62); was = d if was is None else .72 * was + .28 * d      # the pillar runs on, block upon block
+                d = max(was, d - 2.5) + own + r.uniform(-.4, .6)
+                out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
+                
+                if layer == 0: ledges(r, out, xx, yc, d, w, h, s, 1., 2)
     # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
     x = -68.
     while x < 68.:
@@ -160,7 +163,7 @@ def blocks(r, face):
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             if abs(xc - mid) > half + 10.: continue
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
-            if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
+            if (f < 1.5).mean() > (.34 if yc < 84. else .62) or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
             out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.20 + .79 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
     return out
