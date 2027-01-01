@@ -72,6 +72,7 @@ void fragment() {
 		float fold = patchy(vec2(p.x * 9.0 + 1.5 * patchy(p * 5.0 + TIME * 0.06), p.y * 2.2 - TIME * 0.05));
 		float skin = (0.075 + 0.17 * fold * fold) * mix(0.55, 1.5, smoothstep(-0.16, 0.0, d)) + 0.16 * smoothstep(-0.05, 0.0, d) * (0.4 + 0.6 * fold);
 		a += skin * near * breath;
+		a *= smoothstep(0.0, 0.035, -d);      // (no edge where it meets open air)
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
 	}

@@ -216,7 +216,7 @@ void fragment() {
 	}
 	vec3 cutn = normalize(vec3(-slope, 0.45));
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
-	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), 0.70 * keeper) * mix(1.0, 0.36 + 0.66 * smoothstep(0.15, 0.80, cut.b), keeper);      // (soot and dirt have stayed in the folds)
+	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), 0.56 * keeper) * mix(1.0, 0.36 + 0.66 * smoothstep(0.15, 0.80, cut.b), keeper);      // (soot and dirt have stayed in the folds)
 	col *= mix(1.0, 0.22 + 1.05 * shine, keeper);
 	slope *= 1.0 - 0.5 * keeper;
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
@@ -232,6 +232,11 @@ void fragment() {
 	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
 	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
 	float edge = (on.y < 3.7 ? on.x : length(on - vec2(0.0, 3.7))) - 2.3;
+	// The band that bears the name was dressed smoother than the rest and has been wiped clean: the letters stand on even, paler stone.
+	float name_band = within || between ? 0.0 : smoothstep(0.30, 0.42, edge) * smoothstep(1.72, 1.50, edge) * smoothstep(3.0, 3.9, on.y) * (1.0 - fl);
+	col = mix(col, vec3(0.265, 0.222, 0.175) * (0.45 + 0.9 * s.c.a), 0.55 * name_band);
+	s.bump *= 1.0 - 0.45 * name_band;
+	cut.a *= 1.0 - 0.5 * name_band;
 	float hollow = mix(cut.b, 0.5, fl);
 	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
 	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light

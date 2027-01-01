@@ -100,7 +100,8 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   `sheet`: round, gable, square block, thin brow). The ward's outer runes run up one wall and down the other (`gate_seal`, `on_band`), only
   the inner wheel turns. FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a
   slant the grain goes, else it looks combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`).
-  Blind critic, six rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5. It keeps asking for sculpted, undercut statues and more difference between the gates.
+  The band behind the name is smoother and paler (`name_band`).
+  Blind critic, seven rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5, 7.5 (fronts up to 8, close views 6 to 7). It keeps asking for sculpted, undercut statues and more difference between the gates.
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
