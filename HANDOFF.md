@@ -1599,6 +1599,8 @@ Measure with a renderer: tests/kept_looks_test.gd.
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
   shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
   now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
+  Seen once more on Jan 1, same signal 11 on a worker, this time in `beyond_world_gen.gd` `_biome_height` (from `_generate_row`) on the
+  way through the first gate of a full playtest, with two other Godots running beside it. The same commit passed alone right after.
 
 ## The rim of the world: the land round the two squares (Dec 23, thread "Give the world natural borders")
 Noah's canon: the whole world stands on the tip of one huge mountain, so it is a rough circle, ends in cliffs and cloud, and has **no sea round it**; most of its
@@ -5396,6 +5398,9 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
 - In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
 - Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.
 - A flat test plain (WorldBoundaryShape3D) ends about 1300 m out under Jolt: long gallops fall off it.
+- Jan 1: each leg now asks for its own ground (`under(i, place)`: one ray along the animal's up, exactly where the foot is in its stride), instead of the four stride rays above. The plane looks AHEAD 0.085 s, and the body soaks up kinks (GIVE). On hills the mount goes lower on bent legs (LOW), and downhill the croup sinks. Under 0.12 s off the floor without upward speed doesn't count as a leap, so steering stays on rough ground.
+- The real lands: `tests/ride_land.gd` (headless numbers with `--rides --id --seed`; pictures with `--out --at=name:id:x:z:yaw[:pace[:hour[:view]]]`, about 2 minutes each under lavapipe).
+- `plant_move` pushes softly near a mover's middle: before, a leaf with corners on both sides was torn into a big flat shard.
 
 ## Riding: the body and the clothes (Dec 31, thread "Make riding and clothes move naturally")
 
@@ -5425,6 +5430,9 @@ react to the trot and the wind.
 - Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
 - Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
   `frame_post_draw`: after `process_frame` + `force_draw` the mount is drawn a step behind its rider and everything looks torn.
+- Jan 1: at a gallop cloaks stream with swells running down them and coat tails fly (`fast`, `stream`, `tail` in ride_cloth.gd). At a trot a cloak feels only 0.6 of the mount's push (`_cape_pull`), or it jumps at every bump; the vertical speed on a hill counts a quarter as wind. backs.res holds a second, bridged back (`_drape` in tools/bake_riding.gd) that cloth lies on, so it doesn't catch at bedrolls. Critics, pictures in project files riding/critic11 to 13: 6.5, 7, 7.2 (stricter panels than the 7.6 before). Two more rounds later that day: 7 and 6.5, with notes that contradict each other; still pictures have no more to say, judge it in play.
+- `RiderMotion.heave` is the stride for loose cloth: skirts and coats rise with each bound. `quiet` keeps riders stiller and lower on quick-footed mounts.
+- `scripts/mounts/hoof_shade.gd`: a decal under each pressing foot, placed after the legs have moved (priority 60).
 
 ## What clothes are made of (Dec 30)
 
