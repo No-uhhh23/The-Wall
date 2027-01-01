@@ -152,6 +152,9 @@ func _look() -> void:
 		if cam != null:
 			_eye_was = cam.global_position
 		for h: Array in _held:
+			if now < float(h[3]) and not jumped and cam != null:
+				still.append(h)
+				continue
 			if not is_instance_valid(h[0]) or not h[0].is_inside_tree():
 				continue
 			var waits := false
@@ -230,7 +233,7 @@ static func _next_ask(g: GeometryInstance3D, cam: Camera3D, now: float) -> float
 	var box := g.global_transform * g.get_aabb()
 	var eye := cam.global_position
 	var away := eye.distance_to(eye.clamp(box.position, box.end))
-	return now + clampf((away - NEAR) / FAST, 0.0, ASK_AT_MOST)
+	return now + clampf((away - NEAR) / FAST, 0.0, ASK_AT_MOST) * randf_range(0.5, 1.0)
 
 
 ## So near that it must be there, whether its programs are ready or not. Asked again every
