@@ -7,6 +7,7 @@ extends RefCounted
 ## then falls back to the town's TownMats, so every town key (stone, slate,
 ## shingle_red, cloth_red, leaf, fire, ...) also works out here.
 
+const FarLater := preload("res://scripts/beyond/far_later.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
@@ -302,6 +303,8 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split :=
 		for shade in mi.get_children():
 			(shade as GeometryInstance3D).visibility_range_end = mi.visibility_range_end
 		parent.add_child(mi)
+		if part == 0:
+			FarLater.add(mi, FarLater.of_town(surfaces, surfaces.keys().filter(func(k: String) -> bool: return k not in small)))
 		await Pace.rest("%s: mesh" % node_name)
 		if not is_instance_valid(parent):
 			return   # the land was left while still being built
@@ -354,6 +357,7 @@ static func _commit_with(tm: TownMesh, parent: Node, node_name: String, cast_sha
 		if not cast_shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+		FarLater.add(mi, FarLater.of_town(tm._surfaces, tm._surfaces.keys()))
 	if not tm._shapes.is_empty():
 		var body := StaticBody3D.new()
 		body.name = node_name + "Body"

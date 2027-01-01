@@ -2344,23 +2344,45 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		var q := at + face * Vector3(steps[i].y, 0, -steps[i].x)
 		q.y = maxf(gen.LIGHT_LEVEL, gen.drawn_height_at(q.x, q.z)) - 0.10
 		lots[i % 5].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(steps[i].z, 0.42, steps[i].z)), q))
+	# Laid in squares and by size, each told how large its stones are: Godot takes a whole group to be as near as its
+	# nearest corner and its stones to be as large as the mesh. All of them in one group, every pebble was drawn with
+	# 1,280 triangles however far off, 2.8 ms of a frame on Noah's card.
 	for k in 8:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = load(DIR % ("wonder_crag%d" % (k - 5))) if k > 4 else BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), _material("scree", "shimmer"))
-		mm.instance_count = lots[k].size()
-		for i in lots[k].size():
-			mm.set_instance_transform(i, lots[k][i])
-			var b: Basis = (lots[k][i] as Transform3D).basis
+		var mesh: Mesh = load(DIR % ("wonder_crag%d" % (k - 5))) if k > 4 else BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), _material("scree", "shimmer"))
+		var faces := PackedVector3Array()
+		var groups := {}      # [size, square] -> stones
+		for t: Transform3D in lots[k]:
+			var b := t.basis
 			if b.x.length() > b.y.length() * 1.5 or k > 4:      # the flat ones carry one over
-				_solid.append_array((lots[k][i] as Transform3D) * mm.mesh.get_faces())
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "Shingle%d" % k
-		if k > 4:
-			mi.material_override = _material("scree", "shimmer")
-		mi.multimesh = mm
-		mi.visibility_range_end = 150.0
-		add_child(mi)
+				if faces.is_empty():
+					faces = mesh.get_faces()
+				_solid.append_array(t * faces)
+			var size := b.x.length()
+			var kind := 0 if size < 0.1 else 1 if size < 0.3 else 2
+			var side := 18.0 if kind == 0 else 32.0 if kind == 1 else 45.0
+			var by := face.inverse() * (t.origin - at)
+			var key := Vector3i(kind, floori(by.x / side), floori(by.z / side))
+			groups.get_or_add(key, []).append(t)
+		for key: Vector3i in groups:
+			var some: Array = groups[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = some.size()
+			var largest := 0.0
+			for i in some.size():
+				mm.set_instance_transform(i, some[i])
+				largest = maxf(largest, (some[i] as Transform3D).basis.x.length())
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "Shingle"
+			if k > 4:
+				mi.material_override = _material("scree", "shimmer")
+			mi.multimesh = mm
+			mi.lod_bias = largest
+			if key.x == 0:      # the smallest pebbles, half sunk in the ground
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 150.0 if key.x == 0 else 280.0
+			add_child(mi, true)
 
 
 ## What belongs to the way out through the ring: the stair, the light that comes in, a skeleton, the lamps of the

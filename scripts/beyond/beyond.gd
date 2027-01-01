@@ -64,6 +64,9 @@ func _ready() -> void:
 	near.name = "BuildWhenNear"
 	near.by_distance = (Pace.screen or "--near" in OS.get_cmdline_user_args()) and not "--whole-land" in OS.get_cmdline_user_args()
 	add_child(near)
+	var far := preload("res://scripts/beyond/far_later.gd").new()
+	far.name = "FarLater"
+	add_child(far)
 	spawn_name = BeyondTravel.take_spawn()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--spawn=") and BeyondTravel.SPAWNS.has(StringName(arg.substr(8))):
