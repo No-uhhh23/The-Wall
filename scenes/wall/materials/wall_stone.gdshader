@@ -45,9 +45,9 @@ void fragment() {
 		float near = 1.0 - smoothstep(18.0, 70.0, length(VERTEX));
 		vec4 e = texture(slate_tex, UV.yx / 4.7 + 0.13);      // small breaks, for who stands before it
 		t.r += (e.r - 0.5) * 0.55 * near;
-		float k = mix(0.42, 1.58, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
+		float k = mix(0.42 + 0.32 * far, 1.58 - 0.36 * far, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
 		// Ochre where the stone broke lately, dark and wet where water comes down.
-		vec3 hue = mix(vec3(0.90, 0.97, 1.03), vec3(1.28, 1.04, 0.74), smoothstep(0.50, 0.72, b.r));
+		vec3 hue = mix(vec3(0.90, 0.97, 1.03), mix(vec3(1.28, 1.04, 0.74), vec3(1.12, 1.02, 0.88), far), smoothstep(0.50, 0.72, b.r));
 		hue *= mix(1.0, 0.50, smoothstep(0.54, 0.70, texture(noise_tex, vec2(v_world_pos.x * 0.017, v_world_pos.y * 0.0016)).r));
 		r.albedo *= mix(vec3(1.0), hue, split);
 		r.emission *= mix(vec3(1.0), hue, split);
@@ -78,6 +78,8 @@ void fragment() {
 	ROUGHNESS = 0.75;
 	SPECULAR = r.specular * min(seen, 1.0);
 	r.fog.a *= mix(0.0, 1.0, smoothstep(0.004, 0.05, max(COLOR.r, COLOR.b)));      // haze would draw the dark pale, and the way in as a slit in it
+	// The higher up, the more air and storm lies before it: that is how tall it is.
+	r.fog.a = max(r.fog.a, 0.74 * split * smoothstep(100.0, 520.0, v_local.y) * smoothstep(90.0, 260.0, length(VERTEX)));
 	FOG = r.fog;
 }      // FIRST_PASS
 }
