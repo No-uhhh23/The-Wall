@@ -222,8 +222,8 @@ void fragment() {
 	}
 	vec3 cutn = normalize(vec3(-slope, 0.45));
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
-	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.20 + 0.95 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
-	col *= mix(1.0, 0.34 + 0.95 * shine, keeper * float(figure));
+	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.28 + 0.88 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
+	col *= mix(1.0, 0.50 + 1.10 * shine, keeper * float(figure));
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
@@ -239,9 +239,10 @@ void fragment() {
 	float edge = (on.y < 3.7 ? on.x : length(on - vec2(0.0, 3.7))) - 2.3;
 	// The band that bears the name was dressed smoother than the rest and has been wiped clean: the letters stand on even, paler stone.
 	float name_band = within || between ? 0.0 : smoothstep(0.30, 0.42, edge) * smoothstep(1.72, 1.50, edge) * smoothstep(3.0, 3.9, on.y) * (1.0 - fl);
-	col = mix(col, vec3(0.265, 0.222, 0.175) * (0.45 + 0.9 * s.c.a), 0.55 * name_band);
-	s.bump *= 1.0 - 0.45 * name_band;
+	col = mix(col, vec3(0.265, 0.222, 0.175) * (0.45 + 0.9 * s.c.a), 0.42 * name_band);
+	s.bump *= 1.0 - 0.15 * name_band;
 	cut.a *= 1.0 - 0.5 * name_band;
+	if (within) col *= 1.0 - 0.50 * smoothstep(0.34, 0.20, abs(UV.x * 4.0 + 1.74)) * (1.0 - fl) * (0.6 + 0.4 * smoothstep(0.3, 0.6, mid.r));      // the inner arch's front, black with the soot of old offerings
 	float hollow = mix(cut.b, 0.5, fl);
 	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
 	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light
@@ -286,25 +287,25 @@ void fragment() {
 #ifdef GATE
 	float dusk = max(v_more.y, 0.0) * 0.80;      // never quite black: a last of the rock
 	float gloom = 1.0 - dusk;
-	EMISSION *= mix(0.42, 1.12, smoothstep(0.12, 0.75, v_open));      // under every ledge of the arch the dark gathers
+	EMISSION *= mix(figure ? 0.95 : 0.42, figure ? 1.25 : 1.12, smoothstep(0.12, 0.75, v_open));      // under every ledge of the arch the dark gathers
 	ALBEDO *= gloom;
 	SPECULAR *= gloom;
 	if (within) EMISSION *= mix(1.0, 0.16, smoothstep(-1.6, -7.5, UV.x * 4.0));      // the further in, the less comes back
 	EMISSION *= gloom * (1.0 + 1.1 * smoothstep(0.0, 0.35, dusk));      // (one's eyes get used to it: it fades slowly)
 	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, dusk) * (1.0 - smoothstep(0.25, 1.0, dusk));      // candle light that has gone from wall to wall: the last of the rock one makes out
 	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, dusk);      // dusk, not a hole
-	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
+	// The ward hangs 1.6 m in: its worn runes, on the front of the inner arch, light the stone there, faintly.
 	EMISSION += col * vec3(0.80, 0.56, 0.32) * (2.4 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
-	if (within && fl < 0.5 && abs(UV.x * 4.0 + 1.55) < 0.34) {
+	if (within && fl < 0.5 && abs(UV.x * 4.0 + 1.74) < 0.25) {
 		float way_ = UV.y * 3.5;
-		float q = mix(0.685, 1.0, (UV.x * 4.0 + 1.55) / 0.68 + 0.5);
-		float turned_ = way_ / 16.63 * TAU * 1.6 + own * TAU;
-		vec2 m = textureLod(runes, vec2(sin(turned_), -cos(turned_)) * q * 0.5 + 0.5, max(lod - log2(float(textureSize(surfaces, 0).x) / 116.0), 0.0)).rg;
+		float q = mix(0.685, 1.0, (UV.x * 4.0 + 1.74) / 0.50 + 0.5);
+		float turned_ = way_ / 16.63 * TAU * 2.0 + own * TAU;
+		vec2 m = textureLod(runes, vec2(sin(turned_), -cos(turned_)) * q * 0.5 + 0.5, max(lod - log2(float(textureSize(surfaces, 0).x) / 158.0), 0.0)).rg;
 		m *= 0.35 + 0.65 * smoothstep(0.715, 0.74, q) * smoothstep(0.925, 0.90, q);      // the staves before the lines that frame them
 		float live = smoothstep(0.30, 0.62, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
 		EMISSION *= 1.0 - 0.75 * m.r;      // a cut, dark where nothing burns in it
-		EMISSION += (vec3(1.0, 0.72, 0.40) * m.r * (0.55 + 1.9 * live) + vec3(0.80, 0.50, 0.24) * m.g * (0.20 + 0.50 * live)) * warded;
+		EMISSION += (vec3(1.0, 0.72, 0.40) * m.r * (0.95 + 2.2 * live) + vec3(0.80, 0.50, 0.24) * m.g * (0.20 + 0.50 * live)) * warded;
 	}
 #endif
 #ifdef MOUTH
