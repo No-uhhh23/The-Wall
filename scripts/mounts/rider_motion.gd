@@ -59,7 +59,7 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_trot = lerpf(_trot, rig._trot * (1.0 - rig._gallop) * moving, ease)
 	_walk = lerpf(_walk, (1.0 - rig._trot) * (1.0 - rig._gallop) * moving, ease)
 	_air = lerpf(_air, clampf(rig.fly, 0.0, 1.0) * clampf(rig._speed / 12.0, 0.0, 1.0), ease)
-	var quiet := clampf(2.7 / maxf(rig.pace, 0.1), 0.5, 1.0)
+	var quiet := clampf(2.7 / maxf(rig.pace, 0.1), 0.65, 1.0)
 
 	# Thrown and caught. The saddle in the world, the ground under it included.
 	var here := rig.global_position + seat.origin
@@ -98,13 +98,13 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_side = sin(phase) * (1.9 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.47 - 0.33 * cos(phase - 0.10 * TAU) * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
+	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.54 - 0.34 * cos(phase - 0.10 * TAU) * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.10 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.34 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 
 	var slope: float = ground.pitch if ground else 0.0
 	# Uphill they lean into it, downhill they sit back: the trunk stays nearer upright than the saddle.
-	fold += clampf(slope * (1.35 if slope > 0.0 else 0.62), -0.32, 0.7)
+	fold += clampf(slope * (1.35 if slope > 0.0 else 0.95), -0.48, 0.7)
 	var turn: Basis = (ground.basis if ground else Basis()) * Basis(Vector3.RIGHT, climb)
 	look.seat_shift = turn * (seat.origin + Vector3(sin(phase) * 0.030 * _walk, rise, -0.035 * _trot * post - _run * (0.045 + 0.035 * sin(phase)) * quiet - clampf(slope, -0.5, 0.6) * 0.09 + 0.012 * _walk * sin(phase * 2.0)))
 	look.seat_pitch = climb * 0.85 + _back * 0.75 + slope * 0.55

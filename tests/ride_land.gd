@@ -212,7 +212,7 @@ func _pictures(t: BeyondTerrain, eye: Node3D) -> void:
 			for l in root.find_children("*", "CanvasLayer", true, false):
 				(l as CanvasLayer).offset.x = 9000.0      # the HUD shows itself again when hidden
 			RenderingServer.render_loop_enabled = true      # the frame's own drawing: force_draw() knows nothing of the camera's last move
-			for i in (14 if k == 0 else 1):                  # materials come in over the first pictures
+			for i in (24 if k == 0 else 1):                  # materials come in over the first pictures
 				await late.moved
 				_aim(cam, m, v)
 				await RenderingServer.frame_post_draw

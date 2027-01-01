@@ -43,7 +43,7 @@ const SLIP := 0.16             # and along the cloth
 const SKIRT_KEEP := 0.968        # skirts and coats are heavier stuff than cloaks: they swing longer, and the wind lifts them less
 const SKIRT_CATCH := 0.5
 const SKIRT_WEIGHT := 1.45
-const HEFT := 1.0             # how much of the mount's own push it feels
+const HEFT := 1.5             # how much of the mount's own push it feels
 const SKIRT_GAP := 0.012
 const OVER := 0.060            # the cape's net over the skirt's
 const CAPE_GAP := 0.058        # over the skirt
@@ -90,6 +90,7 @@ var _t := randf() * 40.0
 var _at := Vector3.INF
 var _vel := Vector3.ZERO
 var _push := Vector3.ZERO
+var _cape_pull := Vector3.ZERO
 var _bars: Array = []                  # legs and tail this step: [from, along, 1 / length squared, radius, radius]
 var _task := -1
 var _shown_skirt: Array = [PackedVector3Array(), PackedVector3Array()]      # the last two steps that are finished
@@ -182,7 +183,7 @@ func _steps(n: int, hang: Transform3D, C: Transform3D, pull: Vector3, air: Vecto
 			_step_skirt(hang, pull, air, tall)
 		if not cape.is_empty():
 			_cape_old = cape.duplicate()
-			_step_cape(C, pull, air, tall, trunk)
+			_step_cape(C, _cape_pull, air, tall, trunk)
 
 
 func fits(rig: MountRig) -> bool:
@@ -337,9 +338,11 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 		_shown_owed = _owed
 		if _owed >= STEP:
 			var turn := F.basis.transposed()
-			var air := turn * (wind - _vel)
+			# (the air near a hill follows the hill: riding down it does not blow up from below)
+			var air := turn * (wind - _vel * Vector3(1.0, 0.25, 1.0))
 			air *= _lee / (1.0 + air.length() / SHELTER)
 			var pull := turn * (Vector3.DOWN * GRAVITY - _push * HEFT)
+			_cape_pull = turn * (Vector3.DOWN * GRAVITY - _push * lerpf(0.6, HEFT, smoothstep(7.5, 10.5, _vel.length())))      # at a trot a cloak would jump at every bump
 			var steps := int(_owed / STEP)
 			_owed -= steps * STEP
 			_bars.clear()
@@ -599,7 +602,8 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 	var back := C.basis.z.normalized()
 	var touched := PackedByteArray()
 	touched.resize(n)
-	var least := lerpf(0.35, 0.62, fast)      # the air keeps it spread
+	var over := OVER + 0.02 * fast
+	var least := lerpf(0.55, 0.68, fast)      # the air keeps it spread
 	for turn in TURNS:
 		for i in range(first, n):
 			var p := cape[i]
@@ -625,7 +629,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			if i % W < W - 2:               # and it is too stiff to fold up like a fan
 				d = cape[i + 2] - p
 				l = d.length()
-				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.62, 0.80, fast)
+				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.72, 0.82, fast)
 				if l < want:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix
@@ -633,7 +637,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			var above := cape[i - W * 2]
 			d = p - above
 			l = d.length()
-			want = (_cape_down[i] + _cape_down[i - W]) * tall * 0.74
+			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.76, 0.86, fast)
 			if l < want:
 				p += d * ((want - l) / maxf(l, 1e-4) * 0.5)
 			cape[i] = p
@@ -654,8 +658,8 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				if under >= 0:              # over the skirt
 					var from := p - skirt[under]
 					var off := from.dot(_skirt_out[under])
-					if off < OVER and from.length_squared() < 0.03:
-						p += _skirt_out[under] * minf(OVER - off, 0.03)
+					if off < over and from.length_squared() < 0.03:
+						p += _skirt_out[under] * minf(over - off, 0.03)
 				p = _clear(_off_bars(p, CAPE_GAP, 0, 6), CAPE_GAP)
 				if p != cape[i]:
 					touched[i] = 1

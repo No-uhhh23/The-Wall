@@ -92,7 +92,7 @@ func animate(body: Node3D, phase: float, trot: float, gallop: float, hooved: boo
 			along = lerpf(along, 0.34 if front else -0.42, _air)
 			up = lerpf(up, 0.36 if front else 0.2, _air)
 			flick = lerpf(flick, -0.9 if front else -0.5, _air)
-		along -= _hang * (1.0 - _air)
+		along -= _hang * (1.0 - _air) * (1.5 if _hang < 0.0 and not front else 1.0)      # downhill the hind legs step well under it
 		if _ground and _air < 1.0:
 			up += _ground.under(FEET.find(key), home * Vector3(_home.x + l.j[4].x, 0.0, _home.z + l.j[4].z - along)) / _size * (1.0 - _air)
 		_reach(l, inv, along, up, flick, front)

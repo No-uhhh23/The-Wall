@@ -7,6 +7,7 @@ const EASE := 11.0            # how quickly the back takes a new slope
 const MOST := 1.45            # the steepest it lies: 55 degrees
 const AHEAD := 0.085           # seconds it looks ahead: what EASE would lag behind
 const GIVE := 0.13             # the most the legs take up where a slope begins or ends, metres
+const LOW := 0.085             # how much lower it goes on a steep hill, metres for a mount of size 1
 const SIDE := 0.6             # across a slope the back stays more level than the ground; the legs make up for it
 const ODD := 0.5              # the most one foot stands off the plane of the others, metres (more for the big ones)
 
@@ -20,6 +21,7 @@ var _c := 0.0                 # the plane: height at the middle, per metre to th
 var _a := 0.0
 var _b := 0.0
 var _new := true
+var _low := 0.0
 var _vy := 0.0                 # how fast it goes up, smoothed: the body's own weight
 var _give := 0.0               # how far the body is off the line of its feet because of that, metres
 var _was := Vector3.INF
@@ -92,15 +94,18 @@ func step(mount: Mount, weight: float, rise: float, seat: float, delta: float) -
 	_a = lerpf(_a, a * SIDE, k)
 	_b = lerpf(_b, b, k)
 	_c = lerpf(_c, c, k)
-	var up := Vector3(-_a, 1.0, -_b).normalized()
+	# on a hill it goes lower, its legs bent, and downhill the croup sinks: the back is less steep than the ground
+	_low = lerpf(_low, smoothstep(0.12, 0.5, absf(_b)) * LOW * rig.size if weight > 0.0 else 0.0, 1.0 - exp(-6.0 * delta))
+	var b2 := _b * (0.86 if _b > 0.0 else 1.0)
+	var up := Vector3(-_a, 1.0, -b2).normalized()
 	var back := (Vector3(0, 0, 1) - up * up.z).normalized()
 	basis = Basis(up.cross(back), up, back)
-	pitch = atan(-_b)
+	pitch = atan(-b2)
 	roll = atan(_a)
 	var s := Vector3(0, seat, 0)
 	origin = s - basis * s
 	var over := origin.y
-	origin.y = _c + _give + _a * origin.x + _b * origin.z
+	origin.y = _c + _give - _low + _a * origin.x + b2 * origin.z
 	lift = origin.y - over
 	_weight = weight
 	_mount = mount
