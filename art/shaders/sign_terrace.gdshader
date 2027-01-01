@@ -76,13 +76,17 @@ void fragment() {
 	vec2 ly = dFdy(p) / 2.6;
 	vec3 scan = clamp(textureGrad(rock_paint, vec3(lies, 0.0), lx, ly).rgb / vec3(0.137, 0.107, 0.088), vec3(0.2), vec3(2.2));
 	vec3 chips = textureGrad(rock_paint, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).rgb / vec3(0.227, 0.199, 0.181);
-	stone *= mix(vec3(1.0), scan, 0.75) * mix(vec3(1.0), chips, 0.6);
+	scan = mix(vec3(dot(scan, vec3(0.33))), scan, 0.4);      // (one stone: no rust and soot side by side)
+	stone *= 1.12 * mix(vec3(1.0), scan, 0.38) * mix(vec3(1.0), chips, 0.45);
 	vec2 rough_ = (textureGrad(rock_relief, vec3(lies, 0.0), lx, ly).xy - 0.5) * vec2(2.0, -2.0) + 0.6 * (textureGrad(rock_relief, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).xy - 0.5) * vec2(2.0, -2.0);
 	vec3 close_ = textureGrad(rock_paint, vec3(lies * 6.3, 1.0), lx * 6.3, ly * 6.3).rgb / vec3(0.227, 0.199, 0.181);
-	stone *= mix(vec3(1.0), close_, 0.55);      // grain a hand wide, for the flags at one's feet
+	stone *= mix(vec3(1.0), close_, 0.75);      // grain a hand wide, for the flags at one's feet
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
 	stone = mix(stone, mix(vec3(0.045, 0.06, 0.05), vec3(0.11, 0.14, 0.085), fine), smoothstep(0.07, 0.0, f.x + (fine - 0.5) * 0.06) * 0.85);      // moss in the joints
+	float cushion = smoothstep(0.52, 0.66, sn_fbm(p * 1.4 + 31.0) + 0.22 * smoothstep(0.34, 0.0, f.x) + (fine - 0.5) * 0.30);      // and it has crept from there over the flags, thick and green
+	float tuft = sn_noise(p * 38.0) * 0.6 + sn_noise(p * 90.0) * 0.4;
+	stone = mix(stone, mix(vec3(0.040, 0.060, 0.022), vec3(0.19, 0.22, 0.075), tuft) * (0.7 + 0.6 * cloud), cushion * 0.88 * (1.0 - cut));
 	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
 	float wet = smoothstep(0.500, 0.580, pool + (fine - 0.5) * 0.05);      // rain stands in the hollows, with a damp edge
 	stone *= mix(1.0, 0.42, smoothstep(0.42, 0.52, pool));
@@ -110,7 +114,7 @@ void fragment() {
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
 		EMISSION += (mix(vec3(0.44, 0.36, 0.40), vec3(0.16, 0.18, 0.28), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 1.25;
 	}
-	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.5 * (1.0 - wet);
+	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.30 * (1.0 - wet);
 	float level = step(0.6, dot(NORMAL, up));
 	vec3 flat_ = normalize(mix(NORMAL, up, 0.55 * level) + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * level);
 	vec3 rippled = up + 0.012 * (VIEW_MATRIX * vec4(sin(p.x * 7.0 + p.y * 3.0 + TIME), 0.0, sin(p.y * 8.0 - TIME * 1.2), 0.0)).xyz;

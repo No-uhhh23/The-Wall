@@ -309,9 +309,6 @@ void fragment() {
 		sward *= 0.55 + 0.80 * smoothstep(0.25, 0.70, sn_noise(vec2(v_w.x * 1.9, v_w.y * 1.2 + v_w.z * 0.9)) * 0.6 + sn_noise(vec2(v_w.x * 4.6, v_w.y * 2.2 + v_w.z * 1.7)) * 0.4);      // tussocks
 		sward *= mix(0.50, 1.12, smoothstep(0.36, 0.62, sn_noise(v_w.xz * 0.014 + TIME * 0.012)));      // the shadows of clouds go over it
 		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
-		float drift = smoothstep(0.52, 0.72, sn_noise(v_w.xz * 0.05 + 17.0));      // flowers in drifts, thick and thin
-		float bloom = drift * smoothstep(0.70, 0.78, sn_noise(v_w.xz * 1.7 + 5.0));
-		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.45);
 		c = mix(c, sward, grown * mat_);
 		d = mix(d, mat_, grown);
 	}
@@ -359,7 +356,7 @@ void fragment() {
 			float k = along / 0.062 + tier * 0.5;
 			vec2 q = vec2((fract(k) - 0.5) * 0.062, (t - 0.42) * 0.103);
 			float arch_ = max(abs(q.x) - 0.017, q.y > 0.012 ? length(vec2(q.x, q.y - 0.012)) - 0.017 : -0.030 - q.y);
-			float lost = step(0.82, fract(sin(floor(k) * 12.9 + tier * 78.2) * 4375.5));      // some have fallen in
+			float lost = step(0.72 - 0.9 * smoothstep(0.48, 0.66, sn_noise(vec2(along * 3.1 + 4.0, tier * 1.7))), fract(sin(floor(k) * 12.9 + tier * 78.2) * 4375.5));      // some have fallen in
 			float niche = smoothstep(0.003, -0.002, arch_ + (sn_noise(vec2(along, up_) * 160.0) - 0.5) * 0.004) * (1.0 - lost);
 			float rim_ = smoothstep(0.007, 0.002, abs(arch_ - 0.004)) * (1.0 - lost);
 			float joint = max(smoothstep(0.06, 0.02, min(t, 1.0 - t)), smoothstep(0.03, 0.01, abs(fract(along / 0.186 + tier * 0.37) - 0.5)));
