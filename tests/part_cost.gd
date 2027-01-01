@@ -8,7 +8,7 @@ extends SceneTree
 ## --count (cloud, no graphics card needed): draws and triangles of each part instead of times, in the picture and in
 ## the sun's shadow: xvfb-run -a godot --rendering-driver opengl3 --resolution 320x180 ... -- --count --only=town
 ## --more: finer questions (kinds of shadows, SSAO steps, each layer of the HUD) instead of the parts of the place.
-## --base: only the four directions at each spot, nothing switched off (to compare two ways of starting the game).
+## --base: only the four directions at each spot, each with FirstPass and without, and a picture of both in user://shots.
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
 const BEYOND := [Vector2(-339, -159), Vector2(-431, -1065), Vector2(-395, -1651), Vector2(-558, 99)]
@@ -206,6 +206,16 @@ func _count_spot(label: String) -> void:
 			print("COUNT   %-44s %5d %6d k | %5d %6d k" % g)
 
 
+func _shoot(nm: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DirAccess.make_dir_recursive_absolute("user://shots")
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.resize(1280, 1280 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+	img.save_jpg("user://shots/%s.jpg" % nm, 0.9)
+
+
 func _spot(label: String, at: Vector2) -> void:
 	var pl: Node3D = current_scene.player
 	pl.global_position = Vector3(at.x, pl.global_position.y + 40.0, at.y)
@@ -225,6 +235,13 @@ func _spot(label: String, at: Vector2) -> void:
 		if m.x > worst.x:
 			worst = m
 			yaw = y
+		if base and FirstPass._shown:
+			await _shoot("%s_%d_once" % [label.get_slice(" (", 0).replace(" ", "_"), y])
+			RenderingServer.global_shader_parameter_set("first_pass", load("res://art/textures/turf/none.png"))
+			var twice: Vector3 = await _mean(frames / 2)
+			print("PART %s facing %d, surfaces worked out twice: frame %.1f, drawing on the processor %.1f, card %.1f" % [label, y, twice.x, twice.y, twice.z])
+			await _shoot("%s_%d_twice" % [label.get_slice(" (", 0).replace(" ", "_"), y])
+			RenderingServer.global_shader_parameter_set("first_pass", FirstPass._shown)
 	if base:
 		return
 	if ctl:

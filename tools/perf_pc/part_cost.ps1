@@ -61,7 +61,7 @@ function Go($name, $secs, [string[]]$a) {
   Sweep
   Write-Output ("== {0}: {1:n0} s" -f $name, ((Get-Date) - $t).TotalSeconds)
   if ($why -ne 'time limit') { throw $why }
-  Select-String -Path $o, "$o.err" -Pattern '^PART|\[stall\]|Startup PSO|Invalid Vulkan|SCRIPT ERROR' | ForEach-Object { $_.Line }
+  Select-String -Path $o, "$o.err" -Pattern '^PART|\[stall\]|Startup PSO|Invalid Vulkan|SCRIPT ERROR|ERROR:.*([Ss]hader|[Cc]ompositor|[Tt]exture|[Uu]niform)' | ForEach-Object { $_.Line }
 }
 $q = '"' + $copy + '"'
 $part = @('--rendering-driver', 'vulkan', '--windowed', '--resolution', '1920x1080', '--audio-driver', 'Dummy', '--path', $q, '--script', 'res://tests/part_cost.gd')
@@ -88,6 +88,8 @@ try {
 } catch { Write-Output "ENDED EARLY: $_" } finally {
   $env:APPDATA = $oldApp
   if (Test-Path $ov) { Remove-Item $ov }                    # both made above, in the test folder only
+  $shots = Get-ChildItem $own -Recurse -Directory -Filter shots -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($shots) { Copy-Item -Recurse $shots.FullName (Join-Path $tmp 'out\shots') }
   if (Test-Path $own) { Remove-Item -Recurse -Force $own }
 }
 $after = (Get-ChildItem $realUser -File | Where-Object { $_.Name -like 'save_*' -or $_.Name -like 'settings*' } | Get-FileHash).Hash -join ','
