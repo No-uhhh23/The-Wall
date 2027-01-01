@@ -176,7 +176,7 @@ const OWN := {
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker3", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
 		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
-		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(2, -5), 0.10, 0.0, true],
+		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(9, -12), 0.34, 0.0, true],
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 52.9, -22.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
@@ -499,6 +499,9 @@ static func openings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 			for side: Array in [[22.0, 17.0, 9.0], [30.0, 30.0, 12.0], [18.0, 8.0, 7.0]]:
 				var q := gate + Basis(Vector3.UP, float(gen.arrivals[spawn][1])) * Vector3(side[1], 0, -float(side[0]))
 				out.append([Vector2(q.x, q.z), side[2]])
+		if spawn == &"stonehorn_rise":      # no lone trees along the ridge beside the king
+			out.append([Vector2(-368, 282), 34.0])
+			out.append([Vector2(-340, 300), 26.0])
 		for p: Array in all[spawn]:
 			var to: Vector3 = p[1].origin - gate
 			var far := Vector2(to.x, to.z).length()
@@ -870,18 +873,18 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick, and where the air is still: its colour high up, how still].
 const STAGE := {
-	&"frostpeak_ledge": [0.66, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
+	&"frostpeak_ledge": [0.66, 1.15, Vector2(4.3, 3.2), Color(0.055, 0.125, 0.265), 0.86],
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(4.2, 1.9), Color(0.50, 0.62, 0.76), 0.94, Color(0.045, 0.070, 0.140), 0.88],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
-	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.42, 0.66, 0.62), 0.95, Color(0.300, 0.165, 0.105), 0.80],      # a wall of blown sand
+	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.29, 0.25, 0.15, 1.64)],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.46), 0.66, Color(0.15, 0.40, 0.66), 1.0],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.46), 0.46, Color(0.15, 0.40, 0.66), 1.0],      # a storm behind him, and the last sun on his iron
 }
 
 
 ## The light of that air round its edge.
-const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.24, 0.34, 0.52), &"ashen_verge": Color(0.75, 0.22, 0.05),
+const RIM := {&"frostpeak_ledge": Color(0.13, 0.30, 0.52), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.09, 0.13, 0.21), &"ashen_verge": Color(0.75, 0.22, 0.05),
 	&"sunscar_mesa": Color(0.16, 0.10, 0.06), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
 
 
@@ -889,10 +892,22 @@ const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": 
 const VEILS := {
 	&"ashen_verge": [[0.55, -2.5, 1.5, Vector2(1.5, 2.3), Color(0.040, 0.036, 0.045), 0.95], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.045, 0.040, 0.050), 0.95]],      # pillars of black smoke
 	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86]],
-	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.220, 0.120, 0.085), 0.90], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.300, 0.165, 0.105), 0.88]],
+	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.220, 0.120, 0.085), 0.90]],
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
 	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.9, 1.6), Color(0.20, 0.15, 0.33), 0.66]],
+}
+
+
+## The one great light each giant stands in: [from where (its own axes, front -z), its shade, its bright side, and the air over its far parts: colour (linear) and how thick].
+const LIGHT := {
+	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.5), Vector3(0.10, 0.17, 0.36), Vector3(1.20, 1.30, 1.42), Vector4(0.020, 0.060, 0.170, 0.55)],
+	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
+	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.20, 0.26, 0.42), Vector3(1.95, 1.55, 1.15), Vector4(0.085, 0.125, 0.200, 0.24)],
+	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
+	&"sunscar_mesa": [Vector3(-2.6, 1.0, 0.55), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
+	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.45)],
+	&"verdant_gate": [Vector3(-2.4, 1.3, 0.2), Vector3(0.17, 0.20, 0.29), Vector3(1.50, 1.28, 0.95), Vector4(0.36, 0.26, 0.14, 0.38)],
 }
 
 
@@ -906,7 +921,11 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		if skin:
 			var c: Color = RIM[spawn]
 			skin.set_shader_parameter("rim_light", Vector3(c.r, c.g, c.b))
-			skin.set_shader_parameter("key", (it.basis.orthonormalized() * (Vector3(2.0, 1.9, 0.5) if spawn == &"old_root_grove" else Vector3(2.4 if spawn == &"frostpeak_ledge" else -2.4, 1.5, -1.1 if spawn != &"sunscar_mesa" else 0.3))).normalized())
+			var light: Array = LIGHT.get(spawn, LIGHT[&"verdant_gate"])
+			skin.set_shader_parameter("key", (it.basis.orthonormalized() * (light[0] as Vector3)).normalized())
+			skin.set_shader_parameter("shade_tint", light[1])
+			skin.set_shader_parameter("light_tint", light[2])
+			skin.set_shader_parameter("haze", light[3])
 			if spawn == &"sunscar_mesa":      # the dunes have climbed his breast
 				_dune(it, gen)
 			_by_hour.append([skin, 1.0, 0.45])
@@ -922,6 +941,8 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		if how.size() > 5:
 			air.set_shader_parameter("above", how[5])
 			air.set_shader_parameter("calm", how[6])
+		if how.size() > 7:
+			air.set_shader_parameter("disc", how[7])
 		air.render_priority = -1
 		_by_hour.append([air, 1.55 if spawn == &"verdant_gate" else 1.0, 0.10])
 	for v: Array in VEILS.get(spawn, []):
@@ -956,9 +977,9 @@ const INNER := {
 		[[Vector3(0.12, -0.16, -0.62), 0.9, Color(0.75, 1.0, 0.30), 1.2], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.085, Color(0.72, 1.0, 0.30), 2.6, false], [Vector3(-0.492, 1.616, -0.290), 0.070, Color(0.72, 1.0, 0.30), 2.4, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.55, 0.75, 0.42), 0.09, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
-	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.045, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.050, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
+	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.026, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.608, 0.274, -0.300), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(-0.670, 0.181, -0.288), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.655, 0.330, -0.16), 0.11, Color(0.55, 0.85, 1.0), 0.8, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.545, -0.72), 0.15, Color(1.0, 0.30, 0.06), 0.55, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -975,7 +996,7 @@ func _gate_light(gen: BeyondWorldGen, spawn: StringName) -> void:
 		lamp.position = at
 		lamp.omni_range = l[1]
 		lamp.omni_attenuation = 0.9
-		lamp.light_specular = 0.25
+		lamp.light_specular = 0.1
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 90.0
 		lamp.distance_fade_length = 40.0
@@ -995,6 +1016,7 @@ func _inner_light(what: String, it: Transform3D) -> void:
 		lamp.position = it * (l[0] as Vector3)
 		lamp.omni_range = float(l[1]) * size
 		lamp.omni_attenuation = 0.8
+		lamp.light_specular = 0.08      # no white glare on the ice and the wet stones
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 300.0
 		lamp.distance_fade_length = 80.0
@@ -1033,6 +1055,7 @@ func _cold_heart(pieces: Array) -> void:
 		lamp.position = it * (l[0] as Vector3)
 		lamp.omni_range = float(l[1]) * size
 		lamp.omni_attenuation = 0.8
+		lamp.light_specular = 0.08      # no white glare on the ice and the wet stones
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 300.0
 		lamp.distance_fade_length = 80.0
@@ -1075,9 +1098,9 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		_gleam(q + Vector3.UP * 1.4, 5.5, Color(1.0, 0.50, 0.18), 0.34)
 		for k in 9:      # a ring of stones, and burnt logs across it
 			var th := k * TAU / 9.0 + f
-			hearth.append(Transform3D(Basis.from_euler(Vector3(th * 3.0, th * 5.0, th)).scaled_local(Vector3.ONE * (0.24 + 0.10 * fposmod(k * 0.618, 1.0))), q + Vector3(cos(th), 0.02, sin(th)) * 1.35))
+			hearth.append(Transform3D(Basis.from_euler(Vector3(th * 3.0, th * 5.0, th)).scaled_local(Vector3.ONE * (0.42 + 0.20 * fposmod(k * 0.618, 1.0))), q + Vector3(cos(th), 0.10, sin(th)) * 1.75))
 		for k in 5:
-			logs.append(Transform3D(Basis(Vector3.UP, k * 1.25 + f * 6.0) * Basis(Vector3.RIGHT, 1.12).scaled_local(Vector3(0.16, 1.5, 0.16)), q + Vector3.UP * 0.35))
+			logs.append(Transform3D(Basis(Vector3.UP, k * 1.25 + f * 6.0) * Basis(Vector3.RIGHT, 1.12).scaled_local(Vector3(0.26, 2.3, 0.26)), q + Vector3.UP * 0.75))
 	_fires(fires, "WakeFires", 5.0)
 	_lay(load(DIR % "stone2"), hearth, stone("ashen"), "Hearths", 130.0)
 	var log_ := CylinderMesh.new()
@@ -1108,8 +1131,26 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 				y = w.y
 		return y
 	add_child(wood)
+	var on: PackedVector3Array = (load(DIR % "wonder_sleeper") as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	await Pace.on_worker(func() -> void:      # each stands on what one sees of him there
+		for i in spots.size():
+			var best := 0.05
+			var y := -9.0
+			for j in range(i % 4, on.size(), 4):
+				var p := on[j]
+				var d := Vector2(p.x - spots[i].x, p.z - spots[i].z).length()
+				if d < best:
+					best = d
+					y = p.y
+			spots[i].y = y, "gate sight: where his oaks stand", false, get_instance_id())
+	if not is_inside_tree():
+		return
 	for i in spots.size():
+		if spots[i].y < -5.0:
+			continue
 		var tall := 0.40 + 0.75 * pow(fposmod(i * 0.618, 1.0), 1.6)
+		if absf(spots[i].x) > 1.25:      # (there his hill falls away, and they stood on air)
+			continue
 		if absf(spots[i].x) > 0.90:      # a wood about his feet and his head, bare heath between
 			tall = 0.75 + 0.75 * fposmod(i * 0.618, 1.0)
 		elif spots[i].y < -0.05:
@@ -1168,7 +1209,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			var w := rng.randf() * (1.0 - u)
 			var spot := at[turn[i]] + (at[turn[i + 1]] - at[turn[i]]) * u + (at[turn[i + 2]] - at[turn[i]]) * w
 			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
-			if thick < rng.randf_range(-0.40, 0.15):
+			if thick < rng.randf_range(-0.65, 0.02):
 				continue
 			var q := it * spot
 			var land := gen.drawn_height_at(q.x, q.z)
@@ -2039,7 +2080,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	low.distance_fade_begin = 260.0
 	low.distance_fade_length = 60.0
 	add_child(low)
-	low.look_at_from_position(she * Vector3(-3.0, 2.0, -1.15), she * Vector3(0, 1.45, 0))
+	low.look_at_from_position(she * Vector3(-3.0, 2.15, -0.62), she * Vector3(0, 1.45, 0))
 	_by_hour.append([low, 27.0, 0.0])
 	# And by night the moon rakes over her feathers and folds from the side.
 	var cold := SpotLight3D.new()
