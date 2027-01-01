@@ -1544,9 +1544,9 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 			var low := y
 			for d: Vector2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
 				low = minf(low, gen.drawn_height_at(q.x + d.x, q.y + d.y))
-			if y < -0.6 or y > 3.0 or low > 0.0 or Trails.near_trail(q.x, q.y, 2.0) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 9.0:
+			if y < -0.6 or y > 7.0 or low > 0.0 or (k % 3 > 0 and y < 0.5) or Trails.near_trail(q.x, q.y, 2.0) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 9.0:
 				continue
-			var big := 0.35 + 1.5 * pow(rng.randf(), 2.5)
+			var big := 0.45 + 1.7 * pow(rng.randf(), 2.5)
 			broken.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled_local(Vector3(big, big * 0.7, big)), Vector3(q.x, y, q.y)))
 	add_child(body)
 	var look := _material("rim_clinker" if region == "ashen" else "wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
