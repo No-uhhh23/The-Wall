@@ -86,10 +86,12 @@ class Things:
         r, A = s.rng, s.A; C = r.uniform(s.lo[[0, 2]], s.hi[[0, 2]], (int((s.hi - s.lo)[[0, 2]].prod() * per), 2)); P = np.array([[x, F.floor_at(A[0], x, z) + 1., z] for x, z in C]); q = F.about(P, *A); bare = q[:, 1]
         clump = np.array([F.vn(x * .16, 1., z * .16, 90) for x, z in C]); wall = np.clip((bare + 7) / 6, 0, 1); keep = (bare < 1.5) & (q[:, 3] > 4.8) & (P[:, 2] < -300) & (r.random(len(C)) < wall ** 1.6 * np.clip(.25 + 1.3 * clump, 0, 1) + .02)
         size = np.clip(.12 * r.random(len(C)) ** -.6, .11, 1.5); size = np.where(q[:, 0] < size * 1.5 + .3, 0, size); keep &= size > 0
-        C, size = C[keep], size[keep]; y = s.ground(C)
-        for (x, z), z0, yy in zip(C, size, y):
+        C, size = C[keep], size[keep]; y = s.ground(C); steep = np.ptp([s.ground(C + [dx, dz]) for dx, dz in ((.35, 0), (-.35, 0), (0, .35), (0, -.35))], axis=0)      # (nothing lies still on a wall: it seemed to float there)
+        for (x, z), z0, yy, st in zip(C, size, y, steep):
             if np.isnan(yy) or layout.dry(A[7], x, z) < 1.2: continue
-            P, T = boulder(r, z0, 3 if z0 > .7 else 2 if z0 > .26 else 1); P += [x, yy + z0 * .12, z]; s.parts.append(Part(P, T, flow=.0, wet=.1 + .3 * r.random()))
+            P, T = boulder(r, z0, 3 if z0 > .7 else 2 if z0 > .26 else 1)
+            if not st < .75: continue
+            P += [x, yy + z0 * .12, z]; s.parts.append(Part(P, T, flow=.0, wet=.1 + .3 * r.random()))
             if z0 > .55: Q, U = BALLS[1]; i = np.argmax(Q @ (P - [x, yy + z0 * .12, z]).T, 1); s.solid.append((P[i], U))
 
     def teeth(s, per=.10):
@@ -182,7 +184,7 @@ class Things:
                     if not s.inside(x, z): continue
                     y = s.ground([(x, z)])[0]
                     if np.isnan(y) or y > q[1] + 1.2: continue
-                    P, T = boulder(r, z0, 3 if len(BALLS) > 3 else 2); P = P + [x, y - z0 * .22, z]; s.parts.append(Part(P, T, flow=.0, wet=.2 + .2 * r.random())); s.solid.append((P[:12], BALLS[0][1]))
+                    P, T = boulder(r, z0, 2); P = P + [x, y - z0 * .22, z]; s.parts.append(Part(P, T, flow=.0, wet=.2 + .2 * r.random())); s.solid.append((P[:12], BALLS[0][1]))
 
     def wire(s, a, b, r): P, T = tube([a, (np.array(a) + b) / 2, b], r, 5); s.parts.append(Part(P, T, layer=7))
 
@@ -219,7 +221,7 @@ class Things:
                 if f0 @ (P[T[0]].mean(0) - o - d * h * .4) < 0: T = T[:, ::-1]
                 s.parts.append(Part(P, T, layer=2, tint=col * .85 + .15, emit=np.array(E)))
                 if h > 1.2: s.solid.append((P, T))
-            c = np.mean(tips, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .3, 0]).tolist(), c=col.tolist(), e=520. * size, r=.7))
+            c = np.mean(tips, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .3, 0]).tolist(), c=col.tolist(), e=(260. if col[0] > .9 else 520.) * size, r=.7))
 
 
 def normal(T, P): return normals(P, T)

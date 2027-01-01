@@ -93,6 +93,9 @@ func _initialize() -> void:
 			door.add_child(seal)
 			seal.position = Vector3(0, 0, -1.6)
 			seal.build(CarvedDoorway.HW * 2.0 - 0.1, door.height, Color(0.80, 0.62, 0.42), true)
+		for m: MeshInstance3D in cave.find_children("*", "MeshInstance3D", true, false):      # (the first gate too, which a game never seals)
+			if m.get_instance_shader_parameter("warded") != null:
+				m.set_instance_shader_parameter("warded", 1.0)
 	var lily: CharacterLook = null
 	if args.size() > 3 and args[3] == "lily":
 		lily = CharacterLook.new()

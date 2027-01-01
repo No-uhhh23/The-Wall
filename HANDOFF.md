@@ -97,14 +97,22 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
 - **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
   the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
-- **Third pass, Jan 1.** The guardians have pictures of their own, `art/cave/keepers.webp` (`gates.py keepers`, 8 layers: four kinds, without and with
-  the tablet): the shader lays them over the niche (the formula for which one stands where is in both `gates.keepers` and the shader, keep them
-  alike); alpha of gates.webp there = how whole the figure is. Four niches are robbed, only feet left. Four kinds of hood (`form` in
-  `sheet`: round, gable, square block, thin brow). The ward's outer runes run up one wall and down the other (`gate_seal`, `on_band`), only
-  the inner wheel turns. FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a
-  slant the grain goes, else it looks combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`).
-  The band behind the name is smoother and paler (`name_band`).
-  Blind critic, seven rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5, 7.5 (fronts up to 8, close views 6 to 7). It keeps asking for sculpted, undercut statues and more difference between the gates.
+- **Third and fourth pass, Jan 1.** The keepers are bodies now (`gates.figure`: the distance field of `_keeper`, meshed, 9,000 triangles each, needs
+  `pip install scikit-image fast-simplification`), part of their gate's mesh, so the bake lights them; they stand in niches 0.47 m deep.
+  UV2.y = -1 marks them for the shader (`figure`). `art/cave/keepers.webp` (`gates.py keepers`) holds only what is finer than the body (8 layers:
+  four kinds, without and with the tablet; the formula for which stands where is in `gates.kind_of` and the shader, keep them alike). `BARE` (jambs
+  without a keeper, also a bit mask in the shader) and `ROBBED` (only feet left). Changing a keeper or a niche = new bake and new pictures.
+  Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
+- **The seal**: an inner arch stands out into every passage 1.5 m in (`STEP` in gates.py; `paced` counts its depth, so the picture isn't stretched on its
+  front). On that front the outer runes are cut (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own` turns them
+  differently at each gate. A second, plain arch stands 4.1 m in.
+- UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
+- Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
+  a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
+- FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
+  combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
+  Stones no longer lie on steep walls (`model.stones`).
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
