@@ -10,6 +10,7 @@ extends SceneTree
 ## --more: finer questions (kinds of shadows, SSAO steps, each layer of the HUD) instead of the parts of the place.
 ## --passes: where the time goes inside the renderer, pass by pass, nothing switched off. Start Godot with --gpu-profile
 ## and have debug/settings/profiler/max_timestamp_query_elements=4096 in the copy's override.cfg.
+## --inside=Sight_glasswind_steppe: the children of that one node instead of the whole place, and their shadows alone.
 ## --base: only the four directions at each spot, each with FirstPass and without, and a picture of both in user://shots.
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
@@ -21,6 +22,7 @@ var base := false
 var count := false
 var more := false
 var passes := false
+var inside := ""
 var spot := -1
 var ctl: Node
 
@@ -35,6 +37,8 @@ func _initialize() -> void:
 			base = true
 		elif a == "--more":
 			more = true
+		elif a.begins_with("--inside="):
+			inside = a.substr(9)
 		elif a == "--passes":
 			passes = true
 		elif a == "--count":
@@ -98,6 +102,25 @@ func _split(n: int) -> String:
 
 ## name -> Callable(false) to switch it off, Callable(true) to put it back
 func _things() -> Dictionary:
+	if inside != "":
+		var got := {}
+		for c: Node in root.find_child(inside, true, false).get_children():
+			if c is Node3D and c.visible:
+				(got.get_or_add(String(c.name).rstrip("0123456789"), []) as Array).append(c)
+		var switches := {}
+		for nm: String in got:
+			var geo: Array = []
+			for c: Node3D in got[nm]:
+				geo.append_array(([c] if c is GeometryInstance3D else []) + c.find_children("*", "GeometryInstance3D", true, false))
+			switches["in " + nm] = func(on: bool) -> void:
+				for c: Node3D in got[nm]:
+					c.visible = on
+			geo = geo.filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow == 1)
+			if not geo.is_empty():
+				switches["shadow of " + nm] = func(on: bool) -> void:
+					for g: GeometryInstance3D in geo:
+						g.cast_shadow = 1 if on else 0
+		return switches
 	var env: Environment = root.get_camera_3d().environment if root.get_camera_3d().environment else root.world_3d.environment
 	var suns := _all("DirectionalLight3D").filter(func(l: DirectionalLight3D) -> bool: return l.shadow_enabled and l.is_visible_in_tree())
 	var was := {}

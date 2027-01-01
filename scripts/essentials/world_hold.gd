@@ -38,7 +38,7 @@ static func held() -> bool:
 
 ## Physics ticks the world has lived through.
 static func ticks() -> int:
-	return (_since if held() else Engine.get_physics_frames()) - _lost
+	return (Engine.get_physics_frames() if _by.is_empty() else _since) - _lost      # (asked a hundred times a frame)
 
 
 static func _settle(was: bool) -> void:

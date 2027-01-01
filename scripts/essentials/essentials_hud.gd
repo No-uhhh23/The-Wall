@@ -23,6 +23,10 @@ var controller: Node
 var pin = null               # Vector3 or null
 
 var _strip: Control
+var _plate: Node2D          # of the strip: what stands still
+var _band: Node2D           # letters and ticks all the way round
+var _band_mat: ShaderMaterial
+var _signs: Node2D          # marks and their names
 var minimap: Minimap
 const SAME_SPOT := 30.0
 var _markers: Array = []      # [{kind, pos: Vector3, label}]: all there are, for the minimap
@@ -68,8 +72,15 @@ func _ready() -> void:
 	_strip.offset_right = STRIP_W * 0.5
 	_strip.offset_top = 14
 	_strip.offset_bottom = 14 + STRIP_H + 22
-	_strip.draw.connect(_draw_strip)
 	root.add_child(_strip)
+	# Three layers, so that turning your head only slides the letters and draws the few signs again.
+	_plate = _layer(_draw_plate)
+	_band = _layer(_draw_band)
+	_band_mat = ShaderMaterial.new()
+	_band_mat.shader = preload("res://scripts/essentials/compass_band.gdshader")
+	_band_mat.set_shader_parameter("middle", STRIP_W * 0.5)
+	_band.material = _band_mat
+	_signs = _layer(_draw_signs)
 
 	minimap = Minimap.new()
 	minimap.name = "Minimap"
@@ -122,7 +133,9 @@ func _ready() -> void:
 
 	EssentialsSettings.changed().connect(func(k: String, _v: Variant) -> void:
 		if k == "compass":
-			_strip.queue_redraw()
+			_signs.queue_redraw()
+		elif k == "text_contrast":
+			_plate.queue_redraw()
 		elif k == "quests_hidden":
 			_scan_t = 0.05)      # their marks go (or come back) at once
 
@@ -162,7 +175,9 @@ func _process(delta: float) -> void:
 	var now := [snappedf(heading(), 0.02), player.global_position.snapped(Vector3(0.1, 100.0, 0.1)), Notices.fight_wide, _scan_t == 0.5]
 	if now != _strip_seen:
 		_strip_seen = now
-		_strip.queue_redraw()
+		_band.position.x = STRIP_W * 0.5 - heading() * STRIP_W / FIELD
+		_band_mat.set_shader_parameter("at", _band.position.x)
+		_signs.queue_redraw()
 
 
 ## True when nothing covers the world (no menu, shop, dialogue or death).
@@ -311,9 +326,15 @@ func _one_star() -> void:
 	_markers.push_front(star)
 
 
-func _draw_strip() -> void:
-	if player == null or not is_instance_valid(player):
-		return   # a redraw can land just after a scene change freed the player
+## (No Control: one whose own corner has left the picture isn't drawn at all.)
+func _layer(draws: Callable) -> Node2D:
+	var c := Node2D.new()
+	c.draw.connect(draws)
+	_strip.add_child(c)
+	return c
+
+
+func _draw_plate() -> void:
 	var w := STRIP_W
 	var h := STRIP_H
 	var cx := w * 0.5
@@ -323,32 +344,40 @@ func _draw_strip() -> void:
 	var mid := [0.0, w * 0.22, w * 0.78, w]
 	var cols := [clear, bg, bg, clear]
 	for i in 3:
-		_strip.draw_polygon(PackedVector2Array([Vector2(mid[i], 0), Vector2(mid[i + 1], 0), Vector2(mid[i + 1], h), Vector2(mid[i], h)]),
+		_plate.draw_polygon(PackedVector2Array([Vector2(mid[i], 0), Vector2(mid[i + 1], 0), Vector2(mid[i + 1], h), Vector2(mid[i], h)]),
 				PackedColorArray([cols[i], cols[i + 1], cols[i + 1], cols[i]]))
 	var gold: Color = UiTheme.C.gold
-	_strip.draw_line(Vector2(cx * 0.25, h), Vector2(cx * 1.75, h), Color(gold, 0.35), 1.0)
-	var head := heading()
+	_plate.draw_line(Vector2(cx * 0.25, h), Vector2(cx * 1.75, h), Color(gold, 0.35), 1.0)
+	# Centre notch.
+	UiTheme.draw_diamond(_plate, Vector2(cx, h + 1), 4.0, gold)
+
+
+## Ticks every 15 degrees, letters on the cardinals and quarter points: the whole round, and
+## as much again at both ends as shows on one side of the middle.
+func _draw_band() -> void:
+	var h := STRIP_H
 	var font := UiTheme.font("heading")
-	var px_per_deg := w / FIELD
-	# Ticks every 15 degrees, letters on the cardinals and quarter points.
-	var start := int(floor((head - FIELD * 0.5) / 15.0)) * 15
-	var d := start
-	while d <= head + FIELD * 0.5:
-		var x := cx + (d - head) * px_per_deg
-		var a := clampf(1.0 - absf(x - cx) / cx, 0.0, 1.0)
-		var dd := int(fposmod(d, 360.0))
-		var names := {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
-		if names.has(dd):
-			var s: String = names[dd]
+	var px_per_deg := STRIP_W / FIELD
+	var names := {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
+	for d in range(-120, 481, 15):
+		var x := d * px_per_deg
+		var s: String = names.get(posmod(d, 360), "")
+		if s != "":
 			var size := 20 if s.length() == 1 else 14
 			var col: Color = UiTheme.C.crimson_bright if s == "N" else UiTheme.C.ivory
 			var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-			_strip.draw_string(font, Vector2(x - tw * 0.5, h * 0.5 + size * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col, a))
+			_band.draw_string(font, Vector2(x - tw * 0.5, h * 0.5 + size * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 		else:
-			_strip.draw_line(Vector2(x, h * 0.62), Vector2(x, h * 0.86), Color(UiTheme.C.dim, a * 0.8), 1.0)
-		d += 15
-	# Centre notch.
-	UiTheme.draw_diamond(_strip, Vector2(cx, h + 1), 4.0, gold)
+			_band.draw_line(Vector2(x, h * 0.62), Vector2(x, h * 0.86), Color(UiTheme.C.dim, 0.8), 1.0)
+
+
+func _draw_signs() -> void:
+	if player == null or not is_instance_valid(player):
+		return   # a redraw can land just after a scene change freed the player
+	var h := STRIP_H
+	var cx := STRIP_W * 0.5
+	var head := heading()
+	var px_per_deg := STRIP_W / FIELD
 	var p := player.global_position
 	var body := UiTheme.font("body")
 	var rows: Array = [[], []]   # label spans already drawn, so labels never sit on each other
@@ -374,10 +403,10 @@ func _draw_strip() -> void:
 				if absf(o - x) < 25.0:
 					x = o + (25.0 if x >= o else -25.0)
 		stood.append(x)
-		MarkSigns.draw(_strip, m.kind, Vector2(x, y), r * (0.85 if edge else 1.0))
+		MarkSigns.draw(_signs, m.kind, Vector2(x, y), r * (0.85 if edge else 1.0))
 		if edge:      # behind you: an arrow says which way to turn
 			var tip := x + dir * 19.0
-			_strip.draw_colored_polygon(PackedVector2Array([Vector2(tip, y), Vector2(tip - dir * 6, y - 6), Vector2(tip - dir * 6, y + 6)]), MarkSigns.STAR if star else MarkSigns.LIGHT)
+			_signs.draw_colored_polygon(PackedVector2Array([Vector2(tip, y), Vector2(tip - dir * 6, y - 6), Vector2(tip - dir * 6, y + 6)]), MarkSigns.STAR if star else MarkSigns.LIGHT)
 			continue
 		if absf(off) < 14.0 or m.kind in ["quest", "pin", "robber", "friend"]:
 			var dist := Vector2(m.pos.x - p.x, m.pos.z - p.z).length()
@@ -395,8 +424,8 @@ func _draw_strip() -> void:
 				continue
 			(rows[row] as Array).append(Vector2(x - tw * 0.5, x + tw * 0.5))
 			var ly := h + 17.0 + row * 17.0
-			_strip.draw_string_outline(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-			_strip.draw_string(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MarkSigns.STAR if star else MarkSigns.LIGHT)
+			_signs.draw_string_outline(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+			_signs.draw_string(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MarkSigns.STAR if star else MarkSigns.LIGHT)
 
 
 # --- Autosave sign ------------------------------------------------------------

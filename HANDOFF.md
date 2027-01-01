@@ -20,7 +20,8 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
 - The figure in the bag menu (inventory_tab.gd) has its stage's process_mode off while the bag is shut: it was posed, hair and all, every frame of play. Monsters out of view move every 12th frame unless they attack, and past 95/160 m every 6th/8th (MobRig._pace); cloud, 43 monsters out of view: 0.66 -> 0.25 ms a frame.
-- People resting out of the picture (their shadow too, CharacterLook.could_be_seen) are taken out of the renderer as well (_take_out), said to the RenderingServer only. OutpostHosts asks far interactables less often. The compass strip and the minimap redraw only what moved; the minimap's rim is its own node.
+- People resting out of the picture (their shadow too, CharacterLook.could_be_seen) are taken out of the renderer as well (_take_out), said to the RenderingServer only. OutpostHosts asks far interactables less often. The compass strip and the minimap redraw only what moved; the minimap's rim is its own node. The strip is three layers: plate, band of letters (drawn once all the way round, slid, faded by compass_band.gdshader) and signs; no Controls, a Control whose own corner left the picture isn't drawn.
+- Glasswind Steppe's glass grass (0.93 M triangles, drawn twice) is in squares, so what is behind you isn't drawn. `part_cost.gd --inside=NODE` switches the children of one node off, one kind at a time, and their shadows.
 - `tests/part_cost.gd -- --passes` with `godot --gpu-profile` and `debug/settings/profiler/max_timestamp_query_elements=4096` in override.cfg: every pass of the renderer, graphics card and processor, nothing switched off. `godot -d --profiling` prints the dearest script functions once a second.
 
 ## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
@@ -106,7 +107,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
-- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7.
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5 (a critic alone swings by about 1).
+- `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
@@ -388,6 +390,7 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **Round 39 (Jan 1), the middle distance.** `wonder_crag` and `wonder_keep` (free scans, `crag()`/`keep()` in tools/sculpt/statues.py) stand at both sides of seven giants; in `GateSights.OWN` the second and third numbers are metres ahead and metres to the right, not degrees. Both go down well below the ground, so they can stand on slopes. Every land got a colour of its own for the evening (`DUSK` in beyond_atmosphere.gd, `STAGE`/`VEILS` in gate_sights.gd): a sandstorm behind the lion, cold slate behind the smith king so that lava is the only warmth, clean blue for the frost. New: `_host` (burned army), `_sun_in_leaves` (forest), a heap of sand under the lion's paws in `_dune`, `hangs` in flame.gdshader for fires on something in the air. The knight's feet are cut off under the turf on purpose and his waterfall is gone.
 - **Round 38, Jan 1 (after PR 610): the land belongs to its giant.**
   - Global shader vec4s `giant_deed` (x, z, reach, kind: 1 burned, 2 trodden, 3 lit by its heart) and `giant_step`, set by `gate_sights.gd` (`DEEDS`, `_did`) for the nearest gate; read by `terrain_pbr` and `turf`. `GateSights.spoils(x, z)` keeps plants off burned ground.
   - `sun_toward` (global vec3, `day_night.gd`): slopes of the ground turned from a low sun lie in their own shade. Never draw thin lines with `noise4` near the eye: they fall apart into rows of dots.

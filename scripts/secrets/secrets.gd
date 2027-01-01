@@ -573,8 +573,15 @@ func player_body() -> Node3D:
 	return ctl.get_parent() as Node3D if ctl else null
 
 
+var _look := 0      # frames until the next look at what is near
+
+
 func _process(_delta: float) -> void:
-	var last := _spot
+	_look -= 1
+	if _look > 0 and (_spot == null or is_instance_valid(_spot)):
+		return
+	_look = 4
+	var last: SecretSpot = _spot if is_instance_valid(_spot) else null
 	_spot = null
 	var cost := INF
 	var text := ""
