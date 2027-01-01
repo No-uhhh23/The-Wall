@@ -139,6 +139,27 @@ void fragment() {
 	c = mix(c, iron, metal_);
 	float shine = metal_ * (1.0 - rust) * 0.85;
 	float rough = mix(0.9, mix(0.50, 0.90, rust), metal_);
+	float wrought = 0.0;
+	if (knoll > 0.0) {      // the sleeper's harness: plate laps over plate, each with a worn gilt border and a row of rivets
+		float foot = smoothstep(0.74, 0.80, v_m.x);
+		float skirt = smoothstep(-0.16, -0.10, v_m.x) * smoothstep(0.36, 0.30, v_m.x);      // (its hoops are in the sculpt)
+		float on_ = metal_ * (1.0 - skirt);
+		float along = mix(v_m.x + 0.10 * v_m.y, v_m.y * 2.5 - 0.05 * v_m.x, step(0.5, foot));
+		float round_ = mix(v_m.y * 0.8 + v_m.z, v_m.z + v_m.x * 0.6, step(0.5, foot));
+		float q = fract(along / 0.094 + 0.006 * (mid - 0.5)) * 0.094;
+		float lap = smoothstep(0.0, 0.0035, q) * smoothstep(0.094, 0.088, q);
+		float gilt = smoothstep(0.004, 0.006, q) * smoothstep(0.021, 0.019, q);
+		float chased = smoothstep(0.35, 0.65, abs(fract(round_ / 0.021 + q * 22.0) - 0.5) * 2.0);      // a twisted cord along the border
+		float stud = 1.0 - smoothstep(0.0034, 0.0052, length(vec2(q - 0.029, (fract(round_ / 0.030) - 0.5) * 0.030)));
+		float keeps = smoothstep(0.62, 0.40, rust + 0.25 * (fine - 0.5));
+		c *= mix(1.0, 0.16, (1.0 - lap) * on_);
+		c = mix(c, vec3(0.62, 0.43, 0.15) * (0.45 + 0.75 * chased), gilt * on_ * (0.35 + 0.65 * keeps));
+		c = mix(c, base * 2.1 + 0.05, stud * on_ * 0.85);
+		shine = mix(shine, 0.8, max(gilt, stud) * on_ * keeps);
+		rough = mix(rough, 0.42, max(gilt, stud) * on_ * keeps);
+		c *= mix(1.0, 0.72, smoothstep(0.070, 0.090, q) * on_);      // in the shadow of the plate above
+		wrought = (lap * 0.9 + q * 6.0 + gilt * (0.35 + 0.35 * chased) + stud * 0.7) * on_;
+	}
 
 	if (crown) {
 		// Same shapes as giant_head() in tools/sculpt/monuments.py (its Z is -z here).
@@ -361,9 +382,14 @@ void fragment() {
 			vec2 in_block = vec2(fract(laid), fract(course));
 			float shade_ = fract(sin(floor(laid) * 41.3 + floor(course) * 17.9) * 9173.3);
 			float seam = max(smoothstep(0.035, 0.010, min(in_block.x, 1.0 - in_block.x)), smoothstep(0.085, 0.025, min(in_block.y, 1.0 - in_block.y)));
-			vec3 hewn = mix(vec3(0.062, 0.055, 0.053), vec3(0.150, 0.128, 0.112), shade_ * 0.65 + broad * 0.35) * (0.72 + 0.56 * mid);
+			vec3 hewn = mix(vec3(0.045, 0.040, 0.040), vec3(0.165, 0.138, 0.118), shade_ * 0.70 + broad * 0.30) * (0.72 + 0.56 * mid);
 			hewn *= (1.0 - 0.72 * seam) * (1.0 + 0.30 * smoothstep(0.70, 0.86, in_block.y) * (1.0 - seam));
-			hewn = mix(hewn, mix(vec3(0.050, 0.040, 0.032), vec3(0.115, 0.095, 0.078), mid) * (0.7 + 0.6 * fine), 1.0 - wall_);      // the treads are trodden earth, and so is the bank below
+			// the treads are trodden earth; the bank below is turf burnt brown, with stones washed out of it
+			vec3 turf = mix(vec3(0.045, 0.040, 0.022), vec3(0.125, 0.115, 0.050), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.11 + 3.0) * 0.6 + sn_noise(vec2(v_w.x * 1.1, v_w.z * 1.1 + v_w.y * 2.0)) * 0.4));
+			turf *= 0.35 + 1.15 * smoothstep(0.25, 0.72, sn_noise(vec2((v_w.x + v_w.z) * 1.6, v_w.y * 0.8)) * 0.55 + sn_noise(v_w.xz * 3.7 + v_w.y) * 0.45);
+			turf = mix(turf, vec3(0.19, 0.165, 0.145) * (0.5 + 0.7 * fine), smoothstep(0.64, 0.70, sn_noise(v_w.xz * 0.42 + 21.0) * 0.55 + sn_noise(v_w.xz * 1.3 + v_w.y) * 0.45));
+			hewn = mix(hewn, mix(mix(vec3(0.050, 0.040, 0.032), vec3(0.115, 0.095, 0.078), mid) * (0.7 + 0.6 * fine), turf, smoothstep(-0.295, -0.325, up_)), 1.0 - wall_);
+			hewn = mix(hewn, vec3(0.050, 0.062, 0.026) * (0.6 + 0.9 * fine), wall_ * 0.75 * smoothstep(0.52, 0.66, sn_noise(vec2(along * 6.0, up_ * 17.0)) * 0.55 + sn_noise(vec2(along * 31.0, up_ * 44.0)) * 0.30 + 0.20 * in_block.y));      // moss hangs over the edges
 			ALBEDO = mix(ALBEDO, hewn * mix(0.55, 1.0, cav), 0.9);
 			METALLIC = 0.0;
 			ROUGHNESS = 0.95;
@@ -385,11 +411,12 @@ void fragment() {
 	if (throat > 0.0) {
 		vec3 q = (v_m - vec3(0.12, -0.08, -0.42)) / vec3(0.46, 0.36, 0.44);      // deep in its open mouth, whatever it swallowed still shines
 		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
-		float bend = sn_noise(q.xy * 3.1 + 5.0);
-		float veins = 1.0 - smoothstep(0.0, 0.05, abs(sn_noise(vec2(q.x * 4.6 + bend * 1.6, q.y * 2.3 + 9.0)) - 0.5));
-		veins = max(veins * 0.9, 0.6 * (1.0 - smoothstep(0.0, 0.06, abs(sn_noise(vec2(q.x * 11.0 + bend * 3.0, q.y * 5.0 + bend * 2.0)) - 0.5))));
+		float bend = sn_noise(q.xy * vec2(2.1, 1.3) + 5.0) - 0.5;
+		float hang = q.x + bend * 0.55 + 0.10 * sin(q.y * 5.0 + q.x * 3.0);      // cords of vein hang down its throat, and finer ones leave them
+		float veins = 1.0 - smoothstep(0.0, 0.16, abs(fract(hang * 2.6) - 0.5) + 0.05 * sn_noise(q.xy * 9.0));
+		veins = max(veins, 0.7 * (1.0 - smoothstep(0.0, 0.13, abs(fract(hang * 5.2 + q.y * 1.1 + 0.3) - 0.5) + 0.06 * sn_noise(q.xy * 13.0))));
 		float beat = 0.35 + 0.40 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.45 * veins) * throat * swallowed * beat;
+		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.72 * veins) * (0.55 + 0.9 * sn_noise(q.xy * vec2(3.0, 1.4) + TIME * 0.05)) * throat * swallowed * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
 		EMISSION += mix(vec3(0.14, 0.42, 0.03), vec3(0.72, 0.95, 0.24), smoothstep(0.2, 0.8, through)) * through * 0.55;
 	}
@@ -444,7 +471,7 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
+	float h = ledge * 1.6 - joint_ * 1.1 + wrought * 1.4 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * 0.9;
 	vec3 dpdx = dFdx(VERTEX);

@@ -320,7 +320,7 @@ def sleeper():
     P, I = harness(); x, y, z = P.T.copy(); k = 10.4
     # Flat on his back as on a tomb, head at -x, his visor to the sky and a little to whoever comes.
     m = ss(1.400, 1.475, y); a = .62 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .10 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
-    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.040, 0, 0]) * m[:, None]
+    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.012, -.030, 0]) * m[:, None]
     Q = P - at; r = .34 * m; P = np.stack([Q[:, 0] * np.cos(r) + Q[:, 1] * np.sin(r), Q[:, 1] * np.cos(r) - Q[:, 0] * np.sin(r), Q[:, 2]], -1) + at      # and lifted off the ground: he is not dead
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
