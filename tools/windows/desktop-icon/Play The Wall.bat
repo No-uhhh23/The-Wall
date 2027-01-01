@@ -8,11 +8,16 @@ set "HERE=%cd%"
 set "GIT=C:\Program Files\Git\cmd\git.exe"
 set "ENGINE=%HERE%\engine\TheWall.exe"
 set "GAME=%HERE%\game"
+rem ENGINE gets a new version ready. The game itself runs on Godot's engine for finished games, which is faster but
+rem can't do that, and has to stand beside project.godot. A file named "old engine.txt" here goes back to ENGINE.
+set "FAST=TheWallFast.exe"
 set "GIT_TERMINAL_PROMPT=0"
 set "NET=-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20"
 
 rem Never change the files of a game that is being played, and never play twice on the same saves.
 tasklist /FI "IMAGENAME eq TheWall.exe" 2>nul | find /I "TheWall.exe" >nul
+if not errorlevel 1 goto running
+tasklist /FI "IMAGENAME eq %FAST%" 2>nul | find /I "%FAST%" >nul
 if not errorlevel 1 goto running
 tasklist /FI "IMAGENAME eq Godot*" /FI "WINDOWTITLE eq The Wall*" 2>nul | find /I "Godot" >nul
 if not errorlevel 1 goto running
@@ -49,6 +54,19 @@ goto play
 :play
 echo.
 if exist "%GIT%" "%GIT%" -C "%GAME%" --no-pager log -1 --date=format:"%%b %%d, %%H:%%M" --format="Starting The Wall, version of %%cd (%%h)"
+if exist "%HERE%\old engine.txt" goto play_old
+if not exist "%HERE%\engine\%FAST%" goto play_old
+rem Copied again when it is missing or was cut short (compares the sizes).
+set "WANT="
+set "HAVE="
+for %%A in ("%HERE%\engine\%FAST%") do set "WANT=%%~zA"
+if exist "%GAME%\%FAST%" for %%A in ("%GAME%\%FAST%") do set "HAVE=%%~zA"
+if not "%WANT%"=="%HAVE%" copy /y "%HERE%\engine\%FAST%" "%GAME%\%FAST%" >nul
+if exist "%GAME%\%FAST%" for %%A in ("%GAME%\%FAST%") do set "HAVE=%%~zA"
+if not "%WANT%"=="%HAVE%" goto play_old
+start "" /D "%GAME%" "%GAME%\%FAST%"
+exit /b 0
+:play_old
 start "" "%ENGINE%" --path "%GAME%"
 exit /b 0
 
