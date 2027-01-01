@@ -209,14 +209,14 @@ func _pictures(t: BeyondTerrain, eye: Node3D) -> void:
 		for k in n:
 			for i in int(o.every):
 				await late.moved
-			var at := m.global_position + Vector3.UP * m.seat_y() * 0.95
-			cam.global_position = at + Basis(Vector3.UP, m.rotation.y) * Vector3(v[0], v[1], v[2]) * maxf(m.seat_y() / 1.45, 0.9)
-			cam.global_position.y = maxf(cam.global_position.y, land.gen.height_at(cam.global_position.x, cam.global_position.z) + 0.6)
-			cam.look_at(at)
 			for l in root.find_children("*", "CanvasLayer", true, false):
-				(l as CanvasLayer).hide()
-			for i in (30 if k == 0 else 2):      # materials come in over the first pictures
-				RenderingServer.force_draw()
+				(l as CanvasLayer).offset.x = 9000.0      # the HUD shows itself again when hidden
+			RenderingServer.render_loop_enabled = true      # the frame's own drawing: force_draw() knows nothing of the camera's last move
+			for i in (14 if k == 0 else 1):                  # materials come in over the first pictures
+				await late.moved
+				_aim(cam, m, v)
+				await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
 			var shot := root.get_texture().get_image()
 			shot.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, root.size), Vector2i(k % across, k / across) * root.size)
@@ -226,3 +226,10 @@ func _pictures(t: BeyondTerrain, eye: Node3D) -> void:
 		m.queue_free()
 		p.queue_free()
 		await process_frame
+
+
+func _aim(cam: Camera3D, m: Mount, v: PackedFloat64Array) -> void:
+	var at := m.global_position + Vector3.UP * m.seat_y() * 0.95
+	cam.global_position = at + Basis(Vector3.UP, m.rotation.y) * Vector3(v[0], v[1], v[2]) * maxf(m.seat_y() / 1.45, 0.9)
+	cam.global_position.y = maxf(cam.global_position.y, land.gen.height_at(cam.global_position.x, cam.global_position.z) + 0.6)
+	cam.look_at(at)

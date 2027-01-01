@@ -135,7 +135,7 @@ func _init(look: CharacterLook, rig: MountRig) -> void:
 	_back = _backs.get(String(rig.look.get("id", "")), {})
 	if _back.is_empty():
 		return
-	_rad = _back.rad
+	_rad = _back.drape
 	# Rocks or folded wings standing up behind the saddle: the air banks up before them and lies still.
 	var wall := 0.0
 	for r in range(int((AHEAD + 0.4) / LONG * SLICES), int((AHEAD + 1.0) / LONG * SLICES)):
@@ -469,7 +469,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# and the tails fly: up off the rump and down again, in waves that grow towards the hem
 		var tail := fast * smoothstep(0.75, -0.15, fore) * (row - 1) / (ROWS - 2.0)
 		if tail > 0.0:
-			acc += (Vector3.UP * lerpf(21.0, 10.0, full) * gust + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(52.0, 30.0, full)) * tail
+			acc += (Vector3.UP * (lerpf(18.0, 10.0, full) * gust + lerpf(24.0, 0.0, full) * sin(_t * 7.3 - row * 0.8 + (0.5 if c > ROUND / 2 else 0.0))) + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(56.0, 30.0, full)) * tail
 		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -599,6 +599,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 	var back := C.basis.z.normalized()
 	var touched := PackedByteArray()
 	touched.resize(n)
+	var least := lerpf(0.35, 0.62, fast)      # the air keeps it spread
 	for turn in TURNS:
 		for i in range(first, n):
 			var p := cape[i]
@@ -617,14 +618,14 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				d = cape[i + 1] - p
 				l = d.length()
 				want = _cape_along[i] * tall
-				if l > want or l < want * 0.35:
-					var fix := d * ((l - clampf(l, want * 0.35, want)) / maxf(l, 1e-4) * 0.5)
+				if l > want or l < want * least:
+					var fix := d * ((l - clampf(l, want * least, want)) / maxf(l, 1e-4) * 0.5)
 					p += fix
 					cape[i + 1] -= fix
 			if i % W < W - 2:               # and it is too stiff to fold up like a fan
 				d = cape[i + 2] - p
 				l = d.length()
-				want = (_cape_along[i] + _cape_along[i + 1]) * tall * 0.62
+				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.62, 0.80, fast)
 				if l < want:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix

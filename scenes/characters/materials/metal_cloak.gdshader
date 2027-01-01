@@ -39,7 +39,7 @@ void fragment() {
 	float brushed = noise3(vec3(UV.x * 300.0, UV.y * 8.0, 0.0));
 	NORMAL = bump_normal(NORMAL, VERTEX, (dome * 0.004 - plate_edge * 0.0015) * plates, 1.0);
 	vec3 metal_col = mix(silver * (0.85 + 0.15 * brushed), gold, goldm);
-	ALBEDO = FRONT_FACING ? metal_col : lining;
+	ALBEDO = FRONT_FACING ? metal_col : mix(lining * 1.5, gold * 0.8, trim);      // the gold edge is folded over
 	METALLIC = FRONT_FACING ? 0.75 : 0.0;
 	ROUGHNESS = FRONT_FACING ? (0.12 + brushed * 0.08 + goldm * 0.1) : 0.8;
 	SPECULAR = 0.6;
