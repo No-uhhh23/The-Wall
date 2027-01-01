@@ -217,6 +217,7 @@ void fragment() {
 		vec2 lie = vec2(floor(abs(v_m.x) * 21.0 + 0.8 * sn_noise(v_m.xy * 5.0)), floor(v_m.y * 5.0 + sn_noise(v_m.xy * 9.0) * 1.5));
 		c *= mix(1.0, mix(0.62, 1.18, sn_noise(lie * vec2(3.7, 5.3) + 1.3)), quill);      // no two feathers weathered alike
 		float smooth_ = tears * smoothstep(1.50, 1.58, v_m.y) * smoothstep(0.22, 0.17, abs(v_m.x)) * 0.7;      // her face keeps more of its polish
+		c *= 1.0 - 0.34 * smoothstep(1.50, 1.58, v_m.y) * smoothstep(0.26, 0.18, abs(v_m.x)) * tears;      // and it is no paler than her robe, so its shadows show
 		c *= mix(1.0, smoothstep(0.15, 0.62, cav) * 0.95 + 0.12, smoothstep(1.46, 1.54, v_m.y) * smoothstep(0.24, 0.18, abs(v_m.x)) * tears);      // eyes, nose and mouth cut deep enough to read from the gate
 		vec3 dx = dFdx(v_o);
 		vec3 dy = dFdy(v_o);
@@ -355,14 +356,14 @@ void fragment() {
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
 			// great blocks laid in courses, no two of one shade, a dark joint round each and a worn light edge above
-			float course = (up_ + 0.31) / 0.0206;
-			float laid = along / 0.056 + fract(floor(course) * 0.618) * 3.0;
+			float course = (up_ + 0.31) / 0.0343;
+			float laid = along / 0.088 + fract(floor(course) * 0.618) * 3.0;
 			vec2 in_block = vec2(fract(laid), fract(course));
 			float shade_ = fract(sin(floor(laid) * 41.3 + floor(course) * 17.9) * 9173.3);
-			float seam = max(smoothstep(0.05, 0.015, min(in_block.x, 1.0 - in_block.x)), smoothstep(0.13, 0.04, min(in_block.y, 1.0 - in_block.y)));
-			vec3 hewn = mix(vec3(0.115, 0.100, 0.092), vec3(0.235, 0.205, 0.180), shade_ * 0.65 + broad * 0.35) * (0.72 + 0.56 * mid);
+			float seam = max(smoothstep(0.035, 0.010, min(in_block.x, 1.0 - in_block.x)), smoothstep(0.085, 0.025, min(in_block.y, 1.0 - in_block.y)));
+			vec3 hewn = mix(vec3(0.062, 0.055, 0.053), vec3(0.150, 0.128, 0.112), shade_ * 0.65 + broad * 0.35) * (0.72 + 0.56 * mid);
 			hewn *= (1.0 - 0.72 * seam) * (1.0 + 0.30 * smoothstep(0.70, 0.86, in_block.y) * (1.0 - seam));
-			hewn = mix(hewn, vec3(0.20, 0.185, 0.165) * (0.75 + 0.5 * mid), 1.0 - wall_);      // the treads are paved, and dusty
+			hewn = mix(hewn, mix(vec3(0.050, 0.040, 0.032), vec3(0.115, 0.095, 0.078), mid) * (0.7 + 0.6 * fine), 1.0 - wall_);      // the treads are trodden earth, and so is the bank below
 			ALBEDO = mix(ALBEDO, hewn * mix(0.55, 1.0, cav), 0.9);
 			METALLIC = 0.0;
 			ROUGHNESS = 0.95;
@@ -473,7 +474,7 @@ void fragment() {
 		float s1 = abs(tri(v_o * vec3(0.16, 0.085, 0.16) + 51.0 + (mid - 0.5) * 0.25, w) - 0.5);
 		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
 		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
-		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll);
+		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
 		float broadly = smoothstep(-0.22, 0.58, dot(n, k_));
 		float closely = smoothstep(-0.35, 0.80, dot(turned, k_));
 		closely = mix(closely, 0.6, sanded * 0.5);
