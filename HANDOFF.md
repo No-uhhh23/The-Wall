@@ -75,7 +75,7 @@ Noah: check the outpost's other far end and fix anything that looks bad; a secon
 Noah: the 16 gates stuck out: they should blend in, be older and dirtier, not brightly coloured, not flat, look carved out
 of the stone, with the name of the land they lead to engraved. And four more: Everfall, Saltmirror, Nightfold, Wreckers' Shore.
 
-- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 35,000 triangles): passage, worn edge, name band, and out until
+- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 48,000 triangles close by, with levels of detail): passage, worn edge, name band, and out until
   it sinks under the cave's rock. Same shader (`cave_rock.gdshader`, `#define GATE`), same baked light. `field.py` leaves a niche for
   it. `CarvedDoorway` only holds the place and the measures now; no node, light or material of its own.
 - **Letters, sign, pick marks, cracks, dirt** are in `art/cave/gates.webp` (one picture a gate, the last one tiles in the passages; RG slope,
@@ -84,8 +84,24 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
 - **Round a gate only the plain broken stone** (ROCK) is laid, tinted like what was there: the grain of PALE and FLOW looked like bark (`hard` in the
   shader; how far out: `build.py main`). Each gate has its own broken rim (`gates.sheet`), soot over the candles and damp runs (`gates.height`).
-- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8, then 7.5 after the streaks were gone. Named every time and still open: the floor of the passages meets the
-  wall in a clean line (it is a sheet of its own; it wants modelled soil and rubble along the foot), no readable chisel work in the arch, and black behind the ward.
+- **Jan 1, second pass.** Two keepers stand in niches in the jambs of every gate (`gates._keeper`, a small distance field looked at from
+  the front, so they have real faces and folds): hooded, crowned, antlered or helmed; one holds the land's sign on a tablet. Their
+  features are in the picture, only their soft mass is in the points. The hood of the arch stands out 0.4 m in steps, chunks gone,
+  keystones on two of three, a third fallen at every fourth gate; heads from flat to pointed, some lean (`world` in `sheet`).
+- **The passage turns aside** 3.5 m (`bent`), with a lamp round the corner (`model.candles`), so nobody sees its end; never quite black there
+  (`dusk`). Its pictures run along the way as one walks it (`paced`), and the shader lays rock by those, not from the side (it smeared).
+- **Floor and wall**: the floor is banked up against the walls; UV2.x carries, behind the picture's number, how far it is to the other surface
+  (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
+- **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
+  the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
+- **Third pass, Jan 1.** The guardians have pictures of their own, `art/cave/keepers.webp` (`gates.py keepers`, 8 layers: four kinds, without and with
+  the tablet): the shader lays them over the niche (the formula for which one stands where is in both `gates.keepers` and the shader, keep them
+  alike); alpha of gates.webp there = how whole the figure is. Four niches are robbed, only feet left. Four kinds of hood (`form` in
+  `sheet`: round, gable, square block, thin brow). The ward's outer runes run up one wall and down the other (`gate_seal`, `on_band`), only
+  the inner wheel turns. FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a
+  slant the grain goes, else it looks combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`).
+  The band behind the name is smoother and paler (`name_band`).
+  Blind critic, seven rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5, 7.5 (fronts up to 8, close views 6 to 7). It keeps asking for sculpted, undercut statues and more difference between the gates.
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
