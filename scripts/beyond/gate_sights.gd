@@ -740,7 +740,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		await _overgrow(pieces)
 		if not is_inside_tree():
 			return
-		_shafts(gen, spawn)
+		_sun_in_leaves(gen, spawn)
 	if spawn == &"verdant_gate":
 		await _spring(pieces, gen)
 		if not is_inside_tree():
@@ -1414,7 +1414,7 @@ func _burning(pieces: Array) -> void:
 
 
 ## Where the leaves let it through, the sun falls into the wood in long shafts.
-func _shafts(gen: BeyondWorldGen, spawn: StringName) -> void:
+func _sun_in_leaves(gen: BeyondWorldGen, spawn: StringName) -> void:
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
 	for q: Array in [[31.0, -9.0, 4.5, 0.20], [44.0, 12.5, 6.0, 0.22], [58.0, -21.0, 7.5, 0.20], [63.0, 27.0, 7.0, 0.16], [38.0, -24.0, 4.0, 0.16], [27.0, 15.5, 3.2, 0.15]]:
