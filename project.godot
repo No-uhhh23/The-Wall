@@ -47,6 +47,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 [rendering]
 
 rendering_device/driver.windows="vulkan"
+rendering_device/pipeline_cache/save_chunk_size_mb=100000.0
 lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
