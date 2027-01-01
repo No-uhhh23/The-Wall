@@ -373,6 +373,12 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - Pictures for judging at 1600x900: 1280x720 loses the sculpts' detail.
   - **Trails bug**: `user://beyond_trails_v4.json/.mask` were keyed only by the places joined, so a computer kept old trails (and their painted mask) after a new bake. Now they carry the md5 of BAKED and the trails' own course.
   - What the critic asks for next: the brightest air right behind each giant's whole outline, dark near ground, one light per giant that truly lights its surroundings; sharper, real things on the near ground; the hill under the sleeper is a smear.
+- **Rounds 33 to 36 (Jan 1).** Critic of round 35: 6.7 (desert, its lion since replaced) to 8.7 (first land by night), all eight giants clearly different. Goal: every land 9 (Noah, Dec 31). Pictures: `/mnt/project-files/beyond_look/`.
+  - `gate_sights.gd`: `STAGE` (one bank of lit cloud behind each giant), `VEILS` (more banks, to hide plain country), `RIM` (light round its edge), `key` (one great light, the other side dark;
+    cracks at a giant's size), `_dune` (the land's own sand heaped against the lion, which is a whole scan since round 36). The forest giant and the fire horse stand in profile. Swords nail the sleeper (`_nail`), his hill is grown over from the visible mesh (`_spring`).
+  - `beyond_atmosphere.gd` `DUSK`: a sky of its own per land. Deepwood's mist was halved: at 86 m it took three quarters of the giant.
+  - `terrain_pbr.gdshader`: glacier ice and wind-cut snow in Frostpeaks, peat and still pools by the fen road, forked ripples in the desert. `molten_river.gdshader`: black crust that splits.
+  - Trap in pictures: puddles mirror the sky of the gate drawn before. Draw the first land first in a fresh run. Not a fault in the game.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about

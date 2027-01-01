@@ -131,14 +131,14 @@ const OWN := {
 	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
-	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -66.0, Vector2.ZERO, 0.0, -5.0, true],
+	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -6.2, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
 		["place_ash_shield", 46.0, -14.0, 2.6, 12.0, Vector2(0, 2), 0.03, 0.0, true],
 		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
 		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.03, 0.0, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
-	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 42.0, 30.0, Vector2.ZERO, 0.0, -35.0, true],
-		["place_ash_kneel", 470.0, 262.0, 74.0, -14.0, Vector2(6, 0), 0.0, -22.0, true],
+	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 54.0, 3.0, Vector2.ZERO, 0.0, -45.0, true],
+		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, -4.8, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
 		["place_ash_carry", 30.0, -6.0, 1.7, 14.0, Vector2(3, 2), 0.05, 0.0],
@@ -152,15 +152,22 @@ const OWN := {
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 116.0, 4.0, 46.0, -4.0, Vector2(2, -2), 0.0, -46.5, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -5.5, true],
+		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
+		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
+		["wonder_onlooker3", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
 		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(2, -5), 0.10, 0.0, true],
-		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
-		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
-		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
-		["wonder_link", 34.0, -11.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true]],
+		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
+		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
+		["wonder_link", 52.9, -22.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
+		["wonder_link", 56.0, -21.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
 	&"frostpeak_ledge": [["wonder_frost_mammoth", 142.0, 6.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
+		["wonder_onlooker0", 25.0, -10.5, 1.9, 150.0, Vector2(8, 4), 0.06, 0.0, true],      # they came this far
+		["wonder_onlooker3", 31.0, 9.5, 2.0, 200.0, Vector2(4, -3), 0.06, 0.0, true],
+		["wonder_onlooker1", 40.0, -14.0, 2.1, 170.0, Vector2(0, 7), 0.08, 0.0, true],
+		["wonder_onlooker3", 52.0, 13.0, 2.0, 185.0, Vector2(6, 0), 0.06, 0.0, true],
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
@@ -171,7 +178,7 @@ const OWN := {
 		["rim_sisters", 214.0, 176.0, 1.9, 30.0, Vector2(0, -3), 0.0, 34.0, true],
 		["rim_colonnade", 128.0, 104.0, 1.2, 40.0, Vector2(2, -3), 0.0, 12.0, true],
 		["rim_fang", 300.0, -20.0, 1.1, 200.0, Vector2(3, 5), 0.0, 10.0, true],
-		["giant_sword", 118.0, 52.0, 14.0, 10.0, Vector2(-4, -8), 0.10, 0.0, true],
+		["giant_sword", 150.0, 78.0, 13.0, 10.0, Vector2(-4, -8), 0.10, 0.0, true],
 		["giant_hammer", 50.0, 33.0, 5.0, 200.0, Vector2(0, 74), 0.0, 0.8, true],
 		["wonder_link", 83.0, -14.0, 5.6, 84.0, Vector2(12, 40), 0.0, 1.0, true],      # what held him, once
 		["wonder_link", 79.6, -12.6, 5.6, 20.0, Vector2(74, 8), 0.0, 1.0, true],
@@ -217,7 +224,7 @@ const ELDERS := {
 	"verdant": [[14.0, -18.5, 2.3], [34.0, 31.0, 2.9], [66.0, -34.0, 2.6], [78.0, 52.0, 3.1], [112.0, 74.0, 3.3], [96.0, -66.0, 3.0]],
 	"mire": [[13.0, 17.5, 2.6], [24.0, -20.0, 3.2], [52.0, 34.0, 3.0]],
 	"ashen": [[13.0, 17.0, 2.6], [30.0, -29.0, 3.0]],
-	"stonehorn": [[13.0, -18.0, 2.2], [22.0, 21.0, 2.7], [44.0, -31.0, 2.5]],
+	"stonehorn": [[13.0, -24.0, 2.2], [22.0, 21.0, 2.7], [44.0, -31.0, 2.5]],
 	"everfall": [[14.0, -18.5, 2.6], [30.0, 30.0, 3.0], [58.0, -36.0, 2.7], [80.0, 46.0, 3.1], [112.0, -10.0, 2.9]],
 }
 const ELDER_KIND := {"deepwood": ["oak", Color(0.17, 0.27, 0.12)], "verdant": ["oak", Color(0.36, 0.44, 0.14)], "mire": ["mossy", Color(0.27, 0.33, 0.12)],
@@ -516,6 +523,13 @@ static func _material(what: String, region: String) -> Material:
 				dim.set_shader_parameter(k[0], k[1])
 			_stones["mask " + region] = dim
 		return _stones["mask " + region]
+	if what == "clinker":      # what the fire spat out: black, blistered
+		if not _stones.has("clinker"):
+			var burnt: ShaderMaterial = stone("ashen").duplicate()
+			for k: Array in [["base", Color(0.10, 0.085, 0.085)], ["band", Color(0.055, 0.045, 0.05)], ["dust", Color(0.22, 0.19, 0.19)], ["dust_amount", 0.35], ["deep", Color(0.01, 0.006, 0.006)], ["buried", 0.0]]:
+				burnt.set_shader_parameter(k[0], k[1])
+			_stones["clinker"] = burnt
+		return _stones["clinker"]
 	if what == "scree":      # what has come down from the cliffs, cracked and crusted over
 		if not _stones.has("scree"):
 			var fallen: ShaderMaterial = stone("shimmer").duplicate()
@@ -535,9 +549,9 @@ static func _material(what: String, region: String) -> Material:
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
 				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["form", 0.8], ["base", Color(0.60, 0.59, 0.55)], ["band", Color(0.30, 0.33, 0.27)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.95], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.85], ["weathered", 0.8], ["breath", 1.0]],
-				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 0.8], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
-				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.8], ["tint", 0.35], ["base", Color(0.70, 0.55, 0.40)], ["band", Color(0.47, 0.25, 0.16)], ["deep", Color(0.06, 0.022, 0.015)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.40], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.9], ["rock_size", Vector2(13.0, 3.4)], ["cracked", 0.5], ["weathered", 0.45]],
-				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.34, 0.29, 0.17)], ["band", Color(0.17, 0.165, 0.09)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.6], ["tint", 0.3], ["rock_size", Vector2(9.0, 2.4)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0]]}[what]
+				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 1.0], ["rock_size", Vector2(8.0, 2.4)], ["cracked", 0.7], ["weathered", 0.5]],
+				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.25], ["sound", 1.0], ["tint", 0.30], ["base", Color(0.80, 0.74, 0.66)], ["band", Color(0.52, 0.40, 0.32)], ["deep", Color(0.06, 0.022, 0.015)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.40], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.35], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.0], ["weathered", 0.45]],
+				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.25, 0.265, 0.155)], ["band", Color(0.115, 0.135, 0.08)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.6], ["tint", 0.3], ["rock_size", Vector2(9.0, 2.4)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0], ["wet_hide", 1.0]]}[what]
 			for k: Array in of:
 				skin.set_shader_parameter(k[0], k[1])
 			_stones[what] = skin
@@ -647,11 +661,12 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		if not is_inside_tree():
 			return
 	if spawn == &"verdant_gate":
-		await _spring(pieces)
+		await _spring(pieces, gen)
 		if not is_inside_tree():
 			return
 	if OWN.has(spawn) and spawn != &"glasswind_steppe":
 		_gate_light(gen, spawn)
+	_stage(spawn, pieces, gen)
 	if OWN.has(spawn) and not pieces.is_empty():
 		_inner_light(pieces[0][0], pieces[0][1])
 	if spawn == &"glasswind_steppe":
@@ -664,6 +679,10 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 			return
 	_lay_way(pieces, region, gen, spawn)
 	await Pace.rest("gate sight: way")
+	if _paved.size() > 1:
+		await _litter(region, spawn, gen)
+		if not is_inside_tree():
+			return
 	if ELDERS.has(region):
 		await _grow_elders(pieces, region, gen, spawn)
 		if not is_inside_tree():
@@ -768,18 +787,97 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 	return g
 
 
+## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick].
+const STAGE := {
+	&"frostpeak_ledge": [0.75, 0.75, Vector2(2.6, 1.25), Color(0.10, 0.17, 0.40), 0.86],
+	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
+	&"stonehorn_rise": [0.9, 1.05, Vector2(2.4, 1.6), Color(1.0, 0.46, 0.22), 0.84],
+	&"ashen_verge": [0.9, 0.85, Vector2(2.6, 1.7), Color(1.0, 0.44, 0.20), 0.82],
+	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.155, 0.095, 0.135), 0.95],
+	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
+	&"verdant_gate": [0.55, 0.28, Vector2(2.0, 0.62), Color(0.80, 0.84, 1.0), 0.66],
+}
+
+
+## The light of that air round its edge.
+const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.85, 0.30, 0.09), &"ashen_verge": Color(0.75, 0.22, 0.05),
+	&"sunscar_mesa": Color(0.16, 0.10, 0.06), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
+
+
+## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
+const VEILS := {
+	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94]],
+	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.120, 0.070, 0.105), 0.90], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.155, 0.095, 0.135), 0.88]],
+	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [-0.25, -1.9, 0.45, Vector2(1.2, 0.7), Color(0.50, 0.62, 0.92), 0.55]],
+	&"stonehorn_rise": [[0.15, 2.3, 0.45, Vector2(1.5, 0.9), Color(0.40, 0.19, 0.20), 0.66]],
+	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
+	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.6, 1.4), Color(0.33, 0.23, 0.48), 0.74]],
+}
+
+
+func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
+	if pieces.is_empty():
+		return
+	var it: Transform3D = pieces[0][1]
+	var size := it.basis.x.length()
+	if RIM.has(spawn):
+		var skin := _material(pieces[0][0], ShaftGate.region_for_spawn(spawn)) as ShaderMaterial
+		if skin:
+			var c: Color = RIM[spawn]
+			skin.set_shader_parameter("rim_light", Vector3(c.r, c.g, c.b))
+			skin.set_shader_parameter("key", (it.basis.orthonormalized() * (Vector3(2.0, 1.9, 0.5) if spawn == &"old_root_grove" else Vector3(2.4 if spawn == &"frostpeak_ledge" else -2.4, 1.5, -1.1 if spawn != &"sunscar_mesa" else 0.3))).normalized())
+			if spawn == &"sunscar_mesa":      # the dunes have climbed his breast
+				_dune(it, gen)
+			_by_hour.append([skin, 1.0, 0.45])
+	if STAGE.has(spawn):
+		var how: Array = STAGE[spawn]
+		var away := it.origin - (gen.arrivals[spawn][0] as Vector3)
+		away.y = 0.0
+		var air := _gleam(it.origin + away.normalized() * size * float(how[0]) + Vector3.UP * size * float(how[1]), size, how[3], 1.0)
+		var sheet: MeshInstance3D = get_child(get_child_count() - 1)
+		(sheet.mesh as QuadMesh).size = (how[2] as Vector2) * size * 2.0
+		sheet.visibility_range_end = 900.0
+		air.set_shader_parameter("smoke", how[4])
+		air.render_priority = -1
+		_by_hour.append([air, 1.0, 0.10])
+	for v: Array in VEILS.get(spawn, []):
+		var on := it.origin - (gen.arrivals[spawn][0] as Vector3)
+		on.y = 0.0
+		on = on.normalized()
+		var low := _gleam(it.origin + (on * float(v[0]) + on.cross(Vector3.UP) * float(v[1]) + Vector3.UP * float(v[2])) * size, size, v[4], 1.0)
+		var sheet: MeshInstance3D = get_child(get_child_count() - 1)
+		(sheet.mesh as QuadMesh).size = (v[3] as Vector2) * size * 2.0
+		sheet.visibility_range_end = 900.0
+		low.set_shader_parameter("smoke", v[5])
+		low.render_priority = -1
+		_by_hour.append([low, 0.85, 0.08])
+	if spawn == &"ashen_verge":
+		(load("res://art/materials/water_lake.tres") as ShaderMaterial).set_shader_parameter("burnt", Vector3(it.origin.x, it.origin.z, 520.0))
+	if spawn == &"verdant_gate":      # lanterns climb him
+		var he := it * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO)
+		for q: Vector3 in [Vector3(-1.166, -0.158, 0.173), Vector3(-1.056, -0.143, 0.251), Vector3(-0.979, -0.091, 0.238), Vector3(-0.797, 0.152, 0.201), Vector3(-0.731, -0.245, 0.507),
+				Vector3(-0.568, -0.148, 0.365), Vector3(-0.420, -0.075, 0.238), Vector3(0.186, -0.163, 0.417), Vector3(0.371, -0.104, 0.286), Vector3(0.663, -0.280, 0.424), Vector3(0.915, -0.415, 0.528), Vector3(1.076, -0.096, 0.102)]:
+			var at := he * q + Vector3.UP * 2.2
+			_gleam(at, 5.0, Color(1.0, 0.62, 0.24), 0.7)
+			_gleam(at, 1.7, Color(1.0, 0.86, 0.55), 4.0)
+	if spawn == &"sunscar_mesa":
+		for p: Array in pieces:
+			if (p[0] as String).begins_with("wonder_onlooker"):
+				_gleam((p[1] as Transform3D) * Vector3(0.32, 1.05, -0.35), 2.6, Color(1.0, 0.66, 0.26), 1.2)
+
+
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
 	"wonder_fen_toad": [[[Vector3(0.10, -0.06, -0.70), 0.30, Color(0.45, 0.95, 0.62), 0.14, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
 		[[Vector3(0.12, -0.16, -0.62), 0.9, Color(0.75, 1.0, 0.30), 1.2], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.085, Color(0.72, 1.0, 0.30), 2.6, false], [Vector3(-0.492, 1.616, -0.290), 0.070, Color(0.72, 1.0, 0.30), 2.4, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.55, 0.75, 0.42), 0.09, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
-	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.07, Color(1.0, 0.42, 0.12), 0.5, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],
+	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.060, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(0.36, 1.46, 0.33), 0.10, Color(1.0, 0.46, 0.14), 1.3, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],
 		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(0.0, 0.25, -1.0), 1.0, Color(1.0, 0.80, 0.60), 0.08, true], [Vector3(0.1, 1.1, 1.6), 1.6, Color(1.0, 0.82, 0.60), 0.22, false]],
-		[[Vector3(-1.1, 1.0, -0.9), 1.3, Color(0.62, 0.62, 1.0), 2.0]], Color(1.0, 0.80, 0.56), 15.0],
+	"wonder_sand_lion": [[[Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
+		[], Color(1.0, 0.80, 0.56), 15.0],
 }
 
 ## The gate's own light falls past the traveller onto the ground before them, which mostly lies in the gate's shadow.
@@ -844,8 +942,8 @@ func _cold_heart(pieces: Array) -> void:
 	var size := it.basis.x.length()
 	for q: Array in [[Vector3(0, 1.22, 0.05), 0.50, 1.15], [Vector3(0, 1.26, 0.05), 0.17, 2.4], [Vector3(-0.11, 1.70, -0.66), 0.045, 1.3], [Vector3(0.11, 1.70, -0.66), 0.045, 1.3], [Vector3(0, 0.10, 0.1), 0.9, 0.22]]:
 		_gleam(it * (q[0] as Vector3), size * float(q[1]), COLD, q[2], (q[0] as Vector3).y < 0.5)
-	_gleam(it * Vector3(0.1, 0.9, 1.5), size * 1.7, Color(0.58, 0.78, 1.0), 0.40)      # cold air behind the bones, so that every rib stands clear
-	for l: Array in [[Vector3(0, 1.20, 0.05), 1.0, 18.0], [Vector3(0, 1.35, -0.45), 0.7, 9.0], [Vector3(0, 0.55, 0.0), 1.2, 14.0]]:
+	_gleam(it * Vector3(0.1, 0.9, 1.5), size * 1.7, Color(0.40, 0.62, 1.0), 0.16)      # cold air behind the bones, so that every rib stands clear
+	for l: Array in [[Vector3(0, 1.20, 0.05), 1.0, 30.0], [Vector3(0, 1.35, -0.45), 0.7, 14.0], [Vector3(0, 0.45, -0.1), 1.3, 30.0]]:
 		var lamp := OmniLight3D.new()
 		lamp.light_color = COLD
 		lamp.position = it * (l[0] as Vector3)
@@ -871,7 +969,7 @@ func _cold_heart(pieces: Array) -> void:
 
 
 ## A spring rises in the hollow of the sleeper's waist and runs down over him, ledge by ledge.
-func _spring(pieces: Array) -> void:
+func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_sleeper":
 		return
 	var he: Transform3D = (pieces[0][1] as Transform3D) * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO)      # (measured with the front at +z, and leaning less)
@@ -937,8 +1035,119 @@ func _spring(pieces: Array) -> void:
 	add_child(wood)
 	for i in spots.size():
 		var tall := 0.40 + 0.75 * pow(fposmod(i * 0.618, 1.0), 1.6)
+		if absf(spots[i].x) > 0.90:      # a wood about his feet and his head, bare heath between
+			tall = 0.75 + 0.75 * fposmod(i * 0.618, 1.0)
+		elif spots[i].y < -0.05:
+			continue
 		wood.add("oak" if i % 3 else "pine", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), he * spots[i] + Vector3.DOWN * 0.7), Color(0.36, 0.44, 0.14) if i % 3 else Color(0.20, 0.29, 0.15))
 	await wood.finish()
+	if not is_inside_tree():
+		return
+	# Broom, heath and fern in drifts all over his hill, each as tall as a traveller.
+	var it: Transform3D = pieces[0][1]
+	var grown: Array[Vector3] = []
+	var turf: Array[Transform3D] = []
+	var stones: Array[Mesh] = []
+	var struck: Array[Vector3] = [Vector3(0.62, -9, 0.0), Vector3(0.20, -9, 0.02), Vector3(-0.30, -9, 0.0), Vector3(-0.68, -9, -0.02)]      # where he was nailed down: thigh, belly, breast, shoulder
+	var skin := (load(DIR % "wonder_sleeper") as Mesh).surface_get_arrays(0)      # (its shape to stand on lies up to two metres under what one sees)
+	await Pace.on_worker(func() -> void:
+		var hill := (load(DIR % "wonder_sleeper_shape") as ConcavePolygonShape3D).get_faces()
+		for p in hill:
+			for i in struck.size():
+				if absf(p.x - struck[i].x) < 0.05 and absf(p.z - struck[i].z) < 0.10:
+					struck[i].y = maxf(struck[i].y, p.y)
+		var drift := FastNoiseLite.new()
+		drift.frequency = 4.0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var sum := PackedFloat64Array()      # as many to every square metre, wide faces or small
+		var whole := 0.0
+		for i in range(0, hill.size(), 3):
+			whole += (hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).length()
+			sum.append(whole)
+		for k in 9000:
+			var i := mini(sum.bsearch(rng.randf() * whole), sum.size() - 1) * 3
+			var u := rng.randf()
+			var w := rng.randf() * (1.0 - u)
+			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
+			var up := absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y)
+			if up > 0.45 and (spot.z < 0.25 or spot.x > -0.85) and grown.size() < 1500 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
+				grown.append(spot)
+		stones.append(BeyondRocks.boulder(5177, 1, null))
+		var at: PackedVector3Array = skin[Mesh.ARRAY_VERTEX]
+		var open_: PackedColorArray = skin[Mesh.ARRAY_COLOR]
+		var turn: PackedInt32Array = skin[Mesh.ARRAY_INDEX]
+		var mound := PackedInt32Array()      # the faces that are hill and not man, each as often as it is wide
+		sum.clear()
+		whole = 0.0
+		for i in range(0, turn.size(), 3):
+			if open_[turn[i]].r > 0.95 and open_[turn[i + 1]].r > 0.95 and open_[turn[i + 2]].r > 0.95 and at[turn[i]].z < 0.1:
+				var flat := (at[turn[i + 1]] - at[turn[i]]).cross(at[turn[i + 2]] - at[turn[i]])
+				if absf(flat.normalized().y) > 0.5:
+					whole += flat.length()
+					sum.append(whole)
+					mound.append(i)
+		for k in (20000 if not mound.is_empty() else 0):      # long grass on the slope before him
+			var i := mound[mini(sum.bsearch(rng.randf() * whole), sum.size() - 1)]
+			var u := rng.randf()
+			var w := rng.randf() * (1.0 - u)
+			var spot := at[turn[i]] + (at[turn[i + 1]] - at[turn[i]]) * u + (at[turn[i + 2]] - at[turn[i]]) * w
+			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
+			if thick < rng.randf_range(-0.40, 0.15):
+				continue
+			var q := it * spot
+			var land := gen.drawn_height_at(q.x, q.z)
+			if land > q.y:      # the vale's own ground has come up over his mound
+				if spot.z < -0.72 or gen.normal_at(q.x, q.z).y < 0.5:
+					continue
+				q.y = land
+			q.y -= 0.1
+			var tall := rng.randf_range(1.5, 2.5) * (1.0 + 0.9 * thick)
+			turf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.6, tall, tall * 1.6)), q)), "gate sight: his meadow", false, get_instance_id())
+	if not is_inside_tree():
+		return
+	var green := ShaderMaterial.new()
+	green.shader = preload("res://art/shaders/glass_grass.gdshader")
+	green.set_shader_parameter("foot", Color(0.045, 0.065, 0.018))
+	green.set_shader_parameter("tip", Color(0.66, 0.66, 0.30))
+	var fallen: Array[Transform3D] = []
+	var graves: Array[Transform3D] = []
+	for i in range(0, turf.size(), 31):
+		var f := fposmod(i * 0.618, 1.0)
+		var b := Basis(Vector3.UP, i * 2.4)
+		if i % 2:
+			fallen.append(Transform3D((b * Basis(Vector3.RIGHT, f - 0.5)).scaled_local(Vector3.ONE * (0.8 + 3.4 * f * f)), turf[i].origin - Vector3.UP * 0.4 * f))
+		elif graves.size() < 90:      # those who came to watch over him lie at his side
+			graves.append(Transform3D((it.basis.orthonormalized() * Basis.from_euler(Vector3(0.16 * (f - 0.5), 0.6 * (f - 0.5), 0.3 * (f - 0.5)))).scaled_local(Vector3.ONE * (1.5 + 1.3 * f)), turf[i].origin - Vector3.UP * 0.3))
+	_lay(stones[0], fallen, BeyondRocks.material("boulder"), "HisStones", SEEN)
+	_lay(load(DIR % "wonder_grave"), graves, _material("wonder_grave", "verdant"), "HisGraves", SEEN)
+	_lay(_tuft(6, 0.055), turf, green, "HisGrass", 330.0)
+	(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var nails: Array[Transform3D] = []
+	for i in struck.size():
+		if struck[i].y > -5.0:
+			var lean := Basis(Vector3.UP, 0.5 + i * 0.35) * Basis.from_euler(Vector3([0.10, -0.06, 0.13, -0.10][i], 0, [-0.16, 0.10, -0.07, 0.20][i]))
+			nails.append(Transform3D(lean.scaled_local(Vector3.ONE * float([11.0, 15.0, 17.0, 12.5][i])), it * struck[i] + Vector3.DOWN * 3.0))
+	_lay(load(DIR % "giant_sword"), nails, _nail(), "Nails", SEEN)
+	var heath := PlantField.new()
+	heath.name = "OnHisHill"
+	heath.ground = func(_x: float, _z: float) -> float: return it.origin.y
+	add_child(heath)
+	for i in grown.size():
+		var f := fposmod(i * 0.618, 1.0)
+		var kind: String = ["shrub", "heather", "fern", "flower_shrub", "shrub"][int(fposmod(grown[i].x * 2.3 + grown[i].z * 3.1 + f * 0.9, 1.0) * 5.0)]
+		heath.add(kind, Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * (1.1 + 1.7 * f * f)), it * grown[i] + Vector3.DOWN * 0.3), {"shrub": Color(0.24, 0.34, 0.10), "fern": Color(0.30, 0.42, 0.13)}.get(kind, Color(0.27, 0.34, 0.14)))
+	await heath.finish()
+
+
+## Black iron, eaten by rust, green at the foot.
+static func _nail() -> ShaderMaterial:
+	if not _stones.has("nail"):
+		var old: ShaderMaterial = Monuments.iron_material().duplicate()
+		for k: Array in [["base", Color(0.17, 0.18, 0.20)], ["band", Color(0.17, 0.095, 0.055)], ["metal", 0.8], ["taper", 1.0], ["dust", Color(0.13, 0.19, 0.06)], ["dust_amount", 0.8], ["weathered", 1.0]]:
+			old.set_shader_parameter(k[0], k[1])
+		_stones["nail"] = old
+	return _stones["nail"]
 
 
 ## Saplings have rooted on the troll's back and on the arm it feels its way with: it has not moved for a long time.
@@ -964,6 +1173,17 @@ func _overgrow(pieces: Array) -> void:
 		var tall := 0.20 + 0.26 * pow(fposmod(i * 0.618, 1.0), 1.5)
 		wood.add("pine" if i % 4 == 1 else "oak", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), it * spots[i] + Vector3.DOWN * 0.5), Color(0.20, 0.29, 0.15) if i % 4 == 1 else Color(0.27, 0.38, 0.12))
 	await wood.finish()
+	if not is_inside_tree():
+		return
+	# Boughs have grown out of its skull like antlers.
+	var crown := PlantField.new()
+	crown.name = "Antlers"
+	add_child(crown)
+	for t: Array in [[Vector3(-0.500, 1.91, 0.118), Vector3(-0.25, 1.0, 0.85), 1.05], [Vector3(-0.408, 1.89, -0.384), Vector3(-0.05, 1.0, -0.95), 1.15], [Vector3(-0.292, 1.81, -0.125), Vector3(0.55, 1.0, -0.15), 0.75],
+			[Vector3(-0.486, 1.80, -0.144), Vector3(-0.65, 1.0, -0.20), 0.8], [Vector3(-0.283, 1.74, 0.015), Vector3(0.75, 1.0, 0.45), 0.6], [Vector3(-0.45, 1.86, 0.06), Vector3(-0.9, 0.8, 0.9), 0.7], [Vector3(-0.415, 1.82, -0.30), Vector3(-0.7, 0.8, -1.0), 0.75]]:
+		var out := (it.basis.orthonormalized() * (t[1] as Vector3)).normalized()
+		crown.add("mossy", Transform3D((Basis(Quaternion(Vector3.UP, out)) * Basis(Vector3.UP, float(t[2]) * 9.0)).scaled(Vector3.ONE * float(t[2])), it * (t[0] as Vector3) - out * 1.3), Color(0.25, 0.30, 0.12))
+	await crown.finish()
 
 
 ## Its eyes, too smooth and round to survive the thinning of the sculpt.
@@ -1039,7 +1259,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var king: Transform3D = pieces[0][1]
 	var size := king.basis.x.length()
 	const HOT := Color(1.0, 0.40, 0.09)
-	for l: Array in [[Vector3(-0.10, 1.05, -0.42), 0.62, 9.0], [Vector3(0.30, 0.72, -0.62), 0.55, 6.0], [Vector3(-0.38, 0.70, -0.60), 0.55, 5.0]]:      # it lights his face, his breast and his arms
+	for l: Array in [[Vector3(-0.08, 1.16, -0.62), 0.66, 20.0], [Vector3(0.30, 0.72, -0.62), 0.55, 6.0], [Vector3(-0.38, 0.70, -0.60), 0.55, 5.0]]:      # it lights his face, his breast and his arms
 		var glow_ := OmniLight3D.new()
 		glow_.light_color = Color(1.0, 0.56, 0.24)
 		glow_.position = king * (l[0] as Vector3)
@@ -1065,7 +1285,10 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var steps := 90
 	for i in steps + 1:
 		var f := float(i) / steps
-		var mid := pour.sample_baked(f * long)
+		var mid := Vector3.ZERO
+		for k in 9:      # it bends over the edge of a step, never at a right angle
+			mid += pour.sample_baked(clampf(f * long + (k - 4) * 0.018, 0.0, long)) / 9.0
+		mid += Vector3(0, 0.010, -0.022) * minf(f * 4.0, 1.0)
 		var on := (pour.sample_baked(minf(f * long + 0.02, long)) - pour.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 		var wide := lerpf(0.036, 0.085, f * f) * (1.0 + 0.10 * sin(i * 0.31) + 0.06 * sin(i * 0.83 + 1.0))
 		wide *= 1.0 + 0.55 * (1.0 - absf(on.y)) * f      # it spreads where it lands
@@ -1086,12 +1309,14 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var hot := ShaderMaterial.new()
 	hot.shader = preload("res://art/shaders/molten_river.gdshader")
 	hot.set_shader_parameter("fall", 1.0)
-	hot.set_shader_parameter("strength", 1.3)
+	hot.set_shader_parameter("strength", 1.05)
 	beard.material_override = hot
 	beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beard.visibility_range_end = SEEN
 	add_child(beard)
 	_gleam(king * Vector3(-0.06, 1.25, -0.14), size * 0.34, HOT, 0.22)
+	for q: Vector3 in [Vector3(0.02, 0.04, -0.66), Vector3(0.03, -0.07, -0.90), Vector3(0.04, -0.17, -1.10)]:      # it breaks and spatters where it lands
+		_gleam(king * q, size * 0.13, HOT, 0.30)
 	var rim := OmniLight3D.new()      # the evening sky on his left side, or he sinks into his own throne
 	rim.light_color = Color(0.52, 0.60, 1.0)
 	rim.position = king * Vector3(0.95, 1.9, -0.55)
@@ -2199,6 +2424,185 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 		add_child(mi)
 
 
+## What lies about on the first ground: spills of the land's own stone along both sides of the old way, a few boulders sunk to the
+## waist, what has died there; in the fen the way itself is still half there, split logs lying crosswise, some gone, some tipped.
+const LEFT_LYING := {
+	"sunscar": [["vertebra", 0.32, 0.55, 7, 0.10], ["skull", 0.14, 0.24, 5, 0.05], ["rib_broken", 0.9, 1.6, 6, 0.05]],
+	"frost": [["giant_sword", 0.10, 0.13, 5, 0.25]],
+	"ashen": [["skull", 0.13, 0.22, 5, 0.05], ["vertebra", 0.2, 0.3, 4, 0.05]],
+	"deepwood": [["skull", 0.13, 0.22, 4, 0.06]],
+}
+
+func _litter(region: String, spawn: StringName, gen: BeyondWorldGen) -> void:
+	var way := Curve2D.new()
+	for q in _paved:
+		way.add_point(q)
+	var long := way.get_baked_length()
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var biome := int(gen.biome_at(gate.x, gate.z))
+	if not BeyondRocks.CUTS.has(biome):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(spawn) + 5
+	var beside := func(d: float, side: float, off: float) -> Vector2:
+		var on := (way.sample_baked(minf(d + 0.5, long)) - way.sample_baked(maxf(d - 0.5, 0.0))).normalized()
+		return way.sample_baked(d) + Vector2(-on.y, on.x) * side * off
+	var free := func(q: Vector2) -> bool:
+		return not Trails.near_trail(q.x, q.y, 1.0)
+	var lots := {}      # mesh key -> places
+	for clump in 26:
+		var d := 2.5 + 46.0 * pow(rng.randf(), 1.25)
+		var side := 1.0 if clump % 2 else -1.0
+		var off := rng.randf_range(2.1, 3.0) + 6.0 * pow(rng.randf(), 2.2)
+		var patch := rng.randi()
+		for k in rng.randi_range(4, 11):
+			var q: Vector2 = beside.call(minf(d + rng.randfn(0.0, 0.8), long), side, off + rng.randfn(0.0, 0.55))
+			if not free.call(q):
+				continue
+			var size := rng.randf_range(0.35, 0.8) if k > 1 else rng.randf_range(0.9, 1.9)
+			var b := Basis(Quaternion(Vector3.UP, gen.normal_at(q.x, q.y))) * Basis(Vector3.UP, rng.randf() * TAU)
+			lots.get_or_add(["pebble", BeyondRocks.pebble_for(biome, patch, rng.randi() % 5)], []).append(Transform3D(b.scaled_local(Vector3.ONE * size), Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.02 * size, q.y)))
+	# Grit, over the way itself and thick along its edges: small broken stones, each one real, so the nearest ground is never a smear.
+	var drift := FastNoiseLite.new()
+	drift.frequency = 0.35
+	for k in 2600:
+		var d := 5.0 + 26.0 * pow(rng.randf(), 1.2)
+		var side := 1.0 if k % 2 else -1.0
+		var q: Vector2 = beside.call(d, side, 7.5 * rng.randf())
+		var heap := drift.get_noise_2d(q.x, q.y)
+		if heap < rng.randf_range(-0.15, 0.45):
+			continue
+		var b := Basis(Quaternion(Vector3.UP, gen.normal_at(q.x, q.y))) * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0.0, 0.3))
+		var size := 0.10 + 0.36 * pow(rng.randf(), 3.0)
+		lots.get_or_add(["grit", BeyondRocks.pebble_for(biome, k / 90, k % 3)], []).append(Transform3D(b.scaled_local(Vector3(size, size * 0.8, size)), Vector3(q.x, gen.drawn_height_at(q.x, q.y) + 0.01, q.y)))
+	var body := StaticBody3D.new()
+	body.name = "LitterBody"
+	body.set_meta("surface", "stone")
+	for k in 12:
+		var along := lerpf(6.0, minf(60.0, long), (k + rng.randf()) / 12.0)
+		var q: Vector2 = beside.call(along, 1.0 if k % 2 else -1.0, rng.randf_range(4.0, 10.0))
+		if not free.call(q) or Trails.near_trail(q.x, q.y, 2.5):
+			continue
+		var size := rng.randf_range(0.45, 1.15 if along > 18.0 else 0.65)
+		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
+		var at := Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.15 * size, q.y)
+		lots.get_or_add(["boulder", BeyondRocks.variant_for(biome, k)], []).append(Transform3D(b.scaled_local(Vector3.ONE * size), at))
+		var cs := CollisionShape3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = 0.85 * size
+		cs.shape = ball
+		cs.position = at + Vector3.UP * 0.25 * size
+		body.add_child(cs)
+	add_child(body)
+	var cuts := {}
+	await Pace.on_worker(func() -> void:
+		for key: Array in lots:
+			var n: int = key[1]
+			if key[0] != "boulder":
+				cuts[key] = BeyondRocks.pebble(4100 + n * 7, n / BeyondRocks.PEBBLES, null, key[0] == "grit")
+			else:
+				cuts[key] = BeyondRocks.boulder(5100 + n * 11, n / BeyondRocks.PER_CUT, null), "gate sight: stones", false, get_instance_id())
+	if not is_inside_tree():
+		return
+	for key: Array in lots:
+		_lay(cuts[key], lots[key], _material("rim_", region) if region == "frost" else _material("clinker", region) if region == "ashen" else BeyondRocks.material("pebble_bare" if key[0] == "grit" else key[0]), "Litter", {"grit": 34.0, "pebble": 90.0}.get(key[0], 260.0))
+	await Pace.rest("gate sight: stones")
+	if not is_inside_tree():
+		return
+	for what: Array in LEFT_LYING.get(region, []):
+		var spots: Array[Transform3D] = []
+		for k in int(what[3]):
+			var q: Vector2 = beside.call(rng.randf_range(5.0, minf(46.0, long)), 1.0 if rng.randf() > 0.5 else -1.0, rng.randf_range(2.6, 8.0))
+			if free.call(q):
+				var lean := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_euler(Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.35, 0.35)))
+				var size := rng.randf_range(what[1], what[2])
+				spots.append(Transform3D(lean.scaled_local(Vector3.ONE * size), Vector3(q.x, gen.drawn_height_at(q.x, q.y) - float(what[4]) * size, q.y)))
+		_lay(load(DIR % what[0]), spots, _material("place_leviathan_skull" if region == "sunscar" else what[0], region), "Lying", 160.0)
+	if region == "mire":      # a wood drowned here: bare grey trunks stand in the water to both sides of it
+		var drowned := PlantField.new()
+		drowned.name = "Drowned"
+		add_child(drowned)
+		var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
+		for t: Array in [[44.0, -38.0, 2.8], [58.0, -42.0, 2.2], [66.0, -52.0, 3.0], [38.0, 20.0, 1.7], [49.0, 27.0, 2.5], [57.0, 22.0, 1.3], [64.0, 38.0, 2.9], [84.0, 50.0, 3.2], [92.0, -66.0, 3.3], [108.0, 62.0, 2.7], [22.0, -29.0, 2.0]]:
+			var at := gate + face * Vector3(t[1], 0, -float(t[0]))
+			if Trails.near_trail(at.x, at.z, 3.0):
+				continue
+			at.y = gen.height_at(at.x, at.z) - 0.6
+			var lean := Basis(Vector3.UP, at.x * 3.0) * Basis(Vector3.RIGHT, 0.10 + 0.14 * sin(at.z))
+			drowned.add("dead", Transform3D(lean.scaled(Vector3.ONE * float(t[2])), at), Color(0.17, 0.17, 0.14))
+		await drowned.finish()
+		if not is_inside_tree():
+			return
+
+
+## The desert has blown up against the lion: a drift of the land's own sand, shallow before its paws and deep along its back.
+func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
+	const STEP := 2.5
+	const AROUND := Vector2i(74, 74)
+	var turn := on.basis.orthonormalized()
+	var size := on.basis.x.length()
+	var along := Vector2(0.40, -1.0).normalized()      # from its rump to its paws
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in AROUND.y:
+		for i in AROUND.x:
+			var x := (i - AROUND.x * 0.5) * STEP
+			var z := (j - AROUND.y * 0.5) * STEP
+			var q := on.origin + turn * Vector3(x, 0, z)
+			var out := Vector2(Vector2(x, z).dot(along) / (1.22 * size), Vector2(x, z).dot(along.orthogonal()) / (0.50 * size))
+			var e := out.length()
+			var fore := smoothstep(0.1, 0.9, out.x / maxf(e, 0.01))
+			var gone := maxf(e - 1.0, 0.0) * size * 0.6 / (lerpf(30.0, 11.0, fore) * (1.0 + 0.22 * sin(x * 0.11 + 1.0) + 0.14 * sin(x * 0.23 - z * 0.07)))
+			var high := (lerpf(11.0, 1.0, smoothstep(-0.3, 0.75, out.x)) + 1.1 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
+			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
+			verts.append(q)
+			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
+			var c := Color8(gen.ground[s * 3], gen.ground[s * 3 + 1], gen.ground[s * 3 + 2])
+			var cover := minf(c.r, minf(c.g, c.b)) * 0.5
+			c = c.srgb_to_linear()
+			c.a = cover
+			cols.append(c)
+	for j in AROUND.y - 1:
+		for i in AROUND.x - 1:
+			var o := j * AROUND.x + i
+			idx.append_array([o, o + 1, o + AROUND.x, o + 1, o + AROUND.x + 1, o + AROUND.x])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in verts.size():
+		st.set_color(cols[k])
+		st.add_vertex(verts[k])
+	for k in idx:
+		st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Dune"
+	mi.mesh = st.commit()
+	mi.material_override = load("res://art/materials/terrain_beyond.tres")
+	mi.visibility_range_end = 650.0
+	add_child(mi, true)
+	_solid.append_array(mi.mesh.get_faces())
+
+
+func _lay(mesh: Mesh, at: Array, look: Material, what: String, seen: float) -> void:
+	if at.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+		mm.set_instance_color(i, Color.WHITE.darkened(0.3 * fposmod(i * 0.618, 1.0)))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = what
+	mi.multimesh = mm
+	mi.material_override = look
+	mi.visibility_range_end = seen
+	add_child(mi, true)
+
+
 func _grow_elders(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
@@ -2319,7 +2723,11 @@ func _process(delta: float) -> void:
 			land.set_shader_parameter("old_way", _paved)
 			land.set_shader_parameter("way_count", _paved.size())
 	for l: Array in _by_hour:      # its lamps by day and by night
-		(l[0] as Light3D).light_energy = lerpf(l[1], l[2], WorldTime.night_amount(WorldTime.hour()))
+		var now := lerpf(l[1], l[2], WorldTime.night_amount(WorldTime.hour()))
+		if l[0] is ShaderMaterial:
+			(l[0] as ShaderMaterial).set_shader_parameter("hour", now)
+		else:
+			(l[0] as Light3D).light_energy = now
 	if _signs:
 		_signs.set_shader_parameter("strength", lerpf(0.40, 1.0, WorldTime.night_amount(WorldTime.hour())))
 	if _shafts:
@@ -2339,7 +2747,7 @@ func _process(delta: float) -> void:
 	if _moon:
 		_moon.set_shader_parameter("hides", 0.9 * here * WorldTime.night_amount(WorldTime.hour()))
 	if _halo:
-		_halo.set_shader_parameter("strength", lerpf(1.7, 0.75, WorldTime.night_amount(WorldTime.hour())))
+		_halo.set_shader_parameter("strength", lerpf(0.9, 0.75, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
 	if _skull:      # once round in four minutes

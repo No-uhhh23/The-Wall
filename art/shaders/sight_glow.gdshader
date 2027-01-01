@@ -10,8 +10,21 @@ uniform bool veil = false;
 uniform bool mist = false;      // spray, rolling up from where water strikes
 uniform float rays = 0.0;       // breaks the round glow into long rays that turn slowly
 uniform bool ring = false;      // a veil stretched in a round frame
+uniform float smoke = 0.0;      // a bank of air behind a giant, thick enough to hide what lies there: the giant stands clear before it
+uniform float hour = 1.0;       // how much light is on it
 uniform float hides = 0.0;      // by night the ring is a moon of its own: no stars shine through it
 uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
+
+float billow(vec2 q) {
+	float sum = 0.0;
+	float part = 0.5;
+	for (int i = 0; i < 5; i++) {
+		sum += part * abs(sn_noise(q) * 2.0 - 1.0);
+		q = mat2(vec2(1.68, 1.26), vec2(-1.26, 1.68)) * q + vec2(3.7, 1.9);
+		part *= 0.52;
+	}
+	return sum;
+}
 
 void vertex() {
 	if (!veil) {
@@ -59,6 +72,22 @@ void fragment() {
 			float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;
 			a = smoothstep(0.25, 0.75, roll) * smoothstep(1.0, 0.1, length(p * vec2(1.0, 1.0 + 0.6 * step(0.0, p.y))));
 		}
+	}
+	if (smoke > 0.0) {
+		vec2 q = vec2(p.x * 1.7 + NODE_POSITION_WORLD.x * 0.01, p.y * 1.3);
+		float roll = sn_noise(q * 1.25 + sn_noise(q * 2.3) * 0.8 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
+		roll = mix(roll, 0.15 + 1.1 * billow(q * 1.35 + vec2(TIME * 0.012, 0.0)), 0.45);      // its edge is heaped too
+		float round_ = 1.0 - length(vec2(p.x, max(p.y * -1.0, 0.0) * 1.0 + max(p.y, 0.0) * 0.35));      // thick at the ground, torn above
+		float thick = smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 1.15) * smoothstep(1.0, 0.80, abs(p.x)) * smoothstep(-1.0, -0.72, -p.y) * smoothstep(-1.0, -0.45, p.y);
+		vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
+		float gap = VERTEX.z - there.z / there.w;
+		thick *= smoothstep(0.0, 11.0, gap);      // no line where it meets a hill
+		ALPHA = thick * smoke;
+		vec2 drift = q * 1.35 + vec2(TIME * 0.012, 0.0);
+		float heap = billow(drift);      // heaped up in heads, dark in the folds between
+		float lit = (heap - billow(drift + vec2(0.07, -0.10))) * 1.6 + (heap - 0.34) * 0.5;
+		float bulk = mix(5.0, 0.75, smoothstep(0.10, 0.45, max(colour.r, colour.b)));      // a dark storm shows its towers by their lit shoulders alone
+		a = ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
 	}
 	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
 }
