@@ -25,6 +25,9 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - People resting out of the picture (their shadow too, CharacterLook.could_be_seen) are taken out of the renderer as well (_take_out), said to the RenderingServer only. OutpostHosts asks far interactables less often. The compass strip and the minimap redraw only what moved; the minimap's rim is its own node. The strip is three layers: plate, band of letters (drawn once all the way round, slid, faded by compass_band.gdshader) and signs; no Controls, a Control whose own corner left the picture isn't drawn.
 - Glasswind Steppe's glass grass (0.93 M triangles, drawn twice) is in squares, so what is behind you isn't drawn. `part_cost.gd --inside=NODE` switches the children of one node off, one kind at a time, and their shadows.
 - `tests/part_cost.gd -- --passes` with `godot --gpu-profile` and `debug/settings/profiler/max_timestamp_query_elements=4096` in override.cfg: every pass of the renderer, graphics card and processor, nothing switched off. `godot -d --profiling` prints the dearest script functions once a second.
+- **The desktop icon plays on Godot's engine for finished games** (Noah's yes, Jan 1; on the PC town 76 -> 81 fps, beyond 81 -> 90). `tools/windows/desktop-icon/Play The Wall.bat` still uses the editor engine to get a
+  new version ready, then starts `TheWallFast.exe` from inside the game folder: that engine takes no `--path`, `--script` or `--import`. An empty file `old engine.txt` beside the bat goes back. It keeps printed lines
+  back unless `run/flush_stdout_on_print` is on (project.godot; without it godot.log stays empty). Tests on it: `/mnt/project-files/perf/release_engine/README.md`.
 - **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
   VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
   (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
@@ -1596,6 +1599,8 @@ Measure with a renderer: tests/kept_looks_test.gd.
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
   shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
   now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
+  Seen once more on Jan 1, same signal 11 on a worker, this time in `beyond_world_gen.gd` `_biome_height` (from `_generate_row`) on the
+  way through the first gate of a full playtest, with two other Godots running beside it. The same commit passed alone right after.
 
 ## The rim of the world: the land round the two squares (Dec 23, thread "Give the world natural borders")
 Noah's canon: the whole world stands on the tip of one huge mountain, so it is a rough circle, ends in cliffs and cloud, and has **no sea round it**; most of its
@@ -5425,7 +5430,9 @@ react to the trot and the wind.
 - Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
 - Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
   `frame_post_draw`: after `process_frame` + `force_draw` the mount is drawn a step behind its rider and everything looks torn.
-- Jan 1: at a gallop cloaks stream with swells running down them and coat tails fly (`fast`, `stream`, `tail` in ride_cloth.gd). At a trot a cloak feels only 0.6 of the mount's push (`_cape_pull`), or it jumps at every bump; the vertical speed on a hill counts a quarter as wind. backs.res holds a second, bridged back (`_drape` in tools/bake_riding.gd) that cloth lies on, so it doesn't catch at bedrolls. Critics, pictures in project files riding/critic11 to 13: 6.5, 7, 7.2 (stricter panels than the 7.6 before). Left: the cragback's rider sits stiff, coats change shape little.
+- Jan 1: at a gallop cloaks stream with swells running down them and coat tails fly (`fast`, `stream`, `tail` in ride_cloth.gd). At a trot a cloak feels only 0.6 of the mount's push (`_cape_pull`), or it jumps at every bump; the vertical speed on a hill counts a quarter as wind. backs.res holds a second, bridged back (`_drape` in tools/bake_riding.gd) that cloth lies on, so it doesn't catch at bedrolls. Critics, pictures in project files riding/critic11 to 13: 6.5, 7, 7.2 (stricter panels than the 7.6 before). Two more rounds later that day: 7 and 6.5, with notes that contradict each other; still pictures have no more to say, judge it in play.
+- `RiderMotion.heave` is the stride for loose cloth: skirts and coats rise with each bound. `quiet` keeps riders stiller and lower on quick-footed mounts.
+- `scripts/mounts/hoof_shade.gd`: a decal under each pressing foot, placed after the legs have moved (priority 60).
 
 ## What clothes are made of (Dec 30)
 

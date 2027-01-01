@@ -91,6 +91,7 @@ var _at := Vector3.INF
 var _vel := Vector3.ZERO
 var _push := Vector3.ZERO
 var _cape_pull := Vector3.ZERO
+var _heave := 0.0                      # the stride, for the skirt's hem (RiderMotion.heave)
 var _bars: Array = []                  # legs and tail this step: [from, along, 1 / length squared, radius, radius]
 var _task := -1
 var _shown_skirt: Array = [PackedVector3Array(), PackedVector3Array()]      # the last two steps that are finished
@@ -342,6 +343,7 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 			var air := turn * (wind - _vel * Vector3(1.0, 0.25, 1.0))
 			air *= _lee / (1.0 + air.length() / SHELTER)
 			var pull := turn * (Vector3.DOWN * GRAVITY - _push * HEFT)
+			_heave = _look.rides.heave if _look.rides else 0.0
 			_cape_pull = turn * (Vector3.DOWN * GRAVITY - _push * lerpf(0.6, HEFT, smoothstep(7.5, 10.5, _vel.length())))      # at a trot a cloak would jump at every bump
 			var steps := int(_owed / STEP)
 			_owed -= steps * STEP
@@ -473,6 +475,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var tail := fast * smoothstep(0.75, -0.15, fore) * (row - 1) / (ROWS - 2.0)
 		if tail > 0.0:
 			acc += (Vector3.UP * (lerpf(18.0, 10.0, full) * gust + lerpf(24.0, 0.0, full) * sin(_t * 7.3 - row * 0.8 + (0.5 if c > ROUND / 2 else 0.0))) + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(56.0, 30.0, full)) * tail
+		# every bound throws the hem up and lets it drop again
+		acc += (Vector3.UP * lerpf(34.0, 22.0, full) + out * 18.0) * _heave * (1.0 - smoothstep(0.1, 0.9, fore)) * row / (ROWS - 1.0)
 		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -490,7 +494,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee + 0.24 * tail * gust) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee + 0.24 * tail * gust + 0.16 * maxf(_heave, 0.0) * row / (ROWS - 1.0)) * tall
 		if p.y > high:
 			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
@@ -603,7 +607,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 	var touched := PackedByteArray()
 	touched.resize(n)
 	var over := OVER + 0.02 * fast
-	var least := lerpf(0.55, 0.68, fast)      # the air keeps it spread
+	var least := lerpf(0.74, 0.70, fast)      # the air keeps it spread
 	for turn in TURNS:
 		for i in range(first, n):
 			var p := cape[i]
@@ -629,7 +633,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			if i % W < W - 2:               # and it is too stiff to fold up like a fan
 				d = cape[i + 2] - p
 				l = d.length()
-				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.72, 0.82, fast)
+				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.86, 0.84, fast)
 				if l < want:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix
@@ -641,7 +645,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			var above := cape[i - W * 2]
 			d = p - above
 			l = d.length()
-			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.76, 0.86, fast)
+			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.80, 0.945, fast)
 			if l < want:
 				p += d * ((want - l) / maxf(l, 1e-4) * 0.5)
 			cape[i] = p
