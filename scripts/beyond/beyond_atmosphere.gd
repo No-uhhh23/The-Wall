@@ -191,7 +191,8 @@ func _mood_at(pos: Vector3) -> Dictionary:
 			break
 	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
 		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "moonlit": 0.0, "fx": {},
-		"mist": 0.0, "thin": 0.0, "banks": 0.0, "cloud": 0.0, "shade": Color(0, 0, 0), "warm": Color(0, 0, 0), "own": Color(0, 0, 0), "zenith": Color(0, 0, 0), "veils": 0.0}
+		"mist": 0.0, "thin": 0.0, "banks": 0.0, "cloud": 0.0, "shade": Color(0, 0, 0), "warm": Color(0, 0, 0), "own": Color(0, 0, 0), "zenith": Color(0, 0, 0), "veils": 0.0,
+		"dusk": 0.0, "dusk_top": Color(0, 0, 0), "dusk_low": Color(0, 0, 0), "dusk_haze": Color(0, 0, 0)}
 	for b in counts:
 		var w := float(counts[b]) / n
 		var m: Dictionary = MOODS[b]
@@ -206,6 +207,11 @@ func _mood_at(pos: Vector3) -> Dictionary:
 		var a: Dictionary = AIR[b]
 		for key: String in a:
 			out[key] += a[key] * w
+		if DUSK.has(b):
+			out.dusk += w
+			out.dusk_top += DUSK[b][0] * w
+			out.dusk_low += DUSK[b][1] * w
+			out.dusk_haze += DUSK[b][2] * w
 		for kind in m.fx:
 			out.fx[kind] = out.fx.get(kind, 0.0) + m.fx[kind] * w
 	# High ground: thinner air, a little snow on any summit.
@@ -225,6 +231,9 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	var hour := WorldTime.hour()
 	var low := maxf(smoothstep(15.5, 17.3, hour), smoothstep(8.6, 6.8, hour))
 	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.99, 1.0, 1.02).lerp(Color(0.79, 1.04, 1.44), low), bare * 0.9)
+	for key: String in ["dusk_top", "dusk_low", "dusk_haze"]:
+		out[key] = (out[key] as Color) * (1.0 / maxf(out.dusk, 0.001))
+	out.dusk *= low * (1.0 - bare)
 	for key: String in ["fog", "horizon"]:
 		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38
@@ -247,6 +256,24 @@ func _sky_mat() -> ShaderMaterial:
 
 
 ## Component-wise ratio of the mood to the neutral look, kept sane.
+## With the sun low every land has an evening of its own: [overhead, at the horizon, the haze before it].
+const DUSK := {
+	B.VALE: [Color(0.13, 0.30, 0.56), Color(1.0, 0.78, 0.50), Color(1.0, 0.84, 0.62)],
+	B.DEEPWOOD: [Color(0.05, 0.16, 0.18), Color(0.66, 0.60, 0.38), Color(0.66, 0.64, 0.46)],
+	B.FROSTPEAKS: [Color(0.06, 0.13, 0.38), Color(0.98, 0.66, 0.54), Color(0.86, 0.70, 0.74)],
+	B.BADLANDS: [Color(0.055, 0.060, 0.115), Color(0.56, 0.25, 0.17), Color(0.50, 0.27, 0.22)],
+	B.MIREFEN: [Color(0.03, 0.13, 0.15), Color(0.52, 0.66, 0.48), Color(0.50, 0.64, 0.50)],
+	B.ASHEN: [Color(0.030, 0.022, 0.035), Color(0.50, 0.11, 0.05), Color(0.46, 0.13, 0.07)],
+	B.HIGHLANDS: [Color(0.07, 0.10, 0.24), Color(1.0, 0.50, 0.24), Color(0.96, 0.56, 0.34)],
+}
+const DUSK_IS := 0.85
+
+
+## What to multiply a colour of the sky by, so that it comes `much` of the way to `to`.
+static func _toward(base: Color, factor: Color, to: Color, much: float) -> Color:
+	return Color(lerpf(factor.r, to.r / maxf(base.r, 0.02), much), lerpf(factor.g, to.g / maxf(base.g, 0.02), much), lerpf(factor.b, to.b / maxf(base.b, 0.02), much))
+
+
 static func _tint(c: Color, neutral: Color) -> Color:
 	return Color(clampf(c.r / neutral.r, 0.3, 2.0), clampf(c.g / neutral.g, 0.3, 2.0), clampf(c.b / neutral.b, 0.3, 2.0))
 
@@ -304,16 +331,20 @@ func _apply() -> void:
 		env.ambient_light_sky_contribution = _put("ambient_sky", _base("ambient_sky", env.ambient_light_sky_contribution), lerpf(1.0, 0.55, by_day))
 		env.ambient_light_color = _put("ambient_tint", _base("ambient_tint", env.ambient_light_color), Color.WHITE.lerp(Color(1.14, 1.05, 0.95), by_day))
 		var sky := _sky_mat()
+		var low_sun := DUSK_IS * float(_cur.dusk) * by_day
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")
 			if hz is Color:
-				sky.set_shader_parameter("horizon_color", _put("horizon", _base("horizon", hz), _tint(_cur.horizon, NEUTRAL.horizon)))
+				var was: Color = _base("horizon", hz)
+				sky.set_shader_parameter("horizon_color", _put("horizon", was, _toward(was, _tint(_cur.horizon, NEUTRAL.horizon), _cur.dusk_low, low_sun)))
 			var hz2 = sky.get_shader_parameter("haze_color")
 			if hz2 is Color:
-				sky.set_shader_parameter("haze_color", _put("haze", _base("haze", hz2), fog_tint))
+				var was: Color = _base("haze", hz2)
+				sky.set_shader_parameter("haze_color", _put("haze", was, _toward(was, fog_tint, _cur.dusk_haze, low_sun)))
 			var top: Variant = sky.get_shader_parameter("zenith_color")
 			if top is Color:
-				sky.set_shader_parameter("zenith_color", _put("zenith", _base("zenith", top), (_cur.zenith as Color) * Color.WHITE.lerp(Color(1.5, 1.9, 2.3), night * (1.0 - float(_cur.dark)))))
+				var was: Color = _base("zenith", top)
+				sky.set_shader_parameter("zenith_color", _put("zenith", was, _toward(was, (_cur.zenith as Color) * Color.WHITE.lerp(Color(1.5, 1.9, 2.3), night * (1.0 - float(_cur.dark))), _cur.dusk_top, low_sun)))
 			var lid := float(weather.get("gloom", 0.0))
 			if lid > 0.0 or lid != _lid:
 				_lid = lid

@@ -37,6 +37,9 @@ uniform bool crown = false;       // the giant head's gilded crown and its gem (
 uniform float rock : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
+uniform float hour = 1.0;                 // how much of that there is
+uniform float wet_hide : hint_range(0.0, 1.0) = 0.0;      // the toad: slime in every fold
 uniform float tint : hint_range(0.0, 1.0) = 1.0;            // how much of the rock's blotches show; its relief always does
 uniform float eroded : hint_range(0.0, 1.0) = 0.0;          // sandstone the wind has cut: hard beds stand out, a shadow under each
 uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
@@ -410,5 +413,16 @@ void fragment() {
 		// A crest that turns round within a pixel or two caught the low sun in a line of specks.
 		float sharp = smoothstep(0.09, 0.32, length(fwidth(n)));
 		NORMAL = normalize(mix(NORMAL, VIEW, sharp * 0.9 * clamp(tears + cliff, 0.0, 1.0)));
+	}
+	if (wet_hide > 0.0) {
+		float slime = wet_hide * smoothstep(0.35, 0.62, mid * 0.55 + broad * 0.45);
+		ROUGHNESS = mix(ROUGHNESS, 0.42, slime);
+		SPECULAR = mix(SPECULAR, 0.34, slime);
+		ALBEDO *= 1.0 - 0.30 * slime;
+	}
+	if (rim_light.r + rim_light.g > 0.0) {
+		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's
+		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
+		EMISSION += rim_light * hour * (pow(edge_, 3.2) * (0.25 + 0.75 * over) + 0.10 * pow(edge_, 1.5));
 	}
 }

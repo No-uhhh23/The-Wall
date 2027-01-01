@@ -64,9 +64,9 @@ void fragment() {
 	}
 	if (smoke > 0.0) {
 		vec2 q = vec2(p.x * 1.7 + NODE_POSITION_WORLD.x * 0.01, p.y * 1.3);
-		float roll = sn_noise(q * 1.6 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
+		float roll = sn_noise(q * 1.25 + sn_noise(q * 2.3) * 0.8 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
 		float round_ = 1.0 - length(vec2(p.x, max(p.y * -1.0, 0.0) * 1.0 + max(p.y, 0.0) * 0.35));      // thick at the ground, torn above
-		float thick = smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 0.75) * smoothstep(1.0, 0.80, abs(p.x)) * smoothstep(-1.0, -0.72, -p.y) * smoothstep(-1.0, -0.45, p.y);
+		float thick = smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 1.15) * smoothstep(1.0, 0.80, abs(p.x)) * smoothstep(-1.0, -0.72, -p.y) * smoothstep(-1.0, -0.45, p.y);
 		vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
 		float gap = VERTEX.z - there.z / there.w;
 		thick *= smoothstep(0.0, 11.0, gap);      // no line where it meets a hill

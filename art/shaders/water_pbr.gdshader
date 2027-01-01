@@ -292,7 +292,7 @@ void fragment() {
 	if (mist_amount > 0.0) {      // the mist beyond the Wall lies on the lakes too
 		vec3 way = p - CAMERA_POSITION_WORLD;
 		vec4 mist = ground_mist(CAMERA_POSITION_WORLD, normalize(way), view_dist);
-		mist.a *= 1.0 - 0.65 * black;
+		mist.a *= 1.0 - 0.92 * black;
 		ALBEDO *= 1.0 - mist.a;
 		EMISSION = mix(EMISSION, mist.rgb, mist.a);
 		SPECULAR *= 1.0 - mist.a;
