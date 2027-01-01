@@ -510,7 +510,7 @@ func _add_face() -> void:
 			mi.mesh = m
 			# Only the bottom band casts shadows: a sun-blocking 1 km wall would
 			# leave the whole town in darkness.
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" and not _far_side(m) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.add_child(mi, true)
 	for m: ArrayMesh in _result.get("foot", []):
 		_rock_piece(g, m, true)
@@ -532,6 +532,13 @@ func _add_face() -> void:
 	built.emit()
 
 
+## Is this piece beside the town? The sun goes round behind the Wall, so there it met only the odd sideways facet, and each
+## of those drew one thin dark line right across the land. Those pieces throw no shade.
+static func _far_side(m: ArrayMesh) -> bool:
+	var box := m.get_aabb()
+	return box.position.x > 270.0 or box.end.x < -270.0
+
+
 func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Foot" if low else "High"
@@ -542,6 +549,8 @@ func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	if low:
 		mi.lod_bias = 1.2 if m.resource_path.contains("maw_") else 0.5      # rock hides a coarser step well (not the maw's sharp edges)
 		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
+		if _far_side(m):
+			return mi
 		var shade := MeshInstance3D.new()
 		shade.name = "FootShade"
 		shade.mesh = m.get_meta("shade")

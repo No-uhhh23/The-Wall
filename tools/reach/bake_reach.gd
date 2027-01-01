@@ -7,6 +7,7 @@ extends SceneTree
 var side := -1.0
 var hgt := PackedFloat32Array()
 const S := preload("res://scripts/outpost/reach/reach_shape.gd")
+const West := preload("res://scripts/outpost/reach/places/west.gd")
 
 
 func _initialize() -> void:
@@ -108,6 +109,19 @@ func _paint(name: String) -> void:
 		if c.x * side > 0.0:
 			for q in 22 if n == "shipyard" else 5:
 				stamp.call(c + Vector2.from_angle(q * (2.39996 if n == "shipyard" else 1.3)) * (5.2 * sqrt(q + 0.5) if n == "shipyard" else 2.4), 3.4 + 2.0 * (q % 3) if n == "shipyard" else 1.8, 0.62)
+	for n: String in ["wagon_w0", "wagon_w1", "wagon_w2"]:      # a camp has trodden the grass flat round its fire, and before the steps
+		var c := ReachPlaces.at(n)
+		if c.x * side > 0.0:
+			for q in 20:
+				stamp.call(c + West.CAMP + Vector2.from_angle(q * 2.39996) * 0.85 * sqrt(float(q)), 0.9 + 0.35 * (q % 3), 0.62)
+			for q in 5:
+				stamp.call(c + (West.CAMP + Vector2(1.0, 0.5)).lerp(Vector2(4.0, -3.5), q / 4.0) + Vector2(0.3 * sin(q * 2.0), 0.0), 0.6, 0.6)
+			var on := Vector2(c.x + 7.0, ReachShape.road(c.x + 7.0))      # and a way to the road
+			for q in 9:
+				stamp.call((c + Vector2(4.0, -3.5)).lerp(on, q / 8.0) + Vector2(0.35 * sin(q * 1.7), 0.0), 0.55 + 0.15 * (q % 2), 0.62)
+	if side < 0.0:      # and round the tree at the very end
+		for q in 7:
+			stamp.call(ReachPlaces.at("last_bell") + ReachPlaces.LAST + Vector2.from_angle(q * 2.39996) * sqrt(float(q)) * 1.1, 0.7 + 0.4 * (q % 2), 0.6)
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
 		var o := ReachFolk.spot(i).origin
 		if o.x * side > 0.0:
@@ -140,16 +154,19 @@ func _ground(k: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
+	# Neighbours have rows and coarser versions of their own: at both ends the ground turns down, or the sky showed
+	# through as a fine straight line right across the land.
 	for j in nz + 1:
-		for i in nx + 1:
+		for i_ in nx + 3:
+			var i := clampi(i_ - 1, 0, nx)
 			var ax := a0 + S.PIECE * i / nx
 			var e := ReachShape.edge(side * ax)
 			var z := lerpf(S.BACK, e, minf(float(j) / nz, 1.0))
 			var h := _at(ax, z)
-			v.append(Vector3(side * ax, h, z))
+			v.append(Vector3(side * ax, h - (0.5 if i_ != i + 1 else 0.0), z))
 			n.append(Vector3(side * (_at(ax - 2.0, z) - _at(ax + 2.0, z)), 4.0, _at(ax, z - 2.0) - _at(ax, z + 2.0)).normalized())
 			uv.append(Vector2(ax, z))
-	return _mesh(v, n, uv, nx, nz, 40.0)
+	return _mesh(v, n, uv, nx + 2, nz, 40.0)
 
 
 var _big := FastNoiseLite.new()

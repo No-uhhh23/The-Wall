@@ -17,8 +17,13 @@ static func gallery(tm: TownMesh, k: int) -> void:
 	var r := J.dice(8800 + k)
 	for q in 13:      # the ledge
 		Stones.block(tm, Vector3(-22.5 + q * 3.75, -1.2 + r.randfn(0, 0.12), -1.5 + r.randfn(0, 0.4)), Vector3(3.9, 2.4, 10.0), "ancient_cut" if q % 3 else "stone_dark_cut", Vector3(0, r.randfn(0, 2), r.randfn(0, 1)), 4, 0.35)
-	tm.box(Vector3(0, 5.0, 0.4), Vector3(44.0, 10.0, 0.3), "ancient_dark", Vector3.ZERO, false)
 	var gone := 6 + k % 2
+	for e: Vector2 in [Vector2(-21.6, -21.6 + 5.4 * (gone - 1)), Vector2(-21.6 + 5.4 * (gone + 1), 21.6)]:      # the dark behind it; where it has fallen there is only the rock
+		if e.y - e.x > 1.0:
+			tm.box(Vector3((e.x + e.y) * 0.5, 5.0, 0.4), Vector3(e.y - e.x, 10.0, 0.3), "ancient_dark", Vector3.ZERO, false)
+	for q in 9:      # and what is left of it on the ledge
+		var s := r.randf_range(0.9, 2.2)
+		Stones.block(tm, Vector3(-21.6 + 5.4 * gone + r.randfn(0, 2.6), s * 0.25, 1.6 + r.randfn(0, 1.2)), Vector3(s * 1.3, s * 0.8, s), "ancient_cut", Vector3(r.randfn(0, 15), r.randf() * 180.0, r.randfn(0, 15)), 4, 0.15)
 	for q in 9:
 		var x := -21.6 + q * 5.4
 		var tall := 9.6 if q != gone else 3.4
@@ -35,8 +40,9 @@ static func gallery(tm: TownMesh, k: int) -> void:
 				tm.box(Vector3(x + 2.7, 2.6, 0.62), Vector3(1.3, 3.4, 0.2), "window", Vector3.ZERO, false)
 	for q in 2:      # the colours it flew, or what is left of them
 		var x: float = [-13.5, 2.7][q]
-		J.cloth(tm, 6, 16, [["cloth_oat", "cloth_cream"], ["cloth_crimson", "cloth_gold"]][k][q], 5, Vector2(3.4, 17.0), func(u: float, v: float) -> Vector3:
-			return Vector3(x + (u - 0.5) * 3.6 * (1.0 - 0.12 * v), 0.2 - v * 17.0, 4.1 + 0.6 * sin(v * 5.0 + u * 2.0 + q) * v), "lrb")
+		J.cloth(tm, 12, 26, [["cloth_slate", "cloth_moss"], ["cloth_crimson", "cloth_gold"]][k][q], 5, Vector2(3.4, 17.0), func(u: float, v: float) -> Vector3:
+			var torn := 0.62 + 0.20 * sin(u * 11.0 + q * 2.0) + 0.18 * sin(u * 27.0 + q)      # in rags from the hem up
+			return Vector3(x + (u - 0.5) * (3.3 - 0.9 * v + 0.35 * sin(v * 13.0 + q) * v), 0.2 - v * 17.0 * torn, 4.1 + 0.6 * sin(v * 5.0 + u * 2.0 + q) * v), "lrb")
 	for q in 34:      # a stair down the face, and where it broke off
 		if q in [21, 22, 23]:
 			continue
@@ -56,9 +62,26 @@ static func build(reach: Reach, side: float) -> void:
 	var root := Node3D.new()
 	root.name = "Cliff" + ("East" if k else "West")
 	reach.add_child(root)
-	var keep := Node3D.new()
-	var mesh := (made[0] as TownMesh).commit(keep, "Gallery", false).mesh
-	keep.free()
+	# cut from the Wall's own rock, so it wears and takes the light as that does (the masonry of the town turned pale blue here)
+	var skins := {"ancient_dark": TheWall.rock_material(Color(0.055, 0.050, 0.050)), "ancient_cut": TheWall.rock_material(Color(0.36, 0.335, 0.31)), "stone_dark_cut": TheWall.rock_material(Color(0.27, 0.25, 0.24))}
+	var mesh := ArrayMesh.new()
+	var cut: TownMesh = made[0]
+	for key: String in cut._surfaces:
+		if key == "canvas":      # a hundred years of weather: what is left of its colour
+			var left := PackedColorArray()
+			for c: Color in cut._surfaces[key].c:
+				left.append(Color(c.r, c.g, c.b).lerp(Color(0.20, 0.18, 0.15), 0.45) * 0.5)
+			cut._add_surface(mesh, key, cut._surfaces[key], left)
+			var rag := StandardMaterial3D.new()
+			rag.vertex_color_use_as_albedo = true
+			rag.roughness = 1.0
+			rag.metallic_specular = 0.0
+			rag.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mesh.surface_set_material(mesh.get_surface_count() - 1, rag)
+			continue
+		cut._add_surface(mesh, key, cut._surfaces[key])
+		if skins.has(key):
+			mesh.surface_set_material(mesh.get_surface_count() - 1, skins[key])
 	for g: Array in GALLERIES:
 		if g[0] * side > 0.0:
 			var mi := MeshInstance3D.new()

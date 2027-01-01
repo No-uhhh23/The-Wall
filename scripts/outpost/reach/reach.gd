@@ -208,35 +208,86 @@ func _solid_tile(side: float, x0: float, c: Vector2) -> void:
 
 # ---------------------------------------------------------------- the wall along the brink
 
-## A few stretches of dry wall, 3 m each, laid once and set again and again along the brink.
+## A few stretches of dry wall, 3 m each, laid once and set again and again along the brink. Laid by many hands out of
+## whatever lay about, and left alone since: it sags, leans and bulges, and here and there it has come down.
+## All of them are as high at their ends (WALL_END), so that any one goes on in any other, either way round.
+const WALL_END := 0.80
+const WALL_KINDS := 8      ## 0..3 stand, 4 sags, 5 has lost its middle, 6 is little more than its foot, 7 is gone but for what rolled inward
 func _wall_pieces() -> void:
 	var tms: Array[TownMesh] = []
 	await Pace.on_worker(func() -> void:
-		for k in 4:
-			var tm := TownMesh.new()
-			var r := RandomNumberGenerator.new()
-			r.seed = 900 + k
-			var y := -0.25
-			for row in 4:
-				var high: float = [0.36, 0.3, 0.27, 0.24][row]
-				var x := -1.55 - 0.15 * (row % 2)
-				while x < 1.45:
-					var w := r.randf_range(0.4, 0.85)
-					Stones.block(tm, Vector3(x + w * 0.5, y + high * 0.45, r.randfn(0, 0.02)), Vector3(w * 0.98, high, 0.58 - row * 0.05),
-						"stone_cut" if r.randf() < 0.55 else "ancient_cut", Vector3(r.randfn(0, 2), r.randfn(0, 2.5), r.randfn(0, 2)), 3, 0.1)
-					x += w
-				y += high * 0.93
-			var x := -1.5
-			while x < 1.5:
-				Stones.block(tm, Vector3(x, y + 0.1, 0), Vector3(r.randf_range(0.14, 0.23), r.randf_range(0.26, 0.38), 0.46),
-					"ancient_cut" if r.randf() < 0.7 else "stone_dark_cut", Vector3(r.randfn(0, 3), r.randfn(0, 4), r.randfn(9, 5)), 2, 0.14)
-				x += 0.22
-			tms.append(tm), "reach: dry wall")
+		for k in WALL_KINDS:
+			tms.append(_dry_wall(k)), "reach: dry wall")
 	var keep := Node3D.new()
 	for tm in tms:
 		var mi := tm.commit(keep, "Wall")
 		_wall_mesh.append(_with_lods(mi.mesh))
+		lift(_wall_mesh[-1])
 	keep.free()
+
+
+static func _dry_wall(k: int) -> TownMesh:
+	var tm := TownMesh.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 940 + k
+	var lost: float = [0.0, 0.10, -0.08, 0.05, 0.30, 0.62, 0.50, 0.9][k]
+	var wide: float = [0.8, 0.6, 1.0, 0.5, 1.1, 0.72, 1.25, 9.0][k]
+	var mid: float = [0.2, -0.4, 0.3, 0.6, 0.1, -0.2, 0.0, 0.0][k]
+	var ph := r.randf() * TAU
+	var top := func(x: float) -> float:      # how high it stands at x
+		var in_by := smoothstep(1.5, 0.9, absf(x))
+		return WALL_END + in_by * (0.07 * sin(x * 3.1 + ph) + 0.05 * sin(x * 7.3 + ph)) - lost * exp(-pow((x - mid) / wide, 2.0)) * (1.0 if k == 7 else smoothstep(1.55, 0.8, absf(x)))
+	var bulge := func(x: float, y: float) -> float: return 0.07 * sin(x * 1.9 + ph) * smoothstep(1.5, 0.8, absf(x)) * sin(clampf(y, 0.0, 1.0) * PI)
+	var pick := func() -> String:
+		var q := r.randf()
+		return "ancient_cut" if q < 0.62 else ("boulder" if q < 0.86 else "stone_cut")
+	var y := -0.28
+	var row := 0
+	while y < 1.0:
+		var high: float = [0.40, 0.27, 0.23, 0.17, 0.2, 0.15, 0.15][mini(row, 6)] * r.randf_range(0.9, 1.1)
+		var x := -1.58 + r.randf_range(0.0, 0.22)
+		while x < 1.45:
+			var w := r.randf_range(0.20, 0.44) if r.randf() < 0.55 else r.randf_range(0.44, 0.80)
+			var c := x + w * 0.5
+			x += w
+			var t := float(top.call(c))
+			if y + high * 0.55 > t:
+				continue
+			var h := high * r.randf_range(0.86, 1.22)      # no course runs level for long
+			var tilt := 3.5 + 7.0 * smoothstep(0.35, 0.0, t - y - high)      # what lies loose on top has shifted
+			for face: float in [-1.0, 1.0]:      # two skins, no stone of one behind its like in the other
+				var slip := r.randfn(0, 0.05) if face > 0.0 else 0.0
+				Stones.block(tm, Vector3(c + slip, y + high * 0.5 + r.randfn(0, 0.016), face * (0.155 - 0.035 * row * 0.5) + float(bulge.call(c, y)) + r.randfn(0, 0.022)), Vector3(w * 1.04, h, 0.33 + r.randf_range(-0.04, 0.06)),
+					pick.call(), Vector3(r.randfn(0, tilt), r.randfn(0, 5.0), r.randfn(0, tilt)), 4, 0.17)
+			if w < 0.5 and r.randf() < 0.4:      # a pinning driven into the joint
+				Stones.block(tm, Vector3(x, y + high * 0.95, 0.26 * (1.0 if r.randf() < 0.5 else -1.0) + float(bulge.call(c, y))), Vector3(0.16, 0.07, 0.14), pick.call(), Vector3(r.randfn(0, 9), r.randf() * 90.0, r.randfn(0, 12)), 2, 0.2)
+		y += high * 0.93
+		row += 1
+	# earth and small stone in the heart of it: no light comes through
+	for q in 12:
+		var c := -1.5 + 0.25 * (q + 0.5)
+		var t := float(top.call(c)) - 0.13
+		if t > 0.05:
+			tm.box(Vector3(c, (t - 0.3) * 0.5, float(bulge.call(c, 0.4)) * 0.7), Vector3(0.27, t + 0.3, 0.26), "boulder", Vector3.ZERO, false)
+	# what is left of the cope: long stones across the top, on edge, fallen over against each other, many of them gone
+	var x := -1.42 + r.randf() * 0.3
+	while x < 1.4:
+		var w := r.randf_range(0.16, 0.42)
+		if r.randf() < 0.62:
+			var on_edge := r.randf() < 0.4
+			var t := float(top.call(x))
+			Stones.block(tm, Vector3(x, t + (0.10 if on_edge else 0.03), float(bulge.call(x, t))), Vector3(0.17 if on_edge else w * 1.2, 0.32 if on_edge else 0.17, r.randf_range(0.42, 0.66)), pick.call(),
+				Vector3(r.randfn(0, 5), r.randfn(0, 13), r.randfn(14, 9) if on_edge else r.randfn(0, 7)), 4, 0.18)
+		x += w + r.randf_range(0.0, 0.16)
+	# and what came down lies at its foot, sunk in
+	for q in [2, 3, 1, 3, 9, 17, 16, 34][k]:
+		var out := absf(r.randfn(0.42, 0.42)) + 0.34
+		if k >= 6 and q % 3:
+			out = -absf(r.randfn(0.3, 1.15)) / 0.8      # in over the grass
+		var s := r.randf_range(0.18, 0.5) * (1.35 if k == 7 and q % 5 == 0 else 1.0)
+		Stones.block(tm, Vector3(clampf(mid + r.randfn(0, wide * 0.8), -1.5, 1.5), s * 0.08, out * (1.0 if r.randf() < 0.72 or out < 0.0 else -0.8)), Vector3(s, s * 0.55, s * r.randf_range(0.6, 0.95)), "boulder" if r.randf() < 0.5 else "ancient_cut",
+			Vector3(r.randfn(0, 16), r.randf() * 180.0, r.randfn(0, 16)), 4, 0.2)
+	return tm
 
 
 static func _with_lods(from: ArrayMesh) -> ArrayMesh:
@@ -245,6 +296,17 @@ static func _with_lods(from: ArrayMesh) -> ArrayMesh:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(i), [], {}, from.surface_get_material(i))
 	im.generate_lods(50.0, 25.0, [])
 	return im.get_mesh()
+
+
+## Which of the walls stands here: mostly whole, worse and worse toward the end of the land.
+static func _wall_kind(at: Vector3) -> int:
+	var r := absi(hash(Vector2i(roundi(at.x * 4.0), roundi(at.z * 4.0)))) % 1000 / 1000.0
+	var worn := 0.17 + 0.36 * smoothstep(1850.0, 2140.0, absf(at.x))
+	if at.x < 0.0 and fposmod(at.x, 38.0) < 5.6:      # here it has come down altogether, two lengths together
+		return 7 if at.x < -1700.0 and fposmod(at.x, 38.0) < 2.95 else 6
+	if r < worn:
+		return 4 + int(r / worn * 2.999)
+	return int((r - worn) / (1.0 - worn) * 3.999)
 
 
 func _brink(side: float, k: int) -> void:
@@ -269,7 +331,7 @@ func _brink(side: float, k: int) -> void:
 			var ax := side * end
 			var z := ReachShape.edge(ax) - 2.6
 			while z > S.WALL_Z + 4.0:
-				out[0].append(Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)), Vector3(ax, S.ground(ax, z - 1.5), z - 1.5)))
+				out[0 if side > 0.0 else 1].append(Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)), Vector3(ax, S.ground(ax, z - 1.5), z - 1.5)))
 				z -= 2.95, "reach: brink")
 	if not is_inside_tree():
 		return
@@ -280,10 +342,15 @@ func _brink(side: float, k: int) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _wall_mesh[q]
-		var mine := xf.filter(func(t: Transform3D) -> bool: return absi(int(t.origin.x * 3.7 + t.origin.z)) % _wall_mesh.size() == q)
+		var mine := xf.filter(func(t: Transform3D) -> bool: return _wall_kind(t.origin) == q)
 		mm.instance_count = mine.size()
 		for i in mine.size():
-			mm.set_instance_transform(i, mine[i])
+			var t: Transform3D = mine[i]
+			var turn := hash(Vector2i(t.origin.x * 9.0, 5))
+			t = t.scaled_local(Vector3(1.0, 0.86 + 0.045 * (absi(turn / 7) % 8), 1.0))
+			if q < 4 and turn % 2:      # the other way round it is another wall
+				t = t * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			mm.set_instance_transform(i, t)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "BrinkWall"
 		mmi.multimesh = mm
@@ -299,7 +366,7 @@ func _brink(side: float, k: int) -> void:
 	low.size = Vector3(3.1, 1.5, 0.55)
 	var high := BoxShape3D.new()
 	high.size = Vector3(3.1, 8.0, 0.6)
-	for t: Transform3D in xf:
+	for t: Transform3D in xf + out[1]:      # (out[1]: closed by the rocks that came down there, West.draw_last_bell)
 		var at := Transform3D(Basis(Vector3.UP, atan2(-t.basis.x.z, t.basis.x.x)), t.origin + Vector3(0, 0.35, 0))
 		for e: Array in [[body, low, Vector3.ZERO], [back, high, Vector3(0, 2, 0)]]:
 			var cs := CollisionShape3D.new()
@@ -358,6 +425,18 @@ static func crags_of(side: float, k: int) -> Array:      ## -> [[design, transfo
 				continue
 			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.4), r.randf() * TAU, r.randfn(0, 0.4)))
 			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(x, S.ground(x, p.y) + r.randf_range(0.4, 2.0) * s, p.y))])
+		if side < 0.0:      # and in the west a piece of the Wall itself has come down across the last strip: nobody goes further
+			var ax := -(S.TIP - 70.0)
+			var z := S.WALL_Z + 2.9
+			while z < ReachShape.edge(ax) + 0.4:
+				for q in 3:
+					var s := (r.randf_range(0.24, 0.44) if q == 0 else r.randf_range(0.07, 0.2)) * (1.0 - 0.35 * smoothstep(S.WALL_Z + 8.0, S.WALL_Z + 24.0, z))
+					var p := Vector2(ax + (r.randf_range(-1.6, 0.4) if q == 0 else r.randf_range(-0.5, 5.0)), z + r.randf_range(-1.2, 1.2))
+					if ReachShape.edge(p.x) - p.y < 0.6:
+						continue
+					var turn := Basis.from_euler(Vector3(r.randfn(0, 0.35), r.randf() * TAU, r.randfn(0, 0.35)))
+					out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(p.x, S.ground(p.x, p.y) + r.randf_range(1.2, 2.4) * s, p.y))])
+				z += r.randf_range(1.5, 2.4)
 	for t: Array in tufts(side, S.FROM + WOODS * k):      # a stone or two in the heart of a tuft of scrub
 		var c: Vector2 = t[0]
 		for q in int(t[2] * 4.0):
@@ -430,6 +509,9 @@ func _rockfall(side: float, k: int) -> void:
 	var clear := func(p: Vector2, r: float) -> bool:      # nothing may hang over the brink, or lie on the road or in a place
 		return ReachPlaces.clears(p, r) or ReachShape.off_road(p.x, p.y) < r + 3.0 or minf(ReachShape.edge(p.x), ReachShape.edge(p.x + side * r)) - p.y < r + 1.5
 	var fallen := Rockfall.sites(minf(side * a0, side * a1), maxf(side * a0, side * a1), 4100 + k + (50 if side > 0.0 else 0), clear)
+	for f: Array in fallen:      # at the narrow ends a rock as big as a house leaves no land
+		var at: Vector2 = f[0]
+		f[1] = float(f[1]) * lerpf(1.0, [0.06, 0.62, 0.2, 0.32][absi(int(at.x / 9.0)) % 4], smoothstep(1900.0, 2080.0, absf(at.x)))
 	var heaps := Rockfall.cones(fallen, clear)
 	if _grit == null:
 		_grit = ShaderMaterial.new()
@@ -439,6 +521,8 @@ func _rockfall(side: float, k: int) -> void:
 	root.name = "Rockfall%s%d" % ["East" if side > 0.0 else "West", k]
 	add_child(root)
 	await Rockfall.build_heaps(root, heaps, _grit, S.ground)
+	if is_instance_valid(root) and root.is_inside_tree():
+		await Rockfall.cover(root, heaps, 4300 + k, S.ground)
 	if is_instance_valid(root) and root.is_inside_tree():
 		await Rockfall.build(root, fallen, 4100 + k, func(x: float, z: float) -> float: return S.ground(x, z) + Rockfall.heap(heaps, x, z),
 			func(p: Vector2, r: float) -> bool: return ReachPlaces.clears(p, r) or ReachShape.off_road(p.x, p.y) < r + 2.2)
@@ -495,6 +579,9 @@ static func _bed(c: Vector2i) -> Dictionary:
 	drift.seed = 611
 	drift.frequency = 0.028
 	drift.fractal_octaves = 2
+	var knot := FastNoiseLite.new()      # in clumps, with bare turf between them: spaced out singly they looked planted
+	knot.seed = 612
+	knot.frequency = 0.15
 	var kinds := {}
 	const STEP := 1.6
 	var n := int(BED / STEP)
@@ -502,8 +589,11 @@ static func _bed(c: Vector2i) -> Dictionary:
 		var p := Vector2((c.x + (i % n + r.randf()) / n) * BED, (c.y + (i / n + r.randf()) / n) * BED)
 		var many := smoothstep(-0.02, 0.30, drift.get_noise_2d(p.x, p.y)) * 0.55
 		var tall := smoothstep(-0.14, 0.28, drift.get_noise_2d(p.x + 900.0, p.y)) * 0.62
+		var clump := smoothstep(0.02, 0.30, knot.get_noise_2d(p.x, p.y))
+		many *= 0.25 + 1.5 * clump
+		tall *= 2.1 * clump
 		var roll := r.randf()
-		if roll > many + tall + 0.02 or absf(p.x) < S.FROM or absf(p.x) > S.TIP - 34.0 or p.y < S.WALL_Z + 22.0 or p.y > ReachShape.edge(p.x) - 3.4 or ReachShape.off_road(p.x, p.y) < 2.8 or bare(p):
+		if roll > many + tall + 0.006 or absf(p.x) < S.FROM or absf(p.x) > S.TIP - 34.0 or p.y < S.WALL_Z + 22.0 or p.y > ReachShape.edge(p.x) - 3.4 or ReachShape.off_road(p.x, p.y) < 2.8 or bare(p):
 			continue
 		var worn := false
 		for w: Array in ReachPlaces.WAYS:
@@ -528,6 +618,31 @@ static func _bed(c: Vector2i) -> Dictionary:
 	return kinds
 
 
+## The sun stands behind the Wall, so out here one always looks at the shaded side of things. In the town's streets that shade
+## is a cool blue; in the open the sunny land throws its warm light back, and stones are not black.
+static var _open_mats := {}
+static func in_open(root: Node) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is ArrayMesh and not mi.material_override:
+			lift(mi.mesh)
+
+
+static func lift(mesh: ArrayMesh) -> void:
+	if _open_mats.is_empty():
+		for key: String in LIFTED:
+			var m := TownMats.get_mat(key) as ShaderMaterial
+			if m and not _open_mats.has(m):
+				var own := m.duplicate() as ShaderMaterial
+				own.set_shader_parameter("shadow_tint", Color(0.66, 0.60, 0.53))
+				own.set_shader_parameter("shadow_fill", 0.62)
+				_open_mats[m] = own
+	for i in mesh.get_surface_count():
+		var own: ShaderMaterial = _open_mats.get(mesh.surface_get_material(i))
+		if own:
+			mesh.surface_set_material(i, own)
+const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut"]
+
+
 func _place(n: String) -> void:
 	var from: GDScript = West if ReachPlaces.at(n).x < 0.0 else East
 	var root := Node3D.new()
@@ -550,6 +665,7 @@ func _place(n: String) -> void:
 		if from == West and _graves.is_empty() and n in ["rows_a", "rows_b", "kindled"]:
 			await _lay_graves()
 		from.call("finish_" + n, root, self)
+	in_open(root)
 	places[n] = root
 	place_up.emit(n, root)
 
@@ -561,6 +677,7 @@ func _lay_graves() -> void:
 	for tm: TownMesh in made:
 		var mi := tm.commit(keep, "Grave", false)
 		_graves.append(_with_lods(mi.mesh))
+		lift(_graves[-1])
 		await Pace.rest("reach: grave")
 	keep.free()
 	_turf = West.turf()
@@ -804,6 +921,10 @@ func _sow(c: Vector2i) -> void:
 	await Pace.on_worker(func() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash(c)
+		var rank := FastNoiseLite.new()
+		rank.seed = 613
+		rank.frequency = 0.11
+		rank.fractal_octaves = 2
 		var xf: Array[Transform3D] = []
 		const STEP := 1.25
 		var n := int(CELL / STEP)
@@ -812,6 +933,9 @@ func _sow(c: Vector2i) -> void:
 			var z := c.y * CELL + (i / n + r.randf()) * STEP
 			var yaw := r.randf() * TAU
 			var size := r.randf_range(0.85, 1.25)
+			var high := 1.0
+			if x < -690.0:      # never mown out here: knee high in some places, trodden short in others, no lawn
+				high = lerpf(1.0, 0.74 + 0.95 * smoothstep(0.0, 0.34, rank.get_noise_2d(x, z)), smoothstep(-690.0, -780.0, x))      # (the graveyards are kept)
 			if absf(x) < SOWN or z > ReachShape.edge(x) + 1.5 * ReachShape.brow(x) or z < S.WALL_Z + 3.0 or absf(x) > S.TIP or bare(Vector2(x, z)):
 				continue
 			var past := z - ReachShape.edge(x)
@@ -820,7 +944,7 @@ func _sow(c: Vector2i) -> void:
 				size *= 0.8
 			var up := Vector3(_level(x - 0.7, z) - _level(x + 0.7, z), 1.4, _level(x, z - 0.7) - _level(x, z + 0.7)).normalized()
 			var side := up.cross(Vector3.FORWARD).normalized()
-			xf.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, _level(x, z) - 0.01 - over, z)))
+			xf.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, yaw).scaled(Vector3(size, size * high, size)), Vector3(x, _level(x, z) - 0.01 - over, z)))
 		out[0] = xf, "reach: grass")
 	var root := Node3D.new()
 	root.name = "Grass"

@@ -12,7 +12,7 @@ const SPOTS := {
 	"rows_a": [-480.0, 38.0, 33.0], "rows_b": [-575.0, -44.0, 32.0], "kindled": [-655.0, 46.0, 24.0],
 	"cairns": [-930.0, 74.0, 44.0], "vigil": [-1010.0, -62.0, 44.0],
 	"barrow_0": [-1150.0, 46.0, 26.0], "barrow_1": [-1208.0, -44.0, 26.0], "barrow_2": [-1272.0, 44.0, 26.0], "barrow_3": [-1330.0, -46.0, 26.0], "barrow_4": [-1392.0, 40.0, 26.0],
-	"willows": [-1690.0, 28.0, 38.0], "last_bell": [-2126.0, 6.0, 9.0],
+	"willows": [-1690.0, 28.0, 38.0], "last_bell": [-2126.0, 6.0, 10.0],
 	# east
 	"harbour_gate": [322.0, 0.0, 10.0], "ropewalk": [395.0, -34.0, 24.0], "sail_loft": [455.0, 40.0, 17.0],
 	"shipyard": [655.0, 54.0, 56.0], "kites": [940.0, 48.0, 30.0],
@@ -40,12 +40,17 @@ const LEVEL := {
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
-	["barrow_0", 22.0, 0.9], ["barrow_1", 22.0, 0.9], ["barrow_2", 22.0, 0.9], ["barrow_3", 22.0, 0.9], ["barrow_4", 22.0, 0.9], ["willows", 19.0, 0.8],
+	["barrow_0", 22.0, 0.9], ["barrow_1", 22.0, 0.9], ["barrow_2", 22.0, 0.9], ["barrow_3", 22.0, 0.9], ["barrow_4", 22.0, 0.9], ["willows", 19.0, 0.8], ["last_bell", 0.0, 0.8, [Vector2(11, 0), Vector2(3, -5.6), Vector2(-6, -5.0), Vector2(-13, -3.2), Vector2(-17.5, -3.4)]],
 	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 0.0, 1.7, [Vector2(-104, 0), Vector2(-74, -22), Vector2(-52, 4), Vector2(-33, 20), Vector2(-20, 9)]], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
 	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
 
 ## The beacon-keeper's shelter, from the middle of the beacon: beside the end of the Long Walk and not across it.
 const SHELTER := Vector2(-15.5, -9.8)
+
+## Where people have left what they carried, at the very end of the land: from the last bell.
+const LAST := Vector2(-20.0, -3.6)
+## Name stones at the wayside: no boulder may lie before the words. [place, from its middle]
+const STONES := [["cairns", Vector2(9.0, -30.0)], ["kindled", Vector2(12.0, -13.5)]]
 
 static var _pads: Array = []
 
@@ -111,6 +116,11 @@ static func clears(p: Vector2, margin := 0.0) -> bool:
 		return true
 	if p.x > 2080.0 and p.distance_to(at("beacon") + SHELTER) < 6.5 + margin:
 		return true
+	if p.x < -2130.0 and p.distance_to(at("last_bell") + LAST) < 7.5 + margin:
+		return true
+	for s: Array in STONES:
+		if p.distance_to(at(s[0]) + s[1]) < 5.0:
+			return true
 	for n: String in SPOTS:
 		if absf(p.x - float(SPOTS[n][0])) < 60.0 and p.distance_to(at(n)) < float(SPOTS[n][2]) + margin:
 			return true

@@ -421,8 +421,8 @@ vec3 tp_afar(vec3 c, vec2 xz, float wide, float dist, float worn, float wood) {
 			float drift = smoothstep(0.60, 0.78, sn_fbm(q * 0.093 + 140.0) + (tuft - 0.5) * 0.30) * fine * (1.0 - wood);
 			if (drift > 0.0) {
 				float kind = sn_noise(q * 0.021 + 5.0);
-				vec3 bloom = kind < 0.42 ? vec3(0.62, 0.58, 0.44) : (kind < 0.6 ? vec3(0.56, 0.42, 0.10) : vec3(0.36, 0.27, 0.46));
-				f = mix(f, bloom, drift * 0.42 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
+				vec3 bloom = kind < 0.42 ? vec3(0.44, 0.42, 0.27) : (kind < 0.6 ? vec3(0.50, 0.37, 0.09) : vec3(0.30, 0.22, 0.34));      // never paler than the grass can bear: it read as spilt lime
+				f = mix(f, bloom, drift * 0.34 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
 			}
 		}
 	}
