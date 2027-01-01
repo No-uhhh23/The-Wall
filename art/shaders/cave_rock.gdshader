@@ -26,7 +26,9 @@ varying float v_paint;
 #ifdef GATE      // the gates hewn into it (tools/cave/gates.py): the same rock, worked, with a name cut in it
 uniform sampler2DArray carving : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray keepers : filter_linear_mipmap_anisotropic;
+uniform sampler2D runes : filter_linear_mipmap;      // the ward's (ward.webp): its outer band is cut into the rock itself
 varying vec2 v_more;      // which picture (and behind the point how far it is to the ground, or from the ground to the wall), how deep in the dark of the passage
+instance uniform float own = 0.0;      // each gate's runes begin elsewhere
 instance uniform float warded = 0.0;      // the runes of its ward shine on the stone beside them
 #endif
 
@@ -139,6 +141,7 @@ void fragment() {
 				Skin w = wall(v_p, lod, real, real, ROCK, 4.1);
 				s = Skin(mix(s.c, w.c, pulled), mix(s.bump, w.bump, pulled), mix(s.rough, w.rough, pulled), mix(s.cav, w.cav, pulled));
 			}
+			s.c.rgb = mix(vec3(0.215, 0.172, 0.135), s.c.rgb, 0.72);      // (calmer than out on the face: seen along the wall it smeared)
 			s.c.rgb *= 1.25;      // (as pale as the stone outside, which has the pale kind mixed in)
 			flow = 1.0;
 		} else
@@ -293,6 +296,16 @@ void fragment() {
 	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
 	EMISSION += col * vec3(0.80, 0.56, 0.32) * (1.7 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
+	if (within && fl < 0.5 && abs(UV.x * 4.0 + 1.55) < 0.34) {
+		float way_ = UV.y * 3.5;
+		float q = mix(0.685, 1.0, (UV.x * 4.0 + 1.55) / 0.68 + 0.5);
+		float turned_ = way_ / 16.63 * TAU * 1.6 + own * TAU;
+		vec2 m = textureLod(runes, vec2(sin(turned_), -cos(turned_)) * q * 0.5 + 0.5, max(lod - log2(float(textureSize(surfaces, 0).x) / 116.0), 0.0)).rg;
+		m *= 0.35 + 0.65 * smoothstep(0.715, 0.74, q) * smoothstep(0.925, 0.90, q);      // the staves before the lines that frame them
+		float live = smoothstep(0.30, 0.62, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
+		EMISSION *= 1.0 - 0.75 * m.r;      // a cut, dark where nothing burns in it
+		EMISSION += (vec3(1.0, 0.72, 0.40) * m.r * (0.55 + 1.9 * live) + vec3(0.80, 0.50, 0.24) * m.g * (0.20 + 0.50 * live)) * warded;
+	}
 #endif
 #ifdef MOUTH
 	AO = 0.0;                    // the cave has its light in its points; only the face takes the sky's

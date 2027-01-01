@@ -50,16 +50,9 @@ void fragment() {
 		float a0 = TIME * 0.02 + own * 40.0;
 		vec2 back = mat2(vec2(cos(a0), -sin(a0)), vec2(sin(a0), cos(a0))) * q;
 		float r0 = length(q);
-		// The outer band of staves does not hang free: it runs up one wall, round under the vault and down the other, rooted in the rock.
-		float in_ = -d - 0.012;
-		float round_ = p.y > spring ? spring + r * (PI * 0.5 - atan(abs(p.x), p.y - spring)) * 1.0 : p.y;
-		float whole_way = 2.0 * spring + PI * r;
-		float walk = (p.x < 0.0 ? round_ : whole_way - round_) / whole_way;
-		float on_band = clamp(1.0 - in_ / 0.15 * 0.31, 0.0, 1.0);
-		walk = own + (own > 0.5 ? walk : -walk);
-		vec2 band = vec2(sin(walk * TAU), -cos(walk * TAU)) * on_band;
-		vec2 band_dx = dFdx(p) * 2.1, band_dy = dFdy(p) * 2.1;      // (even where the two ends meet)
-		vec2 m = on_band > 0.685 && in_ > 0.0 ? textureGrad(old_ward, band * 0.5 + 0.5, band_dx, band_dy).rg * smoothstep(0.685, 0.72, on_band) : vec2(0.0);
+		// (The outer band of staves is cut into the rock round it: cave_rock, runes.)
+		vec2 band_dx = dFdx(p) * 2.1, band_dy = dFdy(p) * 2.1;
+		vec2 m = vec2(0.0);
 		vec2 tilt = vec2(dot(VIEW, TANGENT), dot(VIEW, BINORMAL)) / max(abs(dot(VIEW, NORMAL)), 0.3);
 		m *= smoothstep(0.0, 0.05, p.y);      // (its foot sinks into the ground)
 		vec2 behind = back - tilt * 0.12;      // and a second, fainter wheel a hand behind the first

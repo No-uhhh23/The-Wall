@@ -138,9 +138,9 @@ def letters(name, S):
 
 
 def sign(key, S, side):
-    W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (1.70 - LOW) * ppm; k = .34 * ppm
+    W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (1.466 - LOW) * ppm; k = .30 * ppm
     for l in SIGNS[key]:
-        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.064 * ppm); d.line(q, fill=255, width=w, joint='curve')
+        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.056 * ppm); d.line(q, fill=255, width=w, joint='curve')
         for x, y in (q[0], q[-1]): d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
     return np.asarray(im, np.float32) / 255
 
@@ -168,13 +168,14 @@ def _keeper(x, y, z, kind, tablet, ph):
     s = 1. if x > 0 else -1.; X = abs(x); staff = kind == 2 and not tablet
     # the robe: narrow at the belt, wide at the hem, its folds running down from the belt and breaking over the feet
     t = min(max(y / 1.55, 0.), 1.); wx = .41 - .13 * t + (.05 * (y - 1.55) / .5 if y > 1.55 else 0.); wz = .25 - .05 * t; a = math.atan2(x, z + .02); low = min(max((1.62 - y) / .5, 0.), 1.)
-    turn_ = a * 3.6 + .9 * math.sin(a * 1.7 + ph * 2) + .55 * math.sin(y * 1.9 + ph + a) + ph; fold = abs(math.sin(turn_)) ** .5; fold = 1 - (1 - fold) * (.45 + .55 * math.sin(turn_ * .5 + ph) ** 2); d = (math.sqrt((x / wx) ** 2 + (z / wz) ** 2) - 1) * .2 + .075 * (1 - fold) * low + .006 * math.sin(a * 11 + 3 * math.sin(y * 2.1) + ph * 3) * low; d = max(d, y - 2.1, -y)
+    turn_ = a * 3.6 + .9 * math.sin(a * 1.7 + ph * 2) + .55 * math.sin(y * 1.9 + ph + a) + ph; edge = 1 - abs(math.sin(turn_)); part = .35 + .65 * math.sin(turn_ * .5 + ph + .8 * math.sin(y * 1.3)) ** 2; edge2 = 1 - abs(math.sin(turn_ * 2.3 + 1.1 * math.sin(y * 3.1 + ph)))
+    d = (math.sqrt((x / wx) ** 2 + (z / wz) ** 2) - 1) * .2 + (.050 - .085 * edge ** 2.2 * part - .022 * edge2 ** 3 * (1 - part)) * low * min(y / .12 + .45, 1.) + .016 * max(math.sin(y * 21 + a * 5 + ph), 0.) ** 3 * min(max((.55 - y) / .3, 0.), 1.); d = max(d, y - 2.1, -y)
     d = _near(d, _egg(x, y, z, 0, 1.86, .06, .30, .30, .20), .08); belt = math.sqrt((x / .285) ** 2 + (z / .205) ** 2) - 1; d = min(d, max(belt * .2 - .012, abs(y - 1.58) - .035))
-    d = _near(d, _limb(X, y, z, 0, 2.06, .05, .27, 2.02, .04, .13, .12), .08); d = min(d, _egg(X, y, z, .13, .05, .24, .075, .06, .12))
+    d = _near(d, _limb(X, y, z, 0, 2.06, .05, .27, 2.02, .04, .13, .12), .08); d = min(d, _egg(X, y, z, .125, .035, .22, .070, .045, .13))
     if y > 1.6 and z > 0: d = d - .016 * max(math.sin((y * 1.0 + .75 * X + .03 * math.sin(x * 9 + ph)) * 46 + ph), 0.) ** 1.5 * min(max((2.08 - y) / .1, 0.), 1.) * min((y - 1.6) / .06, 1.)      # cloth hanging across the chest
     d = min(d, max(abs(math.sqrt((x / .17) ** 2 + ((z - .03) / .15) ** 2) - 1) * .15 - .020, abs(y - 2.10 + .35 * max(z, 0.)) - .030))      # a collar
     # sleeves, with the cuff hanging, and hands
-    if tablet: hx, hy, hz = .36, 1.22, .28
+    if tablet: hx, hy, hz = .33, .98, .28
     elif staff and s > 0: hx, hy, hz = .33, 1.62, .27
     elif staff: hx, hy, hz = .05, 1.78, .26
     else: hx, hy, hz = .055, 1.50 + .05 * s, .30
@@ -208,8 +209,8 @@ def _keeper(x, y, z, kind, tablet, ph):
     for k in range(4):      # fingers
         hand = _limb(x, y, z, s * (hx + .035), hy - .045 + .030 * k, hz + .035, s * (hx - .040), hy - .050 + .030 * k, hz + .048, .0165, .014); d = _near(d, hand, .008)
     if tablet:
-        q = math.sqrt(x * x + (y - 1.45) ** 2); d = min(d, max(q - .445, z - .315, -z)); d = min(d, math.sqrt((q - .425) ** 2 + (z - .315) ** 2) - .026)
-        for k in range(4): d = min(d, _limb(X, y, z, .435 - .012 * k, 1.17 + .036 * k, .29, .365 - .012 * k, 1.20 + .036 * k, .340, .019, .016))
+        q = math.sqrt(x * x + (y - 1.20) ** 2); d = min(d, max(q - .400, z - .315, -z)); d = min(d, math.sqrt((q - .380) ** 2 + (z - .315) ** 2) - .026)
+        for k in range(4): d = min(d, _limb(X, y, z, .395 - .012 * k, .93 + .036 * k, .29, .325 - .012 * k, .96 + .036 * k, .340, .019, .016))
     elif staff: d = min(d, _limb(x, y, z, .33, .03, .27, .33, 2.30, .27, .026, .022)); d = min(d, abs(math.sqrt((x - .33) ** 2 + (y - 2.42) ** 2) - .085) + abs(z - .27) * .7 - .022)
     elif kind == 0: d = min(d, _limb(x, y, z, 0, 1.45, .32, 0, 1.24, .32, .010, .010)); q = _box(x, y - 1.05, z - .30, .095, .135, .07); q = _less(q, _box(x, y - 1.05, z - .38, .055, .095, .03), .01); d = min(d, q); d = min(d, _egg(x, y, z, 0, 1.19, .30, .125, .055, .10)); d = min(d, _egg(x, y, z, 0, 1.03, .34, .022, .05, .03))
     else: w = .050 * min(max((y - .08) / .22, 0.), 1.); d = min(d, max(abs(x) + max(z - .335, 0.) * .9 - w, y - 1.38, .1 - y, z - .375)); d = min(d, _limb(X, y, z, 0, 1.385, .33, .21, 1.40, .31, .026, .032)); d = min(d, _limb(x, y, z, 0, 1.38, .33, 0, 1.68, .33, .022, .022)); d = min(d, _egg(x, y, z, 0, 1.71, .33, .045, .045, .04))
@@ -291,8 +292,8 @@ def height(door, i, S=2):
     for j, (c, w_, d_) in enumerate(((.335, .020, .024), (1.60, .022, .026), (1.93, .018, .018))): h = np.minimum(h, -d_ * np.clip(1 - np.abs(wav - c) / w_, 0, 1) ** .8 * np.clip(.75 + 1.5 * noise(sh, .7 * ppm, s + 22 + j, 3), 0, 1))      # the lines that frame the name, cut with a narrow chisel, gone here and there
     h += .009 * noise(sh, .22 * ppm, s + 3, 5) + .010 * np.minimum(noise(sh, .10 * ppm, s + 4, 3) + .15, 0) * worn      # grain, and pits the ages ate into it
     name = door['title'].removeprefix('The ').upper(); side = [-1, 1][(i * 7 // 3) % 2]
-    a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .20); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .06, .36)
-    fade = np.clip(1.15 - .95 * np.clip(noise(sh, .5 * ppm, s + 7, 3), 0, 1), .38, 1); b *= np.clip(1.1 - 1.7 * np.clip(noise(sh, .30 * ppm, s + 8, 3), 0, 1), .12, 1)      # the name stays readable, the sign has half gone
+    a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .11); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .06, .36)
+    fade = np.clip(1.15 - .70 * np.clip(noise(sh, .5 * ppm, s + 7, 3), 0, 1), .66, 1); b *= np.clip(1.1 - 1.7 * np.clip(noise(sh, .30 * ppm, s + 8, 3), 0, 1), .12, 1)      # the name stays readable, the sign has half gone
     g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .72); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
     sp = np.clip(noise(sh, .55 * ppm, s + 9, 5) - .55, 0, 1) * keep * worked; h -= np.minimum(sp * .10, .03)      # flakes fallen off
     h -= cracks(sh, ppm, s + 10, 5) * (.25 + .75 * keep)
