@@ -1,9 +1,9 @@
 # Is the stop of about 2 s after arriving in town the first draw of the turf over the cliff's brink? Goes on in the
-# folder lag_run.ps1 left (%TEMP%\the-wall-lag, with its COPY of the user folder). Args: godot.exe, commit
+# folder lag_run.ps1 left (%TEMP%\the-wall-lag, with its COPY of the user folder). Args: godot.exe, commit, names of the runs (N1,A1,...)
 # N: with the turf hidden (lag_walk --no-brow). A: as the game is.
 # Never writes in the real project or the real user folder. Stops only the Godot it started itself.
 $ErrorActionPreference = 'Stop'
-$godot = $args[0]; $commit = $args[1]
+$godot = $args[0]; $commit = $args[1]; $names = "$($args[2])" -split ','
 $proj = 'C:\Users\noahm\OneDrive\Documents\the-wall'
 $realUser = Join-Path $env:APPDATA 'Godot\app_userdata\The Wall'
 $tmp = Join-Path $env:TEMP 'the-wall-lag'
@@ -71,7 +71,7 @@ function Saves($name) {
 }
 try {
   Store
-  foreach ($n in 'N1', 'A1b', 'N2', 'A2b') {
+  foreach ($n in $names) {
     if ($n -like 'N*') { Go $n 600 ($walk + '--no-brow') } else { Go $n 600 $walk }
     Start-Sleep 5                       # the game's own helper looks at the store once the game has ended
     Saves $n
