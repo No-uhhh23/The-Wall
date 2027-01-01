@@ -318,7 +318,7 @@ def sleeper():
     """Verdant vale: a knight who lay down on a hill, in all his plate, and has been grown over. The hill is his now."""
     P, I = harness(); x, y, z = P.T.copy(); k = 10.4
     # Flat on his back, head at -x; the helmet turned to whoever comes, and a little larger than life.
-    m = ss(1.400, 1.475, y); a = .82 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
+    m = ss(1.400, 1.475, y); a = 1.25 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
     P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)

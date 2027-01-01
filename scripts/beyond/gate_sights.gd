@@ -129,7 +129,10 @@ const OWN := {
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
 	# One who lay down on the plain and was grown over. The hill breathes.
 	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
-		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
+		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true],
+		["wonder_onlooker1", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
+		["wonder_onlooker3", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
+		["wonder_onlooker0", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
 	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -6.2, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
@@ -140,7 +143,7 @@ const OWN := {
 		["wonder_split_oak", 73.0, 21.0, 5.4, 200.0, Vector2(-70, 8), 0.03, 0.0, true],
 		["wonder_split_oak", 52.0, -24.0, 3.8, 320.0, Vector2(48, -20), 0.03, 0.0, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
-	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 44.0, 3.0, Vector2.ZERO, 0.0, -9.0, true],
+	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 52.0, 3.0, Vector2.ZERO, 0.0, -23.0, true],
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, -4.8, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
@@ -573,6 +576,13 @@ static func _material(what: String, region: String) -> Material:
 				fallen.set_shader_parameter(k[0], k[1])
 			_stones["scree"] = fallen
 		return _stones["scree"]
+	if region == "sunscar" and (what == "wonder_pillar" or what.begins_with("wonder_onlooker")):      # the lion's own warm stone
+		if not _stones.has("court"):
+			var court: ShaderMaterial = stone("sunscar").duplicate()
+			for k: Array in [["carved", 1.0], ["eroded", 0.0], ["base", Color(0.74, 0.47, 0.28)], ["band", Color(0.50, 0.29, 0.17)], ["deep", Color(0.05, 0.016, 0.010)], ["dust", Color(0.72, 0.44, 0.24)], ["dust_amount", 0.5], ["bed_size", 3.0], ["buried", 1.4], ["rock", 0.45], ["rock_size", Vector2(4.0, 1.4)], ["cracked", 0.4], ["weathered", 0.6]]:
+				court.set_shader_parameter(k[0], k[1])
+			_stones["court"] = court
+		return _stones["court"]
 	if region == "frost" and (what.begins_with("wonder_onlooker") or what.begins_with("rim_")):      # frozen where they stood
 		if not _stones.has("frozen"):
 			var rime: ShaderMaterial = stone(region).duplicate()
@@ -584,7 +594,7 @@ static func _material(what: String, region: String) -> Material:
 		if not _stones.has(what):
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
-				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["metal", 0.75], ["sound", 1.0], ["form", 0.9], ["base", Color(0.50, 0.56, 0.63)], ["band", Color(0.25, 0.185, 0.13)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.16], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.0], ["weathered", 0.3], ["breath", 1.0]],
+				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["metal", 0.92], ["sound", 1.0], ["form", 0.9], ["base", Color(0.33, 0.37, 0.43)], ["band", Color(0.22, 0.115, 0.06)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.16], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.0], ["weathered", 0.3], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 1.0], ["rock_size", Vector2(8.0, 2.4)], ["cracked", 0.7], ["weathered", 0.5]],
 				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.30], ["sound", 0.45], ["tint", 0.55], ["base", Color(0.72, 0.66, 0.58)], ["band", Color(0.46, 0.36, 0.30)], ["deep", Color(0.045, 0.014, 0.010)], ["dust", Color(0.74, 0.52, 0.30)], ["dust_amount", 0.25], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.90], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.35], ["weathered", 0.9]],
 				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.25, 0.265, 0.155)], ["band", Color(0.115, 0.135, 0.08)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.6], ["tint", 0.3], ["rock_size", Vector2(9.0, 2.4)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0], ["wet_hide", 1.0]]}[what]
@@ -838,7 +848,7 @@ const STAGE := {
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
 	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.155, 0.095, 0.135), 0.95],
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.55, 0.28, Vector2(2.0, 0.62), Color(0.80, 0.84, 1.0), 0.66],
+	&"verdant_gate": [0.62, 0.55, Vector2(2.3, 0.95), Color(0.115, 0.135, 0.185), 0.93],      # a storm behind him, and the last sun on his iron
 }
 
 
@@ -918,7 +928,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.045, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.050, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.742, 0.258, -0.300), 0.026, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(-0.742, 0.180, -0.306), 0.026, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.335, 0.535, -0.70), 0.10, Color(1.0, 0.36, 0.08), 1.1, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -1053,6 +1063,20 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(fall)
 	for q: Array in [[Vector3(-0.05, 0.0, -0.31), 0.08, 0.30], [Vector3(-0.08, -0.38, -0.72), 0.16, 0.30]]:      # spray where it lands
 		_gleam(he * (q[0] as Vector3), size * float(q[1]), Color(0.92, 0.92, 1.0), q[2], true)
+	# The fires of his wake, all along the foot of his hill.
+	var fires: Array[Array] = []
+	var gate: Vector3 = gen.arrivals[&"verdant_gate"][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1]))
+	for i in 14:
+		var f := fposmod(i * 0.618, 1.0)
+		var q := gate + face * Vector3(-52.0 + i * 8.6, 0, -(78.0 - 0.0045 * pow(i * 8.6 - 52.0, 2.0) + 7.0 * (f - 0.5)))
+		q.y = gen.drawn_height_at(q.x, q.z)
+		if Trails.near_trail(q.x, q.z, 1.5):
+			continue
+		for k in 3:
+			fires.append([q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.5, 2.6 + 1.6 * f - 0.5 * k, 0.85 + 0.3 * f])
+		_gleam(q + Vector3.UP * 1.4, 5.5, Color(1.0, 0.50, 0.18), 0.34)
+	_fires(fires, "WakeFires", 5.0)
 	# Oaks have grown up on him while he slept: beside them you see how large he is.
 	var spots: Array[Vector3] = [Vector3(1.324, 0.063, 0.131), Vector3(-1.005, -0.290, -0.482), Vector3(1.148, 0.204, 0.157), Vector3(0.498, 0.225, 0.400), Vector3(1.338, 0.136, 0.350), Vector3(1.284, 0.183, 0.478), Vector3(0.377, 0.216, 0.448),
 			Vector3(1.176, 0.142, 0.748), Vector3(1.135, 0.121, 0.862), Vector3(-0.937, 0.186, 0.744), Vector3(0.972, 0.209, 0.688), Vector3(-1.181, 0.099, 0.693), Vector3(1.067, -0.163, -0.376), Vector3(-0.233, 0.301, 0.544),
@@ -1171,6 +1195,9 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			var lean := Basis(Vector3.UP, 0.5 + i * 0.35) * Basis.from_euler(Vector3([0.10, -0.06, 0.13, -0.10][i], 0, [-0.16, 0.10, -0.07, 0.20][i]))
 			nails.append(Transform3D(lean.scaled_local(Vector3.ONE * float([9.0, 12.0, 26.0, 10.0][i])), it * struck[i] + Vector3.DOWN * 3.0))
 	_lay(load(DIR % "giant_sword"), nails, _nail(), "Nails", SEEN)
+	# One shaft of sun comes through the storm, onto the sword he was laid to rest with.
+	_gleam(it * struck[2] + Vector3.UP * 60.0, 60.0, Color(1.0, 0.80, 0.50), 0.30)
+	((get_child(get_child_count() - 1) as MeshInstance3D).mesh as QuadMesh).size = Vector2(46.0, 190.0)
 	var heath := PlantField.new()
 	heath.name = "OnHisHill"
 	heath.ground = func(_x: float, _z: float) -> float: return it.origin.y
@@ -1323,6 +1350,7 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
 	var stand: Array[Transform3D] = []
 	var lie: Array[Transform3D] = []
+	var fires: Array[Array] = []
 	var body := StaticBody3D.new()
 	body.name = "ColumnBody"
 	body.set_meta("surface", "stone")
@@ -1352,6 +1380,11 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 			else:
 				var deep := size * lerpf(0.05, 0.75, fposmod(f * 3.3, 1.0))
 				stand.append(Transform3D((Basis.from_euler(Vector3(0.13 * sin(i * 2.1), 0, 0.15 * sin(i * 1.3))) * Basis(Vector3.UP, f * TAU)).scaled_local(Vector3.ONE * size), at - Vector3.UP * deep))
+				if i % 2 == 0 or d < 26.0:      # someone still tends the fires on them
+					var top := (stand.back() as Transform3D) * Vector3(0, 1.80, 0)
+					fires.append([top, size * 0.95, size * 0.30])
+					fires.append([top + Vector3(0.3, 0, 0.3), size * 0.62, size * 0.26])
+					_gleam(top + Vector3.UP * size * 0.3, size * 1.7, Color(1.0, 0.50, 0.18), 0.30)
 				var post := CylinderShape3D.new()
 				post.radius = size * 0.26
 				post.height = size * 2.0
@@ -1362,6 +1395,7 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	add_child(body)
 	_lay(load(DIR % "wonder_pillar"), stand, _material("wonder_pillar", "sunscar"), "Columns", 420.0)
 	_lay(load(DIR % "wonder_pillar_fallen"), lie, _material("wonder_pillar", "sunscar"), "FallenColumns", 260.0)
+	_fires(fires, "ColumnFires", 6.0)
 
 
 ## The horse's mane and its back still burn.
@@ -1370,8 +1404,7 @@ func _burning(pieces: Array) -> void:
 		return
 	var it: Transform3D = pieces[0][1]
 	var size := it.basis.x.length()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fires: Array[Array] = []
 	# [where it burns, from root to end, least and greatest height of a flame]
 	for line: Array in [[[Vector3(-0.011, 1.067, 0.017), Vector3(0.017, 1.135, -0.005), Vector3(0.043, 1.161, -0.046), Vector3(0.092, 1.199, -0.052), Vector3(0.144, 1.228, -0.088), Vector3(0.191, 1.256, -0.092)], 0.16, 0.30],
 			[[Vector3(-0.353, 0.749, 0.164), Vector3(-0.379, 0.857, 0.182), Vector3(-0.349, 0.934, 0.210), Vector3(-0.258, 0.994, 0.203)], 0.14, 0.26],
@@ -1382,19 +1415,29 @@ func _burning(pieces: Array) -> void:
 			var f := fposmod(i * 0.618 + 0.2, 1.0)
 			var foot: Vector3 = it * ((crest[i / 2] as Vector3).lerp(crest[mini(i / 2 + 1, crest.size() - 1)], 0.5 * (i % 2)) + Vector3(-0.005, -0.03, -0.02 * (i % 2)))
 			var high := size * lerpf(line[1], line[2], f)
-			var half := high * lerpf(0.30, 0.44, fposmod(f * 3.7, 1.0))
-			for c: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
-				st.set_uv(Vector2(c.x * half, c.y * high))
-				st.add_vertex(foot)
+			fires.append([foot, high, high * lerpf(0.30, 0.44, fposmod(f * 3.7, 1.0))])
+	_fires(fires, "Mane", size * 0.4)
+
+
+## Flames in one draw: [foot, height, half width].
+func _fires(at: Array[Array], what: String, margin: float) -> void:
+	if at.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f: Array in at:
+		for c: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
+			st.set_uv(Vector2(c.x * float(f[2]), c.y * float(f[1])))
+			st.add_vertex(f[0])
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/flame.gdshader")
 	m.set_shader_parameter("tint", Color(1.0, 0.36, 0.07))
 	m.set_shader_parameter("energy", 1.5)
 	var fire := MeshInstance3D.new()
-	fire.name = "Mane"
+	fire.name = what
 	fire.mesh = st.commit()
 	fire.material_override = m
-	fire.extra_cull_margin = size * 0.4
+	fire.extra_cull_margin = margin
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fire.visibility_range_end = SEEN
 	add_child(fire)

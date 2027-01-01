@@ -831,8 +831,9 @@ void fragment() {
 			vec3 soot = mix(vec3(0.030, 0.026, 0.026), vec3(0.085, 0.068, 0.058), d1.r);
 			soot = mix(soot, vec3(0.25, 0.225, 0.215), smoothstep(0.55, 0.72, d2.b * 0.5 + d1.b * 0.5) * 0.7);
 			result.albedo = mix(result.albedo, soot, deed_ * 0.93 * (1.0 - 0.7 * slabs_));
-			float split_ = smoothstep(0.030, 0.0, abs(d1.g - 0.5 + (d2.g - 0.5) * 0.18)) * smoothstep(0.50, 0.62, nb.g + (nm.b - 0.5) * 0.4);
-			way_fire = max(way_fire, split_ * deed_ * smoothstep(0.95, 0.55, far_) * 0.75);
+			vec4 d3 = noise4(p.zx + 19.0, 0.115);
+			float split_ = smoothstep(0.0085, 0.002, abs(d3.g - 0.5 + (d1.g - 0.5) * 0.05)) * smoothstep(0.50, 0.60, d3.b) * (1.0 - smoothstep(45.0, 110.0, dist));
+			way_fire = max(way_fire, split_ * deed_ * smoothstep(0.98, 0.60, far_) * 0.8);
 			result.n = normalize(result.n + vec3(d1.g - 0.5, 0.0, d1.a - 0.5) * 0.7 * deed_);
 		} else {      // trodden: the turf torn to mud, and the pits of its feet, a pool in the deepest
 			float torn = deed_ * smoothstep(0.42, 0.62, nm.r * 0.5 + d1.r * 0.5 + 0.10 * (1.0 - far_));
