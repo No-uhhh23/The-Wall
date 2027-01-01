@@ -16,6 +16,8 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Yard := preload("res://scripts/outpost/reach/places/yard_things.gd")
+const HullHome := preload("res://scripts/outpost/reach/places/hull_home.gd")
+const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
 ## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field)
@@ -59,6 +61,10 @@ static func _turned(p: Vector3, yaw: float, s := 1.0, tip := Vector2.ZERO) -> Tr
 	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(tip.x), deg_to_rad(yaw), deg_to_rad(tip.y))).scaled(Vector3.ONE * s), p)
 
 
+static func _homes(k: int) -> Array:      ## -> [[where, degrees, seed, kind], ...]
+	return ReachPlaces.HOMES.filter(func(e: Array) -> bool: return e[0] == "farm_e%d" % k).map(func(e: Array) -> Array: return [ReachPlaces.at(e[0]) + (e[1] as Vector2), e[2], e[3], e[4]])
+
+
 static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	_later[k] = []
 	tm.weather()
@@ -74,6 +80,13 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 		else:
 			Farm.wattle_fence(tm, h, round_[0], 5200 + e[2] * 1000)
 		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
+	for e: Array in _homes(k):
+		if e[3] == "hull":
+			HullHome.draw(tm, h, e[0], e[1], e[2])
+		else:
+			for w: Array in DeckHome.draw(tm, h, e[0], e[1], e[2], {"afloat": e[3] == "afloat"}):
+				_note(k, w[0], w[1])
+	tm.weather()
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
 	for e: Array in _later[k]:
 		Crops.meshes(e[0])
@@ -86,6 +99,11 @@ static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _later.get(k, []):
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 160.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0])}, 77 + k)
 	_later.erase(k)
+	for e: Array in _homes(k):
+		if e[3] == "hull":
+			HullHome.finish(root, ReachShape.ground, e[0], e[1], e[2])
+		else:
+			DeckHome.finish(root, ReachShape.ground, e[0], e[1], {"afloat": e[3] == "afloat"})
 	if k == 1 and not _hen.is_empty():
 		_hang_hen_house(root)
 
@@ -203,14 +221,14 @@ static func _tether_farm(tm: TownMesh, h: Callable) -> void:
 	_clearing(tm, h, _at(h, 1, 4.6, 20.0), 4260)
 	# under the hen-house: its anchor, and what falls out of it
 	var foot := _hen_foot(h)
-	Farm.anchor(tm, foot + Vector3(0, 0.05, 0), 30.0, 1.15, 4270)
+	var ring := Farm.anchor(tm, foot + Vector3(0, 0.05, 0), 30.0, 1.15, 4270)
 	for q in 46:
 		var d := absf(r.randfn(0, 0.9))
 		var w := r.randf() * TAU
 		var p := Kit.on(h, foot.x + cos(w) * d, foot.z + sin(w) * d, 0.02)
 		var t := r.randf() * TAU
 		tm.tube([p, p + Vector3(cos(t) * 0.09, 0.025, sin(t) * 0.09), p + Vector3(cos(t) * 0.2, 0.0, sin(t) * 0.2)], [0.006, 0.006, 0.003], "straw", 3)
-	_hen_at = foot
+	_hen_at = ring
 	_hen = _hen_house()
 
 
@@ -293,7 +311,7 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 		_note(3, "keel", _turned(p + Vector3(0, 0.06 + 0.42 * maxf(0.0, 1.0 - d / 0.85), 0), r.randf() * 360.0, r.randf_range(0.55, 0.8), Vector2(r.randfn(0, 16), r.randfn(0, 16))))
 	Farm.rick(tm, _at(h, 3, 20.0, -4.6), 0.72, 4431)
 	_tie_down(tm, h, _at(h, 3, 20.05, -4.6, 2.35 * 0.72 + 0.35), ReachPlaces.at("farm_e3").x + 22.0, ReachPlaces.at("farm_e3").y - 6.2, 4432)
-	for p: Array in [[16.4, -6.2], [14.0, -7.3], [16.9, -8.9]]:
+	for p: Array in [[20.6, -9.4], [22.6, -11.0], [20.3, -12.6]]:
 		_stook(3, _at(h, 3, p[0], p[1]), h, r)
 	Farm.skeps(tm, _at(h, 3, -3.0, -11.6), 176.0, 4, 4440)
 	Farm.figurehead(tm, _at(h, 3, 2.0, 18.6), 190.0, 4450)
@@ -377,8 +395,8 @@ static func _hen_house() -> Array:      # drawn on the worker: [its mesh, where 
 	var r := J.dice(4280)
 	var tm := TownMesh.new()
 	tm.weather()
-	var floor_ := 1.95
-	Kit.rope(tm, Vector3(0, 0.75, 0), Vector3(0, floor_ - 0.34, 0), 0.0, 0.019, "rope", 5)
+	var floor_ := 1.45      # over the ring of its anchor
+	Kit.rope(tm, Vector3(0, -0.05, 0), Vector3(0, floor_ - 0.34, 0), 0.0, 0.019, "rope", 5)
 	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:      # the sling under it
 		Kit.rope(tm, Vector3(0, floor_ - 0.36, 0), Vector3(s.x * 0.62, floor_, s.y * 0.44), 0.0, 0.012, "rope", 4)
 	W._bound(tm, Vector3(0, floor_ - 0.36, 0), 0.035, 4, "rope", 0.012)

@@ -58,6 +58,10 @@ const FIELDS := [
 	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(12.5, 9.5), Vector2(7.5, 8.5), -8.0],
 ]
 
+## The homes at the eastern farms: [place, where from its middle, degrees, seed, what it was: an upturned ship (HullHome), a deck cabin (DeckHome), afloat or not]
+const HOMES := [["farm_e0", Vector2(14.5, -7.5), -30.0, 7100, "hull"], ["farm_e1", Vector2(13.5, -7.5), -143.0, 7301, "afloat"],
+	["farm_e2", Vector2(17.5, -3.0), -127.0, 7402, "deck"], ["farm_e3", Vector2(13.0, -13.0), -12.0, 7203, "hull"]]
+
 ## The beacon-keeper's shelter, from the middle of the beacon: beside the end of the Long Walk and not across it.
 const SHELTER := Vector2(-15.5, -9.8)
 
@@ -130,6 +134,19 @@ static func in_field(p: Vector2, margin := 0.0) -> bool:
 		if absf(p.x - float(SPOTS[f[0]][0])) < 60.0:
 			var d := (p - at(f[0]) - (f[1] as Vector2)).rotated(deg_to_rad(f[3]))
 			if absf(d.x) < f[2].x + margin and absf(d.y) < f[2].y + margin:
+				return true
+	return false
+
+
+## Is this under a roof of HOMES?
+static func in_home(p: Vector2) -> bool:
+	for e: Array in HOMES:
+		if absf(p.x - float(SPOTS[e[0]][0])) < 40.0:
+			var d := (p - at(e[0]) - (e[1] as Vector2)).rotated(deg_to_rad(e[2]))
+			if e[4] != "hull":
+				if absf(d.x) < 2.7 and absf(d.y) < 1.8:
+					return true
+			elif d.x > -4.5 and d.x < 4.4 and absf(d.y) < 2.2 * minf(1.0, (4.6 - d.x) / 2.2):
 				return true
 	return false
 
