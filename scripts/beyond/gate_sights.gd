@@ -524,6 +524,13 @@ static func _material(what: String, region: String) -> Material:
 				dim.set_shader_parameter(k[0], k[1])
 			_stones["mask " + region] = dim
 		return _stones["mask " + region]
+	if what == "clinker":      # what the fire spat out: black, blistered
+		if not _stones.has("clinker"):
+			var burnt: ShaderMaterial = stone("ashen").duplicate()
+			for k: Array in [["base", Color(0.10, 0.085, 0.085)], ["band", Color(0.055, 0.045, 0.05)], ["dust", Color(0.22, 0.19, 0.19)], ["dust_amount", 0.35], ["deep", Color(0.01, 0.006, 0.006)], ["buried", 0.0]]:
+				burnt.set_shader_parameter(k[0], k[1])
+			_stones["clinker"] = burnt
+		return _stones["clinker"]
 	if what == "scree":      # what has come down from the cliffs, cracked and crusted over
 		if not _stones.has("scree"):
 			var fallen: ShaderMaterial = stone("shimmer").duplicate()
@@ -784,11 +791,11 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 ## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick].
 const STAGE := {
 	&"frostpeak_ledge": [0.75, 0.75, Vector2(2.6, 1.25), Color(0.10, 0.17, 0.40), 0.86],
-	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.56, 0.72, 0.66), 0.92],
+	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(2.4, 1.6), Color(1.0, 0.46, 0.22), 0.84],
 	&"ashen_verge": [0.9, 0.85, Vector2(2.6, 1.7), Color(1.0, 0.44, 0.20), 0.82],
 	&"sunscar_mesa": [0.50, 0.62, Vector2(2.3, 1.5), Color(0.34, 0.22, 0.42), 0.84],
-	&"old_root_grove": [0.55, 0.50, Vector2(1.7, 1.15), Color(0.46, 0.70, 0.62), 0.72],
+	&"old_root_grove": [0.95, 0.55, Vector2(1.9, 1.25), Color(0.84, 0.88, 0.62), 0.66],
 	&"verdant_gate": [0.55, 0.28, Vector2(2.0, 0.62), Color(0.80, 0.84, 1.0), 0.66],
 }
 
@@ -809,10 +816,10 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		air.set_shader_parameter("smoke", how[4])
 		air.render_priority = -1
 		_by_hour.append([air, 1.0, 0.10])
-		if spawn == &"mirefen_shallows":      # a second one lies against the hill at its cheek
-			var low := _gleam(it.origin - away.normalized().cross(Vector3.UP) * size * 0.95 - away.normalized() * size * 0.12 + Vector3.UP * size * 0.26, size, how[3], 1.0)
+		if spawn in [&"mirefen_shallows", &"sunscar_mesa"]:      # a second one lies against the hill at its cheek
+			var low := _gleam(it.origin - away.normalized().cross(Vector3.UP) * size * 0.95 - away.normalized() * size * 0.12 + Vector3.UP * size * (0.26 if spawn == &"mirefen_shallows" else 0.62), size, how[3], 1.0)
 			sheet = get_child(get_child_count() - 1)
-			(sheet.mesh as QuadMesh).size = Vector2(0.95, 0.60) * size * 2.0
+			(sheet.mesh as QuadMesh).size = (Vector2(0.95, 0.60) if spawn == &"mirefen_shallows" else Vector2(1.25, 1.15)) * size * 2.0
 			sheet.visibility_range_end = 900.0
 			low.set_shader_parameter("smoke", 0.88)
 			low.render_priority = -1
@@ -824,8 +831,8 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		for q: Vector3 in [Vector3(-1.166, -0.158, 0.173), Vector3(-1.056, -0.143, 0.251), Vector3(-0.979, -0.091, 0.238), Vector3(-0.797, 0.152, 0.201), Vector3(-0.731, -0.245, 0.507),
 				Vector3(-0.568, -0.148, 0.365), Vector3(-0.420, -0.075, 0.238), Vector3(0.186, -0.163, 0.417), Vector3(0.371, -0.104, 0.286), Vector3(0.663, -0.280, 0.424), Vector3(0.915, -0.415, 0.528), Vector3(1.076, -0.096, 0.102)]:
 			var at := he * q + Vector3.UP * 2.2
-			_gleam(at, 4.5, Color(1.0, 0.62, 0.24), 1.1)
-			_gleam(at, 0.9, Color(1.0, 0.86, 0.55), 2.6)
+			_gleam(at, 7.5, Color(1.0, 0.62, 0.24), 1.5)
+			_gleam(at, 1.7, Color(1.0, 0.86, 0.55), 4.0)
 	if spawn == &"sunscar_mesa":
 		for p: Array in pieces:
 			if (p[0] as String).begins_with("wonder_onlooker"):
@@ -1014,13 +1021,18 @@ func _spring(pieces: Array) -> void:
 		drift.frequency = 4.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
-		for k in 60000:
-			var i := rng.randi_range(0, hill.size() / 3 - 1) * 3
+		var sum := PackedFloat64Array()      # as many to every square metre, wide faces or small
+		var whole := 0.0
+		for i in range(0, hill.size(), 3):
+			whole += (hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).length()
+			sum.append(whole)
+		for k in 9000:
+			var i := mini(sum.bsearch(rng.randf() * whole), sum.size() - 1) * 3
 			var u := rng.randf()
 			var w := rng.randf() * (1.0 - u)
 			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
 			var up := absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y)
-			if up > 0.45 and spot.z < 0.25 and grown.size() < 620 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
+			if up > 0.45 and (spot.z < 0.25 or spot.x > -0.85) and grown.size() < 1500 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
 				grown.append(spot), "gate sight: his meadow", false, get_instance_id())
 	if not is_inside_tree():
 		return
@@ -1058,6 +1070,17 @@ func _overgrow(pieces: Array) -> void:
 		var tall := 0.20 + 0.26 * pow(fposmod(i * 0.618, 1.0), 1.5)
 		wood.add("pine" if i % 4 == 1 else "oak", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), it * spots[i] + Vector3.DOWN * 0.5), Color(0.20, 0.29, 0.15) if i % 4 == 1 else Color(0.27, 0.38, 0.12))
 	await wood.finish()
+	if not is_inside_tree():
+		return
+	# Its antlers never stopped growing: they fork on into bare, mossy boughs.
+	var crown := PlantField.new()
+	crown.name = "Antlers"
+	add_child(crown)
+	for t: Array in [[Vector3(-0.500, 1.91, 0.118), Vector3(-0.25, 1.0, 0.85), 1.05], [Vector3(-0.408, 1.89, -0.384), Vector3(-0.05, 1.0, -0.95), 1.15], [Vector3(-0.292, 1.81, -0.125), Vector3(0.55, 1.0, -0.15), 0.75],
+			[Vector3(-0.486, 1.80, -0.144), Vector3(-0.65, 1.0, -0.20), 0.8], [Vector3(-0.283, 1.74, 0.015), Vector3(0.75, 1.0, 0.45), 0.6], [Vector3(-0.45, 1.86, 0.06), Vector3(-0.9, 0.8, 0.9), 0.7], [Vector3(-0.415, 1.82, -0.30), Vector3(-0.7, 0.8, -1.0), 0.75]]:
+		var out := (it.basis.orthonormalized() * (t[1] as Vector3)).normalized()
+		crown.add("mossy", Transform3D((Basis(Quaternion(Vector3.UP, out)) * Basis(Vector3.UP, float(t[2]) * 9.0)).scaled(Vector3.ONE * float(t[2])), it * (t[0] as Vector3) - out * 1.3), Color(0.25, 0.30, 0.12))
+	await crown.finish()
 
 
 ## Its eyes, too smooth and round to survive the thinning of the sculpt.
@@ -2374,7 +2397,7 @@ func _litter(region: String, spawn: StringName, gen: BeyondWorldGen) -> void:
 	if not is_inside_tree():
 		return
 	for key: Array in lots:
-		_lay(cuts[key], lots[key], _material("rim_", region) if region in ["frost", "ashen"] else BeyondRocks.material("pebble_bare" if key[0] == "grit" else key[0]), "Litter", {"grit": 34.0, "pebble": 90.0}.get(key[0], 260.0))
+		_lay(cuts[key], lots[key], _material("rim_", region) if region == "frost" else _material("clinker", region) if region == "ashen" else BeyondRocks.material("pebble_bare" if key[0] == "grit" else key[0]), "Litter", {"grit": 34.0, "pebble": 90.0}.get(key[0], 260.0))
 	await Pace.rest("gate sight: stones")
 	if not is_inside_tree():
 		return

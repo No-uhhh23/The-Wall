@@ -90,6 +90,19 @@ vec2 cell_point(vec2 c) {
 	return 0.5 + 0.38 * sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3))) * 1.7 + vec2(0.0, 2.1));
 }
 
+// Of the plates old ice splits into: x how far from a plate's middle, y how far from its edge.
+vec2 ice_plates(vec2 g) {
+	vec2 cell = floor(g);
+	float a1 = 9.0; float a2 = 9.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 c0 = cell + vec2(float(i), float(j));
+		vec2 v = c0 + fract(sin(vec2(dot(c0, vec2(127.1, 311.7)), dot(c0, vec2(269.5, 183.3)))) * 43758.5453) - g;
+		float d = dot(v, v);
+		if (d < a1) { a2 = a1; a1 = d; } else if (d < a2) a2 = d;
+	}
+	return vec2(sqrt(a1), sqrt(a2) - sqrt(a1));
+}
+
 // Metres to the nearest edge of the salt's crust polygons (xy: which way it lies).
 vec3 crust_edge(vec2 p) {
 	vec2 n = floor(p);
@@ -649,6 +662,19 @@ void fragment() {
 			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
 			vec3 deep = mix(vec3(0.012, 0.060, 0.11), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
 			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.70 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
+			float close_ = 1.0 - smoothstep(9.0, 26.0, dist);
+			if (close_ > 0.01) {      // near the eye one sees down into it: pale walls of cracks far below, strings of frozen breath, hairlines on the top
+				vec3 eye_ = normalize(p - CAMERA_POSITION_WORLD);
+				vec2 under_ = eye_.xz / max(-eye_.y, 0.22);
+				float wall_ = smoothstep(0.11, 0.0, ice_plates((p.xz + under_ * 0.55) * 0.55 + nm.rb * 0.25).y);
+				float wall2 = smoothstep(0.07, 0.0, ice_plates((p.xz + under_ * 0.22) * 1.25 + nm.gb * 0.2).y);
+				result.albedo = mix(result.albedo, vec3(0.10, 0.34, 0.45), ice * close_ * (wall_ * 0.42 + wall2 * 0.22) * smoothstep(0.25, 0.6, nf.r));
+				vec2 breath_ = ice_plates((p.xz + under_ * 0.10) * 5.5);
+				float flock_ = smoothstep(0.56, 0.68, nm.r * 0.6 + nf.g * 0.4);
+				result.albedo = mix(result.albedo, vec3(0.66, 0.82, 0.88), ice * close_ * flock_ * smoothstep(0.24, 0.13, breath_.x) * 0.75);
+				float hair_ = smoothstep(0.022, 0.004, ice_plates(p.xz * 1.9 + (nf.rg - 0.5) * 0.3).y) * smoothstep(0.42, 0.60, nm.b * 0.5 + nf.b * 0.5);
+				result.albedo = mix(result.albedo, vec3(0.74, 0.87, 0.93), ice * close_ * hair_ * 0.7);
+			}
 			if (abs(way_.y) < 9.0) {      // deep in it lies something as long as the way itself, whole, ribs and all
 				float a_ = way_.x;
 				float s_ = way_.y - 1.1 * sin(a_ * 0.11);

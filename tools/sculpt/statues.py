@@ -147,10 +147,10 @@ def done(P, I):
 
 def feather(root, along, side, up, long, wide, rng, cut=1.):
     """One feather of stone: a cupped blade with a quill down its middle, closed all round. `cut` below 1: its end is broken off."""
-    ts = np.linspace(0, cut, 9); us = np.array([-1., -.55, -.09, 0., .09, .55, 1.]); V = []
+    ts = np.linspace(0, 1, 11) ** .85 * cut; us = np.array([-1., -.55, -.09, 0., .09, .55, 1.]); V = []
     for back in (0, 1):
         for t in ts:
-            w = wide * min(1., (t / .16) ** .5 if t < .16 else 1.) * (1 - max(0., (t - .62) / .38) ** 2.2 * .92)
+            w = wide * min(1., (t / .16) ** .5 if t < .16 else 1.) * max(.10, (1 - max(0., (t - .58) / .42) ** 2.4)) ** .62
             for u in us:
                 h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) - long * .10 * t * t - back * wide * .16
                 notch = .012 * np.sin(u * 9 + t * 23) * (abs(u) == 1)
@@ -180,7 +180,7 @@ def feathers(P, wing):
                 L = long * (.72 + .42 * t) * rng.uniform(.95, 1.05); d = np.array([s * np.sin(a), -np.cos(a), 0.])
                 z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
                 d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
-                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.16, rng, rng.uniform(.55, .88) if rng.random() < .05 else 1.))
+                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.42, rng, rng.uniform(.55, .88) if rng.random() < .05 else 1.))
     return join(*out)
 
 
