@@ -83,6 +83,14 @@ plant_viewer={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+giant_deed={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+giant_step={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
 rain_wet={
 "type": "vec2",
 "value": Vector2(0, 0)

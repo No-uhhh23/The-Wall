@@ -81,6 +81,8 @@ uniform float vein_energy = 0.55;
 group_uniforms;
 
 global uniform float night_amount;
+global uniform vec4 giant_deed;      // what the giant before the nearest gate has done to its land: x, z, how far, 1 burned, 2 trodden, 3 lit by its heart (gate_sights.gd DEEDS)
+global uniform vec4 giant_step;      // where it came from (x, z), one stride, the length of a foot
 global uniform vec2 rain_wet;      // how wet the ground is, how full its puddles (weather.gd)
 
 varying vec3 v_world_pos;
@@ -819,6 +821,39 @@ void fragment() {
 		way_fire *= 1.0 - 0.80 * cinder * smoothstep(0.48, 0.62, k2.a * 0.6 + k1.r * 0.4);
 	}
 
+	// Its giant has left its mark on the land.
+	if (giant_deed.w > 0.5 && giant_deed.w < 2.5 && rim_beds <= 0.0 && distance(p.xz, giant_deed.xy) < giant_deed.z * 1.25) {
+		float far_ = distance(p.xz, giant_deed.xy) / giant_deed.z;
+		float deed_ = smoothstep(1.0, 0.72, far_ + (nb.r - 0.5) * 0.55 + (nm.g - 0.5) * 0.30) * (1.0 - 0.5 * rockiness) * (1.0 - 0.6 * smoothstep(0.35, 0.75, trail.x));
+		vec4 d1 = noise4(p.xz, 0.37);
+		vec4 d2 = noise4(p.zx + 7.0, 1.4);
+		if (giant_deed.w < 1.5) {      // burned: soot, pale ash in drifts, crust that still glows in its cracks close to him
+			vec3 soot = mix(vec3(0.030, 0.026, 0.026), vec3(0.085, 0.068, 0.058), d1.r);
+			soot = mix(soot, vec3(0.25, 0.225, 0.215), smoothstep(0.55, 0.72, d2.b * 0.5 + d1.b * 0.5) * 0.7);
+			result.albedo = mix(result.albedo, soot, deed_ * 0.93 * (1.0 - 0.7 * slabs_));
+			float split_ = smoothstep(0.030, 0.0, abs(d1.g - 0.5 + (d2.g - 0.5) * 0.18)) * smoothstep(0.50, 0.62, nb.g + (nm.b - 0.5) * 0.4);
+			way_fire = max(way_fire, split_ * deed_ * smoothstep(0.95, 0.55, far_) * 0.75);
+			result.n = normalize(result.n + vec3(d1.g - 0.5, 0.0, d1.a - 0.5) * 0.7 * deed_);
+		} else {      // trodden: the turf torn to mud, and the pits of its feet, a pool in the deepest
+			float torn = deed_ * smoothstep(0.42, 0.62, nm.r * 0.5 + d1.r * 0.5 + 0.10 * (1.0 - far_));
+			result.albedo = mix(result.albedo, vec3(0.055, 0.040, 0.026) * (0.7 + 0.6 * d2.r), torn * 0.85);
+			vec2 on_ = giant_step.xy;
+			vec2 from_ = p.xz - giant_deed.xy;
+			float back_ = dot(from_, on_);
+			float nth = clamp(floor(back_ / giant_step.z + 0.5), 0.0, 7.0);
+			vec2 foot_ = vec2(back_ - nth * giant_step.z, on_.x * from_.y - on_.y * from_.x - (mod(nth, 2.0) < 0.5 ? 1.0 : -1.0) * giant_step.z * 0.26);
+			foot_ += (nm.rb - 0.5) * giant_step.w * 0.35;
+			float pit = length(foot_ / vec2(giant_step.w * 0.5, giant_step.w * 0.27));
+			float in_ = smoothstep(1.0, 0.86, pit);
+			float lip_ = smoothstep(1.5, 1.05, pit) * (1.0 - in_);
+			result.albedo = mix(result.albedo, vec3(0.040, 0.030, 0.020) * (0.6 + 0.8 * d2.g), max(in_ * 0.95, lip_ * 0.6));
+			vec2 slope_ = (on_ * foot_.x + vec2(-on_.y, on_.x) * foot_.y) / max(length(foot_), 0.1);
+			result.n = normalize(result.n + vec3(slope_.x, 0.0, slope_.y) * (lip_ * 0.9 - in_ * smoothstep(0.55, 0.95, pit) * 1.6));
+			result.rough = mix(result.rough, 0.12, smoothstep(0.62, 0.50, pit + (d1.b - 0.5) * 0.3));
+			wet = max(wet, smoothstep(0.62, 0.50, pit + (d1.b - 0.5) * 0.3) * 0.85);
+		}
+	}
+
 	// The vale in flower: past the reach of the real blossoms its meadows still stand in drifts of white, violet and gold.
 	float bloom_ = wa.x * (1.0 - step(0.001, rim_beds)) * smoothstep(0.86, 0.95, up) * (1.0 - rockiness) * (1.0 - smoothstep(0.05, 0.3, trail.x)) * smoothstep(12.0, 30.0, dist) * (1.0 - smoothstep(320.0, 620.0, dist)) * (1.0 - snow);
 	if (bloom_ > 0.01) {
@@ -916,6 +951,11 @@ void fragment() {
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, way_fire)) * way_fire * 2.4 * (1.0 - rockiness);
 	ALBEDO *= 1.0 - 0.6 * way_fire;
+	if (giant_deed.w > 2.5) {      // the cold fire in its ribs lies on the snow and goes down into the ice
+		vec3 to_heart = vec3(giant_deed.x, giant_step.x, giant_deed.y) - p;
+		float near_ = 1.0 - smoothstep(0.0, giant_deed.z, length(to_heart));
+		EMISSION += (c * 0.8 + 0.06) * vec3(0.10, 0.52, 1.35) * near_ * near_ * (0.35 + 0.65 * max(dot(wn, normalize(to_heart)), 0.0)) * mix(1.5, 0.9, night_amount);
+	}
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
 	if (rain_wet.x >= 0.0 && wb.x > 0.3 && dist < 130.0 && way_.y > -60.0 && way_.y < 60.0) {      // the fen about the old road: black peat, and still water in every dip of it

@@ -318,7 +318,7 @@ def sleeper():
     """Verdant vale: a knight who lay down on a hill, in all his plate, and has been grown over. The hill is his now."""
     P, I = harness(); x, y, z = P.T.copy(); k = 10.4
     # Flat on his back, head at -x; the helmet turned to whoever comes, and a little larger than life.
-    m = ss(1.400, 1.475, y); a = .28 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
+    m = ss(1.400, 1.475, y); a = .82 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
     P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
@@ -370,9 +370,33 @@ def sand_lion(turn=1.05):
 
 
 def fire_horse():
-    """Ashen lands: a horse as tall as a tower rearing out of the lava, black crust with the fire still in it; whoever held its reins burnt with it.
-    (Rossbaendiger, a Viennese horse tamer, scanned by noe-3d.at.)"""
-    P, I = stand("dd74015d1eec43d0a01ada66a8e2ff87", .10); P = crisp(P, I, .9)
+    """Ashen lands: whoever burned this land, leaping out of the lava on his horse, sword in the air, black crust with the fire still in it.
+    (Vercingetorix by Auguste Bartholdi, died 1904, scanned by mosheca.)"""
+    import fast_simplification
+    P, I = weld(*read(fetch("18ff0691cb15495787e81cafc6f06092"))); a = P[I].mean(1); x, y = a[:, 0], a[:, 1]
+    foot = (x > 2.15) & (x < 3.15) & (y > -2.8) & (a[:, 2] > 7.3)
+    P, I = tidy(P, I[~((y < -3.15) & (x > -.6) & (x < 6.6)) & ~((y < -2.12) & (x > .55) & (x < 4.) & ~foot) & ~((y < -4.02) & (x > -3.4))])      # without the man he rides down, and the stump that carried him
+    mid = np.array([1.5, 0, 7.25]); hand = P[P[:, 1] > 4.95].mean(0)
+    def ball(at, r, n=40):
+        u, v = np.meshgrid(np.linspace(0, 2 * np.pi, n), np.linspace(0, np.pi, n // 2)); k = (np.arange(n // 2 - 1)[:, None] * n + np.arange(n - 1)).ravel()
+        return np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3) * r + at, np.concatenate([np.stack([k, k + 1, k + n + 1], -1), np.stack([k, k + n + 1, k + n], -1)])
+    parts = [(P, I), ball(np.array([1.9, -1.72, 7.25]), np.array([1.95, .62, .88]))]                              # its belly closed again
+    up = np.array([.30, .95, .05]); up /= np.linalg.norm(up); side = np.array([.95, -.30, 0.]); side /= np.linalg.norm(side); flat = np.cross(side, up)
+    def bar(a, b, w0, w1, t0, t1, along, across, n=14):      # a blade: a diamond in section
+        V = []; c = np.array([[1, 0], [0, 1], [-1, 0], [0, -1]])
+        for q in np.linspace(0, 1, n):
+            for e in c: V.append(a + (b - a) * q + along * e[0] * (w0 + (w1 - w0) * q) + across * e[1] * (t0 + (t1 - t0) * q))
+        J = []
+        for r in range(n - 1):
+            for e in range(4): i, j = r * 4 + e, r * 4 + (e + 1) % 4; J += [[i, i + 4, j], [j, i + 4, j + 4]]
+        J += [[0, 1, 2], [0, 2, 3]]; m = (n - 1) * 4; J += [[m, m + 2, m + 1], [m, m + 3, m + 2]]
+        return np.array(V), np.array(J)
+    parts += [bar(hand + up * .45, hand + up * 6.4, .52, .12, .15, .06, side, flat), bar(hand - up * .55, hand + up * .5, .13, .13, .13, .13, side, flat, 4),
+              bar(hand + up * .45 - side * 1.15, hand + up * .45 + side * 1.15, .15, .15, .15, .15, up, flat, 4), ball(hand - up * .62, np.full(3, .20), 16)]
+    P, I = join(*parts); RAW = P; P = P - mid
+    a = .40; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 1] * s_, P[:, 1] * c + P[:, 0] * s_, P[:, 2]], -1)      # it climbs
+    a = .62; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 2] * s_, P[:, 1], P[:, 2] * c + P[:, 0] * s_], -1)      # and comes at whoever stands at the gate
+    P[:, 1] -= P[:, 1].min(); P = P * (1.93 / P[:, 1].max()); P = crisp(P, I, .5)
     return done(P, I)
 
 
@@ -417,7 +441,52 @@ def fallen_feathers():
     return done(*join(*out))
 
 
-ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
+def _column(high, drums, seed, torn):
+    """A fluted column out of drums that have slipped on each other, its top broken off."""
+    rng = np.random.default_rng(seed); n = 96; rows = drums * 9 + 1; u = np.arange(n) * 2 * np.pi / n; V = []
+    off = np.cumsum(rng.normal(0, .035, (drums, 2)), 0); off[0] = 0; lean = rng.normal(0, .02, (drums, 2)); edge = np.convolve(rng.standard_normal(n * 3), np.ones(9) / 9, 'same')[n:2 * n] + .8 * np.sin(u + seed)
+    chips = [(rng.uniform(0, 2 * np.pi), rng.uniform(0, high), rng.uniform(.18, .45)) for _ in range(drums * 3)]
+    for r in range(rows):
+        t = r / (rows - 1); k = min(r // 9, drums - 1); q = (r - k * 9) / 9; y = t * high; R = (1 - .16 * t) * np.ones(n)
+        R -= .075 * np.clip(abs(np.sin(u * 10)) ** .6 * -1 + 1, 0, 1) * 0 + .070 * np.cos(u * 10) ** 2                       # twenty flutes
+        R -= .085 * np.exp(-(min(q, 1 - q) / .07) ** 2)                                                                     # worn at the joints
+        for a, h, w in chips: R -= .22 * np.exp(-(((u - a + np.pi) % (2 * np.pi) - np.pi) / w) ** 2 - ((y - h) / (w * 1.3)) ** 2)
+        x = R * np.cos(u) + off[k, 0]; z = R * np.sin(u) + off[k, 1]; yy = y + x * lean[k, 0] + z * lean[k, 1]
+        if torn: yy = np.minimum(yy, high * .90 + edge * .55 * torn + .5 * torn * np.cos(u - 1))
+        V.append(np.stack([x, yy, z], -1))
+    for s_ in (.72, .38, 0.): V.append(np.stack([V[rows - 1][:, 0] * s_ + off[-1, 0] * (1 - s_), V[rows - 1][:, 1] * s_ + (V[rows - 1][:, 1].mean() - .22) * (1 - s_), V[rows - 1][:, 2] * s_ + off[-1, 1] * (1 - s_)], -1))
+    V = np.concatenate(V); J = []
+    for r in range(rows + 2):
+        a = r * n + np.arange(n); b = r * n + (np.arange(n) + 1) % n; J += [np.stack([a, a + n, b], -1), np.stack([b, a + n, b + n], -1)]
+    return V, np.concatenate(J)
+
+
+def _slab(w, h, y):
+    c = np.array([[x, yy, z] for yy in (y, y + h) for x, z in ((-w, -w), (w, -w), (w, w), (-w, w))], float)
+    return c, np.array([[4, 6, 5], [4, 7, 6], [0, 5, 1], [0, 4, 5], [1, 6, 2], [1, 5, 6], [2, 7, 3], [2, 6, 7], [3, 4, 0], [3, 7, 4]])
+
+
+def pillar():
+    """Sunscar: what still stands of the road that led to the lion."""
+    V, J = _column(8.2, 5, 4, 1.); B, K = _slab(1.32, .5, -.5); C, L = _slab(1.15, .25, 0.); P, I = join((V, J), (B, K), (C, L)); return done(P / 4., I)
+
+
+def pillar_fallen():
+    """And what does not: drums lying in a row where the column came down."""
+    V, J = _column(7.5, 5, 9, .8); parts = []; rng = np.random.default_rng(2)
+    a = V[J].mean(1)[:, 1]
+    for k in range(5):
+        p, j = tidy(V, J[(a > k * 1.5) & (a <= k * 1.5 + 1.5)]); m = p.mean(0)
+        lids = []                                                                                                           # closed at both ends
+        for end, up in ((p[:, 1] < m[1] - .6, -1), (p[:, 1] > m[1] + .6, 1)):
+            t = np.linspace(0, 2 * np.pi, 33)[:-1]; y = m[1] + up * .70; ring = np.stack([m[0] + .82 * np.cos(t), np.full(32, y), m[2] + .82 * np.sin(t)], -1); q = np.concatenate([ring, [[m[0], y, m[2]]]])
+            i = np.arange(32); f = np.stack([i, (i + 1) % 32, np.full(32, 32)], -1); lids.append((q, f[:, ::-1] if up > 0 else f))
+        p, j = join((p, j), *lids); p = p - m; b = rng.normal(0, .22); c, s_ = np.cos(b), np.sin(b)
+        p = np.stack([p[:, 1], -p[:, 0], p[:, 2]], -1); p = np.stack([p[:, 0] * c - p[:, 2] * s_, p[:, 1] + .62, p[:, 2] * c + p[:, 0] * s_], -1); parts.append((p + [k * 1.95 - 3.9, rng.normal(0, .08), rng.normal(0, .3)], j))
+    P, I = join(*parts); return done(P / 4., I)
+
+
+ALL = {"pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image

@@ -49,6 +49,7 @@ varying vec3 v_out;
 varying float v_t;
 varying float v_s;
 
+global uniform vec4 giant_deed;      // (terrain_pbr)
 global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
 varying flat float v_wet;
 
@@ -99,6 +100,11 @@ void vertex() {
 	lush *= 1.0 - smoothstep(0.15, 0.55, trail_cover(root, nm).x);
 	lush *= smoothstep(1.6, 3.0, root.y + (nm.g - 0.5) * 1.2);
 	keep *= smoothstep(0.12, 0.5, lush + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.3);
+	float burned = 0.0;
+	if (giant_deed.w > 0.5 && giant_deed.w < 2.5) {
+		burned = smoothstep(1.05, 0.72, distance(root.xz, giant_deed.xy) / giant_deed.z + (nb.r - 0.5) * 0.55 + (nm.g - 0.5) * 0.30);
+		keep *= 1.0 - burned * (giant_deed.w < 1.5 ? 0.90 : 0.45) * step(fract(CUSTOM0.w * 3.77), 0.93);
+	}
 	float tall = keep * mix(0.7, 1.3, nm.b) * mix(0.7, 1.0, lush);
 	// Grazed lawn here, a deep stand there, some twenty metres across (not in the silver grass).
 	float deep = smoothstep(0.34, 0.66, nb.b * 0.45 + nm.a * 0.55);
@@ -119,6 +125,7 @@ void vertex() {
 	v_col = mix(ground, COLOR.rgb, 0.3) * b.light;
 	v_col *= mix(mix(vec3(1.10, 1.04, 0.90), vec3(0.88, 0.98, 0.94), deep), vec3(1.0), silver);
 	v_col = mix(v_col, dot(v_col, vec3(0.3, 0.6, 0.1)) * vec3(0.62, 1.26, 0.30), 0.60 * wa.x);      // the vale is the greenest of all lands
+	if (giant_deed.w < 1.5) v_col = mix(v_col, vec3(0.050, 0.036, 0.026), burned * 0.92);      // black straw
 	vec3 warm = mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
 	warm *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
 	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass
