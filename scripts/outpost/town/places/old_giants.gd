@@ -152,12 +152,14 @@ static func _legs(tm: TownMesh, h: Callable) -> void:
 				if not lost:
 					Stones.block(tm, p + Vector3(0, y + 0.27, 0), Vector3(l - 0.02, 0.54, 0.86), "ancient_cut", Vector3(r.randfn(0, 0.6), rad_to_deg(turn) + r.randfn(0, 0.8), r.randfn(0, 0.6)), 4, 0.045)
 				x += l
+		tm.add_shape(TownMesh.box_shape(Vector3(w - 0.1, 0.55, d - 0.1)), Transform3D(Basis(), Vector3(0, y + 0.27, 0)), "stone")
+	_packed(tm, low, Vector2(9.0, 6.4), 3, 0.55, -0.35, J.dice(2223))
 	for i in 5:
 		for j in 3:
 			if i == 0 and j == 2:
 				continue
 			Stones.block(tm, Vector3((i - 2) * 1.34, 1.2 + r.randf_range(-0.02, 0.02), (j - 1) * 1.3), Vector3(1.32, 0.3, 1.28), "ancient_cut", Vector3(r.randfn(0, 0.7), r.randfn(0, 0.8), r.randfn(0, 0.7)), 4, 0.04)
-	tm.add_shape(TownMesh.box_shape(Vector3(7.6, 1.6, 5.2)), Transform3D(Basis(), Vector3(0, 0.5, 0)), "stone")
+	tm.add_shape(TownMesh.box_shape(Vector3(6.7, 0.3, 4.0)), Transform3D(Basis(), Vector3(0, 1.2, 0)), "stone")
 	for sx: float in [-1.0, 1.0]:
 		var step := 0.75 if sx < 0.0 else -0.55
 		var at := Vector3(sx * 1.55, 1.32, step)
@@ -202,6 +204,37 @@ static func _legs(tm: TownMesh, h: Callable) -> void:
 
 
 ## A bare footprint as long as a cart, its mud squeezed up round the edge. nr: how old it looks.
+## What a plinth is filled with behind its dressed blocks: broken stone rammed into earth, course by course. Shown
+## where blocks are gone from the front left corner (Noah, Jan 1: a statue this heavy never stood on a hollow ring).
+static func _packed(tm: TownMesh, low: Callable, size: Vector2, courses: int, tall: float, y0: float, r: RandomNumberGenerator) -> void:
+	tm.box(Vector3(0, y0 - 0.38, 0), Vector3(size.x - 0.5, 0.8, size.y - 0.5), "ancient_bed", Vector3.ZERO, false)      # the footing, where the hill falls away
+	for c in courses:
+		var half := size * 0.5 - Vector2(0.45, 0.4) * c - Vector2(0.30, 0.30)
+		var y := y0 + c * tall
+		tm.box(Vector3(0, y + tall * 0.5, 0), Vector3(half.x * 2.0 - 0.62, tall + 0.02, half.y * 2.0 - 0.62), "ancient_bed", Vector3.ZERO, false)
+		for side in 2:      # along the front, then along the left
+			var long := half.x if side == 0 else half.y
+			var x := -long + 0.25
+			while x < (0.6 if side == 0 else long):
+				var s := r.randf_range(0.26, 0.42)
+				var deep := r.randf_range(0.10, 0.42) + s * 0.6
+				var p := Vector3(x + s, 0, half.y - deep) if side == 0 else Vector3(-half.x + deep, 0, -(x + s))
+				var lie := 0.0
+				while lie < tall - 0.08:      # two or three, one on another, to the top of the course
+					var h := minf(r.randf_range(0.20, 0.34), tall - lie + 0.05)
+					var q := p + Vector3(r.randfn(0, 0.05), y + lie + h * 0.5, r.randfn(0, 0.05))
+					if r.randf() < 0.62:
+						TownProps.boulder(tm, q, Vector3(s * 1.25, h * 0.66, s * 1.1), r.randi())
+					else:      # a piece of an older wall
+						Stones.block(tm, q, Vector3(s * 2.1, h * 1.05, s * 1.7), "ancient_cut", Vector3(r.randfn(0, 7), r.randf() * 360.0, r.randfn(0, 7)), 3, 0.06)
+					lie += h * 0.86
+				x += s * 1.75
+	for k in 15:      # and what has run out of the gap
+		var s := r.randf_range(0.08, 0.30)
+		var p := Vector3(-r.randf_range(1.2, 4.6), 0, size.y * 0.5 + absf(r.randfn(0.1, 0.55)))
+		TownProps.boulder(tm, p + Vector3(0, float(low.call(p.x, p.z)) + s * 0.25, 0), Vector3(s * 1.2, s * 0.75, s), r.randi())
+
+
 static func _print(tm: TownMesh, low: Callable, at: Vector3, sx: float, turn: float, nr: int, r: RandomNumberGenerator) -> void:
 	var b := Basis(Vector3.UP, turn)
 	var edge := func(a: float, out: float) -> Vector3:

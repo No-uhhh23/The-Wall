@@ -2,6 +2,7 @@
 class_name TownProps
 extends RefCounted
 
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const Street := preload("res://scripts/outpost/town/street_props.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const MarketStall := preload("res://scripts/outpost/town/market_stall.gd")
@@ -122,49 +123,24 @@ static func rock(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: flo
 	tm.pop()
 
 
-## A weathered boulder: a lump broken along a few planes, its edges worn round.
+## A weathered boulder: one of the carved rocks (OutpostRock, tools/rocks), turned and stretched to these half sizes.
 static func boulder(tm: TownMesh, c: Vector3, radii: Vector3, seed_value: int, mat: String = "boulder") -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
-	var cuts: Array[Plane] = []
-	for k in 9:
-		var d := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
-		cuts.append(Plane(d, r.randf_range(0.66, 0.9)))
-	var ph := Vector3(r.randf(), r.randf(), r.randf()) * 20.0
-	var size := maxf(radii.x, radii.z)
-	var sides := 18 if size > 0.5 else 12
-	var rings := 11 if size > 0.5 else 7
-	var at := func(u: float, v: float) -> Vector3:
-		var a := TAU * u
-		var b := -PI * 0.5 + PI * clampf(v, 0.0, 1.0)
-		var d := Vector3(cos(b) * cos(a), sin(b), cos(b) * sin(a))
-		var far := 1.0 + 0.10 * sin(d.x * 3.7 + ph.x) * cos(d.z * 3.1 + ph.y) + 0.06 * sin(d.y * 6.0 + d.x * 4.0 + ph.z) \
-			+ 0.018 * sin(d.x * 13.0 + d.y * 7.0 + ph.y) * sin(d.z * 11.0 - d.y * 5.0 + ph.x)
-		for pl in cuts:
-			var along := d.dot(pl.normal)
-			if along > 0.05:
-				var hit := pl.d / along
-				far = minf(far, hit) - 0.055 * smoothstep(0.0, 1.0, 1.0 - absf(far - hit) / 0.2)
-		return c + d * far * radii
-	var pts := []
-	var nrm := []
-	for j in rings + 1:
-		for i in sides + 1:
-			var u := float(i % sides) / sides
-			var v := float(j) / rings
-			pts.append(at.call(u, v))
-			var vv := clampf(v, 0.02, 0.98)
-			var du: Vector3 = at.call(u + 0.02, vv) - at.call(u - 0.02, vv)
-			var dv: Vector3 = at.call(u, vv + 0.02) - at.call(u, vv - 0.02)
-			nrm.append(dv.cross(du).normalized())
-	for j in rings:
-		for i in sides:
-			var q := j * (sides + 1) + i
-			var w := q + sides + 1
-			var uv := func(n: int) -> Vector2:
-				var p: Vector3 = pts[n]
-				return Vector2(size * TAU * float(n % (sides + 1)) / sides, p.y * 1.3 + p.x * 0.2)
-			tm.quad(pts[q], pts[q + 1], pts[w + 1], pts[w], mat, [uv.call(q), uv.call(q + 1), uv.call(w + 1), uv.call(w)], [nrm[q], nrm[q + 1], nrm[w + 1], nrm[w]])
+	var rock: ArrayMesh = OutpostRock.great([1, 3, 5, 7][r.randi() % 4] if radii.y > 0.45 * radii.x else 3)
+	var plain: Array = rock.get_meta(&"plain" if maxf(radii.x, radii.z) > 0.5 else &"plainer")
+	var turn := Basis(Vector3.UP, (r.randi() % 2) * PI + r.randfn(0.0, 0.25))
+	var box := rock.get_aabb()
+	var fit := radii * 0.94 / (box.size * 0.5)
+	var at: PackedVector3Array = plain[0]
+	var n: PackedVector3Array = plain[1]
+	var pts := PackedVector3Array()
+	var ns := PackedVector3Array()
+	for i in at.size():
+		pts.append(c + turn * ((at[i] - box.get_center()) * fit))
+		ns.append((turn * (n[i] / fit)).normalized())
+	for i in range(0, pts.size(), 3):
+		tm.tri(pts[i], pts[i + 1], pts[i + 2], mat, [], [ns[i], ns[i + 1], ns[i + 2]])
 
 
 static func mushrooms(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, glowing: bool) -> void:
