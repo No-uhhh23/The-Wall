@@ -359,6 +359,7 @@ func update_now() -> void:
 		light.shadow_opacity = lerpf(1.0, MOON_SHADOW, WorldTime.night_amount(h))
 		var up := Vector3.UP if absf(light_dir.y) < 0.98 else Vector3.FORWARD
 		light.global_transform.basis = Basis.looking_at(-light_dir, up)
+		RenderingServer.global_shader_parameter_set(&"sun_toward", light_dir)
 		WorldTime.shade = Vector3(-light_dir.x, 0.0, -light_dir.z) / maxf(light_dir.y, 0.04) if light.shadow_enabled else Vector3.ZERO
 
 

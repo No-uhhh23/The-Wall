@@ -82,6 +82,7 @@ group_uniforms;
 
 global uniform float night_amount;
 global uniform vec4 giant_deed;      // what the giant before the nearest gate has done to its land: x, z, how far, 1 burned, 2 trodden, 3 lit by its heart (gate_sights.gd DEEDS)
+global uniform vec3 sun_toward;      // to the sun, by night to the moon (day_night.gd)
 global uniform vec4 giant_step;      // where it came from (x, z), one stride, the length of a foot
 global uniform vec2 rain_wet;      // how wet the ground is, how full its puddles (weather.gd)
 
@@ -674,7 +675,7 @@ void fragment() {
 		if (ice > 0.01) {
 			float split = 1.0;      // straight splits where great plates met, not the wandering edge of a stain
 			for (int s = 0; s < 2; s++) {
-				vec2 g3 = p.xz * (s == 0 ? 0.17 : 0.43) + (nf.rg - 0.5) * (s == 0 ? 0.05 : 0.10) + (nm.rb - 0.5) * 0.14;
+				vec2 g3 = p.xz * (s == 0 ? 0.17 : 0.43) + (nf.rg - 0.5) * (s == 0 ? 0.07 : 0.12) + (nm.rb - 0.5) * 0.50;
 				vec2 cell3 = floor(g3);
 				float a1 = 9.0; float a2 = 9.0;
 				for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -687,7 +688,7 @@ void fragment() {
 			}
 			float vein = smoothstep(0.012 + 0.045 * nm.r * nm.r, 0.0, split) * smoothstep(0.46, 0.70, nf.r + (nm.g - 0.5) * 0.9);
 			vec3 deep = mix(vec3(0.012, 0.060, 0.11), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.70 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.48 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
 			float close_ = 1.0 - smoothstep(9.0, 26.0, dist);
 			if (close_ > 0.01) {      // near the eye one sees down into it: pale walls of cracks far below, strings of frozen breath, hairlines on the top
 				vec3 eye_ = normalize(p - CAMERA_POSITION_WORLD);
@@ -751,7 +752,7 @@ void fragment() {
 			}
 		}
 		laid *= 1.0 - smoothstep(0.0, 0.3, glaze);      // no paving over the ice
-		laid *= 1.0 - wa.w * smoothstep(0.03, 0.09, 1.0 - up);      // in the desert the dune has covered it wherever it climbs
+		laid *= 1.0 - wa.w * smoothstep(0.008, 0.030, 1.0 - up);      // in the desert the dune has covered it wherever it climbs
 		slabs_ = laid;
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
 			float much_ = wa.y > 0.5 ? 2.7 : wb.w > 0.5 ? 0.95 : 1.55;      // every people paved in its own way: cobbles in the Deepwood, great flags in the highlands
@@ -1001,5 +1002,7 @@ void fragment() {
 		AO = mix(AO, 1.0, pool);
 		result.n = normalize(mix(result.n, vec3(0.0, 1.0, 0.0), pool * 0.96));
 	}
+	// A slope turned away from a low sun is in its own shade, whatever its small bumps face: the shadow map alone let the sun through in rows of dots.
+	result.n = normalize(result.n - sun_toward * max(dot(result.n, sun_toward), 0.0) * smoothstep(0.10, 0.0, dot(wn, sun_toward)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 }

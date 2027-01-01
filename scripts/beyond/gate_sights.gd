@@ -153,7 +153,7 @@ const OWN := {
 		["place_ash_ahead", 46.0, -4.4, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
 		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0]],
 	# What everyone took for an island. It is not asleep.
-	&"mirefen_shallows": [["wonder_fen_toad", 110.0, -15.0, 60.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
+	&"mirefen_shallows": [["wonder_fen_toad", 134.0, -14.0, 71.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
 		["giant_hand", 62.0, -52.0, 9.0, 40.0, Vector2(8, -12), 0.18, 0.0, true],
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
@@ -842,7 +842,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick].
 const STAGE := {
-	&"frostpeak_ledge": [0.75, 1.05, Vector2(3.2, 2.3), Color(0.030, 0.058, 0.140), 0.94],
+	&"frostpeak_ledge": [0.70, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(2.4, 1.6), Color(1.0, 0.46, 0.22), 0.84],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
@@ -865,8 +865,8 @@ const VEILS := {
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
 	&"stonehorn_rise": [[0.15, 2.3, 0.45, Vector2(1.5, 0.9), Color(0.40, 0.19, 0.20), 0.66]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
-	&"verdant_gate": [[0.20, -1.55, 0.72, Vector2(1.0, 0.85), Color(0.13, 0.15, 0.20), 0.86], [0.45, 1.9, 1.0, Vector2(1.5, 1.6), Color(0.10, 0.11, 0.16), 0.90]],
-	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.6, 1.4), Color(0.33, 0.23, 0.48), 0.74]],
+	&"verdant_gate": [[0.10, -1.75, 0.72, Vector2(1.35, 0.95), Color(0.11, 0.13, 0.18), 0.92], [0.45, 1.9, 1.0, Vector2(1.5, 1.6), Color(0.10, 0.11, 0.16), 0.90]],
+	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.9, 1.6), Color(0.20, 0.15, 0.33), 0.66]],
 }
 
 
@@ -1197,7 +1197,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			nails.append(Transform3D(lean.scaled_local(Vector3.ONE * float([9.0, 12.0, 26.0, 10.0][i])), it * struck[i] + Vector3.DOWN * 3.0))
 	_lay(load(DIR % "giant_sword"), nails, _nail(), "Nails", SEEN)
 	# One shaft of sun comes through the storm, onto the sword he was laid to rest with.
-	_gleam(it * struck[2] + Vector3.UP * 60.0, 60.0, Color(1.0, 0.80, 0.50), 0.60)
+	_gleam(it * struck[2] + Vector3.UP * 60.0, 60.0, Color(1.0, 0.80, 0.50), 0.26)
 	((get_child(get_child_count() - 1) as MeshInstance3D).mesh as QuadMesh).size = Vector2(46.0, 190.0)
 	var heath := PlantField.new()
 	heath.name = "OnHisHill"
@@ -1410,13 +1410,13 @@ func _burning(pieces: Array) -> void:
 	for line: Array in [[[Vector3(-0.011, 1.067, 0.017), Vector3(0.017, 1.135, -0.005), Vector3(0.043, 1.161, -0.046), Vector3(0.092, 1.199, -0.052), Vector3(0.144, 1.228, -0.088), Vector3(0.191, 1.256, -0.092)], 0.16, 0.30],
 			[[Vector3(-0.353, 0.749, 0.164), Vector3(-0.379, 0.857, 0.182), Vector3(-0.349, 0.934, 0.210), Vector3(-0.258, 0.994, 0.203)], 0.14, 0.26],
 			[[Vector3(-0.372, 0.558, 0.191), Vector3(-0.459, 0.466, 0.247), Vector3(-0.501, 0.353, 0.315), Vector3(-0.542, 0.236, 0.337)], 0.16, 0.30],
-			[[Vector3(-0.440, 1.300, 0.044), Vector3(-0.455, 1.40, 0.046), Vector3(-0.467, 1.52, 0.050), Vector3(-0.479, 1.64, 0.054), Vector3(-0.491, 1.76, 0.060)], 0.30, 0.46]]:
+			[[Vector3(-0.440, 1.300, 0.044), Vector3(-0.455, 1.40, 0.046), Vector3(-0.467, 1.52, 0.050), Vector3(-0.479, 1.64, 0.054), Vector3(-0.491, 1.76, 0.060)], 0.30, 0.46, 0.5]]:
 		var crest: Array = line[0]
 		for i in crest.size() * 2:
 			var f := fposmod(i * 0.618 + 0.2, 1.0)
 			var foot: Vector3 = it * ((crest[i / 2] as Vector3).lerp(crest[mini(i / 2 + 1, crest.size() - 1)], 0.5 * (i % 2)) + Vector3(-0.005, -0.03, -0.02 * (i % 2)))
 			var high := size * lerpf(line[1], line[2], f)
-			fires.append([foot, high, high * lerpf(0.30, 0.44, fposmod(f * 3.7, 1.0))])
+			fires.append([foot, high, high * lerpf(0.30, 0.44, fposmod(f * 3.7, 1.0)) * (line[3] if line.size() > 3 else 1.0)])
 	_fires(fires, "Mane", size * 0.4)
 
 
