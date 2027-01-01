@@ -322,6 +322,7 @@ def sleeper():
     P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
     Q = P - at; r = .62 * m; P = np.stack([Q[:, 0] * np.cos(r) + Q[:, 1] * np.sin(r), Q[:, 1] * np.cos(r) - Q[:, 0] * np.sin(r), Q[:, 2]], -1) + at      # and lifted off the ground: he is not dead
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
+    P, I = tidy(P, I[(P[I][:, :, 0] < 6.2).all(1)])      # his feet are under the turf
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
     full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=120000); P = P.astype(float); I = I.astype(int)
@@ -332,7 +333,7 @@ def sleeper():
     rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .4), (8, .8), (18, 1.3)))
     # He has sunk into it: the turf stands at his sides, higher at his far side, and has crept between his legs and round his helmet.
     X = (lo[0] + np.arange(n[0]) * h)[:, None]; Z = (lo[1] + np.arange(n[1]) * h)[None]
-    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out)
+    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out) + 1.15 * ss(1.0, 4.6, X) * ss(13., 9., X) + .55 * ss(-.5, -1.8, Z) * ss(-3.5, -1., X)      # his legs are all but gone into it
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
@@ -355,7 +356,8 @@ def sand_lion(turn=1.05):
     V, J = tidy(V, J[((V[:, 2] > .012) & (r < 1.) & ~((V[:, 1] < -.36) & (V[:, 2] < .17)))[J].all(1)])      # without the wall and the basin it drinks into
     V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
     maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
-    V[:, 2] -= .10 * maw
+    dark = ss(.125, .105, abs(V[:, 0])) * ss(-.24, -.215, V[:, 1]) * ss(-.03, -.06, V[:, 1]) * ss(.20, .16, V[:, 2])
+    V[:, 2] -= .24 * maw
     spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
     V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
     c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88
@@ -366,7 +368,7 @@ def sand_lion(turn=1.05):
     r = 1 + .13 * (1 - abs(np.sin(w))) ** 1.5 * np.cos(v) + .05 * np.sin(v * 13 + 2 * np.sin(w * .5)) * np.cos(v)
     R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .17 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
     k = (np.arange(60)[:, None] * 161 + np.arange(160)).ravel(); K = np.concatenate([np.stack([k, k + 1, k + 162], -1), np.stack([k, k + 162, k + 161], -1)])
-    out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - .95 * maw
+    out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - np.maximum(maw, dark)
     return out
 
 
@@ -397,7 +399,9 @@ def fire_horse():
     P, I = join(*parts); RAW = P; P = P - mid
     a = .40; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 1] * s_, P[:, 1] * c + P[:, 0] * s_, P[:, 2]], -1)      # it climbs
     a = .62; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 2] * s_, P[:, 1], P[:, 2] * c + P[:, 0] * s_], -1)      # and comes at whoever stands at the gate
-    P[:, 1] -= P[:, 1].min(); P = P * (1.93 / P[:, 1].max()); P = crisp(P, I, .5)
+    P[:, 1] -= P[:, 1].min(); P = P * (1.93 / P[:, 1].max())
+    leg = (P[:, 0] > .40) & (P[:, 1] < .90) & (P[:, 2] > .05); k = 1.35 * ss(.47, .60, P[:, 0]) * leg; x, y = P[:, 0] - .545, P[:, 1] - .755      # its far foreleg, stretched out like a trunk, bent at the knee
+    P[:, 0], P[:, 1] = .545 + x * np.cos(k) + y * np.sin(k), .755 + y * np.cos(k) - x * np.sin(k); P = crisp(P, I, .5)
     return done(P, I)
 
 
@@ -487,7 +491,28 @@ def pillar_fallen():
     P, I = join(*parts); return done(P / 4., I)
 
 
-ALL = {"pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
+def crag():
+    """Every land: a ridge of weathered rock, four times as long as it is high, to break the smooth slopes round a giant.
+    ("Rocks" by rodrigogelmi.)"""
+    import fast_simplification
+    P, I = weld(*read(fetch("630c92c7ad7343a3b04b187f60965856"))); P = P - [*((P.min(0) + P.max(0)) / 2 * [1, 0, 1])]; P[:, 1] -= np.percentile(P[:, 1], 2); P = P / P[:, 1].max() * [1, 1.9, 1]; P = crisp(P / 2., I, .6) * 2.
+    P, I = tidy(P, I[(P[I][:, :, 1] > -.02).all(1)])
+    a = np.arctan2(P[:, 2], P[:, 0]); r = np.hypot(P[:, 0], P[:, 2]) / (2.16 * (1 + .09 * np.sin(3 * a + 1) + .05 * np.sin(7 * a) + .03 * np.sin(13 * a + 2)))      # no square corner of the scan is left
+    P, I = tidy(P - np.stack([0 * r, 1.7 * ss(.62, 1., r) ** 1.3, 0 * r], -1), I[(r[I] < 1.).all(1)])      # its flanks go on down: it stands on slopes
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=26000)
+    return done(P.astype(float), I.astype(int))
+
+
+def keep():
+    """Every land: what is left of a tower house, its floors gone, its windows blown out.
+    (Lordscairnie, built about 1500, scanned by FUD-UJEP.)"""
+    import fast_simplification
+    P, I = weld(*read(fetch("5822b33e8e4f447eb136150ee0597f8a"))); P = P - [*((P.min(0) + P.max(0)) / 2 * [1, 0, 1])]; P = P / (P[:, 1].max() - P[:, 1].min()); P[:, 1] -= P[:, 1].max() - 1.
+    P, I = tidy(P, I[(P[I][:, :, 1] > .09).all(1)]); P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=26000); P = P.astype(float); P[:, 1] -= .9 * ss(.14, .09, P[:, 1])      # founded deep: it stands on slopes
+    return done(P, I.astype(int))
+
+
+ALL = {"crag": (crag, 26000, 700), "keep": (keep, 26000, 700), "pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image
