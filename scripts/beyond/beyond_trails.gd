@@ -109,6 +109,8 @@ static func load_stored() -> Dictionary:
 		if not FileAccess.file_exists(path):
 			continue
 		var j = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if path != BAKED and (not j is Dictionary or String(j.get("beside", "")) != FileAccess.get_md5(BAKED)):
+			continue      # solved here beside an older BAKED: its trails may run through what stands there now
 		if j is Dictionary and int(j.get("version", -1)) == VERSION and int(j.get("world", -1)) == BeyondWorldGen.VERSION:
 			return _unpack(j)
 	return {}
@@ -131,7 +133,7 @@ static func _unpack(j: Dictionary) -> Dictionary:
 	return {"key": int(j.key), "nodes": ns, "edges": es}
 
 
-static func _pack(d: Dictionary) -> String:
+static func _pack(d: Dictionary, beside := false) -> String:
 	var ns := []
 	for n in d.nodes:
 		ns.append([snappedf(n.xz.x, 0.1), snappedf(n.xz.y, 0.1), n.name, n.kind])
@@ -145,21 +147,29 @@ static func _pack(d: Dictionary) -> String:
 		for b in e.bridges:
 			br.append([snappedf(b[0].x, 0.1), snappedf(b[0].y, 0.1), snappedf(b[1].x, 0.1), snappedf(b[1].y, 0.1)])
 		es.append({"n": [e.a, e.b], "w": snappedf(e.wear, 0.01), "p": raw, "b": br})
-	return JSON.stringify({"version": VERSION, "world": BeyondWorldGen.VERSION, "key": d.key, "nodes": ns, "edges": es})
+	return JSON.stringify({"version": VERSION, "world": BeyondWorldGen.VERSION, "key": d.key, "beside": FileAccess.get_md5(BAKED) if beside else "", "nodes": ns, "edges": es})
+
+
+## Tells one network from another by where its trails run (its key only knows the places they join).
+static func _course(d: Dictionary) -> int:
+	var h := int(d.key)
+	for e in d.edges:
+		h = hash([h, e.pts, e.wear])
+	return h
 
 
 static func _stored_mask(d: Dictionary) -> PackedByteArray:
 	var path := USER_MASK % VERSION
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-		if f and f.get_length() > 8 and f.get_64() == int(d.key):
+		if f and f.get_length() > 8 and f.get_64() == _course(d):
 			var bytes := f.get_buffer(MASK_N * MASK_NZ * 2)
 			if bytes.size() == MASK_N * MASK_NZ * 2:
 				return bytes
 	var mask := draw_mask(d.edges)
 	var out := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if out:
-		out.store_64(int(d.key))
+		out.store_64(_course(d))
 		out.store_buffer(mask)
 	return mask
 
@@ -254,10 +264,10 @@ static func wear_sight_paths(world: BeyondWorldGen, mask: PackedByteArray) -> vo
 static func _store(d: Dictionary) -> void:
 	var f := FileAccess.open(USER_FILE % VERSION, FileAccess.WRITE)
 	if f:
-		f.store_string(_pack(d))
+		f.store_string(_pack(d, true))
 	var m := FileAccess.open_compressed(USER_MASK % VERSION, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if m:
-		m.store_64(int(d.key))
+		m.store_64(_course(d))
 		m.store_buffer(d.mask)
 
 
