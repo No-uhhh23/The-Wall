@@ -21,6 +21,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const HOLD := 3.0            # Vulkan on the PC: after 1.5 s still up to 0.67 s to wait, after 3 s nothing
 const APART := 0.5           # several new kinds at once are made one after the other
 const LONGEST := 8.0
+const FAST := 80.0           # m/s: nothing the player rides or falls comes nearer faster
+const ASK_AT_MOST := 0.5     # seconds between two looks at a held thing, at the most
 const SHOW_PER_FRAME := 300  # held things out of sight shown at most this many a frame, once ready
 const SETTLE := 1.0          # the last programs asked for have been begun: this long to be finished
 const MOST := 30.0           # whatever the queue says
@@ -41,6 +43,7 @@ var _probe := -1             # a task that starts when all programs asked for be
 var _probe_from := 0.0
 var _probe_done := 0.0       # when it had started
 var _made_to := -1.0         # programs asked for before this second are made
+var _eye_was := Vector3.ZERO  # the camera last frame, to see a jump
 var _showed := ""            # what was shown for the first time in the last frame
 var _frame_from := 0
 var _last := 0.0
@@ -145,19 +148,29 @@ func _look() -> void:
 	if not _held.is_empty():
 		var still := []
 		var shown := 0
+		var jumped := cam != null and cam.global_position.distance_to(_eye_was) > 20.0   # a teleport: ask everything again
+		if cam != null:
+			_eye_was = cam.global_position
 		for h: Array in _held:
+			if now < float(h[3]) and not jumped and cam != null:
+				still.append(h)
+				continue
 			if not is_instance_valid(h[0]) or not h[0].is_inside_tree():
 				continue
 			var waits := false
 			for kind: String in h[1]:
 				waits = not _made(kind, now) or waits
-			if waits and h[0] is MultiMeshInstance3D and now < float(h[2]) + 0.1:      # a field takes longer to look through
+			# Far things can't come near in a moment: asked again only once they might have
+			# (10,968 asked every frame cost 26-35 ms a frame, Jan 1).
+			var must_ask := waits or shown >= SHOW_PER_FRAME
+			if must_ask and cam != null and not jumped and now < float(h[3]):
 				still.append(h)
-			elif waits and (cam == null or not _in_sight(h[0], cam)):
-				h[2] = now
-				still.append(h)
-			elif shown >= SHOW_PER_FRAME and cam != null and not _in_sight(h[0], cam):
-				still.append(h)      # ready, but not all at once: 10,968 in one frame took 1.9 s on the PC (Jan 1)
+			elif must_ask and (cam == null or not _in_sight(h[0], cam)):
+				if waits:
+					h[2] = now
+				if cam != null:
+					h[3] = _next_ask(h[0], cam, now)
+				still.append(h)      # ready ones past the count: not all at once, 10,968 in one frame took 1.9 s on the PC
 			else:
 				shown += 1
 				if shown <= 12:
@@ -190,7 +203,7 @@ func _look() -> void:
 			continue
 		if _may_wait(g, cam):
 			RenderingServer.instance_set_visible(g.get_instance(), false)
-			_held.append([g, waits, now])
+			_held.append([g, waits, now, _next_ask(g, cam, now)])
 			if debug:
 				print("FIRST LOOK keeps back %s for %.1f s or more: %s" % [g.get_path(), float(_making[waits[0]][0]) - now, waits])
 		else:
@@ -213,6 +226,14 @@ func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 			return false
 		up = up.get_parent()
 	return true
+
+
+## When a held thing could first be near enough to matter, at FAST m/s (a mount at full tilt is ~54).
+static func _next_ask(g: GeometryInstance3D, cam: Camera3D, now: float) -> float:
+	var box := g.global_transform * g.get_aabb()
+	var eye := cam.global_position
+	var away := eye.distance_to(eye.clamp(box.position, box.end))
+	return now + clampf((away - NEAR) / FAST, 0.0, ASK_AT_MOST) * randf_range(0.5, 1.0)
 
 
 ## So near that it must be there, whether its programs are ready or not. Asked again every
