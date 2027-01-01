@@ -1,0 +1,5 @@
+continue a save, cold town|88.5|130|1713|
+through a shaft, outpost to beyond|67.7|25|745|
+beyond to outpost|8.5|21|269|
+again to beyond|25.6|14|184|
+death, home again|12.5|22|196|

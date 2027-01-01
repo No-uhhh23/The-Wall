@@ -83,6 +83,7 @@ static func wait() -> void:
 		await tree.create_timer(0.1, true, false, true).timeout
 		at = FileAccess.get_file_as_string(dir + "/ahead_at")
 	if at.to_int() == 0:
+		print("Town ahead: still waking up, the loading builds it")
 		stop()       # still waking up: as above
 		return
 	var got := 0
@@ -141,6 +142,7 @@ static func be_builder(me: Node) -> void:
 			n.queue_free()
 	await tree.process_frame
 	Pace.begin()
+	print("Town ahead: building from %.1f s" % (Time.get_ticks_msec() / 1000.0))      # a log ending here was ended early
 	Pace.budget = 200000                    # no picture to keep moving
 	var land := Thread.new()
 	land.start(VistaFront.keep)

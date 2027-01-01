@@ -7,6 +7,7 @@ extends SceneTree
 ## yaw 0 looks north at the Wall, 180 out over the cliff. up = metres over the ground there (over y 0 if it starts with =).
 ## --serve=DIR stays open: write more views (one a line) to DIR/views.txt, DIR/done appears after them, DIR/quit ends it.
 ## --land leaves the town, the wood and the caves out: the land on both sides, the Wall and the view, up in seconds.
+## "cast=x0,x1,z" there says what throws a shadow on the line from x0 to x1 at z, at the hour of the last picture.
 ## Shaders named in DIR/views.txt as "shader=res://..." are read again from disk first.
 
 var cam: Camera3D
@@ -111,10 +112,46 @@ func _run() -> void:
 				if l.begins_with("shader="):
 					var path := l.substr(7)
 					(load(path) as Shader).code = FileAccess.get_file_as_string(path)
+				elif l.begins_with("cast="):
+					_cast(l.substr(5).split_floats(","))
 				else:
 					await _shoot(l, dn, wall, vista)
 			FileAccess.open(serve + "/done", FileAccess.WRITE).store_string("ok")
 	OS.kill(OS.get_process_id())
+
+
+func _cast(n: PackedFloat64Array) -> void:
+	var d := (world.get_node("Sun") as DirectionalLight3D).global_basis.z
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not gi.is_visible_in_tree():
+			continue
+		var all: Array = []
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+			all = [[(gi as MeshInstance3D).mesh, gi.global_transform]]
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh and (gi as MultiMeshInstance3D).multimesh.mesh:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				all.append([mm.mesh, gi.global_transform * mm.get_instance_transform(i)])
+		for e: Array in all:
+			var box: AABB = (e[1] as Transform3D) * (e[0] as Mesh).get_aabb()
+			var mid := Vector3((n[0] + n[1]) * 0.5, ReachShape.ground(n[0], n[2]), n[2])
+			if not box.grow(absf(n[1] - n[0])).intersects_segment(mid, mid + d * 400.0):
+				continue
+			var tm := (e[0] as Mesh).generate_triangle_mesh()
+			if tm == null:
+				continue
+			var inv := (e[1] as Transform3D).affine_inverse()
+			var hits: Array = []
+			var x := n[0]
+			while x < n[1]:
+				var o := Vector3(x, ReachShape.ground(x, n[2]) + 0.05, n[2])
+				var hit := tm.intersect_ray(inv * o, inv.basis * d)
+				if not hit.is_empty():
+					hits.append([snappedf(x, 0.01), ((e[1] as Transform3D) * (hit.position as Vector3)).snapped(Vector3.ONE * 0.1)])
+				x += 0.04
+			if not hits.is_empty():
+				print("CAST %s: %d hits, %s to %s" % [root.get_path_to(gi), hits.size(), hits[0], hits[-1]])
 
 
 func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:

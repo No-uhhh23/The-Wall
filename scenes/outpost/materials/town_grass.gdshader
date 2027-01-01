@@ -35,7 +35,7 @@ varying float v_s;
 varying float v_far;
 
 void vertex() {
-	float size = length(MODEL_MATRIX[1].xyz);
+	float size = length(MODEL_MATRIX[0].xyz);      // a patch may stand taller than it is wide (reach.gd): its blades stay thin
 	vec3 root = (MODEL_MATRIX * vec4(CUSTOM0.x, 0.0, CUSTOM0.y, 1.0)).xyz;
 	float d = plant_viewer.w > 0.5 ? distance(root, plant_viewer.xyz) : 30.0;
 	float away = smoothstep(thin.x, thin.y, d);
@@ -48,7 +48,7 @@ void vertex() {
 		float clear = 1.0 - smoothstep(0.2, 0.42, paved + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.2);
 		if (!forest && m.r > 0.08 && m.r < 0.92 && max(m.g, max(m.b, m.a)) < 0.2) {      // a lane's edge: as town_ground.gdshader has it
 			float edge_n = sn_fbm(xz * 0.35) * 0.7 + sn_noise(xz * 2.2) * 0.3;
-			float into = m.r - 0.5 + (edge_n - 0.5) * 0.315 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.42 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
+			float into = m.r - 0.5 + (edge_n - 0.5) * 0.315 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
 			clear = 1.0 - smoothstep(-0.05, 0.05, into + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.16);
 		}
 		// A few short tufts push up between the paving stones.
@@ -58,7 +58,7 @@ void vertex() {
 	v_t = UV.y;
 	v_s = UV2.x;
 	v_far = away;
-	v_up = MODEL_MATRIX[1].xyz / size;
+	v_up = normalize(MODEL_MATRIX[1].xyz);
 	if (keep <= 0.001) {
 		VERTEX = root;
 		v_col = vec3(0.0);

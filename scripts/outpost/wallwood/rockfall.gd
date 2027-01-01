@@ -143,6 +143,39 @@ static func build_heaps(parent: Node3D, list: Array, paint: ShaderMaterial, heig
 		mi.add_child(body)
 
 
+## Real stones all over the heaps, thick where they are deep and thinning out into the grass, the big ones low down.
+static func cover(parent: Node3D, list: Array, seed_value: int, height: Callable) -> void:
+	var small: Array[ArrayMesh] = (await shapes()).small
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for c: Vector3 in list:
+		await Pace.rest("rockfall: cover")
+		var lots := [[], []]
+		for k in int(c.z * c.z * 4.2):
+			var p := Vector2(c.x + rng.randf_range(-1.4, 1.4) * c.z, c.y + rng.randf_range(-0.12, 1.2) * c.z)
+			var h := heap(list, p.x, p.y)
+			var tongue := sin(p.x * 0.9) + sin(p.x * 2.3 + 1.0) * 0.6      # rolled out in tongues, not to one line
+			if h < 0.02 and rng.randf() < 0.80 - 0.16 * tongue:
+				continue
+			var low := 1.0 - clampf(h / (c.z * 0.4), 0.0, 1.0)
+			var s := rng.randf_range(0.55, 1.5) + (rng.randf_range(0.4, 2.0) if rng.randf() < 0.10 + 0.16 * low else 0.0)
+			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.35), rng.randf() * TAU, rng.randfn(0, 0.35))) * Basis.from_scale(Vector3(1.25, 0.8, 1.0) * s)
+			(lots[k % 2] as Array).append(Transform3D(b, Vector3(p.x - c.x, float(height.call(p.x, p.y)) + h - 0.06 * s, p.y - c.y)))
+		for q in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = small[(rng.randi() + q) % small.size()]
+			mm.instance_count = lots[q].size()
+			for i in lots[q].size():
+				mm.set_instance_transform(i, lots[q][i])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.position = Vector3(c.x, 0, c.y)
+			mmi.visibility_range_end = 170.0
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(mmi)
+
+
 ## keep_clear, as for sites(): the stones that rolled out also stay off what it names.
 static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, keep_clear := Callable()) -> void:
 	var set: Dictionary = await shapes()

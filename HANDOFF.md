@@ -7,6 +7,34 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Land's End and the west side mended (Dec 31, thread "Fix the outpost's other far end")
+
+Noah: check the outpost's other far end and fix anything that looks bad; a second agent as critic, nothing passes under 8.
+
+- **Land's End** (`west.gd`): `draw_last_bell` (broken plinth, mended frame), `_end_stones`, `_rough` (knots of grass and scrub, blocks thrown in off the wall,
+  clods at the road's edge), `_last_tree` (wind-bent, cloths and bells in it, a kneeling pilgrim), and a real camp beside each wagon (`_camp`, `CAMP`).
+- **The brink's dry wall** (`reach.gd`, `_dry_wall`, `_wall_kind`): eight pieces, 0..3 stand, 4..6 worse and worse, 7 gone altogether with its stones rolled inward.
+  All are as high at their ends (`WALL_END`). More fall toward both ends of the land; in the west whole gaps (the collision behind them is unchanged).
+- **Stones in the open are not black** (`Reach.lift`, `in_open`): the sun stands behind the Wall, so one always sees the shaded side. Out here the stone
+  materials are copies with a warm, brighter shade. The town keeps the cool one. A new stone surface for the reach: add its key to `LIFTED`.
+- **Headstones** lean, and some have sunk (`West.rows`; the third entry is the turf's own place, which stays down). Theirs is a lighter shade still
+  (`lift(mesh, true)`): at the `in_open` shade the small ones were black pegs against the straw. Plants on the barrows throw no shadow (`_place`): a low sun made stripes.
+- **Grass** west of the graveyards stands tall here and short there (`_sow`, `high`). A patch may be taller than wide: `town_grass.gdshader` takes the
+  blade's width from the X axis of the instance, not Y, or the blades turn into leaves.
+- **Ground** (`town_ground.gdshader`, shared with the town): puddles run together in some places and are dry in others, soft muddy rims, none on slopes; road
+  edges more ragged (same sum in `town_grass.gdshader`). `tp_afar`: painted far flowers no longer paler than the grass (they read as spilt lime).
+- **Rubble** (`Rockfall.cover`): real stones over the heaps, rolled out past their edge. Fallen Wall rock closes the last strip instead of a masonry wall.
+- **Galleries in the Wall** (`cliff.gd`) wear the Wall's own rock; their banners were plain white because `J.cloth` puts its dye in the vertex colours
+  of the surface "canvas": a mesh built by hand must pass them on.
+- **Dark line across the grass**: odd facets of the Wall's far pieces threw it. They cast no shade beyond x 270 (`TheWall._far_side`).
+- **Old signs**: `Carving.post(..., 0.0, true)`; old name stones: `Carving.stone(..., true)`. The words stay whole.
+- **Rest of the west**: graveyards without black stones, lodge walls in uneven courses, lychgate footings of field stone, the Kindled fire, barrows that have
+  slumped (`ReachShape.height`), a dozen cairns by the path, mourners worn by frost, camps with stony banks.
+- The lodge is left out of `in_open`: under its roof the brighter shade made the stones look like cut paper.
+- **Bake again** (`tools/reach/bake_reach.gd`, west and east, 20 s) after changing ReachPlaces WAYS/STONES, ReachFolk POSTS or a stamp. Every ground piece now has a
+  skirt at its ends, which closed the thin light seams.
+- **Pictures**: `tests/town_far_shots.gd` with `--land --serve=DIR`; the new command `cast=x0,x1,z` prints what throws shade on that line.
+
 ## Twenty gates carved into the cave (Dec 31, thread "Carve the cave gates into rock", `tools/cave/gates.py`)
 
 Noah: the 16 gates stuck out: they should blend in, be older and dirtier, not brightly coloured, not flat, look carved out

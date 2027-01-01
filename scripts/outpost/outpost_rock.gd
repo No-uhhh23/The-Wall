@@ -9,7 +9,7 @@ extends RefCounted
 ## rock and the ground of whatever region has the same numbers.
 
 const LOOKS := {
-	"crag": {"rock_tile": 3.4, "normal_strength": 1.35, "cap_amount": 0.75, "damp_height": -1.0, "own_color": Color(0.425, 0.405, 0.375)},
+	"crag": {"rock_tile": 3.4, "normal_strength": 1.6, "cap_amount": 0.45, "damp_height": -1.0, "own_color": Color(0.425, 0.405, 0.375)},
 	"boulder": {"rock_tile": 1.9, "normal_strength": 1.5, "cap_amount": 0.5, "damp_height": -1.0, "own_color": Color(0.435, 0.415, 0.38)},
 	"wood": {"rock_tile": 2.2, "normal_strength": 1.5, "cap_amount": 0.9, "damp_height": 0.25, "own_color": Color(0.39, 0.375, 0.35)},
 	"stream": {"rock_tile": 1.3, "normal_strength": 1.1, "cap_amount": 0.0, "damp_height": -1.0, "own_color": Color(0.35, 0.325, 0.28)},

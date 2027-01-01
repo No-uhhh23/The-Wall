@@ -64,6 +64,8 @@ const POSTS := [
 	["willows", Vector2(4.0, -19.0), Vector2(1.0, -9.5), "kneel", "A Lantern-lighter", "female", "folk_gown", LONG, 0.0],
 	["willows", Vector2(-3.4, -20.6), Vector2(-1.0, -9.5), "mourn", "A Mourner", "male", "folk_coat", LONG, 0.0],
 	["last_bell", Vector2(3.2, 3.4), Vector2(-20.0, 8.0), "mourn", "A Pilgrim", "female", "folk_coat", LONG, 0.0],
+	["last_bell", Vector2(-17.6, -2.2), Vector2(-21.0, -3.0), "kneel", "A Pilgrim", "male", "folk_gown", LONG, 0.0],
+	["wagon_w2", Vector2(3.4, 5.4), Vector2(2.0, 4.6), "stir", "A Carter", "male", "folk_vest", DAY, 0.0],
 ]
 ## To and fro: [place, points from its middle ([] = along the Long Walk from x to x), what they carry, called, sex, clothes, pace, hours]
 const WALKS := [
