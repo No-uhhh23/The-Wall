@@ -19,6 +19,7 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
+- The figure in the bag menu (inventory_tab.gd) has its stage's process_mode off while the bag is shut: it was posed, hair and all, every frame of play. Monsters out of view move every 12th frame unless they attack, and past 95/160 m every 6th/8th (MobRig._pace); cloud, 43 monsters out of view: 0.66 -> 0.25 ms a frame.
 
 ## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
 
