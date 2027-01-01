@@ -154,9 +154,9 @@ const OWN := {
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 122.0, 4.0, 52.0, -10.0, Vector2(2, -2), 0.0, -56.0, true],
-		["wonder_onlooker0", 74.0, -6.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
-		["wonder_onlooker1", 77.0, -2.5, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
-		["wonder_onlooker3", 73.0, 2.5, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
+		["wonder_onlooker0", 62.0, -6.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
+		["wonder_onlooker1", 65.0, -2.5, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
+		["wonder_onlooker3", 60.0, 2.5, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
 		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(2, -5), 0.10, 0.0, true],
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
@@ -812,7 +812,7 @@ const VEILS := {
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [-0.25, -1.9, 0.45, Vector2(1.2, 0.7), Color(0.50, 0.62, 0.92), 0.55]],
 	&"stonehorn_rise": [[0.15, 2.3, 0.45, Vector2(1.5, 0.9), Color(0.40, 0.19, 0.20), 0.66]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
-	&"glasswind_steppe": [[1.5, 2.2, 0.8, Vector2(1.7, 1.1), Color(0.36, 0.26, 0.52), 0.55]],
+	&"glasswind_steppe": [[0.35, 2.1, 0.75, Vector2(1.5, 1.3), Color(0.33, 0.23, 0.48), 0.72]],
 }
 
 
@@ -832,7 +832,8 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 				var far_ := it * Vector3(0, 0, -0.3)
 				var low_ := gen.height_at(near_.x, near_.z)
 				var climb := (gen.height_at(far_.x, far_.z) - low_) / 0.6
-				skin.set_shader_parameter("drifted", Vector3(low_ + climb * 0.9, 4.0, climb))
+				skin.set_shader_parameter("drifted", Vector3(low_ + climb * 0.9 + 6.0, 5.0, climb))
+				_dune(it, gen)
 			_by_hour.append([skin, 1.0, 0.45])
 	if STAGE.has(spawn):
 		var how: Array = STAGE[spawn]
@@ -881,7 +882,7 @@ const INNER := {
 		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(0.0, 0.25, -1.0), 1.0, Color(1.0, 0.80, 0.60), 0.08, true], [Vector3(0.1, 1.1, 1.6), 1.6, Color(1.0, 0.82, 0.60), 0.22, false]],
+	"wonder_sand_lion": [[[Vector3(-0.233, 1.412, -0.800), 0.050, Color(1.0, 0.60, 0.18), 1.5, false], [Vector3(0.080, 1.405, -0.725), 0.050, Color(1.0, 0.60, 0.18), 1.5, false], [Vector3(0.0, 0.25, -1.0), 1.0, Color(1.0, 0.80, 0.60), 0.08, true], [Vector3(0.1, 1.1, 1.6), 1.6, Color(1.0, 0.82, 0.60), 0.22, false]],
 		[[Vector3(-1.1, 1.0, -0.9), 1.3, Color(0.62, 0.62, 1.0), 2.0]], Color(1.0, 0.80, 0.56), 15.0],
 }
 
@@ -2534,6 +2535,53 @@ func _litter(region: String, spawn: StringName, gen: BeyondWorldGen) -> void:
 		await drowned.finish()
 		if not is_inside_tree():
 			return
+
+
+## The desert has blown up against the lion: a drift of the land's own sand, steep before him and long on both sides.
+func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
+	const STEP := 2.0
+	const AROUND := Vector2i(66, 74)
+	var turn := on.basis.orthonormalized()
+	var size := on.basis.x.length()
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in AROUND.y:
+		for i in AROUND.x:
+			var x := (i - AROUND.x * 0.5) * STEP
+			var z := (j - AROUND.y * 0.62) * STEP
+			var q := on.origin + turn * Vector3(x - 0.11 * size, 0, z)
+			var out := Vector2(x / (0.42 * size), (z + 0.25 * size) / (0.60 * size))
+			var e := out.length()
+			var wide := lerpf(34.0, 14.0, smoothstep(0.35, 0.95, -out.y / maxf(e, 0.01)))      # metres from his stone to where it runs out
+			var gone := maxf(e - 1.0, 0.0) * size * 0.5 / (wide * (1.0 + 0.22 * sin(x * 0.11 + 1.0) + 0.14 * sin(x * 0.23 - z * 0.07)))
+			var high := (7.5 + 5.5 * clampf(out.x, -1.0, 1.0) + 1.2 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
+			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
+			verts.append(q)
+			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
+			var g := Color8(gen.ground[s * 3], gen.ground[s * 3 + 1], gen.ground[s * 3 + 2])
+			var c := g.srgb_to_linear()
+			c.a = minf(g.r, minf(g.g, g.b)) * 0.5
+			cols.append(c)
+	for j in AROUND.y - 1:
+		for i in AROUND.x - 1:
+			var o := j * AROUND.x + i
+			idx.append_array([o, o + 1, o + AROUND.x, o + 1, o + AROUND.x + 1, o + AROUND.x])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in verts.size():
+		st.set_color(cols[k])
+		st.add_vertex(verts[k])
+	for k in idx:
+		st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Dune"
+	mi.mesh = st.commit()
+	mi.material_override = load("res://art/materials/terrain_beyond.tres")
+	mi.visibility_range_end = 650.0
+	add_child(mi, true)
+	_solid.append_array(mi.mesh.get_faces())
 
 
 func _lay(mesh: Mesh, at: Array, look: Material, what: String, seen: float) -> void:
