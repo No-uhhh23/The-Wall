@@ -37,6 +37,12 @@ uniform bool crown = false;       // the giant head's gilded crown and its gem (
 uniform float rock : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
+uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
+uniform vec3 key = vec3(0.0);              // a giant before a gate: the one great light it stands in comes from here; its other side falls dark
+uniform vec3 drifted = vec3(-9000.0, 1.0, 0.0);    // the land has blown up against its foot: to this height in the world, this many metres of it, and how the ground climbs along its own z
+uniform float hour = 1.0;                 // how much of that there is
+uniform float wet_hide : hint_range(0.0, 1.0) = 0.0;      // the toad: slime in every fold
 uniform float tint : hint_range(0.0, 1.0) = 1.0;            // how much of the rock's blotches show; its relief always does
 uniform float eroded : hint_range(0.0, 1.0) = 0.0;          // sandstone the wind has cut: hard beds stand out, a shadow under each
 uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
@@ -97,6 +103,8 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(mix(30.0, 60.0, weathered), mix(90.0, 190.0, weathered), dist);
+	float giant = step(0.01, dot(key, key));
+	near = mix(near, 1.0 - smoothstep(150.0, 420.0, dist), giant);
 	// What is finer than a few pixels is left out: up on a giant it only broke her face up into blocks.
 	float px = max(length(dFdx(v_o)), length(dFdy(v_o))) / (1.0 + 1.3 * cliff);
 	float see_fine = smoothstep(0.070, 0.020, px);      // details of 0.2 m
@@ -213,6 +221,11 @@ void fragment() {
 			small = mix(vec3(1.0), rock_at(v_o / rock_size.y + 0.77, dx / rock_size.y, dy / rock_size.y, b, 1.0, vec3(0.227, 0.199, 0.181), 0.8 * near * seen, lean), seen);
 		}
 		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * tint * (1.0 - smooth_));
+		if (giant > 0.0) {      // between the great fractures and the grain: breaks as large as a door, and gullies between them
+			float s_ = rock_size.y * 2.3;
+			vec3 door_ = rock_at(v_o / s_ + 0.13, dx / s_, dy / s_, b, 0.0, vec3(0.137, 0.107, 0.088), 0.9, lean);
+			c *= mix(vec3(1.0), pow(door_, vec3(0.75)), rock * max(tint, 0.6));
+		}
 		lean *= rock * (1.0 - smooth_);
 	}
 	vec3 tb = pow(abs(normalize(v_mn)), vec3(4.0));
@@ -233,6 +246,10 @@ void fragment() {
 		float furrow = sn_noise(q) * 0.65 + sn_noise(q * vec2(2.3, 1.6) + 5.0) * 0.35 * near + 0.17 * (1.0 - near);
 		ridge = smoothstep(0.24, 0.66, furrow) * bark;
 		c *= mix(1.0, 0.10 + 1.15 * smoothstep(0.24, 0.66, furrow), bark);
+		vec2 Q = vec2((v_m.x + v_m.z * 0.8) * 10.5 + 1.9 * sn_noise(v_m.xy * 3.1 + v_m.z * 2.0), v_m.y * 2.1 + v_m.z);      // plates as wide as a man, split apart as the limbs grew
+		float plate = smoothstep(0.30, 0.52, abs(sn_noise(Q) - 0.5) * 2.6 + 0.22 * sn_noise(Q * vec2(2.0, 5.0)));
+		ridge = ridge * 0.5 + plate * 0.9 * bark;
+		c *= mix(1.0, 0.16 + 1.0 * plate, bark);
 		// Old bark is never one brown: silver where it is weathered, near black where it stays wet, rust where it has split.
 		float worn_ = tri(v_m * 3.1 + 9.0, tb) * 0.6 + tri(v_m * 9.0, tb) * 0.4;
 		c = mix(c, c * vec3(1.35, 1.38, 1.36), bark * smoothstep(0.40, 0.90, worn_) * 0.6);
@@ -252,7 +269,7 @@ void fragment() {
 		}
 		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
 		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
-		c = mix(c, vec3(0.50, 0.45, 0.26), smoothstep(0.40, 0.85, wart) * 0.75 * throat);
+		c = mix(c, vec3(0.30, 0.29, 0.15), smoothstep(0.40, 0.85, wart) * 0.45 * throat);
 		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}
@@ -262,7 +279,13 @@ void fragment() {
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	d *= 1.0 - throat * smoothstep(0.0, -0.35, v_mn.y);
-	c = mix(c, dust * (0.85 + 0.25 * fine), d);
+	float sanded = 0.0;
+	if (drifted.x > -8000.0) {
+		float over = v_w.y - drifted.x - drifted.z * v_m.z;
+		sanded = 1.0 - smoothstep(0.0, drifted.y, over + (mid - 0.5) * drifted.y * 0.8 + (broad - 0.5) * drifted.y * 1.4 - n.y * drifted.y * 0.4);
+		d = max(d, sanded);
+	}
+	c = mix(c, dust * (0.85 + 0.25 * fine) * mix(vec3(1.0), vec3(0.62, 0.50, 0.42), sanded), d);
 	if (bark > 0.0) {      // moss lies thick on whatever faces up and creeps down the sides in tongues
 		float creep = tri(vec3(v_m.x * 9.0, v_m.y * 3.2, v_m.z * 9.0), tb) * 0.55 + tri(v_m * 27.0, tb) * 0.25 + tri(v_m * 70.0, tb) * 0.16 - 0.08;
 		float moss_ = smoothstep(0.52, 0.86, creep + n.y * 0.48 + (1.0 - cav) * 0.12) * bark;
@@ -410,5 +433,32 @@ void fragment() {
 		// A crest that turns round within a pixel or two caught the low sun in a line of specks.
 		float sharp = smoothstep(0.09, 0.32, length(fwidth(n)));
 		NORMAL = normalize(mix(NORMAL, VIEW, sharp * 0.9 * clamp(tears + cliff, 0.0, 1.0)));
+	}
+	if (giant > 0.0) {
+		vec3 k_ = normalize(key);
+		vec3 turned = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		// Long splits with a worn lip, that run on over folds and limbs.
+		float s1 = abs(tri(v_o * vec3(0.16, 0.085, 0.16) + 51.0 + (mid - 0.5) * 0.25, w) - 0.5);
+		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
+		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
+		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll);
+		float broadly = smoothstep(-0.30, 0.62, dot(n, k_));
+		float closely = smoothstep(-0.45, 0.85, dot(turned, k_));
+		closely = mix(closely, 0.7, sanded);
+		float lit_ = broadly * 0.55 + closely * 0.45;
+		ALBEDO *= mix(vec3(0.20, 0.24, 0.34), vec3(1.42, 1.30, 1.14) * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
+		AO *= mix(0.55, 1.0, lit_);
+		SPECULAR *= mix(0.3, 1.0, lit_);
+	}
+	if (wet_hide > 0.0) {
+		float slime = wet_hide * smoothstep(0.35, 0.62, mid * 0.55 + broad * 0.45);
+		ROUGHNESS = mix(ROUGHNESS, 0.42, slime);
+		SPECULAR = mix(SPECULAR, 0.34, slime);
+		ALBEDO *= 1.0 - 0.30 * slime;
+	}
+	if (rim_light.r + rim_light.g > 0.0) {
+		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's
+		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
+		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 }

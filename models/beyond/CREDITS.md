@@ -10,6 +10,6 @@ The statues themselves are old and free of rights; the scans are theirs, used un
 | wonder_frost_mammoth | Mammuthus primigenius (Blumbach) | Smithsonian | CC0 | https://sketchfab.com/3d-models/229976b3db4646b39c44e57a7e3d8744 |
 | wonder_moss_troll | Troll that smells Christian blood | rigsters | CC BY 4.0 | https://sketchfab.com/3d-models/beadbdd81d454c02b8876230f6665f06 |
 | wonder_sleeper | Wooden Knight Effigy (Southwark Cathedral) | nate_sid | CC BY 4.0 | https://sketchfab.com/3d-models/6f7006f3cf5649f5b5b221ba5c0c9f4a |
-| wonder_sand_lion | Löwe | www.noe-3d.at | CC0 | https://sketchfab.com/3d-models/4522a4cdc1c14190bf1a8811fa27da32 |
+| wonder_sand_lion | Löwe von Asparn (Anton Dominik Fernkorn, 1858) | www.noe-3d.at | CC0 | https://sketchfab.com/3d-models/57a57a99ce1f4e45adee5ae37a91f51b |
 | wonder_fire_horse | Rossbändiger | www.noe-3d.at | CC BY 4.0 | https://sketchfab.com/3d-models/dd74015d1eec43d0a01ada66a8e2ff87 |
 | wonder_fen_toad | Model 11 - Fowler's Toad | DigitalLife3D | CC BY 4.0 | https://sketchfab.com/3d-models/268e8fe5175e49c38b632329337fd002 |
