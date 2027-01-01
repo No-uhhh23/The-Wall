@@ -123,8 +123,9 @@ void fragment() {
 #ifdef GATE
 		// In the passage the rock is laid round the way as one runs a hand along it: straight down or from the side it smeared in the vault.
 		if (v_more.x > 19.5) {
-			s = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-			lay(s, 1.0, UV * vec2(4.0, 3.5) / 4.1, max(lod - 2.04, 0.0), ROCK, to_right, to_up);
+			const vec2 LAID = vec2(4.0, 3.5) / 4.1;
+			s = floor_of(UV * LAID, ux * LAID, uy * LAID, ROCK);      // (sharp at a slant: most of it is seen along the wall)
+			s.bump = to_right * s.bump.x - to_up * s.bump.z;
 			s.c.rgb *= 1.25;      // (as pale as the stone outside, which has the pale kind mixed in)
 			flow = 1.0;
 		} else
@@ -241,7 +242,7 @@ void fragment() {
 	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, v_more.y) * (1.0 - smoothstep(0.25, 0.96, v_more.y));      // candle light that has gone from wall to wall: the last of the rock one makes out
 	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, v_more.y);      // dusk, not a hole
 	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
-	EMISSION += col * vec3(0.80, 0.56, 0.32) * (0.15 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.1) : 0.0)) * mix(0.4, 1.0, s.cav);
+	EMISSION += col * vec3(0.80, 0.56, 0.32) * (0.34 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.1) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
 #endif
 #ifdef MOUTH

@@ -51,10 +51,11 @@ void fragment() {
 		// Each stave has its own life left in it: one still burns, the next is nearly out, and the strokes are broken.
 		vec2 at = (r0 < 0.61 ? back : spin);
 		float life = patchy(at * 3.1 + 7.0) * 1.5 - 0.25 + 0.35 * sin(TIME * 0.5 + atan(at.y, at.x) * 5.0) * patchy(at * 5.0);
-		float torn = smoothstep(0.22, 0.55, patchy(at * 26.0) + life * 0.35);
-		life = clamp(life, 0.26, 1.15);
+		float torn = smoothstep(0.02, 0.42, patchy(at * 26.0) + life * 0.35);
+		life = clamp(life, 0.34, 1.15);
 		float mist = patchy(q * 1.7 + vec2(TIME * 0.05, -TIME * 0.11)) * patchy(q * 3.9 - vec2(TIME * 0.08, TIME * 0.06));
-		a = (m.r * torn * 0.95 * life + m.g * 0.42 * life * life) * breath * near + 0.10 * mist * smoothstep(1.15, 0.2, r0) * near;
+		m.r = smoothstep(0.02 + 0.34 * patchy(at * 34.0 + 3.0), 1.0, m.r + m.g * 0.25);      // thick here, a hair there
+		a = (m.r * torn * 0.95 * life + m.g * 0.42 * life * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
 	}

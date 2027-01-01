@@ -138,9 +138,9 @@ def letters(name, S):
 
 
 def sign(key, S, side):
-    W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (2.05 - LOW) * ppm; k = .50 * ppm
+    W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (1.80 - LOW) * ppm; k = .37 * ppm
     for l in SIGNS[key]:
-        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.085 * ppm); d.line(q, fill=255, width=w, joint='curve')
+        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.064 * ppm); d.line(q, fill=255, width=w, joint='curve')
         for x, y in (q[0], q[-1]): d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
     return np.asarray(im, np.float32) / 255
 
@@ -148,6 +148,47 @@ def sign(key, S, side):
 def cut(mask, ppm, seed, slope, deepest, ragged):
     """A V cut where the mask is, its edges gone ragged."""
     m = nd.gaussian_filter(mask, .006 * ppm) + ragged * noise(mask.shape, .07 * ppm, seed, 3); m = m > .5; return np.minimum(nd.distance_transform_edt(m) / ppm * slope, deepest), m
+
+
+def keeper(x, y, r, tablet):
+    """One of the two who stand in the jambs: height over the ground of their niche, in metres. x, y from the foot of the figure.
+    Hooded, crowned, antlered or helmed; on one side with the land's sign on a round tablet, on the other with a sword, staff or lamp."""
+    lump = lambda X, Y, rx, ry, z, p=.5: z * np.clip(1 - (X / rx) ** 2 - (Y / ry) ** 2, 0, 1) ** p
+    def limb(a, b, ra, rb, z): a, b = np.array(a), np.array(b); d = b - a; t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d @ d), 0, 1); q = np.hypot(x - a[0] - t * d[0], y - a[1] - t * d[1]) / (ra + (rb - ra) * t); return np.where(q < 1, z * np.clip(1 - q * q, 0, 1) ** .5 + .05, 0)
+    kind = r['kind']; w = .44 - .12 * np.clip(y / 2.1, 0, 1) + .05 * np.clip(.35 - y, 0, .35); fold = .5 + .5 * np.cos(x / w * 9.5 + .7 * np.sin(y * 2.1 + r['ph'])); h = np.where((y > -.05) & (y < 2.2), (.07 + .13 * np.clip(1 - (x / w) ** 2, 0, 1) ** .5) * (np.abs(x) < w) - .035 * fold * np.clip(1.5 - y * .5, 0, 1) * (np.abs(x) < w), 0)
+    h = np.maximum(h, lump(x, y - 2.08, .41, .30, .21)); head = y - 2.56 + .03 * r['bow']
+    if kind == 0: peak = 1 - .55 * np.clip((head + .05) / .45, 0, 1); h = np.maximum(h, lump(x / peak, head - .02, .30, .47, .27, .4)); h = np.where((x / peak / .165) ** 2 + ((head + .06) / .27) ** 2 < 1, np.minimum(h, .07 + .05 * np.clip(-head / .2, 0, 1)), h)      # an empty hood
+    else:
+        h = np.maximum(h, lump(x, head, .17, .24, .26)); h = h - .05 * (np.exp(-((np.abs(x) - .065) / .030) ** 2 - ((head - .03) / .022) ** 2) + .6 * np.exp(-(x / .05) ** 2 - ((head + .12) / .014) ** 2)) + .03 * np.exp(-(x / .020) ** 2 - ((head + .03) / .07) ** 2)
+        if kind == 1:
+            for c in (-.16, -.08, 0, .08, .16): h = np.maximum(h, np.where((head > .12) & (head < .46 - abs(c) * .5) & (np.abs(x - c) < .045 * np.clip((.46 - abs(c) * .5 - head) / .2, 0, 1)), .20, 0))
+            h = np.maximum(h, np.where((np.abs(x) < .19) & (np.abs(head - .15) < .045), .25, 0))
+        if kind == 2:
+            for s in (-1, 1):
+                for a, b in (((.07, .18), (.18, .33)), ((.18, .33), (.19, .49)), ((.18, .33), (.31, .38)), ((.13, .27), (.09, .42))): h = np.maximum(h, limb((s * a[0], 2.56 + a[1]), (s * b[0], 2.56 + b[1]), .035, .018, .12))
+        if kind == 3: h = np.where((x / .19) ** 2 + ((head - .02) / .27) ** 2 < 1, np.maximum(h, .12 + lump(x, head - .02, .19, .27, .16)), h); h = h - .07 * ((np.abs(head - .03) < .018) & (np.abs(x) < .12)) - .05 * ((np.abs(x) < .012) & (head < .03) & (head > -.18))
+        h = np.maximum(h, np.where(np.abs(head + .30) < .14, lump(x, head + .30, .25, .16, .22), 0))
+    hand = 1.45 if tablet else 1.55
+    for s in (-1, 1): h = np.maximum(h, limb((s * .34, 2.02), (s * .40, 1.50), .11, .09, .17)); h = np.maximum(h, limb((s * .40, 1.50), (s * (.34 if tablet else .05), hand - (.25 if tablet else 0)), .09, .07, .20))
+    if tablet: q = np.hypot(x, y - 1.45); h = np.where(q < .46, .235 + .03 * ((q > .40) & (q < .455)), h)
+    elif kind in (1, 3): h = np.maximum(h, np.where((np.abs(x) < .05 * np.clip((y - .12) / .25, 0, 1)) & (y < 1.5), .27 - np.abs(x) * .8, 0)); h = np.maximum(h, limb((-.20, 1.42), (.20, 1.42), .035, .035, .22)); h = np.maximum(h, limb((0, 1.45), (0, 1.78), .035, .05, .23))
+    elif kind == 2: h = np.maximum(h, limb((.05, .05), (.02, 2.35), .035, .03, .22)); h = np.maximum(h, lump(x - .02, y - 2.35, .09, .09, .27))
+    else: h = np.maximum(h, limb((0, 1.50), (0, 1.25), .018, .018, .18)); h = np.maximum(h, np.where((np.abs(x) < .11) & (np.abs(y - 1.05) < .19), .25 - .05 * ((np.abs(x) < .07) & (np.abs(y - 1.04) < .12)), 0)); h = np.maximum(h, lump(x, y - 1.24, .14, .08, .26))
+    return h
+
+
+def keepers(X, Y, i, ppm, side, s):
+    """Both of them in their niches, as the ages have left them. Height in metres, and where the niche is."""
+    r = np.random.default_rng(1200 + i); H = np.zeros(X.shape, np.float32); M = np.zeros(X.shape, np.float32); base = .35
+    for sx in (-1, 1):
+        o = dict(kind=(i * 3 + i // 4 + (sx > 0) * (i % 2)) % 4, ph=r.uniform(0, 6), bow=r.uniform(0, 2)); a = (np.abs(X - sx * (HW + .98)) < .62) & (Y > base - .15) & (Y < base + 3.25); iy, ix = np.nonzero(a); b = np.s_[iy.min():iy.max() + 1, ix.min():ix.max() + 1]; x, y = X[b] - sx * (HW + .98), Y[b] - base
+        x = x + .008 * noise(x.shape, .18 * ppm, s + 40 + sx); y = y + .010 * noise(x.shape, .20 * ppm, s + 43 + sx); f = keeper(x, y, o, sx == side); old = np.clip(noise(x.shape, .55 * ppm, s + 46 + sx, 4), -1, 1)
+        f = nd.gaussian_filter(f, .010 * ppm); f = f * (.80 - .42 * np.clip(old, 0, 1)) - .03 * np.clip(noise(x.shape, .12 * ppm, s + 49 + sx, 4) - .25, 0, 1) * (f > .02)
+        if r.random() < .30: cut_ = r.uniform(2.15, 2.45) + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y > cut_, np.minimum(f, .035 + .02 * noise(x.shape, .12 * ppm, s + 55 + sx)), f)      # one has lost the head
+        elif r.random() < .3: cut_ = r.uniform(.35, .8) + .5 * x + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y < cut_, np.minimum(f, .05 + .02 * noise(x.shape, .12 * ppm, s + 55 + sx)), f)      # one the legs
+        edge = .56 + .025 * noise(x.shape, .35 * ppm, s + 58 + sx); q = np.where(y < 2.60, np.abs(x), np.hypot(x, y - 2.60)); n = np.clip((edge - q) / .035, 0, 1) * np.clip((y + .08) / .05, 0, 1)
+        H[b] = np.maximum(f, 0) * n - .085 * n; M[b] = n
+    return H, M
 
 
 def height(door, i, S=2):
@@ -164,6 +205,7 @@ def height(door, i, S=2):
     g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .72); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
     sp = np.clip(noise(sh, .55 * ppm, s + 9, 5) - .55, 0, 1) * keep * worked; h -= np.minimum(sp * .10, .03)      # flakes fallen off
     h -= cracks(sh, ppm, s + 10, 5) * (.25 + .75 * keep)
+    stand, niche = keepers(X, Y, i, ppm, side, s); h = h * (1 - .55 * niche) + stand
     dirt = np.clip(.5 + .8 * noise(sh, .5 * ppm, s + 11, 4, (3.2, 1)), 0, 1) * np.clip((e + .3) / .6, 0, 1); foot = np.clip((1.3 + .5 * noise(sh, .5 * ppm, s + 12) - Y) / 1.1, 0, 1)      # runs of soot and lime down the face, mud at its foot
     own = np.random.default_rng(500 + i); dirt = np.clip(dirt * own.uniform(.7, 1.35), 0, 1)
     for sx in ([-1, 1][i % 2], -[-1, 1][i % 2])[:1 if i % 3 == 2 else 2]:      # soot over the candles (model.Things.candles)
@@ -245,10 +287,10 @@ paced = lambda w: np.where(w < 0, np.interp(w, WAY, LONG), w)      # w along the
 def sheet(i, door, A, loose=False):
     """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into."""
     o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
-    own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.30, .60), own.uniform(-.045, .045), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
+    own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.45, .80), own.uniform(-.05, .05), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
     def world(u, v, w): t = ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / 3.4, 0, 1); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
     # across: from the left foot over the head to the right foot
-    legs = np.linspace(-1., SPRING, 34)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(33, -HW), np.cos(th) * HW, np.full(33, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(33, -1.), np.cos(th), np.full(33, 1.)]; ny = np.r_[np.zeros(33), np.sin(th), np.zeros(33)]
+    legs = np.linspace(-1., SPRING, 52)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(51, -HW), np.cos(th) * HW, np.full(51, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(51, -1.), np.cos(th), np.full(51, 1.)]; ny = np.r_[np.zeros(51), np.sin(th), np.zeros(51)]
     ci = np.unique(np.r_[np.arange(0, len(cx), step), len(cx) - 1]); cx, cy, nx, ny = cx[ci], cy[ci], nx[ci], ny[ci]
     # outward: up the passage, round the edge, over the face
     deep = -np.r_[np.linspace(DEEP, 2.2, 18), np.linspace(1.9, .3, 9)]; face = np.r_[np.arange(.30, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
@@ -267,10 +309,13 @@ def sheet(i, door, A, loose=False):
     H = .17 * ss(.40, .31, rr) * (1 - gone * .75) + hood * ss(1.56, 1.645, rr) * ss(2.24, 2.07, rr) * (1 - np.clip(gone * 1.15, 0, .92)) * (.78 + .34 * np.maximum(NY, 0)) - .12 * ss(.30, .40, rr) * ss(1.68, 1.57, rr)      # a worn inner edge, the band for the name sunk behind it, and a heavy hood standing out over both
     H = H + .24 * ss(.95, .80, up_ + ragged * 1.5 + .18 * vn(U * .8 + k, r * .8, 23.)) * ss(.2, .36, r) * ss(2.55, 2.38, rr) * (1 - .8 * ss(.1, .5, vn(U * 1.1 + k, r * 1.3, 24.)))      # on feet of thicker stone, what is left of them
     H = H - np.minimum(bite * .8, .22) * np.where((r > .36) & (r < 1.56) & (V + NY * r > SPRING), .22, 1.) + .13 * vn(u * .33 + k, v * .33, 1.) + .05 * vn(u * 1.1 + k, v * 1.1, 2.) - .05 * (v - 3) * .3
+    H = H + .20 * ss(.165, .14, np.abs(np.arctan2(NX, NY)) + ragged * .3) * ss(1.50, 1.57, rr) * ss(2.62, 2.50, rr) * (i % 3 != 2) * (V >= SPRING)      # the keystone, where it still hangs
     # and at each gate other pieces of the outer roll have broken away (never of the name)
     lost = np.random.default_rng(700 + i); at_ = np.arctan2(NX, NY)
-    for _ in range(int(lost.integers(2, 5))):
-        ang, wide_, far_ = lost.uniform(-1.9, 1.9), lost.uniform(.16, .40), lost.uniform(1.75, 2.15); d_ = np.hypot(np.where(V < SPRING, np.sign(U) * (math.pi / 2 + (SPRING - V) / 4.), at_) - ang, (r - far_) / 1.5) / wide_
+    for n_ in range(int(lost.integers(2, 5))):
+        ang, wide_, far_ = lost.uniform(-1.9, 1.9), lost.uniform(.16, .40), lost.uniform(1.75, 2.15)
+        if n_ == 0 and i % 4 == 1: ang, wide_, far_ = [-1, 1][i // 4 % 2] * lost.uniform(.5, 1.1), lost.uniform(.55, .75), 2.15      # here a third of the hood has come down
+        d_ = np.hypot(np.where(V < SPRING, np.sign(U) * (math.pi / 2 + (SPRING - V) / 4.), at_) - ang, (r - far_) / 1.5) / wide_
         H = H - lost.uniform(.16, .30) * ss(1.08, .86, d_ + .30 * fbm(u * 1.5 + k, v * 1.5, 13., 7, 3)) * ss(1.38, 1.52, r)
     H = H - sunk * ss(2.75, 2.3, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
     if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(2.3, 3.3, r), H)
@@ -278,27 +323,27 @@ def sheet(i, door, A, loose=False):
     smooth = world(u, v, W)
     # the picture's letters, in the points as well (soft: the picture has the edges)
     if not loose:
-        h, _, _, ppm = height(door, i, 1); h = nd.gaussian_filter(np.minimum(h, 0), .028 * ppm); d = nd.map_coordinates(h, [(HIGH + LOW - v) * ppm - .5, (u + WIDE / 2) * ppm - .5], order=1, mode='nearest'); W = W + d * (K == 2) * ss(2.4, 2., r)
+        h, _, _, ppm = height(door, i, 1); h = nd.gaussian_filter(np.clip(h, -.2, .3), .030 * ppm); d = nd.map_coordinates(h, [(HIGH + LOW - v) * ppm - .5, (u + WIDE / 2) * ppm - .5], order=1, mode='nearest'); W = W + d * (K == 2) * ss(2.4, 2., r)
     P = world(u, v, W); n, m = u.shape; idx = np.arange(n * m).reshape(n, m); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]
     P, sm = P.reshape(-1, 3), smooth.reshape(-1, 3); f = np.cross(sm[T[:, 1]] - sm[T[:, 0]], sm[T[:, 2]] - sm[T[:, 0]]); mid = np.flatnonzero((r[:-1, :-1].ravel() > 1) & (r[:-1, :-1].ravel() < 1.5)); 
     if (f[mid] @ o).mean() < 0: T = T[:, [0, 2, 1]]; f = -f
     N = np.zeros_like(sm); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     way = np.r_[0, np.cumsum(np.hypot(np.diff(cx), np.diff(cy)))]; way = np.broadcast_to(way, u.shape); tun = K < 1
-    uv = np.stack([np.where(tun, paced(W) / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3.5, (HIGH + LOW - v) / HIGH), np.where(tun, len(SIGNS), i), ss(-8.6, -11.0, W)], -1).reshape(-1, 4)
+    uv = np.stack([np.where(tun, paced(W) / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3.5, (HIGH + LOW - v) / HIGH), np.where(tun, len(SIGNS), i), ss(-8.4, -10.4, W)], -1).reshape(-1, 4)
     worked = np.where(K == 2, ss(2.6, 1.7, r + .5 * vn(u * .8 + k, v * .8, 6.)), 1.).ravel()
     if loose: return P, T
     # the passage's own floor, trodden hollow, soil banked against the walls; it runs out under the ground before the gate
     from scipy.spatial import cKDTree
-    ground = np.vectorize(lambda x, z: F.ground(x, z, -5., A[0], A[8], A[7], A[3]), otypes=[float]); fw = np.r_[np.linspace(-DEEP, -4, 18), np.linspace(-3.75, 1.1, 27)]; fu = np.linspace(-1, 1, 47); fu = np.sign(fu) * np.abs(fu) ** .8; FU, FW = np.meshgrid(fu * (HW + .5), fw); FU = FU + bent(i, FW)
+    ground = np.vectorize(lambda x, z: F.ground(x, z, -5., A[0], A[8], A[7], A[3]), otypes=[float]); fw = np.r_[np.linspace(-DEEP, -4, 18), np.linspace(-3.75, 1.1, 27)]; fu = np.linspace(-1, 1, 47); fu = np.sign(fu) * np.abs(fu) ** .8; FU, FW = np.meshgrid(fu * (HW + 1.1), fw); FU = FU + bent(i, FW)
     q = world(FU, np.zeros_like(FU), FW); y = ground(q[..., 0], q[..., 2]); q[..., 1] = y; flat = q.reshape(-1, 3); near = np.flatnonzero((v.ravel() < 1.6) & (np.arange(n * m) >= m)); tree = cKDTree(P[near])
     far_, hit = tree.query(flat + [0, .15, 0]); far_ = np.hypot(*(flat - P[near][hit])[:, [0, 2]].T); wall_ = P[near][hit] - at; clear = np.abs(wall_ @ side - bent(i, wall_ @ o)) > np.abs(FU - bent(i, FW)).ravel()
-    gap = np.clip(far_ * (clear | (FW.ravel() > 0)), 0, 3).reshape(FU.shape); lie = vn(FU * 1.1 + k, FW * .8, 11.); bank = (.34 + .26 * lie) * np.clip(1 - gap / (.75 + .35 * vn(FU + k, FW * 1.3, 12.)), 0, 1) ** 1.7 * ss(.55, -.5, FW) * np.where(FW > -.6, ss(1., .85, np.abs(fu)), 1.)
+    gap = np.clip(far_ * (clear | (FW.ravel() > 0)), 0, 3).reshape(FU.shape); lie = vn(FU * 1.1 + k, FW * .8, 11.); bank = (.34 + .26 * lie) * np.clip(1 - gap / (.75 + .35 * vn(FU + k, FW * 1.3, 12.)), 0, 1) ** 1.7 * ss(.55, -.5, FW) * np.where(FW > -.6, ss(1., .74, np.abs(fu)), 1.)
     q[..., 1] = y + .05 + bank + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .025 * vn(FU * 3 + k, FW * 3, 8.) - .24 * ss(-.4, .9, FW); idx = np.arange(FU.size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; lay = q[..., 1].copy(); q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
     # how far it is to the other surface (wall to ground, ground to wall): rides on the picture's number, 2.5 m = .4
     low_ = np.flatnonzero(v.ravel() < 3.); pl = P[low_]; up = ground(pl[:, 0] + o[0] * .25 * (K.ravel()[low_] == 2), pl[:, 2] + o[2] * .25 * (K.ravel()[low_] == 2)); d2, at2 = cKDTree(q[:, [0, 2]]).query(pl[:, [0, 2]]); up = np.where(d2 < .5, np.maximum(up, lay.ravel()[at2]), up); lift = np.ones(n * m); lift[low_] = np.clip((pl[:, 1] - up) / 2.5, 0, 1); uv[:, 2] += lift * .4
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
-    uv2 = np.stack([paced(FW) / 4., FU / 3.5, len(SIGNS) + np.clip(gap / 2.5, 0, 1) * .4, ss(-8.6, -11.0, FW)], -1).reshape(-1, 4)
+    uv2 = np.stack([paced(FW) / 4., FU / 3.5, len(SIGNS) + np.clip(gap / 2.5, 0, 1) * .4, ss(-8.4, -10.4, FW)], -1).reshape(-1, 4)
     return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)]      # (2: floor)
 
 
