@@ -1,0 +1,88 @@
+# Lag measurement on a separate COPY of the game with a COPY of the user folder. Args: godot.exe, commit
+# Never writes in the real project or the real user folder. Stops only the Godot it started itself.
+$ErrorActionPreference = 'Stop'
+$godot = $args[0]; $commit = $args[1]
+$proj = 'C:\Users\noahm\OneDrive\Documents\the-wall'
+$realUser = Join-Path $env:APPDATA 'Godot\app_userdata\The Wall'
+$tmp = Join-Path $env:TEMP 'the-wall-lag'
+$copy = Join-Path $tmp 'game'
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Idle {
+  [StructLayout(LayoutKind.Sequential)] struct L { public uint s; public uint t; }
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref L l);
+  public static double Secs() { L l = new L(); l.s = 8; GetLastInputInfo(ref l); return unchecked((uint)Environment.TickCount - l.t) / 1000.0; }
+}
+'@
+$mine = 0
+function Other { Get-Process | Where-Object { ($_.ProcessName -like '*godot*' -or $_.ProcessName -like 'The Wall*' -or $_.ProcessName -like 'TheWall*') -and $_.Id -ne $script:mine } }
+function Guard($idle) {
+  if (Other) { Write-Output 'STOP: a Godot or the game is open'; exit 3 }
+  if ([Idle]::Secs() -lt $idle) { Write-Output "STOP: someone used the PC $([int][Idle]::Secs()) s ago"; exit 6 }
+}
+if (-not (Test-Path $godot)) { Write-Output "STOP: no Godot at $godot"; exit 4 }
+if (Test-Path $tmp) { Write-Output "STOP: $tmp exists already"; exit 5 }
+Guard 600
+$before = (Get-ChildItem $realUser -File | Where-Object { $_.Name -like 'save_*' -or $_.Name -like 'settings*' } | Get-FileHash).Hash -join ','
+$tmpUser = Join-Path $tmp 'Godot\app_userdata\The Wall'
+New-Item -ItemType Directory -Force $tmpUser, (Join-Path $tmp 'out') | Out-Null
+robocopy $realUser $tmpUser /E /XD ziva ziva_cef_profile_156 ziva_cef_profile_156-2 logs objectdb_snapshots /XF ziva* /NFL /NDL /NJH /NJS | Out-Null
+$ErrorActionPreference = 'Continue'
+git clone -q --no-checkout $proj $copy
+git -C $copy fetch -q https://github.com/No-uhhh23/The-Wall.git claude/project-thread-vu5eej
+git -C $copy checkout -q --detach $commit
+$ErrorActionPreference = 'Stop'
+$head = git -C $copy rev-parse HEAD
+Write-Output "copy at $head"
+if (-not (Test-Path (Join-Path $copy 'tests\lag_walk.gd'))) { Write-Output 'STOP: the copy has no lag_walk.gd'; exit 7 }
+# files git does not carry, and the import cache (new files only)
+if (Test-Path (Join-Path $proj 'models\lily\lily.vrm')) { robocopy (Join-Path $proj 'models\lily') (Join-Path $copy 'models\lily') *.vrm /XC /XN /XO /NFL /NDL /NJH /NJS | Out-Null }
+robocopy (Join-Path $proj '.godot') (Join-Path $copy '.godot') /E /XD editor shader_cache /NFL /NDL /NJH /NJS | Out-Null
+$oldApp = $env:APPDATA; $env:APPDATA = $tmp
+function Go($name, $secs, [string[]]$a) {
+  Guard 120
+  $o = Join-Path $tmp "out\$name.log"; $t = Get-Date
+  $p = Start-Process $godot -ArgumentList $a -WorkingDirectory $copy -PassThru -RedirectStandardOutput $o -RedirectStandardError "$o.err"
+  $script:mine = $p.Id; $why = 'time limit'
+  while (-not $p.HasExited -and ((Get-Date) - $t).TotalSeconds -lt $secs) {
+    Start-Sleep 2
+    if ([Idle]::Secs() -lt 4) { $why = 'someone is using the PC'; break }
+    if (Other) { $why = 'another Godot was opened'; break }
+  }
+  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(20000) | Out-Null; Write-Output "$name STOPPED: $why" }
+  $script:mine = 0
+  Write-Output ("== {0}: {1:n0} s" -f $name, ((Get-Date) - $t).TotalSeconds)
+  if ($why -ne 'time limit') { throw $why }
+  Select-String -Path $o, "$o.err" -Pattern '^LAG|\[stall\]|Startup PSO|Invalid Vulkan|SCRIPT ERROR|threaded_cull' | ForEach-Object { $_.Line }
+}
+$q = '"' + $copy + '"'
+$walk = @('--rendering-driver', 'vulkan', '--windowed', '--resolution', '1920x1080', '--audio-driver', 'Dummy', '--path', $q, '--script', 'res://tests/lag_walk.gd')
+$ov = Join-Path $copy 'override.cfg'
+$own = Join-Path $tmp 'TheWallLagTest'   # APPDATA points at $tmp, so the test's own user folder lands here
+$app = "[application]`r`n`r`nconfig/use_custom_user_dir=true`r`nconfig/custom_user_dir_name=`"TheWallLagTest`"`r`n"
+$cull = "`r`n[rendering]`r`n`r`nlimits/spatial_indexer/threaded_cull_minimum_instances=10000000`r`n"
+if (Test-Path $ov) { $env:APPDATA = $oldApp; Write-Output 'STOP: the copy has an override.cfg of its own'; exit 8 }
+try {
+  Go 'import' 900 @('--headless', '--path', $q, '--import')
+  # with a copy of the real stores: is the pipeline store accepted, and how big is it
+  Go 'verbose' 90 @('--verbose', '--rendering-driver', 'vulkan', '--windowed', '--resolution', '1920x1080', '--audio-driver', 'Dummy', '--path', $q)
+  # from here an own, empty user folder with only the settings in it, so the quality is Noah's
+  New-Item -ItemType Directory -Force $own | Out-Null
+  Copy-Item (Join-Path $tmpUser 'settings.cfg') $own
+  Set-Content -Path $ov -Encoding ascii -Value $app
+  Go 'A0_cold' 1200 $walk
+  Go 'A1' 900 $walk
+  Go 'A2' 900 $walk
+  Set-Content -Path $ov -Encoding ascii -Value ($app + $cull)
+  Go 'B1' 900 $walk
+  Go 'B2' 900 $walk
+  Go 'C1' 900 ($walk + '--' + '--guard')
+  Go 'C2' 900 ($walk + '--' + '--guard')
+} catch { Write-Output "ENDED EARLY: $_" } finally {
+  $env:APPDATA = $oldApp
+  if (Test-Path $ov) { Remove-Item $ov }                    # both made above, in the test folder only
+  if (Test-Path $own) { Remove-Item -Recurse -Force $own }
+}
+$after = (Get-ChildItem $realUser -File | Where-Object { $_.Name -like 'save_*' -or $_.Name -like 'settings*' } | Get-FileHash).Hash -join ','
+Write-Output ('saves and settings unchanged: ' + ($before -eq $after))
+Write-Output "logs in $tmp\out"
