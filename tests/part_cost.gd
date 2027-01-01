@@ -2,15 +2,17 @@ extends SceneTree
 ## What each thing in the picture costs at the slowest spots of the lag walk: one is switched off at a time, and the
 ## whole frame, the processor's share of drawing and the graphics card's time are read with and without it.
 ##   godot --rendering-driver vulkan --windowed --resolution 1920x1080 --audio-driver Dummy --path . \
-##     --script res://tests/part_cost.gd [-- --only=town|beyond --frames=150]
+##     --script res://tests/part_cost.gd [-- --only=town|beyond --frames=150 --base]
 ## About 3 minutes a place on the PC. Prints PART lines: "saves" is what is gained with the thing off, in ms:
 ## frame / drawing on the processor / graphics card. Under 0.3 is noise.
+## --base: only the four directions at each spot, nothing switched off (to compare two ways of starting the game).
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
 const BEYOND := [Vector2(-339, -159), Vector2(-431, -1065), Vector2(-395, -1651), Vector2(-558, 99)]
 
 var only := ""
 var frames := 150
+var base := false
 var ctl: Node
 
 
@@ -20,6 +22,8 @@ func _initialize() -> void:
 			only = a.substr(7)
 		elif a.begins_with("--frames="):
 			frames = int(a.substr(9))
+		elif a == "--base":
+			base = true
 	_run.call_deferred()
 
 
@@ -136,6 +140,8 @@ func _spot(label: String, at: Vector2) -> void:
 		if m.x > worst.x:
 			worst = m
 			yaw = y
+	if base:
+		return
 	if ctl:
 		ctl._yaw = deg_to_rad(yaw)
 	await create_timer(1.5).timeout
