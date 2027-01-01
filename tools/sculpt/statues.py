@@ -153,7 +153,7 @@ def feather(root, along, side, up, long, wide, rng, cut=1.):
         for t in ts:
             w = wide * min(1., (t / .16) ** .5 if t < .16 else 1.) * max(.10, (1 - max(0., (t - .58) / .42) ** 2.4)) ** .62
             for u in us:
-                h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) - long * .10 * t * t - back * wide * .16
+                h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) * float(ss(.02, .46, t)) - long * .05 * t * t - back * wide * .16      # flat at the root, so that the row above covers it
                 notch = .012 * np.sin(u * 9 + t * 23) * (abs(u) == 1)
                 V.append(root + along * (t * long) + side * (u * w * (1 + notch * 6)) + up * h)
     V = np.array(V); n = len(us); m = len(ts); J = []
@@ -179,7 +179,7 @@ def feathers(P, wing):
                 if rng.random() < (.09 if row < 2 else .03): continue
                 a = -.10 + .46 * t ** 1.4 + rng.normal(0, .034 if row < 2 else .020); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .004)
                 L = long * (.72 + .42 * t) * rng.uniform(.86, 1.10); d = np.array([s * np.sin(a), -np.cos(a), 0.])
-                z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
+                z0 = face(s * x, y) + .002 + .0110 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .006 + .0105 * row
                 d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
                 out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.42, rng, rng.uniform(.50, .88) if rng.random() < .13 else 1.))
     return join(*out)
@@ -210,7 +210,7 @@ def king_iron(h=.0075):
     from feast import Rod
     from weeper import Loft, Ball, grid
     out = []
-    def cast(name, lo, hi, step, make=None, boxes=()):
+    def cast(name, lo, hi, step, make=None, boxes=(), broken=0.):
         a = Animal("king_" + name)
         if make: make(lambda s, k=.01: a.add("b", s, k, mirror=False))
         else: a.add("b", Ball((0, -3., 0), (.01,) * 3), .01, mirror=False)
@@ -219,6 +219,7 @@ def king_iron(h=.0075):
             for c, b, r in boxes:
                 q = [np.abs(X - c[0]) - b[0], np.abs(Y - c[1]) - b[1], np.abs(Z - c[2]) - b[2]]
                 G = np.minimum(G, np.sqrt(sum(np.maximum(v + r, 0) ** 2 for v in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]) + r, 0) - r)
+            if broken: G = G + broken * np.clip((np.abs(X - .03) - .16) / .12, 0, 1) * (np.clip(noise(ax, 1.9, 61, 4) - .16, 0, 1) + .5 * np.clip(noise(ax, 5.2, 67, 3) - .30, 0, 1))      # corners fallen off, edges bitten
             return G + noise(ax, 2.6, 41, 3) * .012 + noise(ax, 9., 47, 2) * .004 - F
         P, _, I, _ = mesh(a, step, lo, hi, relief, soft=.45); out.append((P, I))
     hc = A((-.075, 1.790, -.215)); yaw = .40; c, s_ = np.cos(yaw), np.sin(yaw)
@@ -245,12 +246,12 @@ def king_iron(h=.0075):
     seat = [((0, .30, -.45), (.52, .32, .16), .014)]
     for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
     cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
-    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))])
+    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))], .42)
     def crag(ax, F):                                                                                       # living rock under the steps, torn on every side
-        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.24, np.abs(Z) - 1.20) * .72 + np.hypot(X, Z) * .10 - .14
-        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .29), -Y - 1.45) - F
+        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.38, np.abs(Z) - 1.34) * .72 + np.hypot(X, Z) * .10 - .14
+        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .30 - .30 * np.clip(noise(ax, 2.3, 71, 4) - .02, 0, 1)), -Y - 1.45) - F
     a_ = Animal("king_crag"); a_.add("b", Ball((0, -4., 0), (.01,) * 3), .01, mirror=False)
-    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.24, 1.9), crag, soft=.45); out.append((P, I))
+    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.06, 1.9), crag, soft=.45); out.append((P, I))
     return out
 
 
@@ -357,7 +358,7 @@ def sand_lion(turn=1.05):
     V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
     maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
     dark = ss(.125, .105, abs(V[:, 0])) * ss(-.24, -.215, V[:, 1]) * ss(-.03, -.06, V[:, 1]) * ss(.20, .16, V[:, 2])
-    V[:, 2] -= .24 * maw
+    V[:, 2] -= .12 * maw
     spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
     V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
     c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88

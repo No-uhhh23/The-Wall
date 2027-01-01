@@ -105,9 +105,12 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   whole Wall up to 750 m (`foot/tall_0/1.res`, `carve_foot.py <dir> tall high`); `loose()` makes six broken chunks (`foot/chunk_*.res`) which `Rockfall.strew` lays on the last steps.
   Detail comes from `art/textures/wall_slate.png` (`slate_tex.py`). `stone()` in `carve_foot.py` is the one place for the stone's colours. `MawGlow` (cave_dressing.gd,
   maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
+- The stone's surface is the cave's photo scan (`art/cave/rock.webp` layer 1), laid flat on every face. Pillars stand in two rows (`layer` in `blocks()`), the second fills the clefts of the
+  first. `MawBack` (cave_dressing.gd): black sheet in the cave's crack, drawn only from 78 m off; without it the sky showed through at a slant. Plugs in `carve_foot.py shards()` close
+  crannies `way_out_test` found: after any new bake of the shards run it at both spots, a new one often opens.
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
-- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5 (a critic alone swings by about 1).
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6 (a critic alone swings by about 1).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
@@ -390,6 +393,7 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **Round 40 (Jan 1), the ground and what stands on it.** `terrain_pbr`: a second, finger-sized layer of the ground's own photo within 26 m of the eye (`close_`), sharper mip choice in `ground_one`, 16x anisotropy in project.godot. `gate_sights.gd`: `_undergrowth` (`UNDERGROWTH`: clumps of ferns, heather, young trees beside the way) and `_ruins` (`RUINS`: columned halls with rubble, joined into 3 draws). `sight_glow`: a bank with `calm` and `above` (6th and 7th entry of `STAGE`) is still air, light low over the land, instead of smoke. `_sun_in_leaves` is gone again.
 - **Round 39 (Jan 1), the middle distance.** `wonder_crag` and `wonder_keep` (free scans, `crag()`/`keep()` in tools/sculpt/statues.py) stand at both sides of seven giants; in `GateSights.OWN` the second and third numbers are metres ahead and metres to the right, not degrees. Both go down well below the ground, so they can stand on slopes. Every land got a colour of its own for the evening (`DUSK` in beyond_atmosphere.gd, `STAGE`/`VEILS` in gate_sights.gd): a sandstorm behind the lion, cold slate behind the smith king so that lava is the only warmth, clean blue for the frost. New: `_host` (burned army), `_sun_in_leaves` (forest), a heap of sand under the lion's paws in `_dune`, `hangs` in flame.gdshader for fires on something in the air. The knight's feet are cut off under the turf on purpose and his waterfall is gone.
 - **Round 38, Jan 1 (after PR 610): the land belongs to its giant.**
   - Global shader vec4s `giant_deed` (x, z, reach, kind: 1 burned, 2 trodden, 3 lit by its heart) and `giant_step`, set by `gate_sights.gd` (`DEEDS`, `_did`) for the nearest gate; read by `terrain_pbr` and `turf`. `GateSights.spoils(x, z)` keeps plants off burned ground.

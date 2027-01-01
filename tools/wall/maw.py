@@ -91,7 +91,7 @@ def _splinters():
             off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
             q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
             made.append((a + off, q / np.linalg.norm(q), L * cut * r.uniform(.42, .9), th * r.uniform(.24, .46), th * flat * r.uniform(.25, .5), 1. if r.random() < .6 else r.uniform(.6, .85), r.uniform(-.4, .4)))
-    for j in range(4):
+    for j in range(2):
         side = 1 if j % 2 else -1
         y = r.uniform(0., 132.); h = float(hole_half(np.array([y]))[0])
         if y < 14. and h < 20.: continue
@@ -103,29 +103,30 @@ def _splinters():
     # Where a giant leaves the Wall the rock round it is cracked into slabs that lean the way it points.
     for a, b, th, flat, cut in SPIKES[:8]:
         a, b = np.array(a), np.array(b); ax = (b - a) / np.linalg.norm(b - a)
-        for j in range(6):
+        for j in range(2):
             up = np.array([0., 1. if j % 2 else -1., 0.])
             q = ax + up * r.uniform(.0, .32) + np.array([0., 0., r.uniform(.0, .2)]); q /= np.linalg.norm(q)
             L = r.uniform(22., 36.); w = r.uniform(5.6, 8.0)
             made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5))); KIND.append('root')
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
-    for j in range(48):                      # (in tufts of six, one tall, the rest leaning away from it)
+    for j in range(30):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
-        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 4.; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
+        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 2.5; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
         turn = r.uniform(0, 6.28); tall = j % 6 == 0
+        if j % 6 > 3: continue
         a = hub + (0. if tall else 1.) * np.array([np.cos(turn) * 4.5, r.uniform(-3., 0.), np.sin(turn) * 4.5])
         q = np.array([-side * .3 + (0. if tall else .55) * np.cos(turn), 1., .15 + (0. if tall else .5) * np.sin(turn)]); q /= np.linalg.norm(q)
-        th = r.uniform(3.0, 4.4) + 1.0 * far if tall else r.uniform(1.7, 2.8)
+        th = r.uniform(4.2, 6.2) + 1.0 * far if tall else r.uniform(2.6, 3.8)
         made.append((a, q, 9. + th * r.uniform(3.6, 5.6), th * .85, th * r.uniform(.4, .6), 1., r.uniform(-.6, .6))); KIND.append('tooth')
     return made
 
 def _rows():
     """The second and the third row behind the giants, smaller and deeper in: they fill the gaps between the first ones."""
     r = np.random.default_rng(131); made = []; light = []
-    for row, (n, d0, d1, reach, thick, shine) in enumerate([(9, 15., 27., .68, .115, .46), (11, 5., 15., .86, .085, .20)]):
+    for row, (n, d0, d1, reach, thick, shine) in enumerate([(7, 15., 27., .68, .115, .46), (9, 5., 15., .86, .085, .20)]):
         for side in (-1, 1):
             for j in range(n):
-                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 134.])
+                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 104.])
                 h = float(hole_half(np.array([y]))[0]); m = float(hole_mid(np.array([y]))[0])
                 up = np.interp(y, [0, 40, 66, 134], [1.15, .35, -.3, -1.5]) + r.normal(0, .16)
                 a = np.array([m + side * (h + 5.), y - 4. * up, d0])
