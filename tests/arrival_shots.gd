@@ -19,7 +19,7 @@ var args := {"gate": "amber_meadow", "hours": "17.3", "out": "/tmp/arrive", "vie
 var land: Land
 var cam: Camera3D
 var air: BeyondAtmosphere
-var cover: BeyondGroundCover
+var cover: Node      # loaded late: its scripts name autoloads, which are not there yet when this one is read
 var wall: TheWall
 var marker: Marker3D
 var _t: BeyondTerrain
@@ -138,19 +138,19 @@ func stand_at(spawn: StringName) -> void:
 			most = piece[2]
 			_goal = piece[1].origin + Vector3.UP * most * 0.8
 	if Sights.OWN.has(spawn):      # its giant always comes first
-		_goal = ahead[spawn][0][1].origin + Vector3.UP * 26.0
+		_goal = ahead[spawn][0][1].origin + Vector3.UP * (ahead[spawn][0][1].basis.x.length() if ahead[spawn][0][0] in Sights.GIANTS else 26.0)
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)
 	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn), land.gen, spawn)
 	for piece: Array in ahead[spawn]:
 		print("SIGHT %s %.0f m off" % [piece[0], piece[1].origin.distance_to(marker.position)])
-	var things := BeyondScatter.new()
+	var things: Node3D = load("res://scripts/beyond/beyond_scatter.gd").new()
 	things.name = "Scatter"
 	land.add_child(things)
 	land.scatter = things
 	await things.build(land.gen, clear + Sights.openings(ahead, land.gen), marker.position)
-	cover = BeyondGroundCover.attach(land, clear)
+	cover = load("res://scripts/beyond/beyond_groundcover.gd").attach(land, clear)
 
 
 func ground(x: float, z: float) -> float:
@@ -181,9 +181,11 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = eye + ahead.rotated(Vector3.UP, 0.5) * 10.0 + Vector3.DOWN * 0.4
 		"walk":
-			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.31)
+			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.36 if args.gate == "mirefen_shallows" else 0.31)
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = _goal
+			if args.gate != "glasswind_steppe":
+				to.y = clampf(to.y, eye.y + eye.distance_to(to) * 0.10, eye.y + eye.distance_to(to) * 0.24)
 			var on := ((_goal - eye) * Vector3(1, 0, 1)).normalized()
 			var by := eye + on * 5.0 + on.cross(Vector3.UP) * -1.3
 			by.y = ground(by.x, by.z)

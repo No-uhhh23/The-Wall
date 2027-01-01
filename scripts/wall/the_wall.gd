@@ -455,9 +455,21 @@ func sync_with_scene() -> void:
 				m.set_shader_parameter("air_horizon", air[0])
 				m.set_shader_parameter("air_zenith", air[1])
 				m.set_shader_parameter("air_share", air[2])
+				# Its foot sinks into the air that lies over the land before it, or the whole Wall seems to hang above the ground.
+				m.set_shader_parameter("foot_color", haze.lerp(air[0], air[2]))
+				m.set_shader_parameter("foot_density", env.fog_density * 1.8)
+				m.set_shader_parameter("foot_height", 75.0)
+				if _sun and _sun.visible:
+					var su := _sun.light_color.srgb_to_linear() * _sun.light_energy * env.fog_sun_scatter
+					m.set_shader_parameter("foot_sun", Vector3(su.r, su.g, su.b))
+					m.set_shader_parameter("foot_sun_dir", _sun.global_basis.z.normalized())
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
+		if scene_fog:      # out there the low sun stands on it: rose and gold, not smoke
+			var sky_: Color = air[0]
+			_mist_mat.set_shader_parameter("cloud_color", Color(0.62, 0.58, 0.68).lerp(sky_, 0.45) * k)
+			_mist_mat.set_shader_parameter("lit_color", Color(1.0, 0.95, 0.90).lerp(sky_, 0.4) * minf(k * 1.25, 1.2))
 		_mist_mat.set_shader_parameter("haze_color", haze)
 	if _bank_mat:      # (greyer than that mist: it lies in the great maw's shade)
 		var hue := Color(haze.r, haze.g, haze.b) * (1.0 / maxf(haze.get_luminance(), 0.01))

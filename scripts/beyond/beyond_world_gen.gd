@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 28
+const VERSION := 29
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -228,9 +228,34 @@ func generate(passes := true) -> void:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
 			_open_view(s, arrivals[s][0], arrivals[s][1])
+	_own_ground(&"verdant_gate", Biome.VALE, 78.0)
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The neighbour's ground reached over this gate: one stepped out of the green vale onto silver sage. The hills stay as they are.
+func _own_ground(spawn: StringName, own: int, reach: float) -> void:
+	if not arrivals.has(spawn):
+		return
+	var at: Vector3 = arrivals[spawn][0]
+	var paint := ground.duplicate()
+	var out := Basis(Vector3.UP, arrivals[spawn][1]) * Vector3(0, 0, -120.0)      # its own colours lie ahead
+	for zi in range(maxi(int((at.z + NORTH - reach * 1.4) / SPACING), 0), mini(int((at.z + NORTH + reach * 1.4) / SPACING) + 1, ROWS - 1)):
+		for xi in range(maxi(int((at.x + HALF - reach * 1.4) / SPACING), 0), mini(int((at.x + HALF + reach * 1.4) / SPACING) + 1, SIZE - 1)):
+			var x := xi * SPACING - HALF
+			var z := zi * SPACING - NORTH
+			var i := zi * SIZE + xi
+			if biome[i] == own or Vector2(x - at.x, z - at.z).length() > reach * (1.0 + 0.35 * _n_detail.get_noise_2d(x, z)):
+				continue
+			var from := index_at(x + out.x, z + out.z)
+			for step in 5:
+				if biome[from] == own:
+					break
+				from = index_at(x + out.x * (1.0 + 0.2 * step), z + out.z * (1.0 + 0.2 * step))
+			biome[i] = own
+			for k in 3:
+				ground[i * 3 + k] = paint[from * 3 + k]
 
 
 ## The ways through, and the ground made level for what stands on it.

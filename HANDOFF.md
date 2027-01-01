@@ -308,6 +308,15 @@ Tests of this state: trails baked (VERSION 28), open_land_test PASS, wonders_tes
 Second land, Stonehorn Rise, begun (still to do: the stream looks woven, blotches on the great door, a plain dark foreground, a pale sky): OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
 Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
 
+- **All eight lands have a sight of their own (`OWN`), Dec 31 evening UTC. Work goes on until each has 9 of 10 from a fresh critic (Noah).**
+  Weeper (first land), smith king, mammoth's bones, toad, troll, sleeper, lion, burning horse: from free museum scans, `tools/sculpt/statues.py` (makers in `models/beyond/CREDITS.md`).
+  - Bake: `GODOT=... bash tools/sculpt/bake_monuments.sh --wonders fen_toad`. Preview: `python3 tools/sculpt/statues.py fen_toad out.png`. The bake keeps x and turns z round: a scan's front (+z) is -z in the game.
+  - A smooth ball added to a sculpt is thinned away by the bake. The toad's eyes are therefore put in by `_wake` (`toad_eye.gdshader`).
+  - Sharpened scans (`crisp`) do not thin out into a light collision shape by themselves: `_shape` in bake_monuments.gd then gathers corners into cells.
+  - Look at a giant from the walker's height first: from below the toad was only a chin until it was bent down over the way.
+  - Scale is told by known things beside it: oaks on the sleeper (`_spring`), rows of arches in the king's steps (`monument.gdshader`, `molten`), windows, birds.
+  - The Wall's far side seemed to hang in the air where the haze before it was brighter than its foot: `the_wall.gd` now gives it `foot_*` haze outside too.
+
 - **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants
   very different from each other (being, pose, material, scale, what it does).** Plan for the first land, from 7 to 9 (metres ahead / to the right of its gate):
   - Depth: only the ridge from 200 to 480 m closes the view; behind it, at a bearing of 0.20 to 0.30, lies a low basin with a lake to 1,600 m and mountains of 150 to 450 m behind.
@@ -319,6 +328,16 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - Islands that differ (roots, a dead tree, ruins), and `wonder_leviathan` swimming slowly through the air round her.
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
+
+- **The old way**: `GateSights.way_line()` gives 16 points from gate to giant (`way_ends()` says where from and where to); the ground shader paves them (`old_way`, `way_count` in `terrain_pbr.gdshader`), also where no trail lies. Along it the Ashen ground has split and glows, Frostpeak's ice holds a giant skeleton, and `clearings()` keeps the grass off.
+- **`ASIDE`** turns the traveller on arriving so that the giant stands beside them, never behind their back.
+- **`BeyondWorldGen._own_ground()`** gives a gate its own land's ground: the vale's gate had stood on the Shimmer's. It raises VERSION, so the trails must be baked again.
+- The sleeper lies with the face to the gate; the spring's path (`_spring()`) was measured on that front. After a new bake of the sleeper look at the spring again.
+- Dec 31 evening: the sleeper is a knight's effigy on a hill of its own (COLOR.r = 1 marks the hill, shader `knoll`), the lion the one at the Vienna National Library (head bowed in the bake, breast-deep in the sand), the arch at Stonehorn is `place_horn_gate` (tools/sculpt/places.py; `place_door_frame` still belongs to the Saltmirror's mirror door).
+- `_gate_light()`: two lamps just past each gate (not Glasswind) lift the dark first ground. `terrain_pbr.gdshader`: chiselled slabs on the old way, `cinder` (Ashen, underfoot), `glaze` (Frostpeak's ice). `storm_cloud.gdshader`: lit tops only where `air_share` > 0, so never in town.
+- Critic, round 30 (before those): first 8.8, Deepwood 8.4, Ashen 8.0, Stonehorn 7.9, vale 7.9, fen 7.8, Frostpeak 7.7, Sunscar 7.3. Pictures in /mnt/project-files/beyond_look/round30/.
+- Toad: eyes are spheres with `toad_eye.gdshader` (eyeballs thin away in the bake), its warts are painted (`throat` in `monument.gdshader`). Molten river: plates of crust, `strength` 1.8.
+- Clouds beyond take the evening's rose by day too (`wall_storm.gd`).
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
