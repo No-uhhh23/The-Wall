@@ -113,6 +113,9 @@ void fragment() {
 	float turned = sign(ux.x * uy.y - uy.x * ux.y + 1e-12);
 	vec3 to_right = normalize((dx * uy.y - dy * ux.y) * turned + 1e-9);
 	vec3 to_up = normalize((dx * uy.x - dy * ux.x) * turned + 1e-9);
+	float area = abs(ux.x * uy.y - uy.x * ux.y) + 1e-12;
+	vec2 pull = log2(vec2(length(dx * uy.y - dy * ux.y) / 4.0, length(dx * uy.x - dy * ux.x) / 3.5) / area + 1e-6);      // how far the lay of the passage is stretched there, in doublings
+	float pulled = smoothstep(0.18, 0.50, max(abs(pull.x), abs(pull.y)) + 0.8 * abs(dot(to_right, to_up)));
 #endif
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
@@ -127,6 +130,11 @@ void fragment() {
 			const vec2 LAID = vec2(4.0, 3.5) / 4.1;
 			s = floor_of(UV * LAID, ux * LAID, uy * LAID, ROCK);      // (sharp at a slant: most of it is seen along the wall)
 			s.bump = to_right * s.bump.x - to_up * s.bump.z;
+			// (where the way bends, or its end closes, the lay is pulled out of shape: there it is laid from the side again)
+			if (pulled > 0.01) {
+				Skin w = wall(v_p, lod, real, real, ROCK, 4.1);
+				s = Skin(mix(s.c, w.c, pulled), mix(s.bump, w.bump, pulled), mix(s.rough, w.rough, pulled), mix(s.cav, w.cav, pulled));
+			}
 			s.c.rgb *= 1.25;      // (as pale as the stone outside, which has the pale kind mixed in)
 			flow = 1.0;
 		} else
@@ -152,7 +160,11 @@ void fragment() {
 		if (v_more.x > 19.5 && v_more.y < 0.9) flow = 0.0;
 #endif
 		if (flow > 0.01) {
-			Skin f = wall(v_p, lod, n, real, FLOW, 3.4);
+			// The dripstone's own picture is all long grain: drawn over the folds of a column it read as bark, or fur.
+			// So it is broken stone too, in the dripstone's colours, which wash over it in broad stains.
+			Skin f = wall(v_p, lod, n, real, ROCK, 5.3);
+			f.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(v_p.xz / 9.0 + v_p.y / 23.0, FLOW), 5.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, 0.85);
+			f.bump *= 0.75;
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
 	}
@@ -203,11 +215,11 @@ void fragment() {
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
 		vec4 grain = texture(relief, vec3(UV * (within ? vec2(4.0, 3.5) : vec2(10.24, 8.96)) / 1.1, ROCK));
-		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - 0.7 * keeper);
+		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - 0.7 * keeper) * (1.0 - pulled * float(within));
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
-	if (within) s.bump = s.bump * 0.9 + (to_right * slope.x + to_up * slope.y) * 1.1;
+	if (within) s.bump = s.bump * 0.9 + (to_right * slope.x + to_up * slope.y) * 1.1 * (1.0 - pulled);
 	else s.bump = s.bump * 0.8 + (along * slope.x + vec3(0.0, slope.y, 0.0)) * 1.7;
 	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
 	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
@@ -259,12 +271,12 @@ void fragment() {
 	EMISSION *= mix(0.42, 1.12, smoothstep(0.12, 0.75, v_open));      // under every ledge of the arch the dark gathers
 	ALBEDO *= gloom;
 	SPECULAR *= gloom;
-	if (within) EMISSION *= mix(1.0, 0.42, smoothstep(-1.4, -6.5, UV.x * 4.0));      // the further in, the less comes back
+	if (within) EMISSION *= mix(1.0, 0.16, smoothstep(-1.6, -7.5, UV.x * 4.0));      // the further in, the less comes back
 	EMISSION *= gloom * (1.0 + 1.1 * smoothstep(0.0, 0.35, dusk));      // (one's eyes get used to it: it fades slowly)
 	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, dusk) * (1.0 - smoothstep(0.25, 1.0, dusk));      // candle light that has gone from wall to wall: the last of the rock one makes out
 	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, dusk);      // dusk, not a hole
 	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
-	EMISSION += col * vec3(0.80, 0.56, 0.32) * (0.34 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.1) : 0.0)) * mix(0.4, 1.0, s.cav);
+	EMISSION += col * vec3(0.80, 0.56, 0.32) * (0.95 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
 #endif
 #ifdef MOUTH

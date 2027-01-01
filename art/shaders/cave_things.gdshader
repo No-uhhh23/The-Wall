@@ -31,4 +31,16 @@ void fragment() {
 	vec3 lit = baked(n, n, way);
 	lit /= 1.0 + 0.40 * max(lit.r, max(lit.g, lit.b));      // right beside a flame wax and pebbles were white cut-outs
 	EMISSION = col * lit + own;
+	float pure = max(v_t.r, max(v_t.g, v_t.b)) - min(v_t.r, min(v_t.g, v_t.b));
+	if (layer == 2.0 && pure > 0.48) {      // (wax and pebbles are not) crystal and glowing caps: deep inside, cloudy, brightest along the edges one looks past
+		vec3 eye = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz);
+		float across = 1.0 - abs(dot(n, eye));
+		vec3 p = v_p - eye * 0.25 * (1.0 - across);      // (what is seen lies a hand behind the face)
+		float cloud = texture(surfaces, vec3(p.xy * 0.45 + p.z * 0.31, 1.0)).g * texture(surfaces, vec3(p.zy * vec2(1.3, 0.35) + p.x * 0.9, 2.0)).g * 2.4;
+		vec3 deep = mix(pow(v_t.rgb, vec3(1.35)), vec3(0.30, 0.24, 0.24), 0.30);
+		cloud = clamp((cloud * 2.6 - 0.75) * 1.5 + 0.35, 0.0, 1.5);
+		EMISSION = deep * lit * 0.22 * (0.35 + cloud) + own * deep * mix(0.10, 0.9, cloud) * (0.35 + 0.5 * across) + lit * vec3(0.10, 0.085, 0.085) * pow(across, 3.0) + lit * 0.55 * pow(max(dot(reflect(-eye, normalize(n + (cloud - 0.35) * 0.10)), way), 0.0), 14.0);
+		ALBEDO = deep * 0.25;
+		ROUGHNESS = 0.25;
+	}
 }

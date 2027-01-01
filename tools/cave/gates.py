@@ -97,7 +97,7 @@ def strokes(shape, ppm, L, wrap=False):
 def dressed(r):
     """How a mason went round the arch: courses of slanting cuts side by side, now one way, now the other. Metres, in the picture."""
     L = []; way = math.pi * HW; total = 2 * (SPRING + .4) + way
-    for e0, e1, gap, d in ((.42, .80, .078, .009), (.80, 1.20, .082, .009), (1.20, 1.56, .078, .009), (1.98, 2.45, .11, .016), (2.40, 2.95, .13, .019)):
+    for e0, e1, gap, d in ((.42, .80, .078, .009), (.80, 1.20, .082, .009), (1.20, 1.56, .078, .009)):
         t = 0.; lean = r.choice([-1, 1]) * r.uniform(.45, .75); run = 0
         while t < total * (1 + (e0 + e1) / 2 / HW * .62):
             k = t / (1 + (e0 + e1) / 2 / HW * .62); t += gap * r.uniform(.75, 1.35); run -= 1
@@ -228,10 +228,10 @@ def keepers(X, Y, i, ppm, side, s):
     r = np.random.default_rng(1200 + i); H = np.zeros(X.shape, np.float32); M = np.zeros(X.shape, np.float32); K = np.zeros(X.shape, np.float32); base = .35
     for sx in (-1, 1):
         o = dict(kind=(i * 3 + i // 4 + (sx > 0) * (i % 2)) % 4, ph=0.);  o['ph'] = o['kind'] * 1.7 + (sx == side); a = (np.abs(X - sx * (HW + .98)) < .62) & (Y > base - .15) & (Y < base + 3.25); iy, ix = np.nonzero(a); b = np.s_[iy.min():iy.max() + 1, ix.min():ix.max() + 1]; x, y = X[b] - sx * (HW + .98), Y[b] - base
-        x = x + .005 * noise(x.shape, .18 * ppm, s + 40 + sx); y = y + .006 * noise(x.shape, .20 * ppm, s + 43 + sx); f = .80 * keeper(x, y, o['kind'], sx == side, o['ph']); old = np.clip(noise(x.shape, .55 * ppm, s + 46 + sx, 4), -1, 1); whole = (f > .01).astype(np.float32); flake = np.clip(noise(x.shape, .12 * ppm, s + 49 + sx, 4) - .25, 0, 1); whole *= 1 - np.clip(flake * 7, 0, 1)
-        f = nd.gaussian_filter(f, .005 * ppm); f = f * (1 - .30 * np.clip(old, 0, 1)) - .03 * flake * (f > .02)
+        x = x + .005 * noise(x.shape, .18 * ppm, s + 40 + sx); y = y + .006 * noise(x.shape, .20 * ppm, s + 43 + sx); f = .80 * keeper(x, y, o['kind'], sx == side, o['ph']); old = np.clip(noise(x.shape, .55 * ppm, s + 46 + sx, 4), -1, 1); whole = (f > .01).astype(np.float32); flake = np.clip(noise(x.shape, .12 * ppm, s + 49 + sx, 4) - .55, 0, 1); whole *= 1 - np.clip(flake * 3, 0, .8)
+        f = nd.gaussian_filter(f, .005 * ppm); f = f * (1 - .15 * np.clip(old, 0, 1)) - .02 * flake * (f > .02)
         cut_ = None
-        if r.random() < .30: cut_ = r.uniform(2.15, 2.45) + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y > cut_, np.where((np.abs(x + .02) < .10) & (y < cut_ + .10 + .08 * noise(x.shape, .12 * ppm, s + 56 + sx)), .10 + .03 * noise(x.shape, .10 * ppm, s + 55 + sx), 0), f)      # one has lost the head
+        if (i, sx) == (11, 1): cut_ = 2.30 + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y > cut_, np.where((np.abs(x + .02) < .10) & (y < cut_ + .10 + .08 * noise(x.shape, .12 * ppm, s + 56 + sx)), .10 + .03 * noise(x.shape, .10 * ppm, s + 55 + sx), 0), f)      # one has lost the head
         elif r.random() < .3: cut_ = r.uniform(.35, .8) + .5 * x + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y < cut_, np.minimum(f, .05 + .02 * noise(x.shape, .12 * ppm, s + 55 + sx)), f)      # one the legs
         if cut_ is not None: whole *= (y < cut_ - .01) if cut_.mean() > 1.5 else (y > cut_ + .01)
         K[b] = nd.gaussian_filter(whole, .006 * ppm); edge = .56 + .025 * noise(x.shape, .35 * ppm, s + 58 + sx); q = np.where(y < 2.60, np.abs(x), np.hypot(x, y - 2.60)); n = np.clip((edge - q) / .035, 0, 1) * np.clip((y + .08) / .05, 0, 1)
@@ -308,15 +308,15 @@ def statues():
 def ward():
     """The old ward in a sealed gate (gate_seal.gdshader, worn): two rings of scratched runes, half worn off. R the strokes, G their glow."""
     r = np.random.default_rng(12); S = 1536; im = Image.new('L', (S, S)); d = ImageDraw.Draw(im); at = lambda a, q: (S / 2 + math.sin(a) * q * S / 2, S / 2 - math.cos(a) * q * S / 2)
-    for q, w in ((.95, 5), (.70, 4), (.52, 4), (.30, 4)):      # thin rings, drawn by hand, broken
+    for q, w in ((.97, 9), (.935, 4), (.705, 7), (.53, 7), (.30, 5)):      # thin rings, drawn by hand, broken
         a = 0.
         while a < math.tau:
-            ln = r.uniform(.15, .7); L = [at(t, q + .004 * math.sin(t * 9 + q * 40) + .002 * r.normal()) for t in np.arange(a, min(a + ln, math.tau), .02)]; d.line(L, fill=255, width=w, joint='curve') if len(L) > 1 else None; a += ln + r.uniform(.02, .16)
+            ln = r.uniform(.15, .7); L = [at(t, q + .004 * math.sin(t * 9 + q * 40) + .002 * r.normal()) for t in np.arange(a, min(a + ln, math.tau), .02)]; d.line(L, fill=255, width=w, joint='curve') if len(L) > 1 else None; a += ln + r.uniform(.0, .05)
     for q, n, h in ((.825, 24, .085), (.41, 13, .075)):      # staves with a twig or two
         for k in range(n):
             a = (k + r.normal() * .10) / n * math.tau; P = lambda u, v: at(a + u * h / q, q + v * h); blade = lambda a_, b_, w0, w1: (lambda A_, B_, N_: d.polygon([tuple(A_ + N_ * w0), tuple((A_ + B_) / 2 + N_ * (w0 * .35 + w1 * .5) + r.normal(size=2)), tuple(B_ + N_ * w1), tuple(B_ - N_ * w1), tuple((A_ + B_) / 2 - N_ * (w0 * .35 + w1 * .5)), tuple(A_ - N_ * w0)], fill=255))(np.array(a_), np.array(b_), (lambda v_: np.array([-v_[1], v_[0]]) / (np.hypot(*v_) + 1e-6))(np.array(b_) - np.array(a_))); blade(P(0, 1 + .15 * r.normal()), P(.10 * r.normal(), -1 + .2 * r.random()), r.uniform(6, 9), r.uniform(.5, 2))
             for _ in range(int(r.integers(1, 4))): v, e, up = r.uniform(-.6, .8), r.choice([-1, 1]), r.choice([-.45, .45, .7]); blade(P(0, v), P(e * r.uniform(.35, .65), v + up * r.uniform(.7, 1.2)), r.uniform(1, 2.5), r.uniform(4, 7))
-    m = np.asarray(im, np.float32) / 255; m = nd.gaussian_filter(m, 1.5); wear = noise((S, S), 60, 5, 4); m = np.clip(m * (1.25 - 1.5 * np.clip(wear + .15, 0, 1)) - .35 * np.clip(noise((S, S), 9, 6, 3), 0, 1), 0, 1); glow = nd.gaussian_filter(m, 26) * 2.2 + nd.gaussian_filter(m, 8) * .5
+    m = np.asarray(im, np.float32) / 255; m = nd.gaussian_filter(m, 1.5); wear = noise((S, S), 60, 5, 4); m = np.clip(m * (1.25 - 1.0 * np.clip(wear + .05, 0, 1)) - .35 * np.clip(noise((S, S), 9, 6, 3), 0, 1), 0, 1); glow = nd.gaussian_filter(m, 26) * 2.2 + nd.gaussian_filter(m, 8) * .5
     a = np.stack([m, np.clip(glow, 0, 1), m * 0], -1).reshape(S // 3, 3, S // 3, 3, 3).mean((1, 3)); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(ROOT + '/art/cave/ward.webp', quality=92, method=4)
 
 
@@ -349,7 +349,7 @@ paced = lambda w: np.where(w < 0, np.interp(w, WAY, LONG), w)      # w along the
 def sheet(i, door, A, loose=False):
     """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into."""
     o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
-    own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.45, .80), own.uniform(-.05, .05), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
+    own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.55, 1.0), own.uniform(-.05, .05), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
     def world(u, v, w): t = ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / 3.4, 0, 1); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
     # across: from the left foot over the head to the right foot
     legs = np.linspace(-1., SPRING, 52)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(51, -HW), np.cos(th) * HW, np.full(51, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(51, -1.), np.cos(th), np.full(51, 1.)]; ny = np.r_[np.zeros(51), np.sin(th), np.zeros(51)]
@@ -368,10 +368,14 @@ def sheet(i, door, A, loose=False):
     # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
     r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = ss(.16, .42, vn(U * .7 + NX * r * .7 + k, V * .7 + NY * r * .7, 3. + k)); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
     ragged = .06 * vn(U * 2.6 + NX * r * 2.6 + k, V * 2.6 + NY * r * 2.6, 21.) + .03 * vn(U * 7 + NX * r * 7, V * 7 + NY * r * 7 + k, 22.); up_ = V + NY * r; rr = r + ragged
-    H = .17 * ss(.40, .31, rr) * (1 - gone * .75) + hood * ss(1.56, 1.645, rr) * ss(2.24, 2.07, rr) * (1 - np.clip(gone * 1.15, 0, .92)) * (.78 + .34 * np.maximum(NY, 0)) - .12 * ss(.30, .40, rr) * ss(1.68, 1.57, rr)      # a worn inner edge, the band for the name sunk behind it, and a heavy hood standing out over both
+    form = (i + i // 4) % 4; round_ = np.abs(np.arctan2(NX, NY)); brim = np.full(r.shape, 2.07)      # what the masons left standing over the name: 0 a round hood, 1 a gable, 2 a square block, 3 only a thin brow
+    if form == 1: brim = 2.02 + .85 * np.clip(1 - round_ / .75, 0, 1)
+    if form == 2: brim = np.where(V < SPRING, 2.15, np.minimum(2.15 / np.maximum(np.sin(round_), np.cos(round_)) + .55 * (1 / np.maximum(np.sin(round_), np.cos(round_)) - 1), 2.95))
+    if form == 3: brim = brim - .22; hood *= .62
+    H = .17 * ss(.40, .31, rr) * (1 - gone * .75) + hood * ss(1.56, 1.645, rr) * ss(brim + .17, brim, rr) * (1 - np.clip(gone * 1.15, 0, .92)) * (.78 + .34 * np.maximum(NY, 0)) - .12 * ss(.30, .40, rr) * ss(1.68, 1.57, rr)      # a worn inner edge, the band for the name sunk behind it, and a heavy hood standing out over both
     H = H + .24 * ss(.95, .80, up_ + ragged * 1.5 + .18 * vn(U * .8 + k, r * .8, 23.)) * ss(.2, .36, r) * ss(2.55, 2.38, rr) * (1 - .8 * ss(.1, .5, vn(U * 1.1 + k, r * 1.3, 24.)))      # on feet of thicker stone, what is left of them
     H = H - np.minimum(bite * .8, .22) * np.where((r > .36) & (r < 1.56) & (V + NY * r > SPRING), .22, 1.) + .13 * vn(u * .33 + k, v * .33, 1.) + .05 * vn(u * 1.1 + k, v * 1.1, 2.) - .05 * (v - 3) * .3
-    H = H + .20 * ss(.165, .14, np.abs(np.arctan2(NX, NY)) + ragged * .3) * ss(1.50, 1.57, rr) * ss(2.62, 2.50, rr) * (i % 3 != 2) * (V >= SPRING)      # the keystone, where it still hangs
+    H = H + .20 * ss(.165, .14, np.abs(np.arctan2(NX, NY)) + ragged * .3) * ss(1.50, 1.57, rr) * ss(2.62, 2.50, rr) * (form in (0, 2)) * (V >= SPRING)      # the keystone, where it still hangs
     # and at each gate other pieces of the outer roll have broken away (never of the name)
     lost = np.random.default_rng(700 + i); at_ = np.arctan2(NX, NY)
     for n_ in range(int(lost.integers(2, 5))):
@@ -379,8 +383,8 @@ def sheet(i, door, A, loose=False):
         if n_ == 0 and i % 4 == 1: ang, wide_, far_ = [-1, 1][i // 4 % 2] * lost.uniform(.5, 1.1), lost.uniform(.55, .75), 2.15      # here a third of the hood has come down
         d_ = np.hypot(np.where(V < SPRING, np.sign(U) * (math.pi / 2 + (SPRING - V) / 4.), at_) - ang, (r - far_) / 1.5) / wide_
         H = H - lost.uniform(.16, .30) * ss(1.08, .86, d_ + .30 * fbm(u * 1.5 + k, v * 1.5, 13., 7, 3)) * ss(1.38, 1.52, r)
-    H = H - sunk * ss(2.75, 2.3, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
-    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(2.3, 3.3, r), H)
+    H = H - sunk * ss(brim + .68, brim + .23, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
+    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(brim + .23, brim + 1.23, r), H)
     W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.9; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
     smooth = world(u, v, W)
     # the picture's letters, in the points as well (soft: the picture has the edges)

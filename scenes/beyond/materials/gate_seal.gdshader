@@ -52,10 +52,14 @@ void fragment() {
 		vec2 at = (r0 < 0.61 ? back : spin);
 		float life = patchy(at * 3.1 + 7.0) * 1.5 - 0.25 + 0.35 * sin(TIME * 0.5 + atan(at.y, at.x) * 5.0) * patchy(at * 5.0);
 		float torn = smoothstep(0.02, 0.42, patchy(at * 26.0) + life * 0.35);
-		life = clamp(life, 0.34, 1.15);
+		life = clamp(life, 0.50, 1.15);
 		float mist = patchy(q * 1.7 + vec2(TIME * 0.05, -TIME * 0.11)) * patchy(q * 3.9 - vec2(TIME * 0.08, TIME * 0.06));
 		m.r = smoothstep(0.02 + 0.34 * patchy(at * 34.0 + 3.0), 1.0, m.r + m.g * 0.25);      // thick here, a hair there
 		a = (m.r * torn * 0.95 * life + m.g * 0.62 * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
+		// Between the strokes hangs the ward itself: a thin skin of light from wall to wall, in slow folds, thickest where it is rooted in the rock.
+		float fold = patchy(vec2(p.x * 9.0 + 1.5 * patchy(p * 5.0 + TIME * 0.06), p.y * 2.2 - TIME * 0.05));
+		float skin = (0.055 + 0.10 * fold * fold) * mix(0.55, 1.0, smoothstep(0.62, 1.05, r0)) + 0.10 * smoothstep(0.84, 0.70, r0) * smoothstep(0.50, 0.62, r0) * fold;
+		a += skin * near * breath;
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
 	}
