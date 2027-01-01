@@ -285,7 +285,7 @@ void fragment() {
 		float n2 = vnoise_d(p.xz * 0.16 + n1 * 3.0 - vec2(0.0, t * 0.02)).x;
 		float seam = smoothstep(0.055, 0.0, abs(n2 - 0.5)) * smoothstep(0.42, 0.66, n1) * smoothstep(0.0, 6.0, depth);
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.010, 0.014), black * 0.95);
-		EMISSION = mix(EMISSION, mix(vec3(0.035, 0.012, 0.016), vec3(1.0, 0.26, 0.04) * 1.9, seam) + vec3(0.20, 0.035, 0.01) * smoothstep(0.45, 0.75, n1), black);
+		EMISSION = mix(EMISSION, mix(vec3(0.15, 0.026, 0.010), vec3(1.0, 0.26, 0.04) * 1.9, seam) + vec3(0.20, 0.035, 0.01) * smoothstep(0.45, 0.75, n1), black);
 		SPECULAR *= 1.0 - black;      // no sky in it: at a glance it would be all sky
 		ROUGHNESS = mix(ROUGHNESS, 0.9, black);
 	}

@@ -255,7 +255,7 @@ void fragment() {
 		}
 		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
 		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
-		c = mix(c, vec3(0.50, 0.45, 0.26), smoothstep(0.40, 0.85, wart) * 0.75 * throat);
+		c = mix(c, vec3(0.30, 0.29, 0.15), smoothstep(0.40, 0.85, wart) * 0.45 * throat);
 		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}

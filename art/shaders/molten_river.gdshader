@@ -59,14 +59,14 @@ void fragment() {
 	if (fall > 0.0) {      // poured: a white heart in lumps that stretch as they drop, skinned over dark and red along its torn sides
 		float lump = sn_noise(vec2(UV.x * 0.55 + 3.0, UV.y * 0.16 - TIME * 0.55)) * 0.6 + sn_noise(vec2(UV.x * 1.7, UV.y * 0.34 - TIME * 1.1)) * 0.4;
 		float strand = sn_noise(vec2(UV.x * 2.6 + 1.3 * sn_noise(vec2(UV.y * 0.22 - TIME * 0.5, 2.0)), UV.y * 0.10 - TIME * 0.6));
-		float scab = smoothstep(0.62, 0.72, sn_noise(vec2(UV.x * 1.3 + 8.0, UV.y * 0.30 - TIME * 0.55)) * 0.7 + strand * 0.3);
+		float scab = smoothstep(0.50, 0.62, sn_noise(vec2(UV.x * 1.3 + 8.0, UV.y * 0.30 - TIME * 0.55)) * 0.7 + strand * 0.3);
 		float heart = smoothstep(0.10, 0.95, COLOR.r + (lump - 0.5) * 0.9 + (strand - 0.5) * 0.5);
-		hot = mix(hot, clamp(heart * (0.35 + 0.85 * lump) * (1.0 - 0.75 * scab) + 0.12, 0.0, 1.0), fall);
+		hot = mix(hot, clamp(heart * (0.35 + 0.85 * lump) * (1.0 - 0.88 * scab) + 0.08, 0.0, 1.0), fall);
 	}
 	float grain = mix(sn_noise(UV * 3.1), 0.5, smoothstep(0.08, 0.3, px));
 	ALBEDO = mix(vec3(0.045, 0.038, 0.036), vec3(0.10, 0.075, 0.06), grain) * (1.0 - hot);
 	EMISSION = mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.75, hot)) * hot * strength + vec3(1.0, 0.75, 0.35) * pow(hot, 5.0) * strength * 0.6;
-	EMISSION = mix(EMISSION, (mix(vec3(0.30, 0.012, 0.0), vec3(1.0, 0.24, 0.015), smoothstep(0.08, 0.50, hot)) * (0.25 + hot) + vec3(1.0, 0.62, 0.20) * pow(hot, 2.5) * 1.6) * strength, fall);
+	EMISSION = mix(EMISSION, (mix(vec3(0.30, 0.012, 0.0), vec3(1.0, 0.24, 0.015), smoothstep(0.08, 0.50, hot)) * (0.25 + hot) + vec3(1.0, 0.55, 0.14) * pow(hot, 4.5) * 1.1) * strength, fall);
 	ROUGHNESS = mix(0.75, 0.35, hot);
 	SPECULAR = 0.3;
 	ALPHA = smoothstep(0.0, 0.12, COLOR.r + (grain - 0.5) * 0.15 - mix(0.16, 0.34, fall) * sn_noise(mix(UV * 1.3, vec2(UV.x * 0.3, UV.y * 0.28 - TIME * 0.5), fall) + 9.0));

@@ -71,7 +71,8 @@ void fragment() {
 		float gap = VERTEX.z - there.z / there.w;
 		thick *= smoothstep(0.0, 11.0, gap);      // no line where it meets a hill
 		ALPHA = thick * smoke;
-		a = ALPHA * (0.72 + 0.5 * roll) * hour / max(strength, 0.001);
+		float lit = sn_noise(q * 3.9 + vec2(TIME * 0.02 + 0.10, -TIME * 0.006 - 0.16)) - sn_noise(q * 3.9 + vec2(TIME * 0.02 - 0.06, -TIME * 0.006 + 0.10));      // its billows, lit from above
+		a = ALPHA * max(0.66 + 0.62 * roll + 0.75 * lit, 0.25) * hour / max(strength, 0.001);
 	}
 	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
 }

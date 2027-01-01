@@ -131,7 +131,7 @@ const OWN := {
 	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
-	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -66.0, Vector2.ZERO, 0.0, -5.0, true],
+	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -5.0, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
 		["place_ash_shield", 46.0, -14.0, 2.6, 12.0, Vector2(0, 2), 0.03, 0.0, true],
 		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
@@ -794,7 +794,7 @@ const STAGE := {
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(2.4, 1.6), Color(1.0, 0.46, 0.22), 0.84],
 	&"ashen_verge": [0.9, 0.85, Vector2(2.6, 1.7), Color(1.0, 0.44, 0.20), 0.82],
-	&"sunscar_mesa": [0.50, 0.70, Vector2(2.9, 1.9), Color(0.135, 0.095, 0.150), 0.93],
+	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.155, 0.095, 0.135), 0.95],
 	&"old_root_grove": [0.95, 0.55, Vector2(1.9, 1.25), Color(0.84, 0.88, 0.62), 0.66],
 	&"verdant_gate": [0.55, 0.28, Vector2(2.0, 0.62), Color(0.80, 0.84, 1.0), 0.66],
 }
@@ -828,9 +828,9 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		air.render_priority = -1
 		_by_hour.append([air, 1.0, 0.10])
 		if spawn in [&"mirefen_shallows", &"sunscar_mesa"]:      # a second one lies against the hill at its cheek
-			var low := _gleam(it.origin - away.normalized().cross(Vector3.UP) * size * 0.95 - away.normalized() * size * 0.12 + Vector3.UP * size * (0.26 if spawn == &"mirefen_shallows" else 0.62), size, how[3], 1.0)
+			var low := _gleam(it.origin - away.normalized().cross(Vector3.UP) * size * 0.95 - away.normalized() * size * 0.12 + Vector3.UP * size * (0.26 if spawn == &"mirefen_shallows" else 0.95), size, how[3], 1.0)
 			sheet = get_child(get_child_count() - 1)
-			(sheet.mesh as QuadMesh).size = (Vector2(0.95, 0.60) if spawn == &"mirefen_shallows" else Vector2(1.45, 1.5)) * size * 2.0
+			(sheet.mesh as QuadMesh).size = (Vector2(0.95, 0.60) if spawn == &"mirefen_shallows" else Vector2(2.3, 2.5)) * size * 2.0
 			sheet.visibility_range_end = 900.0
 			low.set_shader_parameter("smoke", 0.88)
 			low.render_priority = -1
@@ -1026,6 +1026,7 @@ func _spring(pieces: Array) -> void:
 	# Broom, heath and fern in drifts all over his hill, each as tall as a traveller.
 	var it: Transform3D = pieces[0][1]
 	var grown: Array[Vector3] = []
+	var turf: Array[Transform3D] = []
 	var struck: Array[Vector3] = [Vector3(0.62, -9, 0.0), Vector3(0.20, -9, 0.02), Vector3(-0.30, -9, 0.0), Vector3(-0.68, -9, -0.02)]      # where he was nailed down: thigh, belly, breast, shoulder
 	await Pace.on_worker(func() -> void:
 		var hill := (load(DIR % "wonder_sleeper_shape") as ConcavePolygonShape3D).get_faces()
@@ -1049,9 +1050,28 @@ func _spring(pieces: Array) -> void:
 			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
 			var up := absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y)
 			if up > 0.45 and (spot.z < 0.25 or spot.x > -0.85) and grown.size() < 1500 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
-				grown.append(spot), "gate sight: his meadow", false, get_instance_id())
+				grown.append(spot)
+		for k in 26000:      # long grass on the slope before him
+			var i := mini(sum.bsearch(rng.randf() * whole), sum.size() - 1) * 3
+			var u := rng.randf()
+			var w := rng.randf() * (1.0 - u)
+			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
+			if spot.y > -0.04 or spot.z > 0.1 or absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y) < 0.5:
+				continue
+			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
+			if thick < rng.randf_range(-0.45, 0.15):
+				continue
+			var q := it * spot
+			var tall := rng.randf_range(0.9, 1.7) * (1.0 + 0.9 * thick)
+			turf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.5, tall, tall * 1.5)), q)), "gate sight: his meadow", false, get_instance_id())
 	if not is_inside_tree():
 		return
+	var green := ShaderMaterial.new()
+	green.shader = preload("res://art/shaders/glass_grass.gdshader")
+	green.set_shader_parameter("foot", Color(0.10, 0.13, 0.035))
+	green.set_shader_parameter("tip", Color(0.58, 0.60, 0.25))
+	_lay(_tuft(6, 0.055), turf, green, "HisGrass", 330.0)
+	(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var nails: Array[Transform3D] = []
 	for i in struck.size():
 		if struck[i].y > -5.0:
@@ -1204,7 +1224,10 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var steps := 90
 	for i in steps + 1:
 		var f := float(i) / steps
-		var mid := pour.sample_baked(f * long)
+		var mid := Vector3.ZERO
+		for k in 9:      # it bends over the edge of a step, never at a right angle
+			mid += pour.sample_baked(clampf(f * long + (k - 4) * 0.018, 0.0, long)) / 9.0
+		mid += Vector3(0, 0.010, -0.022) * minf(f * 4.0, 1.0)
 		var on := (pour.sample_baked(minf(f * long + 0.02, long)) - pour.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 		var wide := lerpf(0.036, 0.085, f * f) * (1.0 + 0.10 * sin(i * 0.31) + 0.06 * sin(i * 0.83 + 1.0))
 		wide *= 1.0 + 0.55 * (1.0 - absf(on.y)) * f      # it spreads where it lands
@@ -1225,12 +1248,14 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var hot := ShaderMaterial.new()
 	hot.shader = preload("res://art/shaders/molten_river.gdshader")
 	hot.set_shader_parameter("fall", 1.0)
-	hot.set_shader_parameter("strength", 1.3)
+	hot.set_shader_parameter("strength", 1.05)
 	beard.material_override = hot
 	beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beard.visibility_range_end = SEEN
 	add_child(beard)
 	_gleam(king * Vector3(-0.06, 1.25, -0.14), size * 0.34, HOT, 0.22)
+	for q: Vector3 in [Vector3(0.02, 0.04, -0.66), Vector3(0.03, -0.07, -0.90), Vector3(0.04, -0.17, -1.10)]:      # it breaks and spatters where it lands
+		_gleam(king * q, size * 0.13, HOT, 0.30)
 	var rim := OmniLight3D.new()      # the evening sky on his left side, or he sinks into his own throne
 	rim.light_color = Color(0.52, 0.60, 1.0)
 	rim.position = king * Vector3(0.95, 1.9, -0.55)

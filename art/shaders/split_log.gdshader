@@ -19,10 +19,11 @@ void fragment() {
 	float near = 1.0 - smoothstep(7.0, 26.0, length(VERTEX));
 	float bend = (sn_noise(vec2(v_o.x * 1.3 + v_id, v_o.z * 3.0)) - 0.5) * 0.045;      // the grain runs round old knots
 	float across = v_o.z + v_o.y * 0.8 + bend;
-	float fibre = sn_noise(vec2(v_o.x * 1.4 + v_id, across * 80.0));
-	float fine = mix(0.5, sn_noise(vec2(v_o.x * 5.0 - v_id, across * 190.0)), near);
+	float px = fwidth(across);      // what is finer than a pixel turned into rows of dots
+	float fibre = mix(sn_noise(vec2(v_o.x * 1.4 + v_id, across * 80.0)), 0.5, smoothstep(0.0025, 0.0080, px));
+	float fine = mix(0.5, sn_noise(vec2(v_o.x * 5.0 - v_id, across * 190.0)), near * smoothstep(0.0034, 0.0012, px));
 	float split = abs(sn_noise(vec2(v_o.x * 0.9 + v_id * 2.0, across * 21.0)) - 0.5) * 2.0;
-	float crack = 1.0 - smoothstep(0.015, 0.11, split);
+	float crack = (1.0 - smoothstep(0.015, 0.11 + px * 8.0, split)) * smoothstep(0.030, 0.010, px);
 	float broad = sn_noise(vec2(v_o.x * 2.3, v_o.z * 5.0) + v_id);
 	float h = fibre * 0.55 + fine * 0.35 - crack * 0.9;
 	float bark = smoothstep(-0.01, -0.05, v_o.y);
