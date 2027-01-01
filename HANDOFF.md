@@ -19,6 +19,7 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
+- The figure in the bag menu (inventory_tab.gd) has its stage's process_mode off while the bag is shut: it was posed, hair and all, every frame of play. Monsters out of view move every 12th frame unless they attack, and past 95/160 m every 6th/8th (MobRig._pace); cloud, 43 monsters out of view: 0.66 -> 0.25 ms a frame.
 
 ## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
 
@@ -385,6 +386,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **Round 38, Jan 1 (after PR 610): the land belongs to its giant.**
+  - Global shader vec4s `giant_deed` (x, z, reach, kind: 1 burned, 2 trodden, 3 lit by its heart) and `giant_step`, set by `gate_sights.gd` (`DEEDS`, `_did`) for the nearest gate; read by `terrain_pbr` and `turf`. `GateSights.spoils(x, z)` keeps plants off burned ground.
+  - `sun_toward` (global vec3, `day_night.gd`): slopes of the ground turned from a low sun lie in their own shade. Never draw thin lines with `noise4` near the eye: they fall apart into rows of dots.
+  - Each giant stands before its own weather: `STAGE` (one bank behind it) and `VEILS` (banks over what rivals it). Dark ones need about 4 x 3 of its size and .95 to 1.0, or the sunset shows through in brown patches.
+  - Ashen: `wonder_fire_horse` is now a rider (Vercingetorix, scan, CC BY) with a made sword; `_fires()` joins any number of flames into one draw. The burnt lake in `water_pbr` starts below zero in green and blue, because the haze over it adds them back.
+  - Sunscar: `_colonnade()` (`wonder_pillar`, `wonder_pillar_fallen`, every second one burning). Vale: the knight lifts his helmet off the ground (`sleeper()` in statues.py, turn 1.5, then .62 about the view); eyes are gleams in `INNER`. Fen: toad at 134 m, size 71.
+  - Pictures: pass `--no-first-look` to `tests/arrival_shots.gd`, or FirstLook holds the giants back in the picture tool.
 - **Round 37, Jan 1 (after PR 601).** Needs `pip install fast-simplification` beside the other Python tools.
   - `harness()` in statues.py: the sleeper lies in a real suit of armour (scan); `forge_king` wears a real helmet, its slits painted molten in helmet coordinates (`monument.gdshader`).
   - Godot's own thinning collapses scans with open edges (an armour went to 1,270 triangles): thin with `fast_simplification` in Python first.
