@@ -129,6 +129,29 @@ func _paint(name: String) -> void:
 			stamp.call(ReachPlaces.at("last_bell") + o, 0.9 + 0.1 * absf(o.x - o.y) / 3.0, 0.5)
 		for q in 7:
 			stamp.call(ReachPlaces.at("last_bell") + ReachPlaces.LAST + Vector2.from_angle(q * 2.39996) * sqrt(float(q)) * 1.1, 0.7 + 0.4 * (q % 2), 0.6)
+	for f: Array in ReachPlaces.FIELDS:      # ploughed land, and the headland where the beast is turned
+		var c := ReachPlaces.at(f[0]) + (f[1] as Vector2)
+		if c.x * side < 0.0:
+			continue
+		var half: Vector2 = f[2]
+		var q := 0
+		var u := -half.x
+		while u <= half.x:
+			var v := -half.y
+			while v <= half.y:
+				stamp.call(c + Vector2(u, v).rotated(-deg_to_rad(f[3])), 1.0, 1.0)
+				v += 1.0
+			u += 1.0
+		for e: Array in [[half.x, half.y, 0], [half.y, half.x, 1]]:
+			var t: float = -e[0]
+			while t <= e[0]:
+				for s: float in [-1.0, 1.0]:
+					q += 1
+					var out := Vector2(t, s * (float(e[1]) + 0.9 + 0.5 * sin(t * 1.3 + s)))
+					if int(e[2]) == 1:
+						out = Vector2(out.y - s * 0.3, t)
+					stamp.call(c + out.rotated(-deg_to_rad(f[3])), (1.5 if int(e[2]) == 0 else 0.8) + 0.4 * (q % 3), 0.5 + 0.12 * (q % 2))
+				t += 1.1
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
 		var o := ReachFolk.spot(i).origin
 		if o.x * side > 0.0:

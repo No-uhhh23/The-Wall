@@ -20,6 +20,19 @@ const Street := preload("res://scripts/outpost/town/street_props.gd")
 const DYES := ["cloth_oat", "cloth_rust", "cloth_oat", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
 
+# ---------------------------------------------------------------- the farms (farms_east.gd)
+
+const Farms := preload("res://scripts/outpost/reach/places/farms_east.gd")
+static func draw_farm_e0(tm: TownMesh, h: Callable) -> void: Farms.draw(tm, h, 0)
+static func draw_farm_e1(tm: TownMesh, h: Callable) -> void: Farms.draw(tm, h, 1)
+static func draw_farm_e2(tm: TownMesh, h: Callable) -> void: Farms.draw(tm, h, 2)
+static func draw_farm_e3(tm: TownMesh, h: Callable) -> void: Farms.draw(tm, h, 3)
+static func finish_farm_e0(root: Node3D, _reach: Reach) -> void: Farms.finish(root, 0)
+static func finish_farm_e1(root: Node3D, _reach: Reach) -> void: Farms.finish(root, 1)
+static func finish_farm_e2(root: Node3D, _reach: Reach) -> void: Farms.finish(root, 2)
+static func finish_farm_e3(root: Node3D, _reach: Reach) -> void: Farms.finish(root, 3)
+
+
 # ---------------------------------------------------------------- the gate
 
 static func draw_harbour_gate(tm: TownMesh, h: Callable) -> void:

@@ -1,0 +1,466 @@
+extends RefCounted
+## The farms of the east: poor people who live off the wind and what the old ships left behind. Four of them, each round
+## one crop nobody grows elsewhere (FarmCrops), fenced with ribs and oars, guarded by figureheads, held down by anchors.
+##   0 Pennon Farm     grain with ribbons for ears: stooks that stream, ricks roped to anchors
+##   1 Tether Farm     gourds that float: a cart that would leave, a hen-house out of the fox's reach, a clothes line with no posts
+##   2 Reefleaf Farm   leaves like sails, cured on the rigging of a mast that stands in the yard
+##   3 Farthing Farm   roots like boats, washed in a real one
+## What is picked and lies about is drawn with the crop's own shader, so draw() only notes where (`_later`) and finish() lays it.
+
+const Kit := preload("res://scripts/outpost/town/places/kit.gd")
+const J := Kit.J
+const Stones := Kit.Stones
+const Farm := preload("res://scripts/outpost/reach/places/farm_things.gd")
+const Crops := preload("res://scripts/outpost/reach/places/farm_crops.gd")
+const W := preload("res://scripts/outpost/town/town_wares.gd")
+const F := preload("res://scripts/outpost/town/town_furniture.gd")
+const Stall := preload("res://scripts/outpost/town/market_stall.gd")
+const Yard := preload("res://scripts/outpost/reach/places/yard_things.gd")
+const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
+
+## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field)
+const SOWN := [
+	["pennon", {"row": 0.62, "step": 0.44, "bald": 0.04}, "rib", 1.5, [1, -0.62, 2.9]],
+	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, 0.30, 2.4]],
+	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.10}, "rib", 1.6, [0, 0.55, 2.9]],
+	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, -0.35, 2.3]],
+	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.06}, "rib", 1.7, [0, 0.50, 3.0]],
+	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.14}, "rib", 1.5, [0, 0.45, 2.8]],
+	["pennon", {"row": 0.62, "step": 0.44, "bald": 0.05}, "wattle", 1.2, [0, -0.30, 2.4]],
+]
+const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
+
+static var _later := {}      ## farm -> [[kind, [Transform3D...]], ...]
+
+
+static func _plots(k: int) -> Array:      ## -> [[crop, plot, its line in SOWN], ...] of farm k
+	var out := []
+	for i in SOWN.size():
+		if ReachPlaces.FIELDS[i][0] == "farm_e%d" % k:
+			out.append([SOWN[i][0], ReachPlaces.plot(i, SOWN[i][1]), i])
+	return out
+
+
+## The ground at x, z metres from the middle of farm k.
+static func _at(h: Callable, k: int, x: float, z: float, up := 0.0) -> Vector3:
+	var c := ReachPlaces.at("farm_e%d" % k)
+	return Kit.on(h, c.x + x, c.y + z, up)
+
+
+static func _note(k: int, kind: String, t: Transform3D) -> void:
+	for e: Array in _later[k]:
+		if e[0] == kind:
+			e[1].append(t)
+			return
+	_later[k].append([kind, [t]])
+
+
+static func _turned(p: Vector3, yaw: float, s := 1.0, tip := Vector2.ZERO) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(tip.x), deg_to_rad(yaw), deg_to_rad(tip.y))).scaled(Vector3.ONE * s), p)
+
+
+static func draw(tm: TownMesh, h: Callable, k: int) -> void:
+	_later[k] = []
+	tm.weather()
+	for e: Array in _plots(k):
+		Farm.field_soil(tm, h, e[1])
+		Crops.meshes(e[0])
+		if e[0] == "sailleaf":
+			Farm.masts(tm, h, e[1])
+		var how: Array = SOWN[e[2]]
+		var round_: Array = Farm.round_field(e[1], how[3], how[4])
+		if how[2] == "rib":
+			Farm.rib_fence(tm, h, round_[0], 5200 + e[2] * 1000)
+		else:
+			Farm.wattle_fence(tm, h, round_[0], 5200 + e[2] * 1000)
+		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
+	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
+	for e: Array in _later[k]:
+		Crops.meshes(e[0])
+	tm.weather(false)
+
+
+static func finish(root: Node3D, k: int) -> void:
+	for e: Array in _plots(k):
+		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "from": 22.0 if e[0] == "pennon" else 34.0})
+	for e: Array in _later.get(k, []):
+		Farm.set_out(root, e[1], Crops.meshes(e[0]), 160.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0])}, 77 + k)
+	_later.erase(k)
+	if k == 1 and not _hen.is_empty():
+		_hang_hen_house(root)
+
+
+# ---------------------------------------------------------------- what they share
+
+## Stones off the field, thrown on a heap at its corner year after year.
+static func _clearing(tm: TownMesh, h: Callable, at: Vector3, seed_value: int) -> void:
+	Kit.rubble(tm, h, Vector2(at.x, at.z), 1.5, 22, 0.34, seed_value)
+	var r := J.dice(seed_value)
+	for q in 9:
+		var a := r.randf() * TAU
+		var d := absf(r.randfn(0, 0.45))
+		Stones.block(tm, at + Vector3(cos(a) * d, 0.16 + 0.34 * maxf(0.0, 1.0 - d / 0.8), sin(a) * d), Vector3(r.randf_range(0.26, 0.5), r.randf_range(0.2, 0.36), r.randf_range(0.26, 0.44)), "boulder", Vector3(r.randfn(0, 16), r.randf() * 180.0, r.randfn(0, 16)), 4, 0.2)
+
+
+## A rope from up there to an anchor in the ground beside it.
+static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: float, seed_value: int) -> void:
+	var foot := Kit.on(h, x, z, 0.08)
+	var away := rad_to_deg(atan2(-(from.z - z), from.x - x))
+	var ring := Farm.anchor(tm, foot, away, 0.9, seed_value)
+	Kit.rope(tm, from, ring, 0.05, 0.016, "rope", 8)
+	Kit.rope(tm, ring, ring + Vector3(0.05, -0.42, 0.10), 0.0, 0.014, "rope", 3)
+
+
+static func _stook(k: int, at: Vector3, h: Callable, r: RandomNumberGenerator) -> void:      # sheaves set up leaning on each other
+	var n := r.randi_range(5, 7)
+	var turn := r.randf() * 360.0
+	for q in n:
+		var a := deg_to_rad(turn + 360.0 * q / n)
+		var d := Vector3(cos(a), 0, sin(a))
+		var p := at + d * r.randf_range(0.30, 0.38)
+		p.y = float(h.call(p.x, p.z)) - 0.02
+		var lean := Basis(d.cross(Vector3.UP).normalized(), deg_to_rad(r.randf_range(13.0, 19.0)))
+		_note(k, "sheaf", Transform3D(lean * Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.92, 1.14)), p))
+
+
+# ---------------------------------------------------------------- the four
+
+static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
+	var r := J.dice(4100)
+	for e: Array in [[1.6, -6.6, 1.0, 1], [5.4, -1.4, 0.82, 2]]:
+		var at := _at(h, 0, e[0], e[1])
+		Farm.rick(tm, at, e[2], 4100 + e[3])
+		var top := at + Vector3(0.08, 2.35 * e[2] + 0.40, 0)
+		_tie_down(tm, h, top, at.x + 2.5, at.z - 1.5, 4110 + e[3])
+	for p: Array in [[-3.2, -12.6], [-6.4, -13.3], [-9.3, -12.2], [-12.6, -13.0], [-5.0, -15.4], [-10.8, -15.1]]:
+		_stook(0, _at(h, 0, p[0] + r.randfn(0, 0.2), p[1] + r.randfn(0, 0.2)), h, r)
+	Farm.cart(tm, _at(h, 0, -15.8, -14.4), 24.0, 4121, func(t: TownMesh, _r: RandomNumberGenerator) -> void:
+		for q in 7:
+			_note(0, "sheaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(-84.0 + 4.0 * (q % 3))) * Basis(Vector3.UP, q * 1.3), Vector3(-0.75 + 0.16 * (q % 2), 0.86 + 0.20 * (q / 4), -0.36 + 0.24 * (q % 4) + 0.10 * (q / 4)))), 9.0)
+	Farm.plough(tm, _at(h, 0, 4.0, -11.2), 200.0, 4130)
+	Farm.figurehead(tm, _at(h, 0, -14.0, 20.6), 168.0, 4140)
+	Farm.figurehead(tm, _at(h, 0, 24.6, 4.0), 250.0, 4141)
+	_clearing(tm, h, _at(h, 0, 3.2, 20.4), 4150)
+	W.pitchfork(tm, _at(h, 0, 3.0, -5.7), 30.0)
+
+
+static func _tether_farm(tm: TownMesh, h: Callable) -> void:
+	# the cart: shafts up, its wheels all but off the ground, a boulder in it and a rope to an anchor so that it is here tomorrow
+	var at := _at(h, 1, 5.6, -7.4)
+	Farm.cart(tm, at, 158.0, 4221, func(t: TownMesh, r: RandomNumberGenerator) -> void:
+		Stones.block(t, Vector3(-0.55, 0.92, 0.05), Vector3(0.52, 0.34, 0.46), "boulder", Vector3(4, 30, -3), 4, 0.2)
+		for q in 11:
+			var x := -0.72 + 0.36 * (q % 5) + r.randfn(0, 0.05)
+			var z := (-0.27 if q % 2 else 0.27) + r.randfn(0, 0.05)
+			var y := 1.22 + 0.48 * (q / 5) + r.randfn(0, 0.06)
+			_note(1, "gourd", t.xf * Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.2), r.randf() * TAU, r.randfn(0, 0.2))), Vector3(x, y, z)))
+			Kit.rope(t, Vector3(x, y + 0.02, z), Vector3(x * 1.1, 0.78, signf(z) * 0.44), 0.0, 0.008, "rope", 3)
+		for x: float in [-0.7, 0.0, 0.7]:      # the net over them
+			var line := []
+			for q in 17:
+				var a := PI * q / 16.0
+				line.append(Vector3(x + 0.05 * sin(q * 1.1), 1.0 + sin(a) * 1.42, -cos(a) * 0.72 * (1.0 + 0.10 * sin(a * 3.0))))
+			t.tube(line, line.map(func(_p: Vector3) -> float: return 0.010), "rope", 4)
+		for a: float in [0.55, 1.15, PI * 0.5, PI - 1.15, PI - 0.55]:
+			var line := []
+			for q in 9:
+				var x := lerpf(-1.05, 1.05, q / 8.0)
+				line.append(Vector3(x, 1.0 + sin(a) * (1.42 - 0.30 * pow(absf(x), 3.0)), -cos(a) * 0.72))
+			t.tube(line, line.map(func(_p: Vector3) -> float: return 0.010), "rope", 4), -6.0)
+	_tie_down(tm, h, at + Vector3(0, 0.62, 0), at.x + 1.6, at.z - 2.4, 4222)
+	# the clothes line, held up by gourds
+	var r := J.dice(4230)
+	var a := _at(h, 1, 7.8, 1.6)
+	var b := _at(h, 1, 17.6, 2.6)
+	for e: Vector3 in [a, b]:
+		Kit.limb(tm, [e - Vector3(0, 0.5, 0), e + Vector3(0.02, 0.45, 0), e + Vector3(0, 0.95, 0)], 0.055, 0.045, "timber_old", 4231 + int(e.x), 8, 0.08, 0.2)
+	var line := []
+	for q in 25:
+		var t := q / 24.0
+		line.append(a.lerp(b, t) + Vector3(0, 0.86 + 1.42 * pow(sin(PI * t), 0.5) - 0.10 * absf(sin(t * PI * 3.0)), 0))
+	tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.009), "rope", 5)
+	for q: int in [4, 8, 12, 16, 20]:
+		for s: float in [-1.0, 1.0]:
+			var on: Vector3 = line[q]
+			var g := on + Vector3(r.randfn(0, 0.08), r.randf_range(0.28, 0.75) + (0.35 if s > 0.0 else 0.0), s * r.randf_range(0.05, 0.16))
+			Kit.rope(tm, on, g, 0.0, 0.006, "rope", 2)
+			_note(1, "gourd", _turned(g, r.randf() * 360.0, r.randf_range(0.85, 1.1)))
+	var n := 0
+	for q: int in [3, 6, 9, 11, 14, 17, 21]:
+		var p: Vector3 = line[q]
+		var wide: float = [0.55, 0.9, 0.42, 0.75, 1.0, 0.5, 0.45][n]
+		var drop: float = [0.62, 1.05, 0.8, 0.9, 1.15, 0.7, 0.5][n]
+		var ph := r.randf() * TAU
+		var along: Vector3 = ((line[q + 1] as Vector3) - p).normalized()
+		J.cloth(tm, 8, 9, DYES[(n * 5 + 1) % DYES.size()], 0, Vector2(wide, drop), func(u: float, v: float) -> Vector3:
+			return p + along * (u - 0.5) * wide * (1.0 - 0.06 * v) + Vector3(0, -v * drop, 0.0) + Vector3(0, 0, 0.05 * sin(u * 7.0 + ph) * v + 0.20 * v * v + 0.01), "lrb", 13.0 * n)
+		for s: float in [-0.42, 0.42]:
+			tm.box(p + along * s * wide + Vector3(0, 0.005, 0.006), Vector3(0.018, 0.085, 0.026), "timber_fresh", Vector3(0, 0, r.randfn(0, 7)), false)
+		n += 1
+	W.basket(tm, _at(h, 1, 11.4, 1.1), "cloth", r, 1.2)
+	Farm.trough(tm, _at(h, 1, 1.2, -9.6), 76.0, 1.9, 4240)
+	Farm.figurehead(tm, _at(h, 1, -22.4, 3.0), 60.0, 4250)
+	_clearing(tm, h, _at(h, 1, 4.6, 20.0), 4260)
+	# under the hen-house: its anchor, and what falls out of it
+	var foot := _hen_foot(h)
+	Farm.anchor(tm, foot + Vector3(0, 0.05, 0), 30.0, 1.15, 4270)
+	for q in 46:
+		var d := absf(r.randfn(0, 0.9))
+		var w := r.randf() * TAU
+		var p := Kit.on(h, foot.x + cos(w) * d, foot.z + sin(w) * d, 0.02)
+		var t := r.randf() * TAU
+		tm.tube([p, p + Vector3(cos(t) * 0.09, 0.025, sin(t) * 0.09), p + Vector3(cos(t) * 0.2, 0.0, sin(t) * 0.2)], [0.006, 0.006, 0.003], "straw", 3)
+	_hen_at = foot
+	_hen = _hen_house()
+
+
+static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
+	var r := J.dice(4300)
+	# the curing mast
+	var at := _at(h, 2, 8.6, -6.6)
+	var top := 7.4
+	Kit.limb(tm, [at - Vector3(0, 0.8, 0), at + Vector3(0.05, 2.6, 0.02), at + Vector3(0.02, 5.2, 0.05), at + Vector3(0.10, top, 0.04)], 0.17, 0.085, "timber_old", 4301, 14, 0.06, 0.12)
+	tm.add_shape(TownMesh.cyl_shape(0.18, 4.0), Transform3D(Basis(), at + Vector3(0, 2.0, 0)), "timber")
+	for q in 7:      # stones wedged round its foot
+		var a := q * 0.9 + r.randfn(0, 0.1)
+		Stones.block(tm, at + Vector3(cos(a) * 0.38, 0.08, sin(a) * 0.38), Vector3(0.34, 0.3, 0.28), "boulder", Vector3(r.randfn(0, 10), -rad_to_deg(a), 12), 4, 0.2)
+	for y: float in [2.9, 5.4]:
+		var half := 2.5 if y < 4.0 else 1.75
+		var turn := Vector3(cos(0.35), 0, sin(0.35)) if y < 4.0 else Vector3(cos(0.2), 0, sin(0.2))
+		var c := at + Vector3(0.0, y, 0.12)
+		Kit.limb(tm, [c - turn * half + Vector3(0, r.randfn(0, 0.06), 0), c + Vector3(0, 0.03, 0), c + turn * half + Vector3(0, r.randfn(0, 0.06), 0)], 0.055, 0.045, "timber_old", 4302 + int(y), 8, 0.07, 0.15)
+		W._bound(tm, at + Vector3(0.02, y, 0.05), 0.20, 5, "rope", 0.014)
+		for s: float in [-1.0, 1.0]:
+			Kit.rope(tm, c + turn * half * s * 0.92, at + Vector3(0.04, y + 1.25, 0.04), 0.03, 0.010, "rope", 4)
+		var n := 5 if y < 4.0 else 3
+		for q in n:
+			var p := c + turn * half * lerpf(-0.82, 0.82, q / (n - 1.0)) - Vector3(0, 0.05, 0)
+			_note(2, "cutleaf", Transform3D(Basis(Vector3.UP, -atan2(turn.z, turn.x) + PI * 0.5 + r.randfn(0, 0.20)).scaled(Vector3.ONE * r.randf_range(0.85, 1.08)), p))
+	for q in 4:      # the stays, and small leaves pegged along two of them like signal flags
+		var a := 0.5 + q * TAU / 4.0 + r.randfn(0, 0.12)
+		var foot := Kit.on(h, at.x + cos(a) * 5.2, at.z + sin(a) * 5.2)
+		var ring := foot
+		if q % 2:
+			ring = Farm.anchor(tm, foot + Vector3(0, 0.06, 0), -rad_to_deg(a) + 180.0, 0.85, 4310 + q)
+		else:
+			Kit.limb(tm, [foot + Vector3(cos(a), 0, sin(a)) * -0.10 - Vector3(0, 0.4, 0), foot + Vector3(cos(a), 0, sin(a)) * 0.12 + Vector3(0, 0.45, 0)], 0.05, 0.04, "timber_old", 4310 + q, 7, 0.08)
+			ring = foot + Vector3(cos(a), 0, sin(a)) * 0.08 + Vector3(0, 0.32, 0)
+		var from := at + Vector3(0.09, top - 0.5, 0.04)
+		var line := Kit.rope(tm, from, ring, 0.30, 0.015, "rope", 16)
+		if q % 2 == 0:
+			for w in range(3, 12):
+				var d := (line[w + 1] - line[w]).normalized()
+				_note(2, "cutleaf", Transform3D(Basis(Vector3.UP, atan2(d.x, d.z) + r.randfn(0, 0.12)).scaled(Vector3.ONE * r.randf_range(0.36, 0.50)), line[w] - Vector3(0, 0.02, 0)))
+	W._bound(tm, at + Vector3(0.09, top - 0.5, 0.04), 0.10, 6, "rope", 0.016)
+	Farm.cart(tm, _at(h, 2, 3.0, -9.8), 196.0, 4321, func(t: TownMesh, q: RandomNumberGenerator) -> void:
+		for n in 9:      # leaves laid flat on each other, and rolled ones
+			_note(2, "cutleaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0 + q.randfn(0, 3.0))) * Basis(Vector3.UP, q.randfn(0, 0.06)).scaled(Vector3(0.9, 1.05, 0.72)), Vector3(-0.98 + q.randfn(0, 0.05), 0.80 + n * 0.035, q.randfn(0, 0.04)))), 7.0)
+	Farm.figurehead(tm, _at(h, 2, 3.8, 6.0), 250.0, 4340)
+	Farm.plough(tm, _at(h, 2, -14.4, -8.8), 12.0, 4330)
+	_clearing(tm, h, _at(h, 2, 3.6, 15.6), 4350)
+	var coil := _at(h, 2, 7.4, -8.2)
+	W.rope_coil(tm, coil, 0.30, 5)
+
+
+static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
+	var r := J.dice(4400)
+	# a ship's boat with a sprung strake, too old for the air and good enough to wash roots in
+	var at := _at(h, 3, 4.6, -6.4)
+	_old_boat(tm, at, 28.0, 4401)
+	tm.push_at(at, 28.0)
+	for q in 9:
+		_note(3, "keel", tm.xf * _turned(Vector3(-1.0 + 0.27 * q + r.randfn(0, 0.05), 0.40 + r.randfn(0, 0.02), r.randfn(0, 0.16)), r.randf() * 360.0, r.randf_range(0.5, 0.68), Vector2(r.randfn(0, 14), r.randfn(0, 14))))
+	tm.pop()
+	# washed, they dry keel up on a rack of spars
+	var rack := _at(h, 3, 9.6, -3.2)
+	tm.push_at(rack, -12.0)
+	for x: float in [-1.7, 1.7]:
+		for s: float in [-1.0, 1.0]:
+			Kit.limb(tm, [Vector3(x, -0.3, s * 0.62), Vector3(x + r.randfn(0, 0.02), 0.5, s * 0.34), Vector3(x + r.randfn(0, 0.03), 1.06, s * -0.10)], 0.042, 0.034, "timber_old", 4410 + int(x * 3.0 + s), 7, 0.08, 0.1)
+		Stall.lash(tm, Vector3(x, 0.90, 0), Vector3.BACK, 0.07, r, 4, 0.011, false)
+	for e: Array in [[0.34, 0.44], [0.34, -0.44], [0.66, 0.27], [0.66, -0.27]]:
+		Kit.limb(tm, [Vector3(-2.0, e[0] + r.randfn(0, 0.02), e[1]), Vector3(0, e[0] - 0.03, e[1]), Vector3(2.0, e[0] + r.randfn(0, 0.02), e[1])], 0.034, 0.030, "timber_old", 4420 + int(e[0] * 50.0 + e[1] * 9.0), 7, 0.08, 0.1)
+	for e: Array in [[0.38, 0.60, 7], [0.70, 0.40, 6]]:
+		for q: int in e[2]:
+			for s: float in [-1.0, 1.0]:
+				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.5, 1.5, (q + 0.5) / e[2]) + r.randfn(0, 0.03), e[0] + 0.05, s * (float(e[1]) - 0.10)), 90.0 + r.randfn(0, 9), r.randf_range(0.50, 0.66), Vector2(s * 20.0 + r.randfn(0, 5), 0)))
+	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.95, 1.1)), Transform3D(Basis(), Vector3(0, 0.48, 0)), "timber")
+	tm.pop()
+	for q in 26:      # and a heap as they came
+		var d := absf(r.randfn(0, 0.5))
+		var a := r.randf() * TAU
+		var p := _at(h, 3, 1.4 + cos(a) * d, -9.0 + sin(a) * d)
+		_note(3, "keel", _turned(p + Vector3(0, 0.06 + 0.42 * maxf(0.0, 1.0 - d / 0.85), 0), r.randf() * 360.0, r.randf_range(0.55, 0.8), Vector2(r.randfn(0, 16), r.randfn(0, 16))))
+	Farm.rick(tm, _at(h, 3, 20.0, -4.6), 0.72, 4431)
+	_tie_down(tm, h, _at(h, 3, 20.05, -4.6, 2.35 * 0.72 + 0.35), ReachPlaces.at("farm_e3").x + 22.0, ReachPlaces.at("farm_e3").y - 6.2, 4432)
+	for p: Array in [[16.4, -6.2], [14.0, -7.3], [16.9, -8.9]]:
+		_stook(3, _at(h, 3, p[0], p[1]), h, r)
+	Farm.skeps(tm, _at(h, 3, -3.0, -11.6), 176.0, 4, 4440)
+	Farm.figurehead(tm, _at(h, 3, 2.0, 18.6), 190.0, 4450)
+	Farm.plough(tm, _at(h, 3, -12.0, -9.6), 170.0, 4460)
+	_clearing(tm, h, _at(h, 3, 2.6, 2.4), 4470)
+	W.bucket(tm, _at(h, 3, 5.9, -4.3), true)
+
+
+# ---------------------------------------------------------------- a boat, and a hen-house
+
+## Clinker built, four metres, water in her: x runs from stern to stem.
+static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	tm.push_at(at, yaw, Vector3(4.0, 0, 1.5))
+	var half := 2.05
+	# a point on her side: a from the keel 0 to the gunwale 1, t from stern -1 to stem 1
+	var hull := func(a: float, t: float) -> Vector3:
+		var full := pow(maxf(1.0 - pow(absf(t), 2.6) * (1.0 if t > 0.0 else 0.55), 0.0), 0.62)
+		var wide := 0.70 * full * pow(sin(a * PI * 0.5), 0.72)
+		var y := 0.06 + 0.58 * pow(a, 1.55) + 0.20 * pow(absf(t), 2.5) * (0.35 + 0.65 * a)
+		return Vector3(t * half + 0.10 * a * signf(t) * absf(t), y, wide)
+	var strakes := 6
+	for s: float in [-1.0, 1.0]:
+		for q in strakes:
+			var a0 := float(q) / strakes
+			var a1 := (q + 1.18) / strakes
+			var gone := 0.55 if (q == 4 and s > 0.0) else 1.0      # the sprung one ends short, its end standing off
+			for face: float in [1.0, -1.0]:
+				J.sheet(tm, 18, 2, "timber_old" if q % 3 else "timber_fresh", Vector3(0, -0.3, s) * face, Vector2(half * 2.0, 0.16), func(u: float, v: float) -> Vector3:
+					var t := lerpf(-1.0, 1.0, u * gone)
+					var p: Vector3 = hull.call(lerpf(a0, minf(a1, 1.02), v), t)
+					var off := 0.020 * (1.0 - v) + (0.011 if face > 0.0 else -0.005)
+					if gone < 1.0:
+						off += 0.13 * smoothstep(0.72, 1.0, u)
+					return Vector3(p.x, p.y, s * (p.z + off)))
+	for s: float in [-1.0, 1.0]:      # gunwales
+		var rail := PackedVector3Array()
+		for q in 15:
+			var p: Vector3 = hull.call(1.0, lerpf(-1.0, 1.0, q / 14.0))
+			rail.append(Vector3(p.x, p.y + 0.015, s * (p.z + 0.01)))
+		J.sweep(tm, rail, 0.055, 0.045, "timber_old", seed_value + int(s), {"arris": 0.008})
+	var spine := PackedVector3Array([Vector3(-half - 0.10, 0.92, 0), Vector3(-half + 0.02, 0.45, 0), Vector3(-half + 0.35, 0.09, 0), Vector3(0, 0.03, 0), Vector3(half - 0.4, 0.10, 0), Vector3(half, 0.45, 0), Vector3(half + 0.14, 1.06, 0)])
+	J.sweep(tm, Kit.curve(Array(spine), 4), 0.075, 0.10, "timber_old", seed_value + 5, {"arris": 0.014, "up": Vector3.BACK})
+	for t: float in [-0.62, -0.25, 0.14, 0.52]:      # ribs, and two thwarts
+		var rib := PackedVector3Array()
+		for q in 13:
+			var a := q / 6.0 - 1.0
+			var p: Vector3 = hull.call(absf(a), t)
+			rib.append(Vector3(p.x, p.y + 0.035, signf(a) * maxf(p.z - 0.03, 0.0)))
+		J.sweep(tm, rib, 0.045, 0.035, "timber_old", seed_value + 9 + int(t * 20.0), {"arris": 0.008})
+	for t: float in [-0.42, 0.34]:
+		var p: Vector3 = hull.call(0.80, t)
+		J.beam(tm, Vector3(p.x, p.y, -p.z), Vector3(p.x, p.y, p.z), 0.20, 0.032, "timber_old", seed_value + 20 + int(t * 9.0), {"arris": 0.008})
+	var pool := []
+	for q in 17:      # the water, out to her sides
+		var t := lerpf(-0.90, 0.90, q / 16.0)
+		var p: Vector3 = hull.call(0.66, t)
+		pool.append(Vector3(p.x, 0.36, p.z * 0.97))
+	for q in 16:
+		var a: Vector3 = pool[q]
+		var b: Vector3 = pool[q + 1]
+		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
+		Kit.limb(tm, [Vector3(0.5 * s, -0.2, s * 1.05), Vector3(0.45 * s, 0.42, s * 0.66)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
+	for x: float in [-1.0, 0.9]:
+		Stones.block(tm, Vector3(x, -0.03, 0), Vector3(0.45, 0.24, 0.62), "boulder", Vector3(0, r.randf() * 30.0, 0), 4, 0.18)
+	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.8, 1.35)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "timber")
+	tm.pop()
+
+
+static var _hen_at := Vector3.ZERO
+static var _hen := []
+
+
+static func _hen_foot(h: Callable) -> Vector3:
+	return _at(h, 1, 20.6, -6.0)
+
+
+## Two metres up, where no fox comes: half a ship's cask with a roof on, under eight gourds, on one rope. It turns in the wind.
+static func _hen_house() -> Array:      # drawn on the worker: [its mesh, where its gourds are]
+	var r := J.dice(4280)
+	var tm := TownMesh.new()
+	tm.weather()
+	var floor_ := 1.95
+	Kit.rope(tm, Vector3(0, 0.75, 0), Vector3(0, floor_ - 0.34, 0), 0.0, 0.019, "rope", 5)
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:      # the sling under it
+		Kit.rope(tm, Vector3(0, floor_ - 0.36, 0), Vector3(s.x * 0.62, floor_, s.y * 0.44), 0.0, 0.012, "rope", 4)
+	W._bound(tm, Vector3(0, floor_ - 0.36, 0), 0.035, 4, "rope", 0.012)
+	tm.push_at(Vector3(0, floor_, 0), 0.0, Vector3(1.5, 0, -2.0))
+	for q in 6:
+		J.beam(tm, Vector3(-0.74 + r.randfn(0, 0.02), 0.0, -0.42 + q * 0.168), Vector3(0.74 + r.randfn(0, 0.02), 0.0, -0.42 + q * 0.168), 0.160, 0.032, "timber_old", 4281 + q, {"arris": 0.007, "up": Vector3.UP})
+	for s: float in [-1.0, 1.0]:
+		for q in 9:      # boards of the long sides; on one of them the little door stands open
+			var x := -0.64 + q * 0.16
+			if s > 0.0 and (q == 3 or q == 4):
+				J.beam(tm, Vector3(x, 0.46, s * 0.48), Vector3(x, 0.66, s * 0.50), 0.152, 0.022, "timber_old", 4290 + q, {"arris": 0.006, "up": Vector3.BACK})
+				continue
+			J.beam(tm, Vector3(x, 0.02, s * 0.47), Vector3(x + r.randfn(0, 0.006), 0.66 + r.randfn(0, 0.012), s * 0.50), r.randf_range(0.145, 0.156), 0.022, "timber_old" if q % 4 else "timber_fresh", 4290 + q + int(s) * 20, {"arris": 0.006, "up": Vector3.BACK})
+		for q in 6:      # and of the gables, cut to the roof
+			var z := -0.40 + q * 0.16
+			J.beam(tm, Vector3(s * 0.71, 0.02, z), Vector3(s * 0.72, 0.66 + 0.40 * (1.0 - absf(z) / 0.5), z), 0.152, 0.022, "timber_old", 4330 + q + int(s) * 20, {"arris": 0.006, "up": Vector3.RIGHT})
+		for q in 5:      # the roof: boards lapped over each other, a sod or two of old thatch on top
+			var t := q / 5.0
+			var y := 1.14 - 0.50 * (t + 0.1)
+			var z := s * (0.66 * (t + 0.12))
+			J.beam(tm, Vector3(-0.90 + r.randfn(0, 0.03), y + 0.02, z), Vector3(0.90 + r.randfn(0, 0.03), y + 0.02 + r.randfn(0, 0.012), z), 0.19, 0.022, "timber_old", 4370 + q + int(s) * 20, {"arris": 0.006, "up": Vector3(0, 0.80, s * 0.60)})
+	J.beam(tm, Vector3(-0.94, 1.165, 0), Vector3(0.94, 1.165, 0), 0.10, 0.05, "timber_old", 4399, {"arris": 0.014})
+	tm.box(Vector3(-0.08, 0.24, 0.47), Vector3(0.30, 0.44, 0.02), "coal", Vector3.ZERO, false)
+	J.beam(tm, Vector3(-0.32, 0.03, 0.50), Vector3(-0.50, 0.03, 0.76), 0.02, 0.44, "timber_old", 4400, {"arris": 0.005})      # the door, hooked back
+	J.beam(tm, Vector3(-0.45, 0.02, 0.62), Vector3(0.35, 0.02, 0.62), 0.30, 0.028, "timber_old", 4401, {"arris": 0.006, "up": Vector3.UP})      # and its step
+	for q in 26:
+		var p := Vector3(r.randf_range(-0.22, 0.08), 0.045, r.randf_range(0.42, 0.72))
+		var a := r.randf() * TAU
+		tm.tube([p, p + Vector3(cos(a) * 0.12, r.randf_range(-0.03, 0.03), sin(a) * 0.12)], [0.005, 0.002], "straw", 3)
+	_bird(tm, Vector3(0.20, 0.035, 0.63), 40.0, "feather")
+	for s: float in [-0.55, 0.0, 0.55]:      # ropes over the roof, where the gourds are made fast
+		Kit.rope(tm, Vector3(s, 0.66, -0.66), Vector3(s, 1.20, 0), 0.0, 0.011, "rope", 2)
+		Kit.rope(tm, Vector3(s, 1.20, 0), Vector3(s, 0.66, 0.66), 0.0, 0.011, "rope", 2)
+		for side: float in [-1.0, 1.0]:
+			Kit.rope(tm, Vector3(s, 0.66, side * 0.66), Vector3(s * 1.1, 0.0, side * 0.50), 0.0, 0.011, "rope", 3)
+	var at: Array = []
+	for q in 9:
+		var from := Vector3([-0.55, 0.0, 0.55][q % 3], 1.21, 0)
+		var a := q * 2.4
+		var to := from + Vector3(cos(a) * 0.34, 0.62 + 0.42 * (q / 3) + r.randfn(0, 0.06), sin(a) * 0.40)
+		Kit.rope(tm, from, to, 0.0, 0.009, "rope", 3)
+		at.append(tm.xf * Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.15, 1.5)), to))
+	for q in 7:      # the ladder for whoever fetches the eggs
+		var y := -0.14 - q * 0.255
+		Kit.limb(tm, [Vector3(0.44, y, 0.72 + q * 0.03), Vector3(0.80, y + r.randfn(0, 0.015), 0.72 + q * 0.03)], 0.016, 0.014, "timber_fresh", 4410 + q, 6, 0.06)
+	for x: float in [0.46, 0.78]:
+		Kit.rope(tm, Vector3(x, 0.02, 0.56), Vector3(x, -1.74, 0.91), 0.0, 0.010, "rope", 6)
+	tm.pop()
+	tm.weather(false)
+	return [tm, at]
+
+
+static func _hang_hen_house(root: Node3D) -> void:
+	var all := Node3D.new()
+	all.name = "HenHouse"
+	all.set_script(Sway)
+	all.position = _hen_at
+	root.add_child(all)
+	(_hen[0] as TownMesh).commit(all, "HenHouse").visibility_range_end = 200.0
+	Farm.set_out(all, _hen[1], Crops.meshes("gourd"), 160.0, {"mat": Crops.material("gourd"), "dyes": Crops.dyes("gourd")}, 4288)
+	_hen = []
+
+
+## A small hen, sitting: breast, back, tail, comb, beak.
+static func _bird(tm: TownMesh, at: Vector3, yaw: float, mat: String) -> void:
+	tm.push_at(at, yaw)
+	var ring := func(a: float, t: float) -> Vector3:
+		var body := pow(maxf(sin(PI * pow(t, 0.85)), 0.0), 0.62)
+		var x := lerpf(-0.17, 0.14, t)
+		var lift := 0.115 * smoothstep(0.62, 0.0, t) * (1.0 - t) + 0.13 * smoothstep(0.62, 1.0, t)
+		var wide := 0.088 * body * (1.0 - 0.42 * smoothstep(0.62, 1.0, t))
+		return Vector3(x, 0.082 + lift + sin(a) * wide * 1.02, cos(a) * wide)
+	J.sheet(tm, 16, 14, mat, Vector3.ZERO, Vector2(0.5, 0.35), func(u: float, v: float) -> Vector3: return ring.call(u * TAU, v), true)
+	tm.blob(Vector3(0.155, 0.252, 0), Vector3(0.036, 0.034, 0.028), mat, 10, 7)
+	tm.tube([Vector3(0.184, 0.252, 0), Vector3(0.212, 0.243, 0)], [0.011, 0.002], "straw", 5)
+	for q in 4:
+		tm.blob(Vector3(0.128 + q * 0.017, 0.288 + 0.004 * (q % 2), 0), Vector3(0.010, 0.014, 0.005), "cloth_red", 6, 4)
+	tm.blob(Vector3(0.184, 0.226, 0), Vector3(0.007, 0.014, 0.008), "cloth_red", 6, 4)
+	for s: float in [-1.0, 1.0]:
+		tm.blob(Vector3(0.168, 0.258, s * 0.025), Vector3(0.0045, 0.0045, 0.003), "coal", 6, 4)
+		tm.blob(Vector3(-0.03, 0.120, s * 0.078), Vector3(0.088, 0.046, 0.018), mat, 10, 6)
+	for q in 5:
+		var a := (q - 2) * 0.20
+		tm.tube([Vector3(-0.13, 0.165, a * 0.10), Vector3(-0.20, 0.24, a * 0.18), Vector3(-0.235, 0.285 - absf(a) * 0.08, a * 0.24)], [0.020, 0.015, 0.004], mat, 5)
+	tm.pop()

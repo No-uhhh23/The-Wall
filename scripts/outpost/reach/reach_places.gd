@@ -18,6 +18,8 @@ const SPOTS := {
 	"shipyard": [655.0, 54.0, 56.0], "kites": [940.0, 48.0, 30.0],
 	"wreck_a": [1200.0, 52.0, 27.0], "wreck_b": [1330.0, -52.0, 26.0],
 	"mill_a": [1545.0, 34.0, 30.0], "mill_b": [1625.0, -34.0, 30.0], "mill_c": [1700.0, 34.0, 30.0], "beacon": [2118.0, 6.0, 9.0],
+	# farms (FarmsEast)
+	"farm_e0": [545.0, 76.0, 36.0], "farm_e1": [815.0, 58.0, 34.0], "farm_e2": [1065.0, 47.0, 30.0], "farm_e3": [1450.0, 46.0, 33.0],
 	# wagons (ReachWorks.STOPS)
 	"wagon_w0": [-292.0, 5.6, 5.0], "wagon_w1": [-1238.0, 5.6, 5.0], "wagon_w2": [-2098.0, 6.2, 5.0],
 	"wagon_e0": [292.0, 5.6, 5.0], "wagon_e1": [706.0, 5.6, 5.0], "wagon_e2": [2090.0, 6.2, 5.0],
@@ -29,7 +31,8 @@ const NAMES := {
 	"willows": ["The Lantern Willows", "", ""], "last_bell": ["Land's End, west", "the last bell", ""],
 	"harbour_gate": ["The Moorings", "the old sky-ship harbour", ""], "ropewalk": ["The Ropewalk", "", ""], "sail_loft": ["The Sail Loft", "", ""],
 	"shipyard": ["The Last Shipyard", "Marit Keel, shipwright", "yard"], "kites": ["Kite Meadow", "", ""], "wreck_a": ["Wreck Orchard", "", ""],
-	"mill_b": ["The Cloth Mills", "", ""], "beacon": ["The Far Beacon", "Land's End, east", "warden"],
+	"mill_b": ["The Cloth Mills", "", ""],
+	"farm_e0": ["Pennon Farm", "", ""], "farm_e1": ["Tether Farm", "", ""], "farm_e2": ["Reefleaf Farm", "", ""], "farm_e3": ["Farthing Farm", "", ""], "beacon": ["The Far Beacon", "Land's End, east", "warden"],
 }
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {
@@ -37,12 +40,23 @@ const LEVEL := {
 	"barrow_0": [4.5, 12.5, 9.4], "barrow_1": [4.5, 12.5, 8.6], "barrow_2": [5.0, 13.5, 11.5], "barrow_3": [4.5, 12.5, 8.2], "barrow_4": [4.5, 12.5, 9.0],
 	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
 	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [8.0, 17.0, 2.6], "mill_b": [8.0, 17.0, 2.6], "mill_c": [8.0, 17.0, 2.6], "beacon": [6.0, 8.0],
+	"farm_e0": [30.0, 42.0], "farm_e1": [28.0, 42.0], "farm_e2": [24.0, 36.0], "farm_e3": [27.0, 40.0],
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
 	["barrow_0", 22.0, 0.9], ["barrow_1", 22.0, 0.9], ["barrow_2", 22.0, 0.9], ["barrow_3", 22.0, 0.9], ["barrow_4", 22.0, 0.9], ["willows", 19.0, 0.8], ["last_bell", 0.0, 0.8, [Vector2(11, 0), Vector2(3, -5.6), Vector2(-6, -5.0), Vector2(-13, -3.2), Vector2(-17.5, -3.4)]],
 	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 0.0, 1.7, [Vector2(-104, 0), Vector2(-74, -22), Vector2(-52, 4), Vector2(-33, 20), Vector2(-20, 9)]], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
-	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
+	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9],
+	["farm_e0", 17.0, 1.0], ["farm_e1", 15.0, 1.0], ["farm_e2", 13.0, 1.0], ["farm_e3", 14.0, 1.0]]
+
+## Ploughed land: [place, its middle from the place's, half its width across the rows and half their length, degrees the rows are
+## turned]. Nothing wild grows there (Reach.bare), the tool paints bare earth round it, FarmThings ploughs it (plot()).
+const FIELDS := [
+	["farm_e0", Vector2(-13.0, 5.0), Vector2(11.5, 13.0), 7.0], ["farm_e0", Vector2(14.5, 13.0), Vector2(8.0, 8.5), -16.0],
+	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(14.5, 12.0), Vector2(6.5, 7.0), 12.0],
+	["farm_e2", Vector2(-8.0, 4.5), Vector2(10.0, 9.5), 5.0],
+	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(12.5, 9.5), Vector2(7.5, 8.5), -8.0],
+]
 
 ## The beacon-keeper's shelter, from the middle of the beacon: beside the end of the Long Walk and not across it.
 const SHELTER := Vector2(-15.5, -9.8)
@@ -108,6 +122,24 @@ static func keep(p: Vector2) -> float:
 		if at(n).distance_to(p) < float(SPOTS[n][2]):
 			return float(SPOTS[n][2])
 	return 0.0
+
+
+## Is this ploughed, or within `margin` metres of it?
+static func in_field(p: Vector2, margin := 0.0) -> bool:
+	for f: Array in FIELDS:
+		if absf(p.x - float(SPOTS[f[0]][0])) < 60.0:
+			var d := (p - at(f[0]) - (f[1] as Vector2)).rotated(deg_to_rad(f[3]))
+			if absf(d.x) < f[2].x + margin and absf(d.y) < f[2].y + margin:
+				return true
+	return false
+
+
+## FIELDS[k] as the plot FarmThings wants: its middle, turn and size. Row, step and seed are the farm's to say.
+static func plot(k: int, more: Dictionary) -> Dictionary:
+	var f: Array = FIELDS[k]
+	var out := {"at": at(f[0]) + (f[1] as Vector2), "half": f[2], "yaw": deg_to_rad(f[3]), "seed": 8100 + k}
+	out.merge(more, true)
+	return out
 
 
 static func clears(p: Vector2, margin := 0.0) -> bool:

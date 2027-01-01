@@ -1,0 +1,451 @@
+extends RefCounted
+## What the east side of the outpost grows, between the old ships and the wind. Nobody has eaten any of it elsewhere:
+##   liftgourd  seamed bladders full of light air; they would be gone by noon if each were not pegged down by a rope
+##   sailleaf   one leaf as tall as a man on a mast and a yard, sheeted home like a sail (masts: FarmThings.masts)
+##   pennon     a grain whose ears are ribbons, all of them streaming downwind
+##   keelroot   a ribbed root that breaks the soil like a small upturned boat, its ribs for leaves
+## FarmCrops.meshes("pennon") -> [[near, far], ...], a few plants of each kind, for FarmThings.plant().
+## Foot at the origin, +Y up, the row runs along Z. Vertex layout: art/shaders/farm_crops.gdshader.
+
+const Herbs := preload("res://scripts/plants/herbs.gd")
+const FarVersions := preload("res://scripts/essentials/far_versions.gd")
+const SHADER := preload("res://art/shaders/farm_crops.gdshader")
+const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
+	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
+const DYES := {      ## the instance's own colour, from .. to
+	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
+	"pennon": [Color(0.88, 0.78, 0.50), Color(0.62, 0.38, 0.36)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
+const LOOK := {
+	"liftgourd": {"mottle": 0.42, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
+	"sailleaf": {"mottle": 0.35, "veins": 1.0, "translucency": 1.1, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
+	"pennon": {"mottle": 0.18, "translucency": 0.5, "translucency_color": Color(1.0, 0.80, 0.55), "supple": 2.6},
+	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
+
+const FROM := {"gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
+
+static var _made := {}
+static var _mats := {}
+
+
+static func dyes(kind: String) -> Array:
+	return DYES[FROM.get(kind, kind)]
+
+
+static func material(kind: String) -> ShaderMaterial:
+	kind = FROM.get(kind, kind)
+	if not _mats.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		for k: String in LOOK[kind]:
+			m.set_shader_parameter(k, LOOK[kind][k])
+		for e: Array in [["shadow_tint", Color(0.62, 0.58, 0.48)], ["shadow_fill", 0.42], ["rim_strength", 0.10]]:      # out in the open (Reach.in_open)
+			m.set_shader_parameter(e[0], e[1])
+		preload("res://scripts/plants/plant_wake.gd").join(m)
+		_mats[kind] = m
+	return _mats[kind]
+
+
+## Slow the first time (a tenth of a second): call it on a worker, the next call is free.
+static func meshes(kind: String) -> Array:
+	if not _made.has(kind):
+		var out: Array = []
+		for v: int in VARIANTS[kind]:
+			var pair: Array = []
+			for far: bool in [false, true]:
+				var g := Crop.new()
+				g.rng.seed = hash("%s %d" % [kind, v])
+				g.far = far
+				g.call(kind, v)
+				pair.append(g.finish_crop())
+			out.append(pair)
+		_made[kind] = out
+	return _made[kind]
+
+
+class Crop extends "res://scripts/plants/herbs.gd".Grower:
+	var far := false
+	var uv2 := PackedVector2Array()
+	var swing := 0.0          ## UV2.x of what is drawn next, or a func(p) in `swing_by`
+	var swing_by := Callable()
+
+	func finish_crop() -> ArrayMesh:
+		while uv2.size() < v.size():
+			uv2.append(Vector2.ZERO)
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_TEX_UV2] = uv2
+		var m := ArrayMesh.new()
+		FarVersions.add_surface(m, a, not far, 0.3)
+		return m
+
+	func put(p: Vector3, nrm: Vector3, col: Color, along: float, loose: float, stream := 0.0) -> void:
+		_settle()
+		v.append(p)
+		n.append(nrm)
+		c.append(col)
+		uv.append(Vector2(along, loose))
+		uv2.append(Vector2(swing_by.call(p) if swing_by.is_valid() else swing, stream))
+
+	## What the inherited leaf() and stem() have drawn since gets its swing too.
+	func _settle() -> void:
+		while uv2.size() < v.size():
+			uv2.append(Vector2(swing_by.call(v[uv2.size()]) if swing_by.is_valid() else swing, 0.0))
+
+	static func shade(col: Color, k: float) -> Color:
+		return Color(col.r * k, col.g * k, col.b * k, col.a)
+
+	## Any smooth skin: at.call(u, v) -> Vector3, tone.call(u, v) -> Color. Normals from the shape itself, `out` tells which side.
+	func skin(nu: int, nv: int, at: Callable, tone: Callable, loose := 0.0, heart_ := Vector3.INF) -> void:
+		var pts := []
+		var cols := []
+		for j in nv + 1:
+			var row := PackedVector3Array()
+			var tint := PackedColorArray()
+			for i in nu + 1:
+				row.append(at.call(float(i) / nu, float(j) / nv))
+				tint.append(tone.call(float(i) / nu, float(j) / nv))
+			pts.append(row)
+			cols.append(tint)
+		var nrm := []
+		for j in nv + 1:
+			var row := PackedVector3Array()
+			for i in nu + 1:
+				var q := 0.25
+				var du: Vector3 = at.call((i + q) / nu, float(j) / nv) - at.call((i - q) / nu, float(j) / nv)
+				var dv: Vector3 = at.call(float(i) / nu, minf((j + q) / nv, 1.0)) - at.call(float(i) / nu, maxf((j - q) / nv, 0.0))
+				var face := du.cross(dv)
+				var p: Vector3 = pts[j][i]
+				var out := (p - heart_) if heart_ != Vector3.INF else Vector3.UP
+				if face.length() < 1e-9:
+					face = out
+				row.append(face.normalized() * (1.0 if face.dot(out) >= 0.0 else -1.0))
+			nrm.append(row)
+		for j in nv:
+			for i in nu:
+				for e: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+					put(pts[e[1]][e[0]], nrm[e[1]][e[0]], cols[e[1]][e[0]], float(e[0]) / nu, loose * float(e[1]) / nv)
+
+	## A rope or a thick stem, round.
+	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0) -> void:
+		var rings := []
+		var long := 0.0
+		for k in pts.size():
+			var d: Vector3 = ((pts[mini(k + 1, pts.size() - 1)] as Vector3) - (pts[maxi(k - 1, 0)] as Vector3)).normalized()
+			var x := d.cross(Vector3(0.31, 0.2, 0.93)).normalized()
+			var y := d.cross(x)
+			if k > 0:
+				long += (pts[k] as Vector3).distance_to(pts[k - 1])
+			var ring := []
+			for i in sides:
+				var a := TAU * i / sides + long * lay
+				var o := x * cos(a) + y * sin(a)
+				ring.append([(pts[k] as Vector3) + o * lerpf(r0, r1, float(k) / (pts.size() - 1)) * (1.0 + (0.22 if lay > 0.0 and i % 2 else 0.0)), o])
+			rings.append(ring)
+		for k in pts.size() - 1:
+			for i in sides:
+				var i2 := (i + 1) % sides
+				var dark := shade(col, 0.78 if lay > 0.0 and i % 2 else 1.0)
+				for e: Array in [rings[k][i], rings[k + 1][i], rings[k + 1][i2], rings[k][i], rings[k + 1][i2], rings[k][i2]]:
+					put(e[0], e[1], dark, 0.0, 0.0)
+
+	# ------------------------------------------------------------ liftgourd
+
+	## A peg, the crown of leaves it grows from, and one to three gourds straining at their ropes.
+	func liftgourd(kind: int) -> void:
+		heart = Vector3(0, 0.05, 0)
+		for k in (5 if far else 11):      # the leaves at its foot: broad, lobed by hand of the wind, lying low
+			var a := k * 2.4 + rng.randf() * 0.5
+			var s := rng.randf_range(0.26, 0.44)
+			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.07, _out(a, rng.randf_range(0.25, 0.9)), Vector3.UP, s, s * 0.78, _green(0.15).lerp(Color(0.36, 0.38, 0.26, 0.0), 0.4), 0.32, 0.4)
+		if kind == 3:      # one that is not ripe yet: still on the ground, a light side and a heavy one
+			_gourd(Vector3(0.16, 0.20, 0.12), 0.21, 0.15, 0.0)
+			_gourd(Vector3(-0.20, 0.13, -0.10), 0.14, 0.4, 0.0)
+			return
+		var n_up: int = [1, 2, 3][kind]
+		for g in n_up:
+			var a := rng.randf() * TAU
+			var high: float = [rng.randf_range(1.75, 2.1), rng.randf_range(1.35, 2.3), rng.randf_range(1.1, 2.1)][kind]
+			var big: float = [rng.randf_range(0.40, 0.46), rng.randf_range(0.27, 0.35), rng.randf_range(0.19, 0.27)][kind] * (1.0 - 0.15 * g)
+			var out := Vector3(cos(a + g * 2.1), 0, sin(a + g * 2.1))
+			var peg := out * rng.randf_range(0.10, 0.2)
+			var top := peg * 1.6 + out * 0.12 * g + Vector3(0, high, 0)
+			swing_by = func(p: Vector3) -> float: return 0.34 * smoothstep(0.1, high + 0.4, p.y) * (0.8 + 0.2 * g)
+			# the peg and its rope, drawn bar-tight
+			swing_by = Callable()
+			swing = 0.0
+			cord([peg + Vector3(0, -0.2, 0) - out * 0.03, peg + Vector3(0, 0.17, 0) + out * 0.03], 0.027, 0.021, Color(0.33, 0.27, 0.20, 0.0), 5 if not far else 3)
+			swing_by = func(p: Vector3) -> float: return 0.34 * smoothstep(0.1, high + 0.4, p.y)
+			var neck := top - Vector3(0, big * 1.12, 0)
+			var line := []
+			for q in 7:
+				line.append((peg + Vector3(0, 0.12, 0)).lerp(neck, q / 6.0))
+			cord(line, 0.0105, 0.0105, Color(0.56, 0.47, 0.33, 0.0), 4 if not far else 3, 0.0 if far else 30.0)
+			if not far:      # two turns round the peg and the tail of the knot
+				for q in 3:
+					cord(range(7).map(func(i: int) -> Vector3: return peg + Vector3(cos(TAU * i / 6.0) * 0.033, 0.105 + 0.018 * q, sin(TAU * i / 6.0) * 0.033)), 0.009, 0.009, Color(0.56, 0.47, 0.33, 0.0), 4)
+				cord([peg + Vector3(0.03, 0.12, 0), peg + Vector3(0.09, 0.07, 0.03), peg + Vector3(0.14, 0.0, 0.02)], 0.009, 0.007, Color(0.56, 0.47, 0.33, 0.0), 4)
+				# its stem winds up the rope, with small leaves
+				var vine := []
+				for q in 19:
+					var t := q / 18.0
+					var b := t * high * 7.0
+					vine.append((peg + Vector3(0, 0.03, 0)).lerp(neck, t) + Vector3(cos(b), 0, sin(b)) * 0.026 * (1.0 - 0.3 * t))
+				cord(vine, 0.013, 0.008, Color(0.34, 0.40, 0.20, 0.0), 4)
+				for q in range(2, 18, 2):
+					var s := rng.randf_range(0.07, 0.14) * (1.15 - q / 30.0)
+					leaf(vine[q], _out(q * 2.4, rng.randf_range(-0.1, 0.5)), Vector3.UP, s, s * 0.8, _green(0.2), 0.4, 0.9)
+			_gourd(top, big, rng.randf_range(0.0, 0.14), 1.0)
+		swing_by = Callable()
+		swing = 0.0
+
+	## The gourd: six panels of thin skin round its air, sewn together by dark seams that wind about it, blown full at the
+	## crown and drawn in long below.
+	func _gourd(at: Vector3, r: float, lean: float, afloat: float) -> void:
+		var lobes := 6
+		var ph := rng.randf() * TAU
+		var tall := rng.randf_range(1.18, 1.42)
+		var puff := PackedFloat32Array()
+		for k in lobes:
+			puff.append(rng.randf_range(0.0, 0.11))
+		var wind := rng.randf_range(0.7, 1.25) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var way := Vector3(cos(ph), 0, sin(ph))
+		var at_ := func(u: float, w: float) -> Vector3:
+			var a := u * TAU + wind * w
+			var y := cos(w * PI)
+			var ring := pow(maxf(sin(w * PI), 0.0), 0.72) * (1.0 - 0.58 * smoothstep(0.40, 1.0, w))
+			var lobe := fposmod(u * lobes, float(lobes))
+			var f := lobe - floorf(lobe)
+			var seam := exp(-pow(minf(f, 1.0 - f) / 0.10, 2.0))
+			ring *= 0.97 + puff[int(lobe) % lobes] * sin(f * PI) + 0.075 * seam * smoothstep(0.0, 0.25, w)
+			var p := Vector3(cos(a) * ring, y * tall + 0.05 * seam * smoothstep(0.3, 0.0, w), sin(a) * ring) * r
+			p += way * (p.y * lean + r * 0.05 * sin(p.y * 2.8 / r + ph))
+			return at + p
+		var tone := func(u: float, w: float) -> Color:
+			var f := fposmod(u * lobes, 1.0)
+			var seam := exp(-pow(minf(f, 1.0 - f) / 0.09, 2.0))
+			var col := Color(0.80, 0.81, 0.66, 1.0).lerp(Color(0.52, 0.39, 0.45, 0.8), smoothstep(0.42, 0.04, w + 0.07 * sin(u * 31.0 + ph)))      # a dusky crown
+			col = col.lerp(Color(0.36, 0.42, 0.25, 0.3), smoothstep(0.66, 1.0, w))
+			return col.lerp(Color(0.33, 0.24, 0.22, 0.25), seam * 0.66)
+		skin(lobes * (2 if far else 6), 7 if far else 16, at_, tone, 0.0, at)
+		# the collar it hangs from, tendrils, and the star on its crown
+		if far:
+			return
+		var foot := at - Vector3(0, r * tall, 0) - way * r * tall * lean
+		cord([foot + Vector3(0, r * 0.10, 0), foot - Vector3(0, r * 0.14, 0)], r * 0.13, 0.016, Color(0.38, 0.40, 0.22, 0.0), 6)
+		for k in 6:
+			var a := ph + k * 1.05
+			leaf(foot + Vector3(0, r * 0.02, 0), _out(a, 0.5), Vector3.UP, r * rng.randf_range(0.5, 0.75), r * 0.24, _green(0.2), 0.1, 0.5)
+		for k in 7 if afloat > 0.0 else 0:      # the roots it put down into the air
+			var a := ph + k * 0.9 + 0.5
+			var d := Vector3(cos(a), 0, sin(a))
+			var pts := []
+			for q in 7:
+				var t := q / 6.0
+				pts.append(foot + d * (0.03 + 0.10 * t + 0.03 * sin(t * 15.0)) - Vector3(0, t * r * rng.randf_range(0.9, 1.15) * (0.6 + 0.24 * (k % 4)), 0))
+			stem(pts, 0.005, Color(0.44, 0.46, 0.24, 0.0), 1.0)
+		for k in 5:
+			var a := ph + TAU * k / 5.0
+			leaf(at + Vector3(0, r * (tall - 0.16), 0) + way * r * tall * lean, _out(a, 0.35), Vector3.UP, r * 0.24, r * 0.09, Color(0.36, 0.27, 0.16, 0.0), 0.1, 0.2)
+
+	# ------------------------------------------------------------ sailleaf
+
+	const YARD := [0.34, 2.72]      ## how far up the mast the leaf's foot and its head are
+
+	## Mast and yard are real poles (FarmThings.masts); here is the plant that climbs them: a stem wound round the mast and one
+	## great leaf bent to the yard, its foot sheeted down, its belly full of wind. The leaf looks along +X.
+	func sailleaf(kind: int) -> void:
+		heart = Vector3(0, 0.05, 0)
+		for k in (4 if far else 8):
+			var a := k * 2.4 + rng.randf() * 0.5
+			var s := rng.randf_range(0.28, 0.46)
+			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.08, _out(a, rng.randf_range(0.4, 1.3)), Vector3.UP, s, s * 0.42, _green(0.05), 0.3, 0.4)
+		var at_ := _great_leaf(Vector3(0.05, YARD[1] - 0.06, 0), [0.98, 0.80, 1.10, 0.42][kind], [2.25, 1.75, 2.05, 2.3][kind], [0.34, 0.26, 0.44, 0.10][kind])      # the last is still furled
+		var foot: Vector3 = at_.call(0.5, 1.0)
+		cord([Vector3(0.14, -0.05, 0.02), Vector3(0.15, 0.2, 0.05), foot + Vector3(0, 0.05, 0)], 0.030, 0.018, Color(0.42, 0.30, 0.20, 0.0), 5)      # its stalk
+		if far:
+			return
+		for k in 7:      # lacing along the yard
+			var p: Vector3 = at_.call((k + 0.5) / 7.0, 0.0)
+			cord([p + Vector3(0.01, -0.05, 0), p + Vector3(0.035, 0.045, 0.01), p + Vector3(-0.07, 0.075, 0.0), p + Vector3(-0.08, 0.0, -0.01), p + Vector3(0.0, -0.04, 0)], 0.0085, 0.0085, Color(0.60, 0.51, 0.36, 0.0), 4)
+		for s: float in [-1.0, 1.0]:      # and its two sheets, to a peg on either side
+			var clew: Vector3 = at_.call(0.5 + s * 0.46, 0.62)
+			cord([clew, clew.lerp(Vector3(0.20, 0.05, s * 0.72), 0.5) - Vector3(0, 0.02, 0), Vector3(0.20, 0.05, s * 0.72)], 0.008, 0.008, Color(0.56, 0.47, 0.33, 0.0), 4)
+			cord([Vector3(0.16, -0.18, s * 0.68), Vector3(0.22, 0.13, s * 0.75)], 0.022, 0.017, Color(0.33, 0.27, 0.20, 0.0), 5)
+		for k in 7:
+			var t := 0.1 + k * 0.12
+			leaf(Vector3(0.045 * cos(k * 2.4), t * 2.3, 0.045 * sin(k * 2.4)), _out(k * 2.4, 0.3), Vector3.UP, 0.15, 0.085, _green(0.15), 0.4, 0.8)
+
+	func _great_leaf(top: Vector3, wide: float, tall: float, belly: float) -> Callable:
+		var ph := rng.randf() * TAU
+		var bite := PackedFloat32Array()
+		for k in 24:
+			bite.append(rng.randf() if rng.randf() < 0.32 else 0.0)
+		# head along the yard (z -1..1), narrowing to the sheet at its foot; ribs run from head to foot like a fan
+		var at_ := func(u: float, w: float) -> Vector3:
+			var s := u * 2.0 - 1.0
+			var half := wide * (pow(1.0 - w, 0.62) * 0.94 + 0.07) * (1.0 + 0.06 * sin(w * 9.0 + ph))
+			var notch := 0.0
+			if absf(s) > 0.86:
+				notch = bite[int(w * 11.0) + (12 if s > 0.0 else 0)] * 0.17 * (absf(s) - 0.86) / 0.14
+			var rib := absf(sin(u * 9.0 * PI))
+			var full := (1.0 - s * s) * sin(minf(w * 1.15 + 0.10, 1.0) * PI)
+			return top + Vector3(0.05 + belly * full + 0.030 * rib * (1.0 - w * 0.6), -w * tall - 0.10 * s * s * (1.0 - w) + 0.03 * sin(s * 11.0 + ph) * w, s * half * (1.0 - notch))
+		var tone := func(u: float, w: float) -> Color:
+			var s := absf(u * 2.0 - 1.0)
+			var rib := pow(absf(sin(u * 9.0 * PI)), 0.5)
+			var col := Color(0.30, 0.42, 0.27, 1.0).lerp(Color(0.50, 0.52, 0.28, 1.0), 0.5 + 0.5 * sin(w * 3.0 + u * 4.0 + ph))
+			col = col.lerp(Color(0.52, 0.24, 0.17, 0.5), smoothstep(0.62, 1.0, s) * 0.75 + 0.35 * smoothstep(0.8, 1.0, w))      # the rims have gone the colour of old sails
+			return shade(col, lerpf(0.66, 1.05, rib))
+		swing_by = func(p: Vector3) -> float: return 0.10 * smoothstep(0.02, 0.30, p.x) * smoothstep(0.3, 1.4, p.y - top.y + YARD[1]) if top.y > 0.5 else 0.05 * smoothstep(0.1, 1.2, -p.y)
+		skin(18 if not far else 9, 12 if not far else 5, at_, tone, 0.0, top + Vector3(-3.0, -tall * 0.5, 0))
+		swing_by = Callable()
+		return at_
+
+	## Cut and hung up by its head to cure: the origin is where it hangs.
+	func cutleaf(kind: int) -> void:
+		heart = Vector3(-3, -1, 0)
+		_great_leaf(Vector3(0, -0.06, 0), [0.62, 0.50, 0.70, 0.30][kind], [1.55, 1.25, 1.75, 1.45][kind], [0.10, 0.16, 0.13, 0.06][kind])
+		if not far:
+			for s: float in [-1.0, 0.0, 1.0]:
+				cord([Vector3(-0.015, 0.03, s * 0.34), Vector3(0.03, -0.09, s * 0.33)], 0.012, 0.010, Color(0.56, 0.44, 0.28, 0.0), 4)
+
+	## One picked gourd, its neck at the origin and a turn of rope on it.
+	func gourd(kind: int) -> void:
+		var r: float = [0.34, 0.27, 0.22, 0.30][kind]
+		swing = 0.03
+		_gourd(Vector3(0, r * 1.35, 0), r, rng.randf_range(0.0, 0.1), 0.0)
+		for q in 3 if not far else 0:
+			cord(range(7).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 6.0) * 0.045, 0.02 + 0.018 * q, sin(TAU * i / 6.0) * 0.045)), 0.010, 0.010, Color(0.56, 0.47, 0.33, 0.0), 4)
+
+	# ------------------------------------------------------------ pennon
+
+	## Eight stalks or so, and from the bowed head of each two or three ribbons, which the shader lays down the wind.
+	func pennon(_kind: int) -> void:
+		heart = Vector3(0, 0.1, 0)
+		var stalks := 4 if far else rng.randi_range(7, 9)
+		for k in (0 if far else 9):
+			_grass_blade(k, 0.07, rng.randf_range(0.35, 0.72), rng.randf_range(0.25, 0.7), 0.011)
+		for k in stalks:
+			var a := k * 2.4 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a))
+			var o := d * 0.055 * sqrt(float(k)) * (1.7 if far else 1.0)
+			var h := rng.randf_range(0.86, 1.24)
+			var bow := rng.randf_range(0.05, 0.16)
+			var pts := [o - Vector3(0, 0.03, 0), o + d * bow * 0.35 + Vector3(0, h * 0.55, 0), o + d * bow + Vector3(0, h, 0)]
+			var low := Color(0.45, 0.43, 0.24, 0.0)
+			swing_by = func(p: Vector3) -> float: return 0.16 * p.y * p.y
+			if far:
+				var side := Vector3(-d.z, 0, d.x) * 0.011
+				for e: Array in [[pts[0] - side, low], [pts[0] + side, low], [pts[2], Color(0.66, 0.50, 0.32, 0.0)]]:
+					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
+			else:
+				cord(pts, 0.0062, 0.0042, low.lerp(Color(0.66, 0.52, 0.32, 0.0), rng.randf() * 0.8), 3)
+			var tip: Vector3 = pts[2]
+			for b in (1 if far else rng.randi_range(2, 3)):
+				_ribbon(tip - Vector3(0, 0.05 * b, 0), rng.randf_range(0.34, 0.62) * (1.0 - 0.14 * b), rng.randf_range(0.0075, 0.0135) * (3.0 if far else 1.0), 0.16 * tip.y * tip.y)
+		swing_by = Callable()
+
+	## A bound sheaf, standing on its feet.
+	func sheaf(_kind: int) -> void:
+		heart = Vector3(0, 0.2, 0)
+		for k in (12 if far else 46):
+			var a := k * 2.4 + rng.randf() * 0.4
+			var q := sqrt((k + 0.5) / (12.0 if far else 46.0))
+			var d := Vector3(cos(a), 0, sin(a))
+			var h := rng.randf_range(0.82, 1.06) - 0.10 * q
+			var tip := d * (0.05 + 0.20 * q) + Vector3(0, h, 0)
+			var col := Color(0.52, 0.42, 0.24, 0.0).lerp(Color(0.70, 0.56, 0.33, 0.0), rng.randf())
+			swing = 0.0
+			cord([d * 0.19 * q, d * 0.085 * q + Vector3(0, 0.44, 0), tip], 0.007 if not far else 0.014, 0.005, col, 3)
+			for b in (1 if far else 2):
+				_ribbon(tip - Vector3(0, 0.05 * b, 0), rng.randf_range(0.20, 0.42), rng.randf_range(0.0075, 0.013) * (2.4 if far else 1.0), 0.0)
+		for q in 4 if not far else 1:
+			cord(range(11).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 10.0) * 0.098, 0.42 + 0.02 * q + 0.008 * sin(i * 1.3), sin(TAU * i / 10.0) * 0.098)), 0.013, 0.013, Color(0.50, 0.40, 0.22, 0.0), 4)
+
+	func _ribbon(at: Vector3, long: float, wide: float, sway: float) -> void:
+		var parts := 3 if far else 6
+		var was_d := 0.012
+		var k0 := rng.randf_range(0.80, 1.12)
+		for j in parts:
+			var t0 := float(j) / parts
+			var t1 := (j + 1.0) / parts
+			var w0 := wide * (0.45 + 0.75 * sin(PI * minf(t0 * 0.8 + 0.18, 1.0)))
+			var w1 := wide * (0.45 + 0.75 * sin(PI * minf(t1 * 0.8 + 0.18, 1.0))) * (0.15 if j == parts - 1 else 1.0)
+			var d1 := maxf(t1 * long, 0.013)
+			var c0 := shade(Color(0.80, 0.62, 0.48, 0.9).lerp(Color(0.98, 0.84, 0.56, 0.45), t0 * t0), k0)
+			var c1 := shade(Color(0.80, 0.62, 0.48, 0.9).lerp(Color(0.98, 0.84, 0.56, 0.45), t1 * t1), k0)
+			for e: Array in [[w0, was_d, c0], [-w0, was_d, c0], [-w1, d1, c1], [w0, was_d, c0], [-w1, d1, c1], [w1, d1, c1]]:
+				_settle()
+				v.append(at + Vector3(0, e[0], 0))
+				n.append(Vector3.UP)
+				c.append(e[2])
+				uv.append(Vector2(0.0, 0.0))
+				uv2.append(Vector2(sway, e[1]))
+			was_d = d1
+
+	# ------------------------------------------------------------ keelroot
+
+	## The root lies along the row, keel up, half out of the soil; its leaves are a ship's ribs, standing open to the sky.
+	func keelroot(kind: int, bare := false) -> void:
+		var long: float = [0.40, 0.33, 0.47, 0.27][kind]
+		var high: float = [0.25, 0.21, 0.31, 0.17][kind]
+		var beam := long * 0.52
+		var ph := rng.randf() * TAU
+		heart = Vector3(0, -0.15, 0)
+		var at_ := func(u: float, w: float) -> Vector3:      # u from side to side over the keel, w from stern to stem
+			var s := u * 2.0 - 1.0
+			var t := w * 2.0 - 1.0
+			var full := pow(maxf(1.0 - pow(absf(t), 2.4), 0.0), 0.7)
+			var strake := 0.07 * absf(sin(s * PI * 2.5)) * full
+			var keel := 0.24 * exp(-pow(s / 0.085, 2.0)) * (0.35 + 0.65 * full)
+			var x := signf(s) * pow(absf(s), 0.8) * beam * full * (1.0 + strake)
+			var y := high * ((1.0 - pow(absf(s), 2.1)) * full * 1.05 + keel + 0.42 * smoothstep(0.66, 1.0, absf(t)) * (1.0 - absf(s)))
+			return Vector3(x + 0.02 * sin(t * 4.0 + ph), y - 0.055, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
+		var tone := func(u: float, w: float) -> Color:
+			var s := absf(u * 2.0 - 1.0)
+			var col := Color(0.44, 0.39, 0.39, 1.0).lerp(Color(0.74, 0.66, 0.54, 1.0), smoothstep(0.34, 0.0, s))
+			col = col.lerp(Color(0.25, 0.18, 0.13, 0.0), smoothstep(0.66, 0.96, s + 0.12 * sin(w * 31.0 + ph)))      # earth still on it
+			return shade(col, 0.72 + 0.36 * absf(sin((u * 2.0 - 1.0) * PI * 2.5)))
+		skin(18 if not far else 6, 14 if not far else 5, at_, tone, 0.0, Vector3(0, -0.3, 0))
+		if bare:
+			for k in 5:
+				for s: float in [-1.0, 1.0]:
+					var p: Vector3 = at_.call(0.5 + s * 0.11, 0.2 + k * 0.15)
+					cord([p, p + Vector3(s * 0.05, 0.05 + rng.randf() * 0.05, 0)], 0.016, 0.012, Color(0.52, 0.45, 0.30, 0.3), 4)
+			return
+		var pairs: int = ([5, 4, 6, 3][kind]) if not far else 3
+		for k in pairs:
+			var t := lerpf(-0.66, 0.66, (k + 0.5) / pairs)
+			var size := (0.46 + 0.16 * sin((t * 0.5 + 0.5) * PI)) * (high / 0.26) * rng.randf_range(0.85, 1.12)
+			for s: float in [-1.0, 1.0]:
+				if rng.randf() < 0.06:
+					continue
+				_rib(at_.call(0.5 + s * 0.11, t * 0.5 + 0.5), s, size * rng.randf_range(0.9, 1.1), t)
+
+	## Pulled and washed, its ribs cut short.
+	func keel(kind: int) -> void:
+		keelroot(kind, true)
+
+	## One of them: out from the keel, up, and in again at the tip, a row of small leaves along its back.
+	func _rib(at: Vector3, s: float, size: float, t: float) -> void:
+		var lean := Vector3(0, 0, t * 0.35 + rng.randfn(0, 0.07))
+		var pts := []
+		var parts := 4 if far else 9
+		for q in parts + 1:
+			var w := float(q) / parts
+			pts.append(at + Vector3(s * size * (0.78 * sin(w * 2.35)), size * (1.12 * w - 0.10 * sin(w * PI)) , 0) + lean * w * size)
+		var skin_ := Color(0.50, 0.40, 0.40, 0.7)
+		cord(pts, 0.0165 if not far else 0.02, 0.005, skin_, 4 if not far else 3)
+		for q in range(2, parts + 1):
+			var p: Vector3 = pts[q]
+			var run: Vector3 = (p - (pts[q - 1] as Vector3)).normalized()
+			var w := float(q) / parts
+			for side: float in [-1.0, 1.0]:
+				var col := Color(0.34, 0.40, 0.27, 0.0).lerp(Color(0.58, 0.40, 0.27, 0.25), w * w * 0.95) * rng.randf_range(0.86, 1.12)
+				col.a = 0.2
+				var l := (0.19 if not far else 0.26) * size / 0.5 * (1.2 - 0.6 * w)
+				leaf(p, run * 0.7 + Vector3(s * 0.25, 0.1, side), Vector3(s, 0.8, 0), l, l * 0.38, col, 0.15, 0.3 + 0.6 * w)

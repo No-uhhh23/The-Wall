@@ -464,7 +464,7 @@ static func tufts(side: float, a0: float) -> Array:
 			z += STEP
 			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
-			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4):
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or ReachPlaces.in_field(p, 2.0):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
@@ -993,6 +993,8 @@ func _sow(c: Vector2i) -> void:
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
 const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 5.0]}
 static func bare(p: Vector2) -> bool:
+	if ReachPlaces.in_field(p, -0.35):
+		return true
 	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
 		return true
 	if p.x > 2080.0:
