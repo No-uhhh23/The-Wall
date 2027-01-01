@@ -919,7 +919,7 @@ void fragment() {
 		vec2 qy = ASKEW * dpy.xz / 0.95 * 0.7;
 		vec4 f_ = textureGrad(albedo_height, vec3(q_, float(fine_)), qx, qy);
 		float mean_ = max(dot(photo_mean(fine_), vec3(0.3, 0.6, 0.1)), 0.01);
-		float bite = fine_ == L_SNOW ? 0.35 : 0.85;
+		float bite = fine_ == L_SNOW ? 0.35 : 0.62;
 		c *= mix(1.0, clamp(mix(dot(f_.rgb, vec3(0.3, 0.6, 0.1)) / mean_, 0.35 + 1.3 * f_.a, 0.45), 0.35, 1.75), close_ * bite);
 		vec2 g_ = (textureGrad(normal_rough, vec3(q_, float(fine_)), qx, qy).rg - 0.5) * vec2(1.0, -1.0) * ASKEW;
 		result.n = normalize(result.n + vec3(g_.x, 0.0, g_.y) * 1.5 * close_ * bite);

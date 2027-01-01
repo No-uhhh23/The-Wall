@@ -876,7 +876,7 @@ const STAGE := {
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
 	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.42, 0.66, 0.62), 0.95, Color(0.300, 0.165, 0.105), 0.55],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.98, 0.80, 0.50), 0.90, Color(0.16, 0.25, 0.38), 0.90],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.48), 0.92, Color(0.13, 0.29, 0.46), 0.92],      # a storm behind him, and the last sun on his iron
 }
 
 
@@ -960,7 +960,7 @@ const INNER := {
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(-0.608, 0.274, -0.300), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(-0.670, 0.181, -0.288), 0.022, Color(0.55, 0.85, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.545, -0.72), 0.13, Color(1.0, 0.34, 0.07), 1.2, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
+	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.545, -0.72), 0.15, Color(1.0, 0.30, 0.06), 0.55, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
 }
 
@@ -1420,9 +1420,9 @@ const UNDERGROWTH := {
 	"verdant": [["heather", 60, 0.8, 1.6, Color(0.27, 0.34, 0.14)], ["flower_shrub", 50, 0.8, 1.7, Color(0.27, 0.36, 0.13)], ["fern", 60, 0.8, 1.7, Color(0.26, 0.40, 0.12)], ["shrub", 36, 0.9, 2.1, Color(0.22, 0.33, 0.10)], ["oak", 7, 0.5, 1.1, Color(0.30, 0.40, 0.13)]],
 	"mire": [["fern", 90, 0.8, 1.9, Color(0.27, 0.33, 0.11)], ["shrub", 40, 0.8, 1.8, Color(0.18, 0.22, 0.09)], ["mossy", 7, 0.35, 0.8, Color(0.24, 0.29, 0.11)]],
 	"ashen": [["dead", 15, 0.22, 0.62, Color(0.10, 0.085, 0.08)]],
-	"sunscar": [["shrub", 50, 0.5, 1.2, Color(0.47, 0.37, 0.19)], ["heather", 24, 0.5, 1.0, Color(0.44, 0.34, 0.20)], ["dead", 5, 0.25, 0.5, Color(0.25, 0.18, 0.12)]],
+	"sunscar": [["shrub", 46, 0.5, 1.2, Color(0.62, 0.50, 0.27)], ["dead", 5, 0.25, 0.5, Color(0.25, 0.18, 0.12)]],
 	"frost": [["spruce", 16, 0.16, 0.50, Color(0.20, 0.28, 0.33)], ["shrub", 22, 0.5, 1.0, Color(0.34, 0.38, 0.42)]],
-	"stonehorn": [["heather", 110, 0.8, 1.7, Color(0.24, 0.29, 0.14)], ["fern", 40, 0.8, 1.5, Color(0.24, 0.31, 0.12)], ["pine", 10, 0.25, 0.8, Color(0.13, 0.20, 0.13)]],
+	"stonehorn": [["heather", 46, 0.7, 1.3, Color(0.24, 0.29, 0.14)], ["shrub", 50, 0.7, 1.5, Color(0.25, 0.29, 0.13)], ["fern", 40, 0.8, 1.5, Color(0.24, 0.31, 0.12)], ["pine", 10, 0.25, 0.8, Color(0.13, 0.20, 0.13)]],
 }
 
 
@@ -1519,7 +1519,7 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 					cs.position = at + Vector3.UP * (size - deep)
 				body.add_child(cs)
 	add_child(body)
-	var look := _material("wonder_pillar", region)
+	var look := _material("wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
 	_lay(load(DIR % "wonder_pillar"), stand, look, "HallColumns", 420.0)
 	_lay(load(DIR % "wonder_pillar_fallen"), lie, look, "HallFallen", 260.0)
 	_lay(load(DIR % "stone2"), broken, look, "HallRubble", 160.0)

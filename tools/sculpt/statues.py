@@ -210,7 +210,7 @@ def king_iron(h=.0075):
     from feast import Rod
     from weeper import Loft, Ball, grid
     out = []
-    def cast(name, lo, hi, step, make=None, boxes=()):
+    def cast(name, lo, hi, step, make=None, boxes=(), broken=0.):
         a = Animal("king_" + name)
         if make: make(lambda s, k=.01: a.add("b", s, k, mirror=False))
         else: a.add("b", Ball((0, -3., 0), (.01,) * 3), .01, mirror=False)
@@ -219,6 +219,7 @@ def king_iron(h=.0075):
             for c, b, r in boxes:
                 q = [np.abs(X - c[0]) - b[0], np.abs(Y - c[1]) - b[1], np.abs(Z - c[2]) - b[2]]
                 G = np.minimum(G, np.sqrt(sum(np.maximum(v + r, 0) ** 2 for v in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]) + r, 0) - r)
+            if broken: G = G + broken * np.clip((np.abs(X - .03) - .16) / .12, 0, 1) * (np.clip(noise(ax, 1.9, 61, 4) - .16, 0, 1) + .5 * np.clip(noise(ax, 5.2, 67, 3) - .30, 0, 1))      # corners fallen off, edges bitten
             return G + noise(ax, 2.6, 41, 3) * .012 + noise(ax, 9., 47, 2) * .004 - F
         P, _, I, _ = mesh(a, step, lo, hi, relief, soft=.45); out.append((P, I))
     hc = A((-.075, 1.790, -.215)); yaw = .40; c, s_ = np.cos(yaw), np.sin(yaw)
@@ -245,12 +246,12 @@ def king_iron(h=.0075):
     seat = [((0, .30, -.45), (.52, .32, .16), .014)]
     for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
     cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
-    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))])
+    cast("steps", (-1.32, -.56, -1.30), (1.32, .04, 1.60), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))] + [((-.52, -.030 - .030 * k, .80 + .050 * k), (.135, .030 + .015 * k, .040), .004) for k in range(15)], .42)      # and a stair up over them
     def crag(ax, F):                                                                                       # living rock under the steps, torn on every side
-        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.24, np.abs(Z) - 1.20) * .72 + np.hypot(X, Z) * .10 - .14
-        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .29), -Y - 1.45) - F
+        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.38, np.abs(Z) - 1.34) * .72 + np.hypot(X, Z) * .10 - .14
+        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .30 - .30 * np.clip(noise(ax, 2.3, 71, 4) - .02, 0, 1)), -Y - 1.45) - F
     a_ = Animal("king_crag"); a_.add("b", Ball((0, -4., 0), (.01,) * 3), .01, mirror=False)
-    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.24, 1.9), crag, soft=.45); out.append((P, I))
+    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.06, 1.9), crag, soft=.45); out.append((P, I))
     return out
 
 
