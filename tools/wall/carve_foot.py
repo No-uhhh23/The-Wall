@@ -262,7 +262,7 @@ def stone(c, x, y):
     """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
     tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
     rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
-    return c * (1 - tone + tone * .66 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
+    return c * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
 
 def tall():
     import shards as sh

@@ -25,7 +25,7 @@ def plane(n, through):
     n = np.array(n, float); n /= np.linalg.norm(n)
     return [*n, -float(n @ np.array(through, float))]
 
-def slab(r, L, hw, ht, tip, back):
+def slab(r, L, hw, ht, tip, back, rough=1.):
     """One slab in its own space: x across, y through, z along to the point. Faces with a mark: 0 split face, 1 worn edge."""
     k = ht * r.uniform(.04, .14)
     p = [plane([L, 0, hw - tip], [hw, 0, 0]), plane([-L, 0, hw + tip], [-hw, 0, 0]),
@@ -34,10 +34,10 @@ def slab(r, L, hw, ht, tip, back):
     # one flank breaks back in a second plane, as stone does
     s = r.choice([-1, 1]); z = r.uniform(.45, .75) * L
     p.append(plane([s * L * .6, 0, hw], [s * (hw + (s * tip - hw) * z / L) * .93, 0, z]))
-    for _ in range(r.integers(3, 6)):                              # chips knocked off its edges, here and there
+    for _ in range(int(r.integers(3, 6) * rough)):                 # chips knocked off its edges, here and there
         z = r.uniform(.02, .9) * L; f = z / L; s, t = r.choice([-1, 1]), r.choice([-1, 1])
         at = np.array([s * (hw + (s * tip - hw) * f), t * (ht + (k - ht) * f), z])
-        deep = min(hw, ht * 2) * r.uniform(.10, .30) * (1 - .6 * f)
+        deep = min(hw, ht * 2) * r.uniform(.10, .30) * (1 - .6 * f) * rough ** .5
         n = np.array([s * r.uniform(.5, 1), t * r.uniform(.5, 1), r.uniform(-.55, .55)]); n /= np.linalg.norm(n)
         p.append(plane(n, at - n * deep))
     mid = np.array([tip * .12, 0, L * .12])
@@ -102,9 +102,9 @@ def chunk(r, w, h, back, lean, rough=1.):
         p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36) * rough))
     return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
 
-def ledges(r, out, x, y, d, w, h, s, big):
+def ledges(r, out, x, y, d, w, h, s, big, most=3):
     """What is left of the sheets that split off a pillar's front: broken plates, a step prouder than it."""
-    for _ in range(int(r.integers(0, 4))):
+    for _ in range(int(r.integers(0, most))):
         a, b = w * r.uniform(.16, .36), min(h * r.uniform(.10, .34), w * 1.1)
         u, v = r.uniform(-1, 1) * (w / 2 - a * .8), r.uniform(-1, 1) * (h / 2 - b)
         out.append((np.array([x + u, y + v, d + s[0] * u + s[1] * v + r.uniform(.5, 1.9) * big]), a, b, 3.5 * big, -np.array(s[:2]) + r.normal(0, .06, 2), 2.))
@@ -200,23 +200,29 @@ def build(face):
                 UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
     print(count, 'blocks', len(P), 'triangles')
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
+        r = np.random.default_rng(5200 + k)                       # each its own chance: a change to one leaves the others as they are
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 10, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
+        n = {'giant': 12, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
         if kind == 'small': th, fl = th * 1.15, fl * 1.9
         if kind == 'giant': L *= 1.17; cut = max(cut, .92); th *= 1.32; fl *= 1.2
         parts = sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n)
         if kind == 'giant':      # heavy: wedges as thick as they are wide, and round its root the broken ends of the beds it was torn from
-            parts = [(o, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
+            mid = parts[0][0]      # what split off it lies proud of it, step on step
+            parts = [(o + u * ((o - mid) @ u) * .4 + v * ((o - mid) @ v) * .1, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
             for j in range(11):
                 o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.55, 1.15)
                 at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
                 q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
                 parts.append((at + q * L * cut * r.uniform(.03, .27) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.24, .46), th * r.uniform(.18, .34), None))
         for o, q, v, u, l, hw, ht, tip in parts:
-            f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6) if tip is None else slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26.)
+            if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
+            else:
+                for _ in range(12):      # never one whose point was knocked off
+                    f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., 1.35 if kind == 'giant' else 1.)
+                    if f and max(c[:, 2].max() for _, c, _ in f) > .94 * l: break
             if not f: continue
             R = np.stack([v, u, q], 1)
             ring = [(R @ m, o + c @ R.T, w, c) for m, c, w in f]

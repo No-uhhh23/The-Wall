@@ -91,7 +91,7 @@ def _splinters():
             off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
             q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
             made.append((a + off, q / np.linalg.norm(q), L * cut * r.uniform(.42, .9), th * r.uniform(.24, .46), th * flat * r.uniform(.25, .5), 1. if r.random() < .6 else r.uniform(.6, .85), r.uniform(-.4, .4)))
-    for j in range(40):
+    for j in range(18):
         side = 1 if j % 2 else -1
         y = r.uniform(0., 132.); h = float(hole_half(np.array([y]))[0])
         if y < 14. and h < 20.: continue

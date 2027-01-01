@@ -53,6 +53,7 @@ void fragment() {
 		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
 		// Shadows of the storm's clouds drift over the great face.
 		k *= mix(0.52, 1.06, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
+		k *= mix(1.55, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.
@@ -65,7 +66,7 @@ void fragment() {
 	}
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
 	float seen = mix(1.0, smoothstep(0.003, 0.012, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
-	float eyes = mix(1.0, mix(11.0, 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
+	float eyes = mix(1.0, mix(mix(11.0, 3.5, split), 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
 	seen *= eyes;
 	ALBEDO = r.albedo * seen;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);
