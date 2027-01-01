@@ -902,7 +902,7 @@ const VEILS := {
 ## The one great light each giant stands in: [from where (its own axes, front -z), its shade, its bright side, and the air over its far parts: colour (linear) and how thick].
 const LIGHT := {
 	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.5), Vector3(0.10, 0.17, 0.36), Vector3(1.20, 1.30, 1.42), Vector4(0.020, 0.060, 0.170, 0.55)],
-	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.22, 0.25, 0.14, 0.50)],
+	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.20, 0.26, 0.42), Vector3(1.95, 1.55, 1.15), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
 	&"sunscar_mesa": [Vector3(-2.6, 1.0, 0.55), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
@@ -1209,7 +1209,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			var w := rng.randf() * (1.0 - u)
 			var spot := at[turn[i]] + (at[turn[i + 1]] - at[turn[i]]) * u + (at[turn[i + 2]] - at[turn[i]]) * w
 			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
-			if thick < rng.randf_range(-0.40, 0.15):
+			if thick < rng.randf_range(-0.65, 0.02):
 				continue
 			var q := it * spot
 			var land := gen.drawn_height_at(q.x, q.z)
