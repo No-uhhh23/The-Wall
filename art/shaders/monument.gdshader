@@ -38,6 +38,7 @@ uniform float rock : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
+uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
 uniform vec3 key = vec3(0.0);              // a giant before a gate: the one great light it stands in comes from here; its other side falls dark
 uniform vec3 drifted = vec3(-9000.0, 1.0, 0.0);    // the land has blown up against its foot: to this height in the world, this many metres of it, and how the ground climbs along its own z
 uniform float hour = 1.0;                 // how much of that there is
@@ -440,7 +441,7 @@ void fragment() {
 		float s1 = abs(tri(v_o * vec3(0.16, 0.085, 0.16) + 51.0 + (mid - 0.5) * 0.25, w) - 0.5);
 		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
 		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
-		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - step(0.95, COLOR.r) * knoll);
+		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll);
 		float broadly = smoothstep(-0.30, 0.62, dot(n, k_));
 		float closely = smoothstep(-0.45, 0.85, dot(turned, k_));
 		closely = mix(closely, 0.7, sanded);
