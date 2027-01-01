@@ -439,10 +439,10 @@ void fragment() {
 		if (sharp_ > 0.01) {      // near the eye: small ripples across the great ones, every grain, blue in the lee
 			vec4 s1 = noise4(p.xz, 0.9);
 			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 30.0 + nm.b * 15.0 + s1.r * 2.2;
-			float edge_ = smoothstep(-0.2, 0.9, sin(ph2));
+			float edge_ = smoothstep(0.05, 0.55, sin(ph2)) * (1.0 - 0.7 * smoothstep(0.80, 1.0, sin(ph2 + 0.9)));      // a crisp brow and a soft back
 			float grain_ = noise4(p.zx, 0.16).g;
-			g.albedo *= mix(vec3(1.0), mix(vec3(0.82, 0.80, 0.90), vec3(1.05), edge_) * (0.74 + 0.52 * grain_), sharp_ * 0.9);
-			g.n = normalize(g.n + vec3(0.45, 0.0, 0.89) * cos(ph2) * 0.17 * sharp_ + vec3(s1.g - 0.5, 0.0, s1.b - 0.5) * 0.35 * sharp_);
+			g.albedo *= mix(vec3(1.0), mix(vec3(0.66, 0.64, 0.80), vec3(1.14, 1.10, 1.04), edge_) * (0.74 + 0.52 * grain_), sharp_ * 0.9);
+			g.n = normalize(g.n + vec3(0.45, 0.0, 0.89) * cos(ph2) * 0.40 * sharp_ + vec3(s1.g - 0.5, 0.0, s1.b - 0.5) * 0.35 * sharp_);
 		}
 	}
 

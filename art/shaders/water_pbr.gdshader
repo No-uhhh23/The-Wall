@@ -41,6 +41,7 @@ uniform vec2 wind_dir = vec2(0.8, 0.6);
 group_uniforms glow;
 uniform vec3 glow_color : source_color = vec3(0.0);   // the Moonwell's own light
 uniform float glow_energy = 0.0;
+uniform vec3 burnt = vec3(0.0);      // x, z, radius: the lake of the burnt land, black, with fire under it
 // Still black water within a round (x, z, radius), and the lights that lie on it as long streaks (gate_sights.gd: the fen).
 uniform vec3 fen = vec3(0.0);
 uniform vec4 fen_lights[4];      // where, how strong
@@ -277,6 +278,15 @@ void fragment() {
 	METALLIC = 0.0;
 	// (0.28 reflects at most two thirds even at a glance: wide water far off stayed dark under a bright sky)
 	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres) * smoothstep(300.0, 1500.0, view_dist), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
+	if (burnt.z > 0.0) {
+		float black = (1.0 - smoothstep(burnt.z * 0.75, burnt.z, distance(p.xz, burnt.xy))) * (1.0 - foam);
+		float n1 = vnoise_d(p.xz * 0.045 + vec2(t * 0.010, 0.0)).x;
+		float n2 = vnoise_d(p.xz * 0.16 + n1 * 3.0 - vec2(0.0, t * 0.02)).x;
+		float seam = smoothstep(0.055, 0.0, abs(n2 - 0.5)) * smoothstep(0.42, 0.66, n1) * smoothstep(0.0, 6.0, depth);
+		ALBEDO = mix(ALBEDO, vec3(0.012, 0.010, 0.014), black * 0.95);
+		EMISSION = mix(EMISSION, mix(vec3(0.035, 0.012, 0.016), vec3(1.0, 0.26, 0.04) * 1.9, seam) + vec3(0.20, 0.035, 0.01) * smoothstep(0.45, 0.75, n1), black);
+		SPECULAR = mix(SPECULAR, 0.16, black);
+	}
 	if (mist_amount > 0.0) {      // the mist beyond the Wall lies on the lakes too
 		vec3 way = p - CAMERA_POSITION_WORLD;
 		vec4 mist = ground_mist(CAMERA_POSITION_WORLD, normalize(way), view_dist);
