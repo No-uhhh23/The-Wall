@@ -2,11 +2,12 @@
 # and of the user folder, so with Noah's settings). Another Godot opened meanwhile (the other game's updates do that)
 # ends the piece at hand; it is run again once no Godot has been open for 3 minutes. Someone at the PC ends everything.
 # Args: godot.exe, folder in %TEMP%, branch, commit, test script (res://tests/...), pattern of the lines to print,
-#       pieces "name=arguments;name=arguments" (the first one warms up), hours until it gives up
+#       pieces "name=arguments;name=engine flags|arguments" (the first one warms up), hours until it gives up,
+#       and if wanted lines for an override.cfg in the test copy, "[section];key=value" (taken away again at the end)
 # Never writes in the real project or the real user folder. Stops only the Godot it started itself.
 $ErrorActionPreference = 'Stop'
 function Say($lines) { foreach ($l in $lines) { [Console]::Out.WriteLine($l) } }      # past the pipeline, so a function can answer as well
-$godot = $args[0]; $dir = $args[1]; $branch = $args[2]; $commit = $args[3]; $test = $args[4]; $want = $args[5]; $pieces = $args[6]; $until = (Get-Date).AddHours([double]$args[7])
+$godot = $args[0]; $dir = $args[1]; $branch = $args[2]; $commit = $args[3]; $test = $args[4]; $want = $args[5]; $pieces = $args[6]; $until = (Get-Date).AddHours([double]$args[7]); $over = $args[8]
 if ($dir -notmatch '^the-wall-[a-z0-9-]+$') { Say "STOP: odd folder name $dir"; exit 10 }
 $proj = 'C:\Users\noahm\OneDrive\Documents\the-wall'
 $realUser = Join-Path $env:APPDATA 'Godot\app_userdata\The Wall'
@@ -81,16 +82,22 @@ function Once($name, $secs, [string[]]$a) {
   return $true
 }
 $q = '"' + $copy + '"'
-$run = @('--rendering-driver', 'vulkan', '--windowed', '--resolution', '1920x1080', '--audio-driver', 'Dummy', '--path', $q, '--script', $test)
+$run = @('--rendering-driver', 'vulkan', '--windowed', '--resolution', '1920x1080', '--audio-driver', 'Dummy', '--path', $q)
 $ov = Join-Path $copy 'override.cfg'
 if (Test-Path $ov) { $env:APPDATA = $oldApp; Say 'STOP: the copy has an override.cfg of its own'; exit 8 }
 try {
+  if ($over) { Set-Content -Path $ov -Encoding ascii -Value ($over -split ';') }
   Go 'import' 900 @('--headless', '--path', $q, '--import')
   foreach ($piece in $pieces -split ';') {
     $n, $with = $piece -split '=', 2
-    Go $n.Trim() 1500 ($run + '--' + @($with.Trim() -split '\s+'))
+    $flags = @()
+    if ($with.Contains('|')) { $f, $with = $with -split '\|', 2; $flags = @($f.Trim() -split '\s+') }
+    Go $n.Trim() 900 ($run + $flags + @('--script', $test, '--') + @($with.Trim() -split '\s+'))
   }
-} catch { Say "ENDED EARLY: $_" } finally { $env:APPDATA = $oldApp }
+} catch { Say "ENDED EARLY: $_" } finally {
+  $env:APPDATA = $oldApp
+  if (Test-Path $ov) { Remove-Item $ov }      # made above, in the test folder only
+}
 $after = (Get-ChildItem $realUser -File | Where-Object { $_.Name -like 'save_*' -or $_.Name -like 'settings*' } | Get-FileHash).Hash -join ','
 Say ('saves and settings unchanged: ' + ($before -eq $after))
 Say "logs in $tmp\out"
