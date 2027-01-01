@@ -557,7 +557,9 @@ float eaten(vec2 q, float drift) {
 	return smoothstep(0.20 + 0.42 * big, 0.04, v.x) * smoothstep(0.25, 0.5, big) * drift;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 uv = UV;
 	// wood: posts and beams are one hewn piece (TownMesh adds 6144 to U), and
 	// every object is cut from its own trees
@@ -1062,4 +1064,5 @@ void fragment() {
 		glow_mask = smoothstep(0.3, 0.6, p.x) * (0.75 + 0.4 * id) * lit * room * mix(0.6, 1.0, COLOR.b);
 	}
 	EMISSION = emission_color.rgb * emission_energy * glow_mask;
+}      // FIRST_PASS
 }
