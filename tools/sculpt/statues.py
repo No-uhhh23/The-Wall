@@ -246,13 +246,77 @@ def king_iron(h=.0075):
     seat = [((0, .30, -.45), (.52, .32, .16), .014)]
     for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
     cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
-    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))], .42)
     def crag(ax, F):                                                                                       # living rock under the steps, torn on every side
-        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.38, np.abs(Z) - 1.34) * .72 + np.hypot(X, Z) * .10 - .14
-        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .30 - .30 * np.clip(noise(ax, 2.3, 71, 4) - .02, 0, 1)), -Y - 1.45) - F
+        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.52, np.abs(Z) - 1.46) * .72 + np.hypot(X, Z) * .10 - .14
+        return np.maximum(np.maximum(d - .16 * (-.6 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .66), -Y - 1.45) - F
     a_ = Animal("king_crag"); a_.add("b", Ball((0, -4., 0), (.01,) * 3), .01, mirror=False)
-    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.06, 1.9), crag, soft=.45); out.append((P, I))
+    P, _, I, _ = mesh(a_, h * 3.2, (-2.1, -1.5, -2.1), (2.1, -.50, 2.1), crag, soft=.45); out.append((P, I))
     return out
+
+
+TIERS = ((.010, .88, .82), (-.095, 1.06, 1.00), (-.200, 1.26, 1.20), (-.305, 1.37, 1.32), (-.410, 1.47, 1.42), (-.515, 1.57, 1.52), (-.620, 1.67, 1.62))      # top, half width, how far it comes forward
+
+
+def masonry():
+    """The steps under the smith king's throne, stone by stone: courses of great blocks with bitten edges, arches with a glow in
+    them, a stair up the front for whoever came to ask for a sword. Every face has its own corners, so the edges stay sharp."""
+    rng = np.random.default_rng(12); V, J, K = [], [], []; at = [0]
+    def face(q, c):
+        q = np.asarray(q); m = len(q); V.append(q); J.append([(at[0], at[0] + i, at[0] + i + 1) for i in range(1, m - 1)]); K.append(np.full(m, c)); at[0] += m
+    def prism(poly, o, right, up, out, deep, c, bevel=.0045, closed=False):      # a stone: its face a convex polygon, anticlockwise as one looks at it
+        poly = np.asarray(poly, float); mid = poly.mean(0); k = 1 - bevel / np.maximum(np.abs(poly - mid).max(0), bevel * 1.5)
+        small = mid + (poly - mid) * k + rng.normal(0, bevel * .22, poly.shape)
+        put = lambda q, d: o + np.outer(q[:, 0], right) + np.outer(q[:, 1], up) + np.multiply.outer(np.broadcast_to(d, len(q)), out)
+        tilt = rng.normal(0, .0016, len(poly)); f, b, r = put(small, tilt), put(poly, tilt - bevel), put(poly, -deep); face(f, c)
+        for i in range(len(poly)):
+            n = (i + 1) % len(poly); face([f[i], b[i], b[n], f[n]], min(1, c * 1.12)); face([b[i], r[i], r[n], b[n]], c * .9)
+        if closed: face(r[::-1], c * .8)
+    Y = np.array([0, 1., 0]); H = .035; BAY = .300
+    for t, (top, w, d) in enumerate(TIERS):
+        back = .86 + .10 * t; mid = (d - back) / 2; deep = (d + back) / 2
+        for out, right, half, far in (((0, 0, 1), (1, 0, 0), w, deep), ((1, 0, 0), (0, 0, -1), deep, w), ((0, 0, -1), (-1, 0, 0), w, deep), ((-1, 0, 0), (0, 0, 1), deep, w)):
+            out, right = np.array(out, float), np.array(right, float); o = np.array([0, top - 3 * H, mid]) + out * far
+            bays = [] if t in (0, 6) else [x for x in (np.arange(-12, 13) + .5 * (t % 2)) * BAY if abs(x) < half - .14 and not (out[2] > 0 and (abs(x - .04) < .19 or abs(x - .48) < .28)) and rng.random() > .12]
+            for row in range(3):
+                x = -half
+                while x < half - 1e-6:
+                    e = min(x + rng.uniform(.062, .135), half); e = half if half - e < .045 else e
+                    hole = [b for b in bays if x < b + .078 and e > b - .078]
+                    if hole:
+                        b = hole[0]
+                        if x < b - .078 - .02: e = b - .078
+                        else: x = b + .078; continue
+                    edge = min(abs(x + half), abs(half - e)); gone = (.16 if row == 2 else .03) + (.30 if edge < .16 and row == 2 else 0) + .25 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
+                    if rng.random() > gone:
+                        y0, y1 = row * H, (row + 1) * H; drop = rng.uniform(0, .006) if row == 2 else 0; g = .0011
+                        poly = [(x + g, y0 + g), (e - g, y0 + g), (e - g, y1 - g - drop * rng.random()), (x + g, y1 - g - drop)]
+                        if row == 2 and rng.random() < .25: poly[2:3] = [(e - g, y1 - H * .45), (e - g - .022, y1 - g)]      # a corner struck off
+                        prism(poly, o + out * rng.normal(0, .0022), right, Y, out, .26 if row == 2 else .085, rng.uniform(.50, 1.))
+                    x = e
+            for b in bays:      # an arch of seven stones on two posts
+                a = np.linspace(0, np.pi, 8); q = np.stack([np.cos(a) * .048, .040 + np.sin(a) * .042], -1); r = np.stack([np.clip(np.cos(a) * 1.55, -1, 1) * .077, np.clip(.040 + np.sin(a) * .10, .040, 3 * H - .001)], -1)
+                r[2:6, 1] = 3 * H - .001; r[[1, 6], 1] = 3 * H - .014
+                for i in range(7): prism([(q[i][0] + b, q[i][1]), (r[i][0] + b, r[i][1]), (r[i + 1][0] + b, r[i + 1][1]), (q[i + 1][0] + b, q[i + 1][1])], o + out * (.007 if i == 3 else .003), right, Y, out, .085, rng.uniform(.6, 1.), .003)
+                for s_ in (-1, 1): prism([(b + min(s_ * .048, s_ * .077), .001), (b + max(s_ * .048, s_ * .077), .001), (b + max(s_ * .048, s_ * .077), .039), (b + min(s_ * .048, s_ * .077), .039)], o + out * .002, right, Y, out, .085, rng.uniform(.6, 1.), .003)
+            # what lies behind the gaps: a dark wall (the shader lets it glow)
+            x = half - .075; q = o - out * .078; face([q - right * x, q + right * x, q + right * x + Y * (3 * H - .012), q - right * x + Y * (3 * H - .012)], .03)
+        q = np.array([0, top - .012, mid]); a, b = w - .07, deep - .07; face([q + [-a, 0, b], q + [a, 0, b], q + [a, 0, -b], q + [-a, 0, -b]], .55)
+    # The stair: narrow treads between two walls of blocks, each with a post at every landing
+    X0, X1, Z0, FALL = .33, .63, .80, .55
+    for i in range(70):
+        y = .012 - i * .011; z = Z0 + i * .011 / FALL; cut = (X0 + X1) / 2 + rng.normal(0, .03)
+        for a, b in ((X0, cut - .001), (cut + .001, X1)): prism([(a, -.05), (b, -.05), (b, rng.normal(0, .0009)), (a, rng.normal(0, .0009))], np.array([0, y, z + .02]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .05, rng.uniform(.6, 1.), .002)
+    for side in (X0 - .032, X1 + .032):
+        for i in range(9):
+            z = Z0 + .03 + i * .155; y = .030 - (z - Z0) * FALL
+            if rng.random() > .10: prism([(-.030, -.20), (.030, -.20), (.030, .012), (-.030, .012)], np.array([side, y, z + .080]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .160, rng.uniform(.5, .95), .004, True)
+            if i % 2 == 0: prism([(-.038, -.1), (.038, -.1), (.038, .058), (-.038, .058)], np.array([side, y, z + .112]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .076, rng.uniform(.7, 1.), .005, True)
+    for i in range(70):      # and what has fallen lies on the treads and at the foot
+        t = rng.integers(1, 7); top, w, d = TIERS[t]; s_ = rng.choice([-1, 1]); x = s_ * rng.uniform(.10, w - .05)
+        if abs(x - .48) < .24: continue
+        o = np.array([x, top + .012, d - rng.uniform(.02, .09)]); R = np.linalg.qr(rng.normal(size=(3, 3)))[0]; R = R if np.linalg.det(R) > 0 else -R; a, b = rng.uniform(.016, .042), rng.uniform(.012, .020)
+        prism([(-a, -b), (a, -b), (a * .8, b), (-a, b * .8)], o, R[0], R[1], R[2], rng.uniform(.02, .05), rng.uniform(.5, 1.), .004, True)
+    return np.concatenate(V), np.array([t for f in J for t in f]), np.concatenate(K)
 
 
 def forge_king():
@@ -264,7 +328,9 @@ def forge_king():
     V, J = weld(*read(fetch("030abbcd9cf548968ae5b5204210ab6b"))); V = V - (V.min(0) + V.max(0)) / 2; V = V / np.ptp(V, 0)[1]; V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=60000); V = V.astype(float)
     a = -.16; V = np.stack([V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a), V[:, 1] * np.cos(a) + V[:, 0] * np.sin(a), V[:, 2]], -1) * .56; c, s_ = np.cos(.40), np.sin(.40)      # bent down toward whoever comes
     V = np.stack([s_ * V[:, 0] - c * V[:, 2], V[:, 1], c * V[:, 0] + s_ * V[:, 2]], -1) + [-.075, 1.790, -.215]
-    return done(*join((P, I), (V, J.astype(int)), *king_iron()))
+    Q, L, shade = masonry(); P, N, I, cav = done(*join((P, I), (V, J.astype(int)), *king_iron(), (Q, L))); k = cav[-len(Q):]
+    cav[-len(Q):] = np.where(shade < .04, .03, np.clip(shade * (.45 + .55 * k), .12, 1.))      # by this the shader knows each block, and the dark behind them
+    return P, N, I, cav
 
 
 def icicles(P, I, count, seed, least, most, thick=.055, where=None, face=-.55):
@@ -343,13 +409,14 @@ def sleeper():
     return P, N, I, cav
 
 
-def sand_lion(turn=1.05):
+def sand_lion(turn=1.05, swing=.55):
     """Sunscar: a lion as long as a fleet of ships, brought down by a spear in its side an age ago. It lies in the dunes that climb it, and lifts its head at whoever comes.
     (Lion of Aspern by Anton Dominik Fernkorn, 1858, scanned by www.noe-3d.at; the face from the Thames embankment by Timothy Butler, about 1868, scanned by Jack M. Glauser.)"""
     import fast_simplification
     P, I = stand("57a57a99ce1f4e45adee5ae37a91f51b", .515, turn=turn, tall=1.); P = crisp(P, I, .5)
     P, I = P * [-1, 1, 1], I[:, ::-1]                                                                       # turned over: its body lies back along the valley, not into the mountain
     a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 2] > .66) & (a[:, 1] > .36) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .80) & (a[:, 1] > .25) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .42) & (a[:, 1] > .40) & (a[:, 1] < .74) & (abs(a[:, 0] - .33) < .20))])      # the head that lay on its paws
+    c, s_ = np.cos(swing), np.sin(swing); x, z = P[:, 0] - .33, P[:, 2] - .62; P = np.stack([.33 + x * c + z * s_, P[:, 1], .62 + z * c - x * s_], -1)      # its flank to whoever comes
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=80000)
     V, J = weld(*read(fetch("6cd6d09cc2d447cfa76b7329265a71bd"))); V = V - [.405, -33.95, -3.725]
     r = np.hypot(V[:, 0] / .50, (V[:, 1] - .01) / .56)

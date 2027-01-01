@@ -152,6 +152,7 @@ const OWN := {
 		["wonder_keep", 112.0, -67.3, 15.0, 40.0, Vector2(-3, -3), 0.0, -3.3, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 52.0, 3.0, Vector2.ZERO, 0.0, -23.0, true],
+		["wonder_dead_city", 520.0, -40.0, 130.0, 20.0, Vector2.ZERO, 0.0, -6.0, true],      # what they ran from
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, -4.8, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
@@ -171,7 +172,8 @@ const OWN := {
 		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
 		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -5.5, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -2.0, true],
+		["wonder_dead_city", 620.0, 290.0, 140.0, -30.0, Vector2.ZERO, 0.0, -8.0, true],      # drowned in the sand, where the sun goes down
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker3", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
@@ -880,7 +882,7 @@ const STAGE := {
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
 	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.29, 0.25, 0.15, 1.64)],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.46), 0.46, Color(0.15, 0.40, 0.66), 1.0],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.66, 0.74, 0.86), 0.62, Color(0.12, 0.27, 0.50), 1.0],      # a storm behind him, and the last sun on his iron
 }
 
 
@@ -979,7 +981,7 @@ const LIGHT := {
 	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.20, 0.26, 0.42), Vector3(1.95, 1.55, 1.15), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
 	&"sunscar_mesa": [Vector3(-2.6, 1.0, 0.55), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
-	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.45)],
+	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
 	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.15, 0.19, 0.30), Vector3(1.95, 1.60, 1.12), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
 
@@ -1297,8 +1299,8 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		return
 	var green := ShaderMaterial.new()
 	green.shader = preload("res://art/shaders/glass_grass.gdshader")
-	green.set_shader_parameter("foot", Color(0.045, 0.065, 0.018))
-	green.set_shader_parameter("tip", Color(0.66, 0.66, 0.30))
+	green.set_shader_parameter("foot", Color(0.050, 0.085, 0.020))
+	green.set_shader_parameter("tip", Color(0.50, 0.58, 0.22))
 	var fallen: Array[Transform3D] = []
 	var graves: Array[Transform3D] = []
 	for i in range(0, turf.size(), 31):
@@ -1429,7 +1431,7 @@ func _village(pieces: Array) -> void:
 	var homes: Array[Vector3] = [Vector3(-0.340, 0.503, -0.300), Vector3(-0.200, 0.559, -0.380), Vector3(-0.050, 0.644, -0.300), Vector3(0.220, 0.650, -0.280), Vector3(0.380, 0.612, -0.340), Vector3(0.020, 0.662, -0.120), Vector3(0.300, 0.677, -0.080), Vector3(-0.220, 0.682, -0.100), Vector3(0.140, 0.704, 0.060), Vector3(0.470, 0.583, -0.160)]
 	for i in homes.size():
 		var f := fposmod(i * 0.618, 1.0)
-		var big := 0.85 + 0.55 * f
+		var big := 1.35 + 0.75 * f
 		var at := Transform3D(Basis(Vector3.UP, it.basis.get_euler().y + (f - 0.5) * 1.7) * Basis(Vector3.BACK, (f - 0.5) * 0.30) * Basis(Vector3.RIGHT, (fposmod(f * 3.3, 1.0) - 0.5) * 0.18), it * homes[i] + Vector3.UP * 0.9)
 		at.basis = at.basis.scaled_local(Vector3.ONE * big)
 		var plank := Color(0.034, 0.029, 0.023) * (0.7 + 0.7 * f)
@@ -1449,7 +1451,7 @@ func _village(pieces: Array) -> void:
 			var pole := Transform3D(Basis(Vector3.BACK, 0.12 * (f - 0.5)), it * (homes[i].lerp(homes[(i + 1) % homes.size()], 0.45)) + Vector3.UP * 1.2)
 			box.call(wood, pole, Vector3(0.09, 2.6, 0.09), plank * 0.7)
 			box.call(glass, pole * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, 0)), Vector3(0.20, 0.28, 0.20), Color.WHITE)
-			_gleam(pole * Vector3(0, 2.8, 0), 3.0, Color(1.0, 0.60, 0.24), 0.45)
+			_gleam(pole * Vector3(0, 2.8, 0), 6.0, Color(1.0, 0.60, 0.24), 0.50)
 	var old := StandardMaterial3D.new()
 	old.vertex_color_use_as_albedo = true
 	old.roughness = 0.95
@@ -1776,12 +1778,12 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	# His beard is molten (monument.gdshader `molten`): it runs on over his lap, down between his knees and over the steps.
 	var pour := Curve3D.new()
 	for q: Vector3 in [Vector3(-0.085, 1.04, 0.0), Vector3(-0.06, 0.95, 0.05), Vector3(-0.055, 0.90, 0.33), Vector3(-0.04, 0.80, 0.47), Vector3(-0.02, 0.60, 0.535), Vector3(0.0, 0.40, 0.575), Vector3(0.0, 0.18, 0.565),
-			Vector3(0.02, 0.05, 0.60), Vector3(0.02, 0.022, 0.70), Vector3(0.03, 0.022, 0.83), Vector3(0.03, -0.085, 0.85), Vector3(0.03, -0.085, 1.01), Vector3(0.04, -0.19, 1.03), Vector3(0.04, -0.19, 1.21), Vector3(0.04, -0.34, 1.25), Vector3(0.03, -0.60, 1.36), Vector3(0.05, -0.95, 1.46)]:
+			Vector3(0.02, 0.05, 0.60), Vector3(0.02, 0.022, 0.70), Vector3(0.03, 0.022, 0.83), Vector3(0.03, -0.085, 0.85), Vector3(0.03, -0.085, 1.01), Vector3(0.04, -0.19, 1.03), Vector3(0.04, -0.19, 1.21), Vector3(0.04, -0.295, 1.23), Vector3(0.04, -0.295, 1.33), Vector3(0.04, -0.40, 1.35), Vector3(0.04, -0.40, 1.43), Vector3(0.04, -0.505, 1.45), Vector3(0.05, -0.505, 1.53), Vector3(0.05, -0.61, 1.55), Vector3(0.05, -0.61, 1.63), Vector3(0.05, -0.95, 1.68)]:
 		pour.add_point(Vector3(q.x, q.y, -q.z))
 	var run := SurfaceTool.new()
 	run.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var long := pour.get_baked_length()
-	var steps := 90
+	var steps := 140
 	for i in steps + 1:
 		var f := float(i) / steps
 		var mid := Vector3.ZERO
@@ -1814,6 +1816,13 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	beard.visibility_range_end = SEEN
 	add_child(beard)
 	_gleam(king * Vector3(-0.06, 1.25, -0.14), size * 0.34, HOT, 0.22)
+	var watch: Array[Array] = []      # fires on the posts of the stair, smaller and smaller up to his feet
+	for i: int in [0, 2, 4, 6, 8]:
+		for x: float in [0.298, 0.662]:
+			var z := 0.83 + 0.155 * i
+			watch.append([king * Vector3(x, 0.088 - (z - 0.80) * 0.55, -z - 0.074), size * 0.085, size * 0.026])
+			_gleam(king * Vector3(x, 0.125 - (z - 0.80) * 0.55, -z - 0.08), size * 0.11, Color(1.0, 0.55, 0.20), 0.30)
+	_fires(watch, "StairFires", size * 0.1)
 	for q: Vector3 in [Vector3(0.02, 0.04, -0.66), Vector3(0.03, -0.07, -0.90), Vector3(0.04, -0.17, -1.10)]:      # it breaks and spatters where it lands
 		_gleam(king * q, size * 0.13, HOT, 0.30)
 	var rim := OmniLight3D.new()      # the evening sky on his left side, or he sinks into his own throne
@@ -1841,7 +1850,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var at: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
 	var line := Curve3D.new()
-	var foot := face.inverse() * (king * Vector3(0.04, -0.6, -1.36) - at)      # where it comes down off his rock
+	var foot := face.inverse() * (king * Vector3(0.05, -0.6, -1.66) - at)      # where it comes down off his rock
 	line.add_point(Vector3(-foot.z, foot.x, 4.0))
 	for i in SLAG.size():
 		var bend: Vector3 = (SLAG[mini(i + 1, SLAG.size() - 1)] - SLAG[maxi(i - 1, 0)]) / 6.0
@@ -3066,31 +3075,35 @@ func _litter(region: String, spawn: StringName, gen: BeyondWorldGen) -> void:
 			return
 
 
-## The desert has blown up against the lion: a drift of the land's own sand, shallow before its paws and deep along its back.
+## The desert has blown up against the lion: a drift of the land's own sand, about its paws and along its flank.
 func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
 	const STEP := 2.5
-	const AROUND := Vector2i(74, 74)
+	const AROUND := Vector2i(88, 78)
 	var turn := on.basis.orthonormalized()
 	var size := on.basis.x.length()
-	var along := Vector2(0.40, -1.0).normalized()      # from its rump to its paws
+	var along := Vector2(0.86, -0.51).normalized()      # from its rump to its paws
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
 	for j in AROUND.y:
 		for i in AROUND.x:
-			var x := (i - AROUND.x * 0.5) * STEP
-			var z := (j - AROUND.y * 0.5) * STEP
+			var x := (i - AROUND.x * 0.5) * STEP - 0.33 * size
+			var z := (j - AROUND.y * 0.5) * STEP - 0.33 * size
 			var q := on.origin + turn * Vector3(x, 0, z)
-			var out := Vector2(Vector2(x, z).dot(along) / (1.22 * size), Vector2(x, z).dot(along.orthogonal()) / (0.50 * size))
+			var of := Vector2(x + 0.33 * size, z + 0.33 * size)      # from the middle of its body
+			var out := Vector2(of.dot(along) / (1.38 * size), of.dot(along.orthogonal()) / (0.56 * size))
 			var e := out.length()
 			var fore := smoothstep(0.1, 0.9, out.x / maxf(e, 0.01))
 			var gone := maxf(e - 1.0, 0.0) * size * 0.6 / (lerpf(30.0, 11.0, fore) * (1.0 + 0.22 * sin(x * 0.11 + 1.0) + 0.14 * sin(x * 0.23 - z * 0.07)))
-			var high := (lerpf(11.0, 1.0, smoothstep(-0.3, 0.75, out.x)) + 1.1 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
+			var high := (lerpf(4.0, 0.0, smoothstep(-0.9, 0.3, out.x)) + 0.8 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
 			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
 			# Before its breast the sand lies under the paws.
 			var off := Vector2((x - 0.13 * size) * 0.62, z + 1.02 * size)
-			var heap := on.origin.y + 0.175 * size + 0.8 * sin(x * 0.13 - z * 0.06) - 0.52 * (sqrt(off.length_squared() + 90.0) - 9.5)
+			var heap := on.origin.y + 0.035 * size + 0.8 * sin(x * 0.13 - z * 0.06) - 0.52 * (sqrt(off.length_squared() + 90.0) - 9.5)
 			q.y = maxf(q.y, heap) + 1.4 * exp(-absf(q.y - heap) * 0.5) * smoothstep(-14.0, 0.0, heap - q.y)
+			# and where the land falls away it lies on a bank of it
+			var bank := on.origin.y + 0.022 * size + 0.5 * sin(x * 0.19 + z * 0.13) - maxf(e - 0.97, 0.0) * size * 0.42
+			q.y = maxf(q.y, bank)
 			verts.append(q)
 			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
 			var c := Color8(gen.ground[s * 3], gen.ground[s * 3 + 1], gen.ground[s * 3 + 2])

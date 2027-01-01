@@ -299,6 +299,12 @@ void fragment() {
 		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
 		c = mix(c, vec3(0.30, 0.29, 0.15), smoothstep(0.40, 0.85, wart) * 0.45 * throat);
 		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
+		// Under its mouth the hide hangs in folds, each with a wet crease above the next.
+		float hangs = throat * smoothstep(0.25, -0.15, v_mn.y) * smoothstep(-0.10, -0.40, v_m.z) * smoothstep(0.62, 0.45, v_m.y);
+		float fold = fract(v_m.y * 11.0 + 1.5 * abs(v_m.x) + 1.1 * sn_noise(vec2(v_m.x * 4.0, v_m.y * 6.0)) + 0.35 * sn_noise(vec2(v_m.x * 13.0, v_m.y * 9.0)));
+		float crease = smoothstep(0.0, 0.10, fold) * smoothstep(1.0, 0.55, fold);
+		c *= mix(1.0, 0.42 + 0.80 * crease, hangs * 0.85);
+		ridge += crease * 2.2 * hangs;
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
@@ -373,38 +379,26 @@ void fragment() {
 		float fire_ = 0.78 + 0.22 * sin(TIME * 2.1 + up_ * 9.0) * sin(TIME * 0.83);
 		hot = mix(hot, (smoothstep(0.004, -0.004, row) * 1.2 + 0.26 * exp(-max(row, 0.0) * 42.0)) * fire_ * bars, in_helm * molten);
 		ALBEDO *= 1.0 - hot;
-		if (up_ < 0.01) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
-			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
+		if (up_ < 0.014 || (v_m.z < -0.79 && up_ < 0.10)) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
+			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.76, -0.73, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
-			// great blocks laid in courses, no two of one shade, a dark joint round each and a worn light edge above
-			float course = (up_ + 0.31) / 0.0343;
-			float laid = along / 0.088 + fract(floor(course) * 0.618) * 3.0;
-			vec2 in_block = vec2(fract(laid), fract(course));
-			float shade_ = fract(sin(floor(laid) * 41.3 + floor(course) * 17.9) * 9173.3);
-			float seam = max(smoothstep(0.035, 0.010, min(in_block.x, 1.0 - in_block.x)), smoothstep(0.085, 0.025, min(in_block.y, 1.0 - in_block.y)));
-			vec3 hewn = mix(vec3(0.045, 0.040, 0.040), vec3(0.165, 0.138, 0.118), shade_ * 0.70 + broad * 0.30) * (0.72 + 0.56 * mid);
-			hewn *= (1.0 - 0.72 * seam) * (1.0 + 0.30 * smoothstep(0.70, 0.86, in_block.y) * (1.0 - seam));
+			// every stone is cut for itself (tools/sculpt/statues.py `masonry`): its own shade is in COLOR.r, and where that is all but nothing one looks between them
+			vec3 hewn = mix(vec3(0.050, 0.044, 0.043), vec3(0.185, 0.155, 0.132), smoothstep(0.25, 0.95, cav)) * (0.62 + 0.50 * mid + 0.30 * fine);
+			hewn = mix(hewn, hewn * vec3(1.25, 0.92, 0.72), smoothstep(0.52, 0.70, broad));
+			hewn *= 1.0 - 0.5 * smoothstep(0.50, 0.75, sn_noise(vec2(along * 26.0, up_ * 3.0))) * wall_;      // rain has run down them
 			// the treads are trodden earth; the bank below is turf burnt brown, with stones washed out of it
 			vec3 turf = mix(vec3(0.045, 0.040, 0.022), vec3(0.125, 0.115, 0.050), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.11 + 3.0) * 0.6 + sn_noise(vec2(v_w.x * 1.1, v_w.z * 1.1 + v_w.y * 2.0)) * 0.4));
 			turf *= 0.35 + 1.15 * smoothstep(0.25, 0.72, sn_noise(vec2((v_w.x + v_w.z) * 1.6, v_w.y * 0.8)) * 0.55 + sn_noise(v_w.xz * 3.7 + v_w.y) * 0.45);
 			turf = mix(turf, vec3(0.19, 0.165, 0.145) * (0.5 + 0.7 * fine), smoothstep(0.64, 0.70, sn_noise(v_w.xz * 0.42 + 21.0) * 0.55 + sn_noise(v_w.xz * 1.3 + v_w.y) * 0.45));
-			hewn = mix(hewn, mix(mix(vec3(0.050, 0.040, 0.032), vec3(0.115, 0.095, 0.078), mid) * (0.7 + 0.6 * fine), turf, smoothstep(-0.295, -0.325, up_)), 1.0 - wall_);
-			hewn = mix(hewn, vec3(0.050, 0.062, 0.026) * (0.6 + 0.9 * fine), wall_ * 0.75 * smoothstep(0.52, 0.66, sn_noise(vec2(along * 6.0, up_ * 17.0)) * 0.55 + sn_noise(vec2(along * 31.0, up_ * 44.0)) * 0.30 + 0.20 * in_block.y));      // moss hangs over the edges
+			hewn = mix(hewn, mix(mix(vec3(0.050, 0.040, 0.032), vec3(0.115, 0.095, 0.078), mid) * (0.7 + 0.6 * fine), turf, smoothstep(-0.635, -0.665, up_)), 1.0 - wall_);
+			hewn = mix(hewn, vec3(0.050, 0.062, 0.026) * (0.6 + 0.9 * fine), wall_ * 0.75 * smoothstep(0.52, 0.66, sn_noise(vec2(along * 6.0, up_ * 17.0)) * 0.55 + sn_noise(vec2(along * 31.0, up_ * 44.0)) * 0.30 + 0.10));      // moss hangs over the edges
 			ALBEDO = mix(ALBEDO, hewn * mix(0.55, 1.0, cav), 0.9);
 			METALLIC = 0.0;
 			ROUGHNESS = 0.95;
 			SPECULAR = 0.15;
-			float t = fract((up_ + 0.31) / 0.103);
-			float tier = floor((up_ + 0.31) / 0.103);
-			float k = along / 0.062 + tier * 0.5;
-			vec2 q = vec2((fract(k) - 0.5) * 0.062, (t - 0.42) * 0.103);
-			float arch_ = max(abs(q.x) - 0.017, q.y > 0.012 ? length(vec2(q.x, q.y - 0.012)) - 0.017 : -0.030 - q.y);
-			float lost = step(0.72 - 0.9 * smoothstep(0.48, 0.66, sn_noise(vec2(along * 3.1 + 4.0, tier * 1.7))), fract(sin(floor(k) * 12.9 + tier * 78.2) * 4375.5));      // some have fallen in
-			float niche = smoothstep(0.003, -0.002, arch_ + (sn_noise(vec2(along, up_) * 160.0) - 0.5) * 0.004) * (1.0 - lost);
-			float rim_ = smoothstep(0.007, 0.002, abs(arch_ - 0.004)) * (1.0 - lost);
-			float joint = max(smoothstep(0.06, 0.02, min(t, 1.0 - t)), smoothstep(0.03, 0.01, abs(fract(along / 0.186 + tier * 0.37) - 0.5)));
-			ALBEDO *= mix(1.0, (1.0 - 0.80 * niche) * (1.0 + 0.45 * rim_ * (1.0 - niche)) * (1.0 - 0.45 * joint), wall_);
-			hot = max(hot, 0.16 * niche * wall_ * smoothstep(0.55, 0.0, abs(v_m.x + 0.04)) * smoothstep(0.010, -0.030, q.y));
+			float deep_in = 1.0 - smoothstep(0.035, 0.07, COLOR.r);
+			ALBEDO *= 1.0 - 0.9 * deep_in;
+			hot = max(hot, deep_in * (0.10 + 0.24 * smoothstep(0.35, 0.75, sn_noise(vec2(along * 5.0 + 3.0, floor((up_ + 0.095) / 0.105) * 2.7)))) * (0.75 + 0.25 * sin(TIME * 0.9 + along * 9.0)));      // there is still fire under his throne
 		}
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
@@ -473,7 +467,7 @@ void fragment() {
 
 	float h = ledge * 1.6 - joint_ * 1.1 + wrought * 1.4 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
-	h += ridge * 0.9;
+	h += ridge * (0.9 + 1.5 * bark);
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);
