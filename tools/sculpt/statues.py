@@ -353,16 +353,19 @@ def sand_lion(turn=1.05):
     r = np.hypot(V[:, 0] / .50, (V[:, 1] - .01) / .56)
     V, J = tidy(V, J[((V[:, 2] > .012) & (r < 1.) & ~((V[:, 1] < -.36) & (V[:, 2] < .17)))[J].all(1)])      # without the wall and the basin it drinks into
     V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
+    maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
+    V[:, 2] -= .16 * maw
     V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
     c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88
-    c, s_ = np.cos(-.45), np.sin(-.45); V = np.stack([V[:, 0] * c - V[:, 2] * s_, V[:, 1], V[:, 2] * c + V[:, 0] * s_], -1)    # turned to whoever stands at the gate
+    c, s_ = np.cos(.50), np.sin(.50); V = np.stack([V[:, 0] * c - V[:, 2] * s_, V[:, 1], V[:, 2] * c + V[:, 0] * s_], -1)    # turned to whoever stands at the gate
     V = V + [.33, .68, .66]; V = crisp(V, J.astype(int), .5)
     # the ruff on its breast, in hanging locks: what the chin rests on
     u, v = np.meshgrid(np.linspace(-np.pi, np.pi, 161), np.linspace(-1.35, 1.35, 61)); w = u * 17 + 1.3 * np.sin(v * 5 + u * 3) + .8 * np.sin(u * 7 - v * 3)
     r = 1 + .13 * (1 - abs(np.sin(w))) ** 1.5 * np.cos(v) + .05 * np.sin(v * 13 + 2 * np.sin(w * .5)) * np.cos(v)
     R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .30 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
     k = (np.arange(60)[:, None] * 161 + np.arange(160)).ravel(); K = np.concatenate([np.stack([k, k + 1, k + 162], -1), np.stack([k, k + 162, k + 161], -1)])
-    return done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K)))
+    out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - .95 * maw
+    return out
 
 
 def fire_horse():
