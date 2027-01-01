@@ -430,6 +430,9 @@ func _make_fx(kind: String) -> GPUParticles3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # right before the eye a spark was a great blurred disc
+	mat.distance_fade_min_distance = 1.5
+	mat.distance_fade_max_distance = 4.5
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = _dot_texture()
