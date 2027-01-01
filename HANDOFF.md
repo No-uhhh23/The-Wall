@@ -107,7 +107,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
-- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7.
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5 (a critic alone swings by about 1).
+- `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
