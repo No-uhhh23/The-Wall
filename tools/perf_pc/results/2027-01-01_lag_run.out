@@ -1,0 +1,223 @@
+copy at 4eb1cb577043aedee9058731ff603611af1966f7
+== import: 101 s
+verbose STOPPED: time limit
+== verbose: 92 s
+Startup PSO cache (663.6 MiB)
+[stall] 246 ms in TitleMenu at - | builders 242.4, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 3.2 ms, objects 7243, memory 1473 MB
+== A0_cold: 377 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 2548 ms in Main at (-1.0, 3.0, 33.0) | builders 419.8, scripts 472.3, physics 23.9, late 38.3, rest (drawing, graphics card, OS) 1593.5 ms, last piece "wall: collision strip", pipelines made: specialization 91, surface 378, canvas 6, objects 48597, memory 1836 MB
+[stall] 482 ms in Main at (-1.0, 3.0, 33.0) | builders 21.8, scripts 4.1, physics 16.1, late 6.1, rest (drawing, graphics card, OS) 433.6 ms, pipelines made: specialization 10, surface 217, objects 48693, memory 1849 MB
+[stall] 301 ms in Main at (-1.0, 2.0, 34.0) | builders 228.4, scripts 9.6, physics 13.6, late 1.9, rest (drawing, graphics card, OS) 47.1 ms, objects 48959, memory 1868 MB
+[stall] 204 ms in Main at (-1.0, 2.0, 34.0) | builders 62.6, scripts 15.4, physics 17.2, late 28.4, rest (drawing, graphics card, OS) 80.3 ms, pipelines made: surface 9, objects 49269, memory 1887 MB
+[stall] 278 ms in Main at (-1.0, 2.0, 34.0) | builders 188.8, scripts 17.3, physics 15.8, late 1.7, rest (drawing, graphics card, OS) 54.3 ms, objects 49568, memory 1861 MB
+[stall] 469 ms in Main at (-1.0, 2.0, 34.0) | builders 21.2, scripts 3.8, physics 6.9, late 410.2, rest (drawing, graphics card, OS) 26.9 ms, objects 50882, memory 1933 MB
+[stall] 2136 ms in Main at (-1.0, 2.0, 34.0) | builders 86.1, scripts 4.2, physics 15.8, late 1.5, rest (drawing, graphics card, OS) 2028.4 ms, pipelines made: specialization 7, objects 52411, memory 1964 MB
+[stall] 219 ms in Main at (-1.0, 2.0, 34.0) | builders 205.2, scripts 3.8, physics 2.9, late 1.5, rest (drawing, graphics card, OS) 5.2 ms, objects 53307, memory 1989 MB
+LAG town 0 (26, -133): 527 frames, mean 19.0 ms (53 fps), 99% 62.7, worst 105, over 25 ms 54, over 50 ms 10, pipelines made while drawing 0
+LAG town 1 (2, 35): 805 frames, mean 12.4 ms (80 fps), 99% 27.2, worst 71, over 25 ms 14, over 50 ms 2, pipelines made while drawing 0
+LAG town 2 (-16, -67): 576 frames, mean 17.4 ms (58 fps), 99% 32.8, worst 228, over 25 ms 11, over 50 ms 4, pipelines made while drawing 0
+LAG town 3 (-58, -104): 733 frames, mean 13.6 ms (73 fps), 99% 21.2, worst 27, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 669 frames, mean 15.0 ms (67 fps), 99% 25.2, worst 33, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 753 frames, mean 13.3 ms (75 fps), 99% 19.3, worst 29, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 764 frames, mean 13.1 ms (76 fps), 99% 22.9, worst 31, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 835 frames, mean 12.0 ms (84 fps), 99% 20.7, worst 26, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 960 frames, mean 10.4 ms (96 fps), 99% 20.5, worst 74, over 25 ms 2, over 50 ms 1, pipelines made while drawing 0
+[stall] 234 ms in Beyond at - (loading screen up) | builders 125.3, scripts 1.1, physics 0.8, late 0.9, rest (drawing, graphics card, OS) 105.5 ms, last piece "site: drowned_temple", pipelines made: surface 8, objects 48111, memory 1789 MB
+[stall] 1296 ms in Beyond at - (loading screen up) | builders 1292.3, scripts 1.0, physics 0.0, late 0.8, rest (drawing, graphics card, OS) 1.9 ms, last piece "scatter: meshes", objects 55406, memory 1873 MB
+LAG loaded Beyond in 52.2 s
+LAG beyond 0 (-339, -159): 554 frames, mean 18.1 ms (55 fps), 99% 32.1, worst 101, over 25 ms 20, over 50 ms 2, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 551 frames, mean 18.0 ms (56 fps), 99% 34.3, worst 62, over 25 ms 15, over 50 ms 1, pipelines made while drawing 2
+LAG beyond 2 (-364, -282): 579 frames, mean 17.3 ms (58 fps), 99% 22.8, worst 33, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 725 frames, mean 13.8 ms (73 fps), 99% 20.8, worst 31, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 705 frames, mean 14.2 ms (70 fps), 99% 21.4, worst 25, over 25 ms 0, over 50 ms 0, pipelines made while drawing 0
+[stall] 707 ms in Beyond at (-428.0, 19.0, -1066.0) | builders 4.2, scripts 8.7, physics 4.0, late 2.5, rest (drawing, graphics card, OS) 687.7 ms, pipelines made: specialization 1, objects 76619, memory 2155 MB
+LAG beyond 5 (-431, -1065): 548 frames, mean 18.4 ms (54 fps), 99% 71.8, worst 700, over 25 ms 37, over 50 ms 6, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 569 frames, mean 17.8 ms (56 fps), 99% 33.3, worst 83, over 25 ms 35, over 50 ms 4, pipelines made while drawing 0
+[stall] 1909 ms in Beyond at (-459.0, 15.0, -117.0) | builders 0.1, scripts 10.5, physics 3.4, late 3.3, rest (drawing, graphics card, OS) 1891.8 ms, pipelines made: specialization 5, objects 78613, memory 2186 MB
+LAG beyond 7 (-462, -116): 434 frames, mean 23.1 ms (43 fps), 99% 64.1, worst 1903, over 25 ms 53, over 50 ms 9, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 565 frames, mean 17.5 ms (57 fps), 99% 60.3, worst 139, over 25 ms 40, over 50 ms 7, pipelines made while drawing 1
+LAG all spots: 11852 frames, mean 15.2 ms (66 fps), 99% 33.2, worst 1903, over 25 ms 299, over 50 ms 46, pipelines made while drawing in all 6, cull threads from 1000, physics steps left out 0
+== A1: 265 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1102 ms in Main at (-1.0, 3.0, 33.0) | builders 289.2, scripts 116.5, physics 14.2, late 24.8, rest (drawing, graphics card, OS) 656.8 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49679, memory 1615 MB
+[stall] 329 ms in Main at (-1.0, 3.0, 33.0) | builders 18.4, scripts 4.7, physics 11.7, late 5.9, rest (drawing, graphics card, OS) 288.7 ms, pipelines made: specialization 8, surface 205, objects 49774, memory 1627 MB
+[stall] 233 ms in Main at (-1.0, 2.0, 34.0) | builders 163.0, scripts 9.7, physics 12.3, late 1.8, rest (drawing, graphics card, OS) 45.7 ms, objects 50052, memory 1648 MB
+[stall] 243 ms in Main at (-1.0, 2.0, 34.0) | builders 167.6, scripts 16.9, physics 11.7, late 1.7, rest (drawing, graphics card, OS) 45.0 ms, objects 51238, memory 1652 MB
+[stall] 246 ms in Main at (-1.0, 2.0, 34.0) | builders 195.1, scripts 3.6, physics 6.0, late 1.6, rest (drawing, graphics card, OS) 39.6 ms, objects 54423, memory 1647 MB
+[stall] 1974 ms in Main at (-1.0, 2.0, 34.0) | builders 129.7, scripts 4.6, physics 10.0, late 1.6, rest (drawing, graphics card, OS) 1828.0 ms, pipelines made: specialization 7, objects 54510, memory 1647 MB
+LAG town 0 (26, -133): 562 frames, mean 17.9 ms (56 fps), 99% 56.5, worst 94, over 25 ms 43, over 50 ms 12, pipelines made while drawing 0
+LAG town 1 (2, 35): 803 frames, mean 12.5 ms (80 fps), 99% 27.2, worst 69, over 25 ms 13, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 602 frames, mean 16.6 ms (60 fps), 99% 25.8, worst 87, over 25 ms 7, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 752 frames, mean 13.3 ms (75 fps), 99% 20.6, worst 25, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 685 frames, mean 14.6 ms (68 fps), 99% 22.0, worst 28, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 734 frames, mean 13.6 ms (73 fps), 99% 24.7, worst 31, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 774 frames, mean 12.9 ms (77 fps), 99% 23.6, worst 27, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 827 frames, mean 12.1 ms (83 fps), 99% 20.8, worst 26, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 941 frames, mean 10.6 ms (94 fps), 99% 19.8, worst 27, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+[stall] 1313 ms in Beyond at - (loading screen up) | builders 1309.7, scripts 0.9, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 2.0 ms, last piece "scatter: meshes", objects 55266, memory 1523 MB
+LAG loaded Beyond in 33.8 s
+LAG beyond 0 (-339, -159): 539 frames, mean 18.6 ms (54 fps), 99% 33.5, worst 37, over 25 ms 17, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 567 frames, mean 17.6 ms (57 fps), 99% 32.5, worst 38, over 25 ms 12, over 50 ms 0, pipelines made while drawing 2
+LAG beyond 2 (-364, -282): 564 frames, mean 17.8 ms (56 fps), 99% 21.4, worst 27, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 696 frames, mean 14.4 ms (70 fps), 99% 22.8, worst 27, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 708 frames, mean 14.1 ms (71 fps), 99% 23.0, worst 26, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 643 frames, mean 15.6 ms (64 fps), 99% 29.0, worst 62, over 25 ms 19, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 579 frames, mean 17.3 ms (58 fps), 99% 34.9, worst 61, over 25 ms 33, over 50 ms 2, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 559 frames, mean 18.1 ms (55 fps), 99% 73.3, worst 177, over 25 ms 52, over 50 ms 13, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 596 frames, mean 16.7 ms (60 fps), 99% 45.2, worst 93, over 25 ms 32, over 50 ms 3, pipelines made while drawing 1
+LAG all spots: 12131 frames, mean 14.9 ms (67 fps), 99% 31.1, worst 177, over 25 ms 252, over 50 ms 34, pipelines made while drawing in all 6, cull threads from 1000, physics steps left out 0
+== A2: 267 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1101 ms in Main at (-1.0, 3.0, 33.0) | builders 293.8, scripts 114.2, physics 13.8, late 25.3, rest (drawing, graphics card, OS) 654.2 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49520, memory 1607 MB
+[stall] 335 ms in Main at (-1.0, 3.0, 33.0) | builders 17.4, scripts 4.6, physics 11.9, late 5.9, rest (drawing, graphics card, OS) 294.8 ms, pipelines made: specialization 8, surface 205, objects 49615, memory 1620 MB
+[stall] 231 ms in Main at (-1.0, 2.0, 34.0) | builders 161.7, scripts 9.7, physics 12.0, late 1.8, rest (drawing, graphics card, OS) 45.5 ms, objects 49897, memory 1640 MB
+[stall] 271 ms in Main at (-1.0, 2.0, 34.0) | builders 193.4, scripts 17.6, physics 12.8, late 1.6, rest (drawing, graphics card, OS) 45.2 ms, objects 51085, memory 1645 MB
+[stall] 245 ms in Main at (-1.0, 2.0, 34.0) | builders 197.2, scripts 3.7, physics 4.1, late 1.6, rest (drawing, graphics card, OS) 38.2 ms, objects 54346, memory 1640 MB
+[stall] 1847 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 5.0, physics 10.5, late 2.0, rest (drawing, graphics card, OS) 1829.1 ms, pipelines made: specialization 7, objects 54450, memory 1640 MB
+LAG town 0 (26, -133): 560 frames, mean 17.9 ms (56 fps), 99% 53.3, worst 87, over 25 ms 46, over 50 ms 11, pipelines made while drawing 0
+LAG town 1 (2, 35): 799 frames, mean 12.5 ms (80 fps), 99% 28.0, worst 69, over 25 ms 11, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 585 frames, mean 17.1 ms (59 fps), 99% 26.7, worst 85, over 25 ms 8, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 716 frames, mean 14.0 ms (72 fps), 99% 21.7, worst 31, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 636 frames, mean 15.7 ms (64 fps), 99% 25.5, worst 31, over 25 ms 8, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 720 frames, mean 13.9 ms (72 fps), 99% 20.7, worst 27, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 740 frames, mean 13.5 ms (74 fps), 99% 23.6, worst 29, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 796 frames, mean 12.6 ms (80 fps), 99% 22.2, worst 30, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 962 frames, mean 10.4 ms (96 fps), 99% 20.3, worst 27, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+[stall] 1278 ms in Beyond at - (loading screen up) | builders 1273.2, scripts 0.9, physics 0.0, late 2.2, rest (drawing, graphics card, OS) 2.1 ms, last piece "scatter: meshes", objects 55070, memory 1515 MB
+LAG loaded Beyond in 34.8 s
+LAG beyond 0 (-339, -159): 546 frames, mean 18.3 ms (55 fps), 99% 32.0, worst 35, over 25 ms 13, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 578 frames, mean 17.3 ms (58 fps), 99% 31.0, worst 34, over 25 ms 12, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 2 (-364, -282): 583 frames, mean 17.2 ms (58 fps), 99% 21.9, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 705 frames, mean 14.2 ms (70 fps), 99% 22.3, worst 26, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 670 frames, mean 15.0 ms (67 fps), 99% 24.1, worst 30, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 613 frames, mean 16.3 ms (61 fps), 99% 30.8, worst 56, over 25 ms 33, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 576 frames, mean 17.4 ms (58 fps), 99% 32.6, worst 63, over 25 ms 31, over 50 ms 2, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 557 frames, mean 18.3 ms (55 fps), 99% 74.1, worst 195, over 25 ms 56, over 50 ms 12, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 600 frames, mean 16.6 ms (60 fps), 99% 47.5, worst 94, over 25 ms 33, over 50 ms 5, pipelines made while drawing 1
+LAG all spots: 11942 frames, mean 15.1 ms (66 fps), 99% 31.1, worst 195, over 25 ms 272, over 50 ms 34, pipelines made while drawing in all 5, cull threads from 1000, physics steps left out 0
+== B1: 264 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1118 ms in Main at (-1.0, 3.0, 33.0) | builders 293.8, scripts 121.1, physics 15.7, late 35.5, rest (drawing, graphics card, OS) 652.0 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49694, memory 1613 MB
+[stall] 322 ms in Main at (-1.0, 3.0, 33.0) | builders 18.0, scripts 4.7, physics 13.6, late 6.1, rest (drawing, graphics card, OS) 279.5 ms, pipelines made: specialization 8, surface 205, objects 49794, memory 1626 MB
+[stall] 232 ms in Main at (-1.0, 2.0, 34.0) | builders 165.0, scripts 9.8, physics 11.3, late 1.9, rest (drawing, graphics card, OS) 44.3 ms, objects 50075, memory 1646 MB
+[stall] 247 ms in Main at (-1.0, 2.0, 34.0) | builders 169.3, scripts 16.0, physics 12.5, late 1.5, rest (drawing, graphics card, OS) 47.8 ms, objects 51261, memory 1651 MB
+[stall] 226 ms in Main at (-1.0, 2.0, 34.0) | builders 193.7, scripts 4.1, physics 2.5, late 2.0, rest (drawing, graphics card, OS) 23.5 ms, objects 54533, memory 1646 MB
+[stall] 1945 ms in Main at (-1.0, 2.0, 34.0) | builders 123.8, scripts 4.7, physics 11.4, late 1.6, rest (drawing, graphics card, OS) 1803.3 ms, pipelines made: specialization 7, objects 54626, memory 1646 MB
+LAG town 0 (26, -133): 543 frames, mean 18.5 ms (54 fps), 99% 53.2, worst 85, over 25 ms 46, over 50 ms 11, pipelines made while drawing 0
+LAG town 1 (2, 35): 726 frames, mean 13.8 ms (73 fps), 99% 26.6, worst 70, over 25 ms 13, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 585 frames, mean 17.1 ms (58 fps), 99% 27.2, worst 82, over 25 ms 9, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 684 frames, mean 14.6 ms (68 fps), 99% 22.6, worst 29, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 620 frames, mean 16.1 ms (62 fps), 99% 24.9, worst 31, over 25 ms 6, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 705 frames, mean 14.2 ms (70 fps), 99% 21.5, worst 28, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 729 frames, mean 13.7 ms (73 fps), 99% 23.2, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 783 frames, mean 12.8 ms (78 fps), 99% 23.5, worst 28, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 922 frames, mean 10.9 ms (92 fps), 99% 20.5, worst 29, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+[stall] 1258 ms in Beyond at - (loading screen up) | builders 1254.1, scripts 0.8, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 2.2 ms, last piece "scatter: meshes", objects 55266, memory 1521 MB
+LAG loaded Beyond in 33.6 s
+LAG beyond 0 (-339, -159): 535 frames, mean 18.7 ms (53 fps), 99% 32.7, worst 36, over 25 ms 17, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 561 frames, mean 17.8 ms (56 fps), 99% 32.5, worst 36, over 25 ms 12, over 50 ms 0, pipelines made while drawing 2
+LAG beyond 2 (-364, -282): 559 frames, mean 17.9 ms (56 fps), 99% 22.8, worst 27, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 683 frames, mean 14.7 ms (68 fps), 99% 21.3, worst 27, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 671 frames, mean 14.9 ms (67 fps), 99% 22.1, worst 26, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 584 frames, mean 17.1 ms (58 fps), 99% 31.0, worst 52, over 25 ms 31, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 549 frames, mean 18.2 ms (55 fps), 99% 31.5, worst 53, over 25 ms 35, over 50 ms 1, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 534 frames, mean 18.8 ms (53 fps), 99% 72.6, worst 160, over 25 ms 55, over 50 ms 11, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 535 frames, mean 18.7 ms (54 fps), 99% 51.3, worst 184, over 25 ms 49, over 50 ms 6, pipelines made while drawing 1
+LAG all spots: 11508 frames, mean 15.7 ms (64 fps), 99% 31.3, worst 184, over 25 ms 294, over 50 ms 33, pipelines made while drawing in all 6, cull threads from 10000000, physics steps left out 0
+== B2: 267 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1094 ms in Main at (-1.0, 3.0, 33.0) | builders 294.8, scripts 111.3, physics 14.3, late 24.0, rest (drawing, graphics card, OS) 649.7 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49597, memory 1604 MB
+[stall] 326 ms in Main at (-1.0, 3.0, 33.0) | builders 16.5, scripts 4.3, physics 11.7, late 3.8, rest (drawing, graphics card, OS) 289.4 ms, pipelines made: specialization 8, surface 205, objects 49691, memory 1617 MB
+[stall] 235 ms in Main at (-1.0, 2.0, 34.0) | builders 165.4, scripts 9.6, physics 11.2, late 1.8, rest (drawing, graphics card, OS) 46.8 ms, objects 49968, memory 1637 MB
+[stall] 250 ms in Main at (-1.0, 2.0, 34.0) | builders 174.1, scripts 16.6, physics 13.2, late 1.6, rest (drawing, graphics card, OS) 44.8 ms, objects 51149, memory 1642 MB
+[stall] 266 ms in Main at (-1.0, 2.0, 34.0) | builders 213.7, scripts 4.1, physics 5.6, late 1.6, rest (drawing, graphics card, OS) 41.1 ms, objects 54436, memory 1652 MB
+[stall] 1829 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 4.2, physics 10.1, late 1.6, rest (drawing, graphics card, OS) 1813.0 ms, pipelines made: specialization 7, objects 54547, memory 1645 MB
+LAG town 0 (26, -133): 552 frames, mean 18.1 ms (55 fps), 99% 52.3, worst 88, over 25 ms 45, over 50 ms 8, pipelines made while drawing 0
+LAG town 1 (2, 35): 743 frames, mean 13.5 ms (74 fps), 99% 27.5, worst 69, over 25 ms 12, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 576 frames, mean 17.4 ms (58 fps), 99% 27.4, worst 85, over 25 ms 8, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 678 frames, mean 14.7 ms (68 fps), 99% 22.9, worst 35, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 608 frames, mean 16.5 ms (61 fps), 99% 24.7, worst 32, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 694 frames, mean 14.4 ms (69 fps), 99% 21.9, worst 29, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 717 frames, mean 14.0 ms (72 fps), 99% 23.5, worst 29, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 774 frames, mean 12.9 ms (77 fps), 99% 22.9, worst 28, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 907 frames, mean 11.0 ms (91 fps), 99% 19.9, worst 27, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+[stall] 1299 ms in Beyond at - (loading screen up) | builders 1293.1, scripts 0.9, physics 0.0, late 2.5, rest (drawing, graphics card, OS) 2.2 ms, last piece "scatter: meshes", objects 55258, memory 1522 MB
+LAG loaded Beyond in 34.7 s
+LAG beyond 0 (-339, -159): 534 frames, mean 18.8 ms (53 fps), 99% 33.6, worst 37, over 25 ms 17, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 555 frames, mean 18.0 ms (55 fps), 99% 32.3, worst 36, over 25 ms 12, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 2 (-364, -282): 559 frames, mean 17.9 ms (56 fps), 99% 23.2, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 668 frames, mean 15.0 ms (67 fps), 99% 23.0, worst 33, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 639 frames, mean 15.7 ms (64 fps), 99% 23.4, worst 36, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 582 frames, mean 17.2 ms (58 fps), 99% 34.1, worst 57, over 25 ms 39, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 550 frames, mean 18.2 ms (55 fps), 99% 32.2, worst 63, over 25 ms 36, over 50 ms 1, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 537 frames, mean 18.8 ms (53 fps), 99% 67.6, worst 163, over 25 ms 53, over 50 ms 13, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 538 frames, mean 18.6 ms (54 fps), 99% 50.2, worst 182, over 25 ms 44, over 50 ms 7, pipelines made while drawing 1
+LAG all spots: 11411 frames, mean 15.8 ms (63 fps), 99% 32.9, worst 182, over 25 ms 296, over 50 ms 33, pipelines made while drawing in all 5, cull threads from 10000000, physics steps left out 0
+== C1: 268 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1115 ms in Main at (-1.0, 3.0, 33.0) | builders 290.7, scripts 118.7, physics 13.6, late 40.4, rest (drawing, graphics card, OS) 651.1 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49595, memory 1606 MB
+[stall] 342 ms in Main at (-1.0, 3.0, 33.0) | builders 15.1, scripts 5.0, physics 12.9, late 5.5, rest (drawing, graphics card, OS) 303.3 ms, pipelines made: specialization 8, surface 205, objects 49688, memory 1618 MB
+[stall] 257 ms in Main at (-1.0, 2.0, 34.0) | builders 171.4, scripts 10.2, physics 12.9, late 2.0, rest (drawing, graphics card, OS) 60.3 ms, objects 49959, memory 1638 MB
+[stall] 236 ms in Main at (-1.0, 2.0, 34.0) | builders 151.3, scripts 16.3, physics 12.1, late 1.6, rest (drawing, graphics card, OS) 54.6 ms, objects 51142, memory 1676 MB
+[stall] 237 ms in Main at (-1.0, 2.0, 34.0) | builders 198.9, scripts 4.6, physics 3.8, late 1.6, rest (drawing, graphics card, OS) 28.0 ms, objects 54311, memory 1637 MB
+[stall] 1840 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 5.4, physics 11.9, late 1.6, rest (drawing, graphics card, OS) 1820.7 ms, pipelines made: specialization 7, objects 54326, memory 1637 MB
+LAG town 0 (26, -133): 476 frames, mean 21.1 ms (47 fps), 99% 60.3, worst 101, over 25 ms 71, over 50 ms 10, pipelines made while drawing 0
+LAG town 1 (2, 35): 657 frames, mean 15.2 ms (66 fps), 99% 30.6, worst 74, over 25 ms 30, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 513 frames, mean 19.5 ms (51 fps), 99% 31.9, worst 89, over 25 ms 19, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 613 frames, mean 16.3 ms (61 fps), 99% 24.7, worst 34, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 546 frames, mean 18.3 ms (55 fps), 99% 27.2, worst 34, over 25 ms 12, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 620 frames, mean 16.1 ms (62 fps), 99% 23.5, worst 29, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 643 frames, mean 15.6 ms (64 fps), 99% 25.9, worst 31, over 25 ms 8, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 679 frames, mean 14.7 ms (68 fps), 99% 25.6, worst 33, over 25 ms 13, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 814 frames, mean 12.3 ms (81 fps), 99% 23.6, worst 29, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+[stall] 1285 ms in Beyond at - (loading screen up) | builders 1273.1, scripts 1.2, physics 0.0, late 3.5, rest (drawing, graphics card, OS) 7.3 ms, last piece "scatter: meshes", objects 55257, memory 1522 MB
+LAG loaded Beyond in 37.3 s
+LAG beyond 0 (-339, -159): 514 frames, mean 19.5 ms (51 fps), 99% 31.2, worst 34, over 25 ms 22, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 538 frames, mean 18.6 ms (54 fps), 99% 30.7, worst 33, over 25 ms 22, over 50 ms 0, pipelines made while drawing 2
+LAG beyond 2 (-364, -282): 550 frames, mean 18.2 ms (55 fps), 99% 23.5, worst 28, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 625 frames, mean 16.0 ms (62 fps), 99% 23.0, worst 26, over 25 ms 3, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 587 frames, mean 17.0 ms (59 fps), 99% 25.1, worst 30, over 25 ms 6, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 536 frames, mean 18.7 ms (54 fps), 99% 32.4, worst 55, over 25 ms 47, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 495 frames, mean 20.3 ms (49 fps), 99% 35.0, worst 61, over 25 ms 61, over 50 ms 1, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 482 frames, mean 20.8 ms (48 fps), 99% 70.3, worst 171, over 25 ms 74, over 50 ms 12, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 455 frames, mean 21.9 ms (46 fps), 99% 78.5, worst 189, over 25 ms 72, over 50 ms 12, pipelines made while drawing 1
+LAG all spots: 10343 frames, mean 17.4 ms (57 fps), 99% 34.4, worst 189, over 25 ms 474, over 50 ms 39, pipelines made while drawing in all 6, cull threads from 10000000, physics steps left out 5
+== C2: 269 s
+LAG start, pipelines made while drawing so far 0
+LAG loaded Main in 0.0 s
+[stall] 1134 ms in Main at (-1.0, 3.0, 33.0) | builders 297.4, scripts 123.1, physics 15.0, late 36.7, rest (drawing, graphics card, OS) 661.9 ms, last piece "wall: collision strip", pipelines made: specialization 93, surface 343, mesh 53, canvas 6, objects 49803, memory 1614 MB
+[stall] 334 ms in Main at (-1.0, 3.0, 33.0) | builders 19.1, scripts 4.7, physics 14.2, late 5.3, rest (drawing, graphics card, OS) 290.5 ms, pipelines made: specialization 8, surface 205, objects 49902, memory 1626 MB
+[stall] 244 ms in Main at (-1.0, 2.0, 34.0) | builders 161.3, scripts 10.0, physics 12.6, late 1.8, rest (drawing, graphics card, OS) 58.1 ms, objects 50179, memory 1646 MB
+[stall] 262 ms in Main at (-1.0, 2.0, 34.0) | builders 173.4, scripts 16.8, physics 11.5, late 1.6, rest (drawing, graphics card, OS) 58.4 ms, objects 51361, memory 1651 MB
+[stall] 248 ms in Main at (-1.0, 2.0, 34.0) | builders 196.5, scripts 15.4, physics 5.2, late 2.1, rest (drawing, graphics card, OS) 29.0 ms, objects 54534, memory 1645 MB
+[stall] 1832 ms in Main at (-1.0, 2.0, 34.0) | builders 0.0, scripts 4.2, physics 10.8, late 1.6, rest (drawing, graphics card, OS) 1815.3 ms, pipelines made: specialization 7, objects 54553, memory 1645 MB
+LAG town 0 (26, -133): 476 frames, mean 21.1 ms (47 fps), 99% 56.0, worst 88, over 25 ms 64, over 50 ms 11, pipelines made while drawing 0
+LAG town 1 (2, 35): 654 frames, mean 15.3 ms (65 fps), 99% 30.4, worst 73, over 25 ms 29, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 507 frames, mean 19.7 ms (51 fps), 99% 32.6, worst 86, over 25 ms 25, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 615 frames, mean 16.3 ms (61 fps), 99% 25.1, worst 34, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 559 frames, mean 17.9 ms (56 fps), 99% 27.0, worst 35, over 25 ms 11, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 602 frames, mean 16.6 ms (60 fps), 99% 24.3, worst 32, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 660 frames, mean 15.2 ms (66 fps), 99% 24.7, worst 34, over 25 ms 6, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 699 frames, mean 14.3 ms (70 fps), 99% 24.1, worst 34, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 823 frames, mean 12.2 ms (82 fps), 99% 23.8, worst 34, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+[stall] 1280 ms in Beyond at - (loading screen up) | builders 1269.8, scripts 1.1, physics 0.0, late 3.1, rest (drawing, graphics card, OS) 5.5 ms, last piece "scatter: meshes", objects 55271, memory 1522 MB
+LAG loaded Beyond in 37.5 s
+LAG beyond 0 (-339, -159): 517 frames, mean 19.4 ms (52 fps), 99% 31.7, worst 38, over 25 ms 22, over 50 ms 0, pipelines made while drawing 1
+LAG beyond 1 (-346, -276): 536 frames, mean 18.7 ms (53 fps), 99% 30.6, worst 32, over 25 ms 18, over 50 ms 0, pipelines made while drawing 2
+LAG beyond 2 (-364, -282): 547 frames, mean 18.3 ms (55 fps), 99% 24.5, worst 29, over 25 ms 4, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 3 (-466, -386): 621 frames, mean 16.1 ms (62 fps), 99% 23.8, worst 26, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 4 (-570, -639): 595 frames, mean 16.8 ms (59 fps), 99% 25.3, worst 32, over 25 ms 7, over 50 ms 0, pipelines made while drawing 0
+LAG beyond 5 (-431, -1065): 533 frames, mean 18.8 ms (53 fps), 99% 33.4, worst 52, over 25 ms 48, over 50 ms 1, pipelines made while drawing 1
+LAG beyond 6 (-395, -1651): 498 frames, mean 20.1 ms (50 fps), 99% 32.7, worst 58, over 25 ms 63, over 50 ms 1, pipelines made while drawing 0
+LAG beyond 7 (-462, -116): 489 frames, mean 20.5 ms (49 fps), 99% 67.5, worst 172, over 25 ms 70, over 50 ms 12, pipelines made while drawing 0
+LAG beyond 8 (-558, 99): 458 frames, mean 21.8 ms (46 fps), 99% 74.8, worst 194, over 25 ms 68, over 50 ms 10, pipelines made while drawing 1
+LAG all spots: 10389 frames, mean 17.3 ms (58 fps), 99% 34.2, worst 194, over 25 ms 456, over 50 ms 38, pipelines made while drawing in all 6, cull threads from 10000000, physics steps left out 5
+saves and settings unchanged: True
+logs in C:\Users\noahm\AppData\Local\Temp\the-wall-lag\out
