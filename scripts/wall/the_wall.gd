@@ -230,7 +230,8 @@ func build() -> void:
 static func split_material(tall: float) -> ShaderMaterial:
 	var m := rock_material(Color.WHITE, tall)
 	for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
-			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")]]:
+			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")],
+			["scan_tex", load("res://art/cave/rock.webp")], ["scan_relief", load("res://art/cave/rock_relief.webp")]]:
 		m.set_shader_parameter(p[0], p[1])
 	return m
 
