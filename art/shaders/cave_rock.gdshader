@@ -75,7 +75,7 @@ Skin floor_of(vec2 uv, vec2 gx, vec2 gy, float layer) {
 // seen edge on is left out, it would only smear.
 Skin wall(vec3 p, float lod, vec3 n, vec3 real, float layer, float size) {
 	Skin s = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-	vec3 w = pow(abs(n), vec3(8.0)) * smoothstep(0.15, 0.40, abs(real)) + 1e-4 * abs(real);
+	vec3 w = pow(abs(n), vec3(8.0)) * smoothstep(0.34, 0.60, abs(real)) + 1e-4 * abs(real);
 	w /= w.x + w.y + w.z;
 	w = max(w - 0.18, 0.0);
 	w /= w.x + w.y + w.z;
@@ -104,10 +104,12 @@ void fragment() {
 	vec3 real = normalize(cross(dx, dy) + n * 1e-9);
 	float lod = log2(sqrt(length(dx) * length(dy)) * float(textureSize(surfaces, 0).x) + 1e-5);      // for 1 m
 	// Seen at a slant the grain is squeezed into lines along the edge, like combed fur: there only the broad stains are left.
+	// And it is laid larger there: squeezed by the slant, it comes out the size it has elsewhere.
 	float slant = smoothstep(0.42, 0.10, abs(dot(n, normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz))));
-	lod += 1.3 * slant;
-	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 1.0);
-	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 1.0);
+	float larger = smoothstep(0.66, 0.40, abs(dot(n, normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz))));
+	lod += 0.7 * slant;
+	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 2.0);
+	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 3.0);      // (soft: some slopes lie along this lookup, and its finer spots were drawn out there like combed fur)
 	float fl = smoothstep(0.02, 0.6, v_w.g + (mid.r - 0.5) * 0.5 * step(0.02, v_w.g));
 	// Loose ground lies only where it can: laid straight down, it smeared into
 	// streaks on steep rock and stood up the walls as a brown patch.
@@ -147,7 +149,8 @@ void fragment() {
 		} else
 #endif
 		if (flow < 0.99) {
-			s = wall(v_p, lod, n, real, ROCK, 4.6);
+			s = wall(v_p, lod, n, real, ROCK, larger < 0.99 ? 4.6 : 12.1);
+			if (larger > 0.01 && larger < 0.99) s = blend(s, wall(v_p, lod, n, real, ROCK, 12.1), larger);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
 			bool plain = hard > 0.5;
 			pale *= smoothstep(0.0, 0.3, abs(hard - 0.5));
@@ -169,8 +172,9 @@ void fragment() {
 		if (flow > 0.01) {
 			// The dripstone's own picture is all long grain: drawn over the folds of a column it read as bark, or fur.
 			// So it is broken stone too, in the dripstone's colours, which wash over it in broad stains.
-			Skin f = wall(v_p, lod, n, real, ROCK, 5.3);
-			f.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(v_p.xz / 9.0 + v_p.y / 23.0, FLOW), 5.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, 0.85);
+			Skin f = wall(v_p, lod, n, real, ROCK, larger < 0.99 ? 5.3 : 13.7);
+			if (larger > 0.01 && larger < 0.99) f = blend(f, wall(v_p, lod, n, real, ROCK, 13.7), larger);
+			f.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(v_p.xz / 9.0 + v_p.y / 23.0, FLOW), 7.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, 0.85);
 			f.bump *= 0.75;
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
@@ -205,7 +209,7 @@ void fragment() {
 	// The keepers in the jambs were rubbed smooth: the rough of the rock must not hide their faces.
 	float keeper = within || between ? 0.0 : smoothstep(0.56, 0.48, from_keeper.x) * smoothstep(0.30, 0.45, from_keeper.y) * smoothstep(3.50, 3.30, from_keeper.y) * (1.0 - fl);
 	int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
-	const int BARE[2] = {0x6112, 0x22302};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
+	const int BARE[2] = {0x6112, 0x22102};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
 	if (((BARE[sd] >> door) & 1) == 1) keeper = 0.0;
 	bool figure = v_more.y < -0.5;      // the keeper's own body, not the niche behind it
 	s.bump *= 1.0 - (figure ? 0.55 : 0.3) * keeper;
@@ -302,10 +306,15 @@ void fragment() {
 		float q = mix(0.685, 1.0, (UV.x * 4.0 + 1.74) / 0.50 + 0.5);
 		float turned_ = way_ / 16.63 * TAU * 2.0 + own * TAU;
 		vec2 m = textureLod(runes, vec2(sin(turned_), -cos(turned_)) * q * 0.5 + 0.5, max(lod - log2(float(textureSize(surfaces, 0).x) / 158.0), 0.0)).rg;
-		m *= 0.35 + 0.65 * smoothstep(0.715, 0.74, q) * smoothstep(0.925, 0.90, q);      // the staves before the lines that frame them
-		float live = smoothstep(0.30, 0.62, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
-		EMISSION *= 1.0 - 0.75 * m.r;      // a cut, dark where nothing burns in it
-		EMISSION += (vec3(1.0, 0.72, 0.40) * m.r * (0.95 + 2.2 * live) + vec3(0.80, 0.50, 0.24) * m.g * (0.20 + 0.50 * live)) * warded;
+		vec2 round_it = textureLod(runes, vec2(sin(turned_), -cos(turned_)) * q * 0.5 + 0.5, max(lod - log2(float(textureSize(surfaces, 0).x) / 158.0), 0.0) + 2.2).rg;
+		float staves = smoothstep(0.715, 0.74, q) * smoothstep(0.925, 0.90, q);      // the staves before the lines that frame them
+		// Cut deep: dark lips, and the light only at the bottom. Whole stretches are dead or have been knocked off.
+		float gone = smoothstep(0.66, 0.50, textureLod(noise_tex, vec2(way_ / 5.3 + own * 3.0, own), 1.0).b + (mid.g - 0.5) * 0.3);
+		float live = smoothstep(0.34, 0.66, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
+		float worn_off = mix(0.25, 1.0, gone) * mix(0.30 * gone, 1.0, staves);
+		EMISSION *= 1.0 - 0.72 * smoothstep(0.04, 0.34, round_it.r) * mix(0.35, 1.0, gone);
+		float ember = smoothstep(0.25, 1.0, m.r);
+		EMISSION += (vec3(1.0, 0.68, 0.34) * ember * (0.30 + 2.7 * live) + vec3(0.80, 0.46, 0.20) * round_it.r * (0.10 + 0.55 * live)) * worn_off * warded * (1.0 + 1.6 * smoothstep(3.5, 9.0, length(VERTEX)));      // (from afar the thin cuts would be lost)
 	}
 #endif
 #ifdef MOUTH

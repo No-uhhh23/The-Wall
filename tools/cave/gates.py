@@ -233,7 +233,7 @@ def keeper(x, y, kind, tablet, ph):
     return out
 
 
-BARE = {(1, -1), (1, 1), (8, -1), (8, 1), (13, -1), (13, 1), (4, -1), (14, -1), (9, 1), (17, 1)}      # jambs that never had a keeper (the shader knows them too: BARE)
+BARE = {(1, -1), (1, 1), (8, -1), (8, 1), (13, -1), (13, 1), (4, -1), (14, -1), (17, 1)}      # jambs that never had a keeper (the shader knows them too: BARE)
 ROBBED = {(2, -1), (6, 1), (12, -1), (19, 1)}      # only the feet are left: someone carried the rest away
 kind_of = lambda i, sx: (i * 3 + i // 4 + (sx > 0) * (i % 2)) % 4
 
@@ -249,7 +249,7 @@ def _block(xs, ys, zs, kind, tablet, ph, cut, seed):
                 x1 = x + .010 * F.vn(x * 5, y * 5, z * 5, seed); y1 = y + .010 * F.vn(x * 5, y * 5, z * 5, seed + 1)
                 d = .93 * _keeper(x1 / .93, y1 / .93, z / .93, kind, tablet, ph)
                 chip = F.vn(x * 9, y * 9, z * 9, seed + 2) * .6 + F.vn(x * 21, y * 21, z * 21, seed + 3) * .4
-                d = d + .045 * max(chip - .38, 0.) + .003 * F.vn(x * 30, y * 30, z * 30, seed + 4)      # knocks
+                d = d + .030 * max(chip - .42, 0.) + .003 * F.vn(x * 30, y * 30, z * 30, seed + 4)      # knocks
                 if cut > 0: d = max(d, y - cut - .25 * x - .09 * F.vn(x * 3.5, 1., z * 6, seed + 5) - .03 * F.vn(x * 14, 1., z * 14, seed + 6))
                 out[a, b, c] = d
     return out
@@ -259,11 +259,12 @@ def figure(i, sx, side, step=.015):
     """One keeper as a body, metres from its feet, x and y as in the picture, z out of the wall: points, normals, triangles."""
     from skimage.measure import marching_cubes
     kind = kind_of(i, sx); ph = kind * 1.7 + (sx == side); xs, ys, zs = np.arange(-.60, .601, step), np.arange(-.04, 3.25, step), np.arange(-.08, .52, step)
-    D = _block(xs, ys, zs, kind, sx == side, ph, .62 if (i, sx) in ROBBED else 0., 300 + i * 2 + (sx > 0)); seen = nd.gaussian_filter(D[:, :, zs > 0].min(2), 1.2)[..., None]; wave = .035 * nd.gaussian_filter(np.random.default_rng(i * 2 + (sx > 0)).normal(size=D.shape[:2]), 7)[..., None] * 20; D = np.minimum(D, np.maximum(seen - (.035 + .45 * wave - .55 * zs), zs - .15)).astype(np.float32); P, T, N, _ = marching_cubes(D, 0., spacing=(step,) * 3); P = P + [xs[0], ys[0], zs[0]]
+    D = _block(xs, ys, zs, kind, sx == side, ph, .62 if (i, sx) in ROBBED else 0., 300 + i * 2 + (sx > 0)); seen = nd.gaussian_filter(D[:, :, zs > 0].min(2), 1.2)[..., None]; wave = .035 * nd.gaussian_filter(np.random.default_rng(i * 2 + (sx > 0)).normal(size=D.shape[:2]), 7)[..., None] * 20; fillet = (.125 + .6 * wave) * np.clip((3.15 - ys) / .6, .25, 1)[None, :, None] * np.clip(1 - zs / .15, 0, 1) ** 2.6; wild = nd.gaussian_filter(np.random.default_rng(90 + i).normal(size=D.shape), 3.5) * 60 * .035; block = np.maximum(ys[None, :, None] - .07 - .9 * np.abs(wild) - .10 * np.abs(xs[:, None, None]), zs - .40 + .8 * wild); D = np.minimum(np.minimum(D, np.maximum(seen - fillet + .25 * wild, zs - .14)), block).astype(np.float32)      # (they were never cut free: the stone runs out from behind them, and lies unhewn at their feet)
+    P, T, N, _ = marching_cubes(D, 0., spacing=(step,) * 3); P = P + [xs[0], ys[0], zs[0]]
     T = T[(P[T][:, :, 2].max(1) > .0)]; u, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); P, N = P[u], N[u]
     c = D.shape; q = np.clip(np.round((P - [xs[0], ys[0], zs[0]]) / step).astype(int), 1, np.array(c) - 2); N = np.stack([D[q[:, 0] + 1, q[:, 1], q[:, 2]] - D[q[:, 0] - 1, q[:, 1], q[:, 2]], D[q[:, 0], q[:, 1] + 1, q[:, 2]] - D[q[:, 0], q[:, 1] - 1, q[:, 2]], D[q[:, 0], q[:, 1], q[:, 2] + 1] - D[q[:, 0], q[:, 1], q[:, 2] - 1]], 1).astype(float)
     import fast_simplification; from scipy.spatial import cKDTree      # (pip: scikit-image, fast-simplification)
-    Q, T = fast_simplification.simplify(P.astype(np.float32), T.astype(np.int32), target_count=min(9000, len(T) // 4)); N = N[cKDTree(P).query(Q)[1]]; P, T = Q.astype(float), T.astype(int); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    Q, T = fast_simplification.simplify(P.astype(np.float32), T.astype(np.int32), target_count=min(10000, len(T) // 4)); N = N[cKDTree(P).query(Q)[1]]; P, T = Q.astype(float), T.astype(int); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     return P, N, T
 
 
@@ -388,7 +389,7 @@ def bent(i, w):
     return [-1, 1][(i * 5 // 2) % 2] * 3.5 * ss(-3.6, -9.8, w)
 
 
-WAY = np.linspace(-DEEP - 1, 0, 1600); LONG = np.r_[0, np.cumsum(np.hypot(np.diff(WAY), np.diff(3.5 * ss(-3.6, -9.8, WAY))))] + STEP * (ss(-2.62, -2.48, WAY) + ss(-1.60, -1.44, WAY)); LONG -= LONG[-1]
+WAY = np.linspace(-DEEP - 1, 0, 1600); LONG = np.r_[0, np.cumsum(np.hypot(np.diff(WAY), np.diff(3.5 * ss(-3.6, -9.8, WAY))))] + STEP * (ss(-2.62, -2.48, WAY) + ss(-1.60, -1.44, WAY)) + .28 * (ss(-5.3, -5.05, WAY) + ss(-4.35, -4.1, WAY)); LONG -= LONG[-1]
 paced = lambda w: np.where(w < 0, np.interp(w, WAY, LONG), w)      # w along the way as one walks it, round the bend: so the stone isn't drawn out there
 
 
@@ -401,7 +402,7 @@ def sheet(i, door, A, loose=False):
     legs = np.linspace(-1., SPRING, 52)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(51, -HW), np.cos(th) * HW, np.full(51, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(51, -1.), np.cos(th), np.full(51, 1.)]; ny = np.r_[np.zeros(51), np.sin(th), np.zeros(51)]
     ci = np.unique(np.r_[np.arange(0, len(cx), step), len(cx) - 1]); cx, cy, nx, ny = cx[ci], cy[ci], nx[ci], ny[ci]
     # outward: up the passage, round the edge, over the face
-    deep = -np.r_[np.linspace(DEEP, 2.9, 20), 2.62, 2.50, 2.30, 2.0, 1.76, 1.64, 1.61, 1.58, 1.55, 1.52, 1.49, 1.46, 1.42, 1.30, np.linspace(1.1, .3, 5)]; face = np.r_[.30, .36, .405, .45, np.arange(.52, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
+    deep = -np.r_[np.linspace(DEEP, 5.6, 10), 5.3, 5.18, 5.05, 4.7, 4.35, 4.27, 4.19, 4.1, 3.8, 3.3, 2.9, 2.62, 2.50, 2.30, 2.0, 1.76, 1.64, 1.61, 1.58, 1.55, 1.52, 1.49, 1.46, 1.42, 1.30, np.linspace(1.1, .3, 5)]; face = np.r_[.30, .36, .405, .45, np.arange(.52, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
     if loose: deep = -np.array([DEEP, 9., 7., 5.4, 4., 2.9, 2.55, 1.9, 1.62, 1.44, .9, .3]); face = face[::4]; arc = arc[::3]
     e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
     E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
@@ -410,7 +411,7 @@ def sheet(i, door, A, loose=False):
     # nothing here was ever true: the way leans, narrows and swells
     wob = .15 * vn(U * .45 + k, V * .45, W * .25) + .05 * vn(U * 1.3, V * 1.3 + k, W * .7); dug = ss(-.2, -1.2, W); hew = dug * (.13 * vn(U * .8, V * .8 + k, W * .75) + .10 * np.abs(vn(U * 1.7 + k, V * 1.7, W * 1.5)) + .22 * ss(-2., -9., W) * vn(U * .5, V * .5, W * .4 + k))
     out = E + wob - hew * 1.1 + .06 * dug - .75 * ss(-4.5, -9., W); bend = bent(i, W)
-    out = out - STEP * ss(-1.44, -1.60, W) * ss(-2.62, -2.48, W) * (1 - .22 * np.clip(vn(U * 1.9 + k, V * 1.9, 41.) + .1, 0, 1) - .55 * np.clip(vn(U * .8 + k, V * .8, 43.) - .42, 0, 1))      # an inner arch left standing in the way: on its front burn the runes of the ward
+    out = out - STEP * ss(-1.44, -1.60, W) * ss(-2.62, -2.48, W) * (1 - .22 * np.clip(vn(U * 1.9 + k, V * 1.9, 41.) + .1, 0, 1) - .55 * np.clip(vn(U * .8 + k, V * .8, 43.) - .42, 0, 1)) - .34 * ss(-4.1, -4.35, W) * ss(-5.3, -5.05, W) * (1 - .6 * np.clip(vn(U * 1.1 + k, V * 1.1, 45.) + .2, 0, 1))      # an inner arch left standing in the way: on its front burn the runes of the ward
     u, v = U + NX * out + bend, V + NY * out
     # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
     r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = ss(.16, .42, vn(U * .7 + NX * r * .7 + k, V * .7 + NY * r * .7, 3. + k)); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
@@ -437,7 +438,7 @@ def sheet(i, door, A, loose=False):
     side_ = [-1, 1][(i * 7 // 3) % 2]
     for sx in (-1, 1):
         if (i, sx) in BARE or loose: continue
-        x_, y_ = u - sx * (HW + .98), v - .35; q = np.where(y_ < 2.60, np.abs(x_), np.hypot(x_, y_ - 2.60)); n_ = np.clip((.57 - q) / .05, 0, 1) * np.clip((y_ + .08) / .06, 0, 1) * (K == 2); w0 = W[(K == 2) & (np.abs(x_) < .75) & (y_ > 0) & (y_ < 2.8)].mean(); W = W * (1 - n_) + (w0 - .47) * n_; deep_.append((sx, w0 - .47, n_))
+        x_, y_ = u - sx * (HW + .98), v - .35; q = np.where(y_ < 2.60, np.abs(x_), np.hypot(x_, y_ - 2.60)); n_ = np.clip((.57 - q) / .05, 0, 1) * np.clip((y_ + .08) / .06, 0, 1) * (K == 2); w0 = W[(K == 2) & (np.abs(x_) < .75) & (y_ > 0) & (y_ < 2.8)].mean(); W = W * (1 - n_) + (w0 - .40) * n_; deep_.append((sx, w0 - .40, n_))
     smooth = world(u, v, W)
     # the picture's letters, in the points as well (soft: the picture has the edges)
     if not loose:
