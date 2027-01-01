@@ -181,7 +181,7 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = eye + ahead.rotated(Vector3.UP, 0.5) * 10.0 + Vector3.DOWN * 0.4
 		"walk":
-			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.36 if args.gate == "mirefen_shallows" else 0.31)
+			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.24 if args.gate == "mirefen_shallows" else 0.31)
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = _goal
 			if args.gate != "glasswind_steppe":
