@@ -260,6 +260,7 @@ func _far_off() -> bool:
 
 ## Somebody's weight comes on it or leaves it: metres a second down (-), and radians a second over to its left (+).
 var _home := Vector3.ZERO         # the trunk's pivot at rest, in the rig
+var _feet: Array[Vector3] = []
 var _tail: Array = []             # the pivots at its root
 var _dip := Vector2.ZERO
 var _dip_v := Vector2.ZERO
@@ -454,6 +455,49 @@ func tail_bars() -> Array:
 		return out
 	for i in _tail.size() - 1:
 		out.append([(_tail[i] as Node3D).global_position, (_tail[i + 1] as Node3D).global_position, 0.055 * size, 0.05 * size])
+	return out
+
+
+## Where its feet stand at rest: fore left and right, hind left and right, in metres from its middle.
+func feet_at() -> Array[Vector3]:
+	if _feet.is_empty():
+		if _gait or _sprawl:
+			for key: String in ["fl", "fr", "hl", "hr"]:
+				var j: Vector3 = _gait.legs[key].j[4] if _gait else _sprawl.legs[key][1][2]
+				_feet.append(Vector3(j.x + _home.x, 0.0, j.z + _home.z) * size)
+		elif _beast and _beast.rig.motion.legs.size() == 4:
+			for l: Dictionary in _beast.rig.motion.legs:
+				_feet.append((Vector3(l.foot.x, 0.0, l.foot.z) + Vector3(0, 0, _beast.position.z)) * size)
+		else:
+			for v: Vector2 in [Vector2(-0.45, -0.9), Vector2(0.45, -0.9), Vector2(-0.45, 0.9), Vector2(0.45, 0.9)]:
+				_feet.append(Vector3(v.x, 0.0, v.y) * size)
+	return _feet
+
+
+## How much higher (metres, along its own up) each foot's ground is than the plane it stands on, and how steep that is.
+## Uphill the legs hang more to the tail, downhill to the head: they carry the weight straight down.
+func stand_on(more: PackedFloat32Array, slope: float) -> void:
+	var hang := clampf(tan(slope) * 0.45, -0.32, 0.32)
+	if _gait:
+		_gait.stand(more, hang, size)
+	elif _sprawl:
+		_sprawl.stand(more, size)
+	elif _beast:
+		_beast.rig.motion.stand(more, hang, size)
+
+
+## Where the soles are now, in the world.
+func soles() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if _gait or _sprawl:
+		for key: String in ["fl", "fr", "hl", "hr"]:
+			var n: Node3D = _gait.legs[key].p[4] if _gait else _sprawl.legs[key][0][2]
+			var j: Vector3 = _gait.legs[key].j[4] if _gait else _sprawl.legs[key][1][2]
+			out.append(n.global_transform * Vector3(0, -(j.y + _home.y), 0))
+	elif _beast:
+		for l: Dictionary in _beast.rig.motion.legs:
+			if l.f != "":
+				out.append((_beast.rig.pivots[l.f] as Node3D).global_transform * -(l.ankle as Vector3))
 	return out
 
 

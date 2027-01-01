@@ -2,6 +2,7 @@ extends SceneTree
 ## Somebody riding for real (Mount, RiderMotion, RideCloth) over a bare plain, the camera going along: pictures through the stride.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --script res://tests/ride_shots.gd -- --out=DIR
 ##   --id=courser,ram  --wear=garb:metal:male  --speed=0 stand, 1 trot, 2 gallop, 3 flying  --view=x,y,z the camera  --look=height
+##   --slope=25 a hill that climbs ahead, --way=180 down it, 90 across (all in degrees)
 ##   --shots=8 pictures --every=4 frames apart, --across=4, --size=480x440, --from=90 frames before the first, --lily=1
 
 ## Speaks up once everything has moved. At SceneTree.process_frame the bodies have taken their step but nothing has
@@ -26,7 +27,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var o := {"out": "", "id": "courser", "wear": "garb:metal:male", "speed": "2", "view": "4.2,1.4,2.6", "look": "1.35", "shots": "8", "every": "4", "across": "4",
-		"size": "480x440", "from": "90", "drawn": "0", "fov": "36", "far": "1", "turn": "0"}
+		"size": "480x440", "from": "90", "drawn": "0", "fov": "36", "far": "1", "turn": "0", "slope": "0", "way": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2:
@@ -49,6 +50,11 @@ func _run() -> void:
 	ground.mesh = pm
 	ground.material_override = load("res://art/art_style.gd").toon(Color(0.42, 0.5, 0.33))
 	w.add_child(ground)
+	ground.rotation.x = deg_to_rad(float(o.slope))
+	for b in w.get_children():
+		if b is StaticBody3D:
+			b.rotation.x = ground.rotation.x
+	var way := deg_to_rad(float(o.way))
 	var late := Late.new()
 	w.add_child(late)
 	var cam := Camera3D.new()
@@ -63,10 +69,12 @@ func _run() -> void:
 			var p := Motions.person(w, wear, "ride")
 			Equipment.of(p).set_drawn(o.drawn == "1")
 			p.global_position = Vector3(0, 0.05, 0)
+			p.rotation.y = way
 			var m := Mount.new()
 			m.info = MountCatalog.get_mount(id)
 			m.player = p
 			w.add_child(m)
+			m.rotation.y = way
 			for i in 10:
 				await physics_frame
 			if wear.begins_with("bare"):       # Lily's skirt on the shared body: her own model is only on Noah's PC
@@ -77,7 +85,7 @@ func _run() -> void:
 			m._hud.visible = false
 			m.ride(p)
 			for sp: String in String(o.speed).split(","):
-				p.move_intent = Vector3.ZERO if sp == "0" else Vector3(0, 0, -1)
+				p.move_intent = Vector3.ZERO if sp == "0" else Vector3(0, 0, -1).rotated(Vector3.UP, way)
 				p.wants_sprint = sp in ["2", "3"]
 				if sp == "3":
 					m.take_off()
@@ -90,7 +98,7 @@ func _run() -> void:
 				var all := int(o.from) + int(o.every) * int(o.shots)
 				while n < all:
 					if o.turn != "0" and sp != "0":
-						p.move_intent = Vector3(0, 0, -1).rotated(Vector3.UP, n / 60.0 * float(o.turn))
+						p.move_intent = Vector3(0, 0, -1).rotated(Vector3.UP, way + n / 60.0 * float(o.turn))
 					await late.moved
 					var k: float = maxf(m.seat_y() / 1.45, 0.9) * float(o.far)
 					var at: Vector3 = m.global_position

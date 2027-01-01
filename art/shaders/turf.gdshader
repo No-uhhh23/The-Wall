@@ -118,6 +118,7 @@ void vertex() {
 	v_out = normalize(up + face * 0.28 * (CUSTOM0.w > 0.5 ? 1.0 : -1.0) * (1.0 - away));
 	v_col = mix(ground, COLOR.rgb, 0.3) * b.light;
 	v_col *= mix(mix(vec3(1.10, 1.04, 0.90), vec3(0.88, 0.98, 0.94), deep), vec3(1.0), silver);
+	v_col = mix(v_col, dot(v_col, vec3(0.3, 0.6, 0.1)) * vec3(0.62, 1.26, 0.30), 0.60 * wa.x);      // the vale is the greenest of all lands
 	vec3 warm = mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
 	warm *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
 	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass

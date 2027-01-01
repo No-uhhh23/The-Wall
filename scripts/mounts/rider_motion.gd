@@ -43,7 +43,7 @@ var _held := 0.0                   # 0..1, how surely the feet are in the stirru
 var _apart := {"l": 0.0, "r": 0.0}      # how far the knees point out, so that they pass the animal's sides
 
 
-func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, delta: float) -> void:
+func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, delta: float, ground: RefCounted = null) -> void:
 	if rig != _rig:
 		_rig = rig
 		_back_of = RideCloth.back_of(String(rig.look.get("id", "")))
@@ -102,10 +102,16 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.17 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 
-	var turn := Basis(Vector3.RIGHT, climb)
+	var slope: float = ground.pitch if ground else 0.0
+	# Uphill they lean into it, downhill they sit back: the trunk stays nearer upright than the saddle.
+	fold += clampf(slope * 0.42, -0.24, 0.34)
+	var turn: Basis = (ground.basis if ground else Basis()) * Basis(Vector3.RIGHT, climb)
 	look.seat_shift = turn * (seat.origin + Vector3(sin(phase) * 0.030 * _walk, rise, -0.035 * _trot * post - 0.04 * _run + 0.012 * _walk * sin(phase * 2.0)))
-	look.seat_pitch = climb * 0.85 + _back * 0.75
+	look.seat_pitch = climb * 0.85 + _back * 0.75 + slope * 0.55
 	look.seat_roll = _roll * 0.85
+	if ground:
+		look.seat_shift.y += ground.lift
+		look.seat_roll += ground.roll * 0.45
 
 
 ## The feet stay where the stirrups are while the hips go up and down over them.

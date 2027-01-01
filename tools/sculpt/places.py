@@ -222,6 +222,43 @@ def door_frame():
     return mesh(a, .035, (-.03, -.5, -.95), (2.75, 4.95, .95), relief, True, soft=.6)
 
 
+def horn_gate():
+    """A gate of hewn blocks with nothing left round it: three stepped arches between two towers, a horn on each."""
+    h = .026; lo, hi = (-2.75, -.5, -.95), (2.75, 6.9, .95); ax, (X, Y, Z) = monuments.grid(lo, hi, h); rng = np.random.default_rng(74)
+    n = noise(ax, 1.3, 74, 3); X = X + n * .018; aZ = np.abs(Z); aX = np.abs(X); cy = 2.95
+    both = lambda *q: np.maximum.reduce(q); box = lambda x0, x1, y0, y1, d: both(x0 - aX, aX - x1, y0 - Y, Y - y1, aZ - d)
+    R = np.where(Y > cy, np.hypot(X, (Y - cy) * .92), aX)
+    course = .30; row = np.floor((Y + 9) / course).astype(int); tab = rng.uniform(-1, 1, 4096)
+    def ashlar(U, seed, wide=.62):                                                # courses of blocks, each set a little in or out
+        sh = tab[(row * 7 + seed) % 4096] * .5; c = np.floor(U / wide + sh).astype(int); out = tab[(row * 131 + c * 17 + seed * 5) % 4096]
+        ju = np.abs((U / wide + sh) % 1 - .5) * wide; jv = np.abs(((Y + 9) / course) % 1 - .5) * course
+        return out * .016 + np.clip(np.maximum(ju - wide / 2 + .024, jv - course / 2 + .024), 0, .024) * 1.5
+    blocks = np.where(aZ > .30, ashlar(X, 3), ashlar(Z + 5, 11))
+    wall = both(aX - 1.75, Y - 4.92, -.6 - Y, aZ - .44) + blocks
+    F = both(wall, 1.52 - R)                                                      # the wall, open under its widest arch
+    th = np.where(Y > cy, np.arctan2((Y - cy), aX) * 5.4, (Y - cy) / course); k = np.floor(th).astype(int); jt = np.clip(np.abs(th - k - .5) - .44, 0, .06)
+    for r0, r1, d in ((1.20, 1.42, .30), (1.40, 1.62, .42), (1.60, 1.80, .54)):   # the stepped orders, in wedges
+        F = np.minimum(F, both(r0 - R, R - r1, aZ - d, -.6 - Y) + tab[(k * 13 + int(r0 * 50)) % 4096] * .016 + jt * .45)
+    F = np.minimum(F, both(aX - .20 - (Y - 4.40) * .10, 4.18 - Y, Y - 4.98, aZ - .64))                                               # keystone
+    side = X > 0
+    tall = np.where(side, 5.15, 4.70)
+    tower = both(1.62 - aX, aX - 2.42 - .05 * (3 - Y).clip(0), Y - tall, -.6 - Y, aZ - .70 - .04 * (3 - Y).clip(0)) + np.where(aZ > .5, ashlar(X, 29, .5), ashlar(Z + 5, 41, .5))
+    niche = both(np.hypot((aX - 2.02), np.maximum(Y - 3.05, 0) * .8) - .19, .75 - Y, .55 - aZ); tower = np.maximum(tower, -niche)       # a tall blind niche in each
+    F = np.minimum(F, tower)
+    for y0, y1, o in ((-.6, .22, .16), (.22, .36, .09), (3.62, 3.76, .07), (3.76, 3.92, .13)): F = np.minimum(F, box(1.62 - o * .3, 2.42 + o, y0, y1, .70 + o) + blocks * .4)   # plinth, string course
+    F = np.minimum(F, np.where(side, box(1.52, 2.54, 5.05, 5.24, .84), 9.)); F = np.minimum(F, both(aX - 1.7, 4.86 - Y, Y - 5.04, aZ - .58) + blocks * .3)               # cornices
+    F = F + np.clip(noise(ax, 1.5, 75, 2) - .30, 0, .5) * .12 * ss(.05, -.05, np.abs(F) - .1) + noise(ax, 6, 76, 3) * .010 + cracks(ax, .9, 77, .045) * .7             # bites out of the edges
+    ruin = 4.45 + .55 * ss(-2.6, 1.0, X) + .5 * noise([ax[0], ax[1] * 0, ax[2]], 1.1, 79, 2) + .30 * np.floor(X * 2.1 + .3) % .37; F = np.where((X < 1.45) & (X > -1.5), np.maximum(F, Y - np.maximum(ruin, 4.6)), F)
+    a = Animal("horns"); add = lambda s, k=.05, cut=False: a.add("b", s, k, mirror=False, cut=cut)                                     # the horns: hers whole, his broken off
+    add(L([(2.02, 5.0, 0, .40, .42, .42), (2.28, 5.45, 0, .33, .34, .34), (2.36, 5.95, 0, .25, .26, .26), (2.12, 6.38, 0, .17, .17, .17), (1.68, 6.55, 0, .09, .09, .09), (1.38, 6.47, 0, .03, .03, .03)]), .05)
+    add(L([(-2.02, 4.5, 0, .40, .42, .42), (-2.28, 4.95, 0, .33, .34, .34), (-2.37, 5.32, 0, .27, .28, .28)]), .05)
+    _, H = a.field(h, lo, tuple(A(lo) + (A(F.shape) - 1) * h)); H = H[:F.shape[0], :F.shape[1], :F.shape[2]]
+    turn = np.arctan2(Y - np.where(side, 5.5, 5.0), aX - 1.55); H = H + (np.abs((turn * 7.5) % 1 - .5) - .25) * .055 + n * .02
+    H = np.where(side, H, np.maximum(H, Y - 5.22 - .25 * (aX - 2.3) - noise(ax, 3, 80, 2) * .08))
+    F = np.minimum(F, H)
+    return monuments.solid(F, lo, h, .5)
+
+
 # --- the Sleeper: a giant on its side under the turf. One unit = 8 m -----------------------
 
 def sleeper():
@@ -305,7 +342,7 @@ def ash(pose, seed):
 
 ALL = {"leviathan_skull": (leviathan_skull, 52000, 2600), "mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 84000, 3200), "mother_hand": (mother_hand, 22000, 1200),
        "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "mask0": (lambda: mask("laugh"), 9000, 260), "mask1": (lambda: mask("weep"), 9000, 260), "mask2": (lambda: mask("blank"), 8000, 260),
-       "door_frame": (door_frame, 34000, 1600), "sleeper": (sleeper, 60000, 3200),
+       "door_frame": (door_frame, 34000, 1600), "horn_gate": (horn_gate, 60000, 2200), "sleeper": (sleeper, 60000, 3200),
        "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400),
        **{"ash_" + p: (lambda p=p, i=i: ash(p, 60 + i * 7), 7000, 160) for i, p in enumerate(["trudge", "staff", "child", "back", "ahead", "shield", "carry", "kneel"])}}
 
