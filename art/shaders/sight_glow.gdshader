@@ -72,7 +72,9 @@ void fragment() {
 		thick *= smoothstep(0.0, 11.0, gap);      // no line where it meets a hill
 		ALPHA = thick * smoke;
 		float lit = sn_noise(q * 3.9 + vec2(TIME * 0.02 + 0.10, -TIME * 0.006 - 0.16)) - sn_noise(q * 3.9 + vec2(TIME * 0.02 - 0.06, -TIME * 0.006 + 0.10));      // its billows, lit from above
-		a = ALPHA * max(0.66 + 0.62 * roll + 0.75 * lit, 0.25) * hour / max(strength, 0.001);
+		lit = lit * 0.75 + 0.30 * (sn_noise(q * 8.3 + vec2(TIME * 0.03 + 0.07, -0.14)) - sn_noise(q * 8.3 + vec2(TIME * 0.03, 0.10))) + sn_noise(q * 1.9 + vec2(TIME * 0.014 + 0.14, -0.24)) - sn_noise(q * 1.9 + vec2(TIME * 0.014 - 0.08, 0.14));
+		float bulk = mix(5.0, 0.75, smoothstep(0.10, 0.45, max(colour.r, colour.b)));      // a dark storm shows its towers by their lit shoulders alone
+		a = ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
 	}
 	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
 }

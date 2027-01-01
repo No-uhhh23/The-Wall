@@ -662,7 +662,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		if not is_inside_tree():
 			return
 	if spawn == &"verdant_gate":
-		await _spring(pieces)
+		await _spring(pieces, gen)
 		if not is_inside_tree():
 			return
 	if OWN.has(spawn) and spawn != &"glasswind_steppe":
@@ -953,7 +953,7 @@ func _cold_heart(pieces: Array) -> void:
 
 
 ## A spring rises in the hollow of the sleeper's waist and runs down over him, ledge by ledge.
-func _spring(pieces: Array) -> void:
+func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_sleeper":
 		return
 	var he: Transform3D = (pieces[0][1] as Transform3D) * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO)      # (measured with the front at +z, and leaning less)
@@ -1051,17 +1051,12 @@ func _spring(pieces: Array) -> void:
 			var up := absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y)
 			if up > 0.45 and (spot.z < 0.25 or spot.x > -0.85) and grown.size() < 1500 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
 				grown.append(spot)
-		for k in 26000:      # long grass on the slope before him
-			var i := mini(sum.bsearch(rng.randf() * whole), sum.size() - 1) * 3
-			var u := rng.randf()
-			var w := rng.randf() * (1.0 - u)
-			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
-			if spot.y > -0.04 or spot.z > 0.1 or absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y) < 0.5:
+		for k in 30000:      # long grass on the slope before him
+			var q := it * Vector3(rng.randf_range(-1.55, 1.55), 0.0, rng.randf_range(-1.05, 0.0))
+			var thick := drift.get_noise_2d(q.x * 0.022, q.z * 0.022)
+			if thick < rng.randf_range(-0.50, 0.10) or gen.normal_at(q.x, q.z).y < 0.55:
 				continue
-			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
-			if thick < rng.randf_range(-0.45, 0.15):
-				continue
-			var q := it * spot
+			q.y = gen.drawn_height_at(q.x, q.z) - 0.05
 			var tall := rng.randf_range(0.9, 1.7) * (1.0 + 0.9 * thick)
 			turf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.5, tall, tall * 1.5)), q)), "gate sight: his meadow", false, get_instance_id())
 	if not is_inside_tree():
