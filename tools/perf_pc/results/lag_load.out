@@ -1,0 +1,47 @@
+copy at 211fd7ec65a5d333375508943e956784977120f8
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+L1 STOPPED: time limit
+== L1: 601 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+[stall] 227 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 221.6, scripts 2.5, physics 0.0, late 0.8, rest (drawing, graphics card, OS) 1.5 ms, last piece "scene: add", objects 7665, memory 1541 MB
+[stall] 230 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 92.9, scripts 0.3, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 136.8 ms, last piece "vista: island", pipelines made: surface 66, canvas 2, objects 7862, memory 1582 MB
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 213.4, scripts 1.7, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 1.8 ms, last piece "vista: birds", objects 8200, memory 1639 MB
+[stall] 287 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 283.1, scripts 1.7, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 1.2 ms, last piece "reach: land up", objects 8954, memory 1653 MB
+[stall] 246 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 225.7, scripts 1.2, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 18.5 ms, last piece "town mesh: square", pipelines made: surface 6, objects 10213, memory 1690 MB
+-- saves of the store in L1
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,101,940 bytes, 00:54:08
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+== L2: 153 s
+Startup PSO cache (684.8 MiB)
+LAG start, pipelines made while drawing so far 0
+[stall] 236 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 228.5, scripts 4.0, physics 0.0, late 2.5, rest (drawing, graphics card, OS) 1.3 ms, last piece "scene: add", objects 7662, memory 1542 MB
+[stall] 263 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 258.4, scripts 1.5, physics 0.0, late 2.4, rest (drawing, graphics card, OS) 1.1 ms, last piece "reach: land up", objects 8913, memory 1652 MB
+[stall] 211 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 184.6, scripts 1.5, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 23.8 ms, last piece "town mesh: square", objects 10216, memory 1689 MB
+[stall] 2448 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 2438.6, scripts 1.8, physics 0.1, late 4.0, rest (drawing, graphics card, OS) 3.5 ms, objects 24356, memory 1770 MB
+[stall] 253 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 245.9, scripts 0.4, physics 0.2, late 0.8, rest (drawing, graphics card, OS) 5.9 ms, pipelines made: surface 6, objects 51146, memory 1990 MB
+[stall] 245 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 27.0, scripts 13.5, physics 8.3, late 1.9, rest (drawing, graphics card, OS) 194.1 ms, last piece "menu page, first fill: inventory", objects 56470, memory 1923 MB
+[stall] 243 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 75.3, scripts 86.4, physics 11.8, late 4.7, rest (drawing, graphics card, OS) 64.7 ms, last piece "weapon model greatsword", pipelines made: specialization 78, surface 3, canvas 4, objects 57174, memory 1960 MB
+[stall] 237 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 175.9, scripts 35.5, physics 12.6, late 2.2, rest (drawing, graphics card, OS) 10.8 ms, objects 58121, memory 1987 MB
+[stall] 222 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 209.0, scripts 3.7, physics 2.3, late 2.2, rest (drawing, graphics card, OS) 5.0 ms, last piece "manor: a plot nobody owns yet", objects 60678, memory 1979 MB
+LAG loaded Main in 3.5 s
+LAG town 0 (26, -133): 681 frames, mean 14.7 ms (68 fps), 99% 31.7, worst 56, over 25 ms 9, over 50 ms 1, pipelines made while drawing 0
+LAG town 1 (2, 35): 797 frames, mean 12.5 ms (80 fps), 99% 20.7, worst 65, over 25 ms 2, over 50 ms 1, pipelines made while drawing 0
+LAG town 2 (-16, -67): 602 frames, mean 16.6 ms (60 fps), 99% 28.5, worst 84, over 25 ms 10, over 50 ms 2, pipelines made while drawing 0
+LAG town 3 (-58, -104): 717 frames, mean 13.9 ms (72 fps), 99% 21.6, worst 26, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG town 4 (3, -100): 648 frames, mean 15.5 ms (65 fps), 99% 24.9, worst 32, over 25 ms 6, over 50 ms 0, pipelines made while drawing 0
+LAG town 5 (36, -130): 739 frames, mean 13.5 ms (74 fps), 99% 20.0, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 6 (24, -161): 756 frames, mean 13.2 ms (76 fps), 99% 23.9, worst 27, over 25 ms 5, over 50 ms 0, pipelines made while drawing 0
+LAG town 7 (-4, -207): 812 frames, mean 12.3 ms (81 fps), 99% 21.4, worst 28, over 25 ms 2, over 50 ms 0, pipelines made while drawing 0
+LAG town 8 (3, -353): 956 frames, mean 10.5 ms (96 fps), 99% 19.4, worst 28, over 25 ms 1, over 50 ms 0, pipelines made while drawing 0
+LAG all spots: 6708 frames, mean 13.4 ms (74 fps), 99% 22.3, worst 84, over 25 ms 38, over 50 ms 4, pipelines made while drawing in all 0, cull threads from 1000, physics steps left out 0
+-- saves of the store in L2
+Accessibility: window 0 adapter destroyed.
+7444: Updated PSO cache (685.0 MiB)
+Leaked instance: ShaderInclude:9223372079401797155 - Reference count: 8
+..
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: 718,287,123 bytes, 01:34:33
+   store pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: 10,060,043 bytes, 11:57:03
+saves and settings unchanged: True
+logs in C:\Users\noahm\AppData\Local\Temp\the-wall-lag\out
