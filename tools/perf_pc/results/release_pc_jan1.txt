@@ -1,0 +1,243 @@
+Editor engine against the engine for finished games (windows_release_x86_64.exe, Godot 4.8 stable), on the PC, Jan 1 2027
+Game at dbf244fc0dda0816abb4d711b3be382a8df5d79c, relcost.gd of 94238ca5, own user folder with Noah's settings.cfg, Vulkan, 1920x1080, RTX 3060 Ti
+
+== averages
+town editor_1: 12 views frame 13.11 ms = 76.3 fps, processor 4.73, card 10.19, slowest 1/270 16.56 ms = 60.4 fps, load 18.7 s
+town release_1: 12 views frame 12.40 ms = 80.6 fps, processor 4.63, card 10.31, slowest 1/270 14.63 ms = 68.4 fps, load 17.9 s
+town editor_2: 12 views frame 13.26 ms = 75.4 fps, processor 4.79, card 10.20, slowest 1/270 15.72 ms = 63.6 fps, load 18.8 s
+town release_2: 12 views frame 12.32 ms = 81.2 fps, processor 4.59, card 10.27, slowest 1/270 14.94 ms = 66.9 fps, load 17.9 s
+  town editor both: 13.18 ms = 75.8 fps
+  town release both: 12.36 ms = 80.9 fps
+beyond editor_1: 16 views frame 11.99 ms = 83.4 fps, processor 4.46, card 9.54, slowest 2/0 14.15 ms = 70.7 fps, load 35.4 s
+beyond release_1: 16 views frame 11.14 ms = 89.8 fps, processor 4.26, card 9.53, slowest 0/90 13.36 ms = 74.9 fps, load 30.4 s
+beyond editor_2: 16 views frame 12.58 ms = 79.5 fps, processor 4.79, card 9.48, slowest 2/180 15.02 ms = 66.6 fps, load 36.8 s
+beyond release_2: 16 views frame 11.09 ms = 90.2 fps, processor 4.24, card 9.53, slowest 0/90 13.41 ms = 74.6 fps, load 32.6 s
+  beyond editor both: 12.29 ms = 81.4 fps
+  beyond release both: 11.12 ms = 90.0 fps
+
+== runs
+2027-01-01T11:32:09 start warm_editor
+2027-01-01T11:35:45 end warm_editor: 216 s, exit  another Godot or game was opened
+2027-01-01T11:35:46 warm_editor NOT WHOLE: another Godot or game was opened; once more
+2027-01-01T11:38:49 start warm_editor_again
+2027-01-01T11:44:46 end warm_editor_again: 357 s, exit  
+2027-01-01T11:47:49 start warm_release
+2027-01-01T11:52:25 end warm_release: 276 s, exit  
+2027-01-01T11:55:28 start editor_1
+2027-01-01T12:00:21 end editor_1: 293 s, exit  
+2027-01-01T12:03:24 start release_1
+2027-01-01T12:08:01 end release_1: 277 s, exit  
+2027-01-01T12:11:03 start editor_2
+2027-01-01T12:16:01 end editor_2: 297 s, exit  
+2027-01-01T12:19:04 start release_2
+2027-01-01T12:23:41 end release_2: 278 s, exit  
+2027-01-01T12:23:43 project.godot back: True; real user folder unchanged: True
+2027-01-01T12:23:43 finished
+
+== errors and crashes
+Timed runs: no script errors, no crashes. Only the engine warning about toon_soft.gdshader and meshes without tangents.
+First warm-up (empty user folder): 'NO FRAME for 140 s', town load 149.8 s; cut off at 11:35:43 because the game's helper that builds the town ahead (TownAhead, same editor engine) crashed (c0000005) and the guard took it for a foreign Godot. RelCost is an autoload, so it ran inside the helper too and changed its scene; probably the cause. Its log:
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Invalid access to property or key '_last_raid' on a base object of type 'previously freed'.
+   at: PeopleOutpost._after_raid (res://scripts/people/people_outpost.gd:506)
+   GDScript backtrace (most recent call first):
+       [0] _after_raid (res://scripts/people/people_outpost.gd:506)
+SCRIPT ERROR: Invalid call. Nonexistent function 'nights_paid' in base 'previously freed'.
+   at: TourProps.refresh (res://scripts/intro/tour_props.gd:344)
+   GDScript backtrace (most recent call first):
+       [0] refresh (res://scripts/intro/tour_props.gd:344)
+       [1] build (res://scripts/intro/tour_props.gd:45)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+       [2] _physics_process (res://scripts/people/people_outpost.gd:134)
+SCRIPT ERROR: Invalid call. Nonexistent function 'in_party' in base 'previously freed'.
+   at: PeopleOutpost._spot_for (res://scripts/people/people_outpost.gd:186)
+   GDScript backtrace (most recent call first):
+       [0] _spot_for (res://scripts/people/people_outpost.gd:186)
+       [1] _routine (res://scripts/people/people_outpost.gd:165)
+Warm-up of the release engine, 11:50:46: Windows noted RADAR_PRE_LEAK_64 for WallPartsRelease.exe (high memory use, not a crash).
+Second warm-up of the editor engine: one 'Jolt Physics job system exceeded the maximum number of jobs'.
+
+== editor_1
+REL town load 18.7 s
+REL debug=true town 0 facing 0: frame 10.48, drawing on the processor 3.53, card 9.26, size (1920, 1080)
+REL debug=true town 0 facing 90: frame 12.43, drawing on the processor 4.62, card 10.73, size (1920, 1080)
+REL debug=true town 0 facing 180: frame 14.67, drawing on the processor 5.45, card 9.89, size (1920, 1080)
+REL debug=true town 0 facing 270: frame 12.07, drawing on the processor 4.41, card 9.84, size (1920, 1080)
+REL debug=true town 1 facing 0: frame 13.00, drawing on the processor 4.43, card 10.61, size (1920, 1080)
+REL debug=true town 1 facing 90: frame 12.90, drawing on the processor 4.62, card 11.42, size (1920, 1080)
+REL debug=true town 1 facing 180: frame 14.39, drawing on the processor 5.21, card 10.91, size (1920, 1080)
+REL debug=true town 1 facing 270: frame 16.56, drawing on the processor 5.91, card 10.95, size (1920, 1080)
+REL debug=true town 2 facing 0: frame 10.90, drawing on the processor 3.83, card 9.29, size (1920, 1080)
+REL debug=true town 2 facing 90: frame 12.27, drawing on the processor 4.58, card 10.43, size (1920, 1080)
+REL debug=true town 2 facing 180: frame 14.38, drawing on the processor 5.35, card 9.66, size (1920, 1080)
+REL debug=true town 2 facing 270: frame 13.22, drawing on the processor 4.84, card 9.34, size (1920, 1080)
+REL beyond load 35.4 s
+REL debug=true beyond 0 facing 0: frame 13.63, drawing on the processor 5.39, card 13.23, size (1920, 1080)
+REL debug=true beyond 0 facing 90: frame 13.65, drawing on the processor 4.92, card 13.35, size (1920, 1080)
+REL debug=true beyond 0 facing 180: frame 12.42, drawing on the processor 5.03, card 11.03, size (1920, 1080)
+REL debug=true beyond 0 facing 270: frame 12.01, drawing on the processor 5.02, card 9.72, size (1920, 1080)
+REL debug=true beyond 1 facing 0: frame 11.00, drawing on the processor 4.18, card 8.48, size (1920, 1080)
+REL debug=true beyond 1 facing 90: frame 11.01, drawing on the processor 4.05, card 7.02, size (1920, 1080)
+REL debug=true beyond 1 facing 180: frame 11.36, drawing on the processor 4.41, card 9.52, size (1920, 1080)
+REL debug=true beyond 1 facing 270: frame 11.18, drawing on the processor 4.20, card 8.87, size (1920, 1080)
+REL debug=true beyond 2 facing 0: frame 14.15, drawing on the processor 3.74, card 9.55, size (1920, 1080)
+REL debug=true beyond 2 facing 90: frame 11.25, drawing on the processor 3.88, card 8.87, size (1920, 1080)
+REL debug=true beyond 2 facing 180: frame 13.85, drawing on the processor 5.36, card 8.23, size (1920, 1080)
+REL debug=true beyond 2 facing 270: frame 12.26, drawing on the processor 4.48, card 8.62, size (1920, 1080)
+REL debug=true beyond 3 facing 0: frame 10.83, drawing on the processor 4.10, card 8.97, size (1920, 1080)
+REL debug=true beyond 3 facing 90: frame 10.30, drawing on the processor 3.77, card 9.21, size (1920, 1080)
+REL debug=true beyond 3 facing 180: frame 11.65, drawing on the processor 4.32, card 8.82, size (1920, 1080)
+REL debug=true beyond 3 facing 270: frame 11.35, drawing on the processor 4.43, card 9.17, size (1920, 1080)
+REL done
+
+== release_1
+REL town load 17.9 s
+REL debug=false town 0 facing 0: frame 10.07, drawing on the processor 3.28, card 9.35, size (1920, 1080)
+REL debug=false town 0 facing 90: frame 11.88, drawing on the processor 4.63, card 10.83, size (1920, 1080)
+REL debug=false town 0 facing 180: frame 14.22, drawing on the processor 5.53, card 9.94, size (1920, 1080)
+REL debug=false town 0 facing 270: frame 11.19, drawing on the processor 4.18, card 9.91, size (1920, 1080)
+REL debug=false town 1 facing 0: frame 11.98, drawing on the processor 4.27, card 10.82, size (1920, 1080)
+REL debug=false town 1 facing 90: frame 12.73, drawing on the processor 4.80, card 11.48, size (1920, 1080)
+REL debug=false town 1 facing 180: frame 13.62, drawing on the processor 5.08, card 11.10, size (1920, 1080)
+REL debug=false town 1 facing 270: frame 14.63, drawing on the processor 5.42, card 11.40, size (1920, 1080)
+REL debug=false town 2 facing 0: frame 10.77, drawing on the processor 3.88, card 9.43, size (1920, 1080)
+REL debug=false town 2 facing 90: frame 11.89, drawing on the processor 4.67, card 10.50, size (1920, 1080)
+REL debug=false town 2 facing 180: frame 13.95, drawing on the processor 5.35, card 9.72, size (1920, 1080)
+REL debug=false town 2 facing 270: frame 11.88, drawing on the processor 4.52, card 9.28, size (1920, 1080)
+REL beyond load 30.4 s
+REL debug=false beyond 0 facing 0: frame 13.30, drawing on the processor 5.25, card 13.03, size (1920, 1080)
+REL debug=false beyond 0 facing 90: frame 13.36, drawing on the processor 4.74, card 13.18, size (1920, 1080)
+REL debug=false beyond 0 facing 180: frame 11.93, drawing on the processor 4.73, card 11.06, size (1920, 1080)
+REL debug=false beyond 0 facing 270: frame 10.90, drawing on the processor 4.41, card 9.61, size (1920, 1080)
+REL debug=false beyond 1 facing 0: frame 10.53, drawing on the processor 3.99, card 8.56, size (1920, 1080)
+REL debug=false beyond 1 facing 90: frame 9.83, drawing on the processor 3.77, card 7.05, size (1920, 1080)
+REL debug=false beyond 1 facing 180: frame 10.59, drawing on the processor 4.20, card 9.29, size (1920, 1080)
+REL debug=false beyond 1 facing 270: frame 10.47, drawing on the processor 4.15, card 8.91, size (1920, 1080)
+REL debug=false beyond 2 facing 0: frame 11.66, drawing on the processor 3.94, card 9.68, size (1920, 1080)
+REL debug=false beyond 2 facing 90: frame 10.45, drawing on the processor 3.70, card 8.74, size (1920, 1080)
+REL debug=false beyond 2 facing 180: frame 12.76, drawing on the processor 5.07, card 8.38, size (1920, 1080)
+REL debug=false beyond 2 facing 270: frame 11.74, drawing on the processor 4.42, card 8.66, size (1920, 1080)
+REL debug=false beyond 3 facing 0: frame 10.18, drawing on the processor 4.06, card 9.07, size (1920, 1080)
+REL debug=false beyond 3 facing 90: frame 9.95, drawing on the processor 3.66, card 9.09, size (1920, 1080)
+REL debug=false beyond 3 facing 180: frame 9.88, drawing on the processor 3.80, card 9.02, size (1920, 1080)
+REL debug=false beyond 3 facing 270: frame 10.71, drawing on the processor 4.28, card 9.20, size (1920, 1080)
+REL done
+
+== editor_2
+REL town load 18.8 s
+REL debug=true town 0 facing 0: frame 10.26, drawing on the processor 3.27, card 9.28, size (1920, 1080)
+REL debug=true town 0 facing 90: frame 13.12, drawing on the processor 4.84, card 10.71, size (1920, 1080)
+REL debug=true town 0 facing 180: frame 15.14, drawing on the processor 5.58, card 9.95, size (1920, 1080)
+REL debug=true town 0 facing 270: frame 11.76, drawing on the processor 4.30, card 9.83, size (1920, 1080)
+REL debug=true town 1 facing 0: frame 12.62, drawing on the processor 4.40, card 10.59, size (1920, 1080)
+REL debug=true town 1 facing 90: frame 12.80, drawing on the processor 4.71, card 11.47, size (1920, 1080)
+REL debug=true town 1 facing 180: frame 14.51, drawing on the processor 5.26, card 10.90, size (1920, 1080)
+REL debug=true town 1 facing 270: frame 15.72, drawing on the processor 5.68, card 11.03, size (1920, 1080)
+REL debug=true town 2 facing 0: frame 12.18, drawing on the processor 4.09, card 9.35, size (1920, 1080)
+REL debug=true town 2 facing 90: frame 13.22, drawing on the processor 5.07, card 10.41, size (1920, 1080)
+REL debug=true town 2 facing 180: frame 14.75, drawing on the processor 5.49, card 9.53, size (1920, 1080)
+REL debug=true town 2 facing 270: frame 13.07, drawing on the processor 4.83, card 9.39, size (1920, 1080)
+REL beyond load 36.8 s
+REL debug=true beyond 0 facing 0: frame 14.11, drawing on the processor 5.45, card 13.06, size (1920, 1080)
+REL debug=true beyond 0 facing 90: frame 14.01, drawing on the processor 5.10, card 13.17, size (1920, 1080)
+REL debug=true beyond 0 facing 180: frame 12.46, drawing on the processor 4.88, card 10.91, size (1920, 1080)
+REL debug=true beyond 0 facing 270: frame 11.29, drawing on the processor 4.50, card 9.63, size (1920, 1080)
+REL debug=true beyond 1 facing 0: frame 11.70, drawing on the processor 4.59, card 8.59, size (1920, 1080)
+REL debug=true beyond 1 facing 90: frame 11.75, drawing on the processor 4.57, card 7.09, size (1920, 1080)
+REL debug=true beyond 1 facing 180: frame 12.47, drawing on the processor 5.07, card 9.25, size (1920, 1080)
+REL debug=true beyond 1 facing 270: frame 12.21, drawing on the processor 4.88, card 8.81, size (1920, 1080)
+REL debug=true beyond 2 facing 0: frame 14.24, drawing on the processor 3.78, card 9.62, size (1920, 1080)
+REL debug=true beyond 2 facing 90: frame 12.18, drawing on the processor 4.18, card 8.47, size (1920, 1080)
+REL debug=true beyond 2 facing 180: frame 15.02, drawing on the processor 6.06, card 8.29, size (1920, 1080)
+REL debug=true beyond 2 facing 270: frame 13.64, drawing on the processor 5.27, card 8.66, size (1920, 1080)
+REL debug=true beyond 3 facing 0: frame 11.66, drawing on the processor 4.63, card 9.04, size (1920, 1080)
+REL debug=true beyond 3 facing 90: frame 10.94, drawing on the processor 4.23, card 9.02, size (1920, 1080)
+REL debug=true beyond 3 facing 180: frame 11.32, drawing on the processor 4.44, card 8.96, size (1920, 1080)
+REL debug=true beyond 3 facing 270: frame 12.26, drawing on the processor 4.98, card 9.10, size (1920, 1080)
+REL done
+
+== release_2
+REL town load 17.9 s
+REL debug=false town 0 facing 0: frame 9.98, drawing on the processor 3.28, card 9.24, size (1920, 1080)
+REL debug=false town 0 facing 90: frame 11.66, drawing on the processor 4.51, card 10.77, size (1920, 1080)
+REL debug=false town 0 facing 180: frame 13.84, drawing on the processor 5.31, card 9.84, size (1920, 1080)
+REL debug=false town 0 facing 270: frame 11.59, drawing on the processor 4.29, card 9.88, size (1920, 1080)
+REL debug=false town 1 facing 0: frame 12.53, drawing on the processor 4.55, card 10.82, size (1920, 1080)
+REL debug=false town 1 facing 90: frame 12.42, drawing on the processor 4.60, card 11.60, size (1920, 1080)
+REL debug=false town 1 facing 180: frame 13.20, drawing on the processor 4.93, card 11.06, size (1920, 1080)
+REL debug=false town 1 facing 270: frame 14.94, drawing on the processor 5.49, card 11.25, size (1920, 1080)
+REL debug=false town 2 facing 0: frame 10.35, drawing on the processor 3.67, card 9.44, size (1920, 1080)
+REL debug=false town 2 facing 90: frame 11.53, drawing on the processor 4.53, card 10.46, size (1920, 1080)
+REL debug=false town 2 facing 180: frame 13.58, drawing on the processor 5.28, card 9.53, size (1920, 1080)
+REL debug=false town 2 facing 270: frame 12.17, drawing on the processor 4.66, card 9.40, size (1920, 1080)
+REL beyond load 32.6 s
+REL debug=false beyond 0 facing 0: frame 13.29, drawing on the processor 5.13, card 13.08, size (1920, 1080)
+REL debug=false beyond 0 facing 90: frame 13.41, drawing on the processor 4.81, card 13.19, size (1920, 1080)
+REL debug=false beyond 0 facing 180: frame 12.25, drawing on the processor 4.97, card 11.16, size (1920, 1080)
+REL debug=false beyond 0 facing 270: frame 10.40, drawing on the processor 4.16, card 9.58, size (1920, 1080)
+REL debug=false beyond 1 facing 0: frame 10.03, drawing on the processor 3.78, card 8.65, size (1920, 1080)
+REL debug=false beyond 1 facing 90: frame 10.05, drawing on the processor 3.86, card 7.04, size (1920, 1080)
+REL debug=false beyond 1 facing 180: frame 10.81, drawing on the processor 4.28, card 9.43, size (1920, 1080)
+REL debug=false beyond 1 facing 270: frame 10.49, drawing on the processor 4.16, card 8.95, size (1920, 1080)
+REL debug=false beyond 2 facing 0: frame 11.43, drawing on the processor 3.62, card 9.47, size (1920, 1080)
+REL debug=false beyond 2 facing 90: frame 10.66, drawing on the processor 3.87, card 8.68, size (1920, 1080)
+REL debug=false beyond 2 facing 180: frame 12.59, drawing on the processor 4.96, card 8.19, size (1920, 1080)
+REL debug=false beyond 2 facing 270: frame 11.45, drawing on the processor 4.30, card 8.79, size (1920, 1080)
+REL debug=false beyond 3 facing 0: frame 10.13, drawing on the processor 4.02, card 9.03, size (1920, 1080)
+REL debug=false beyond 3 facing 90: frame 9.97, drawing on the processor 3.82, card 9.15, size (1920, 1080)
+REL debug=false beyond 3 facing 180: frame 9.99, drawing on the processor 3.84, card 9.07, size (1920, 1080)
+REL debug=false beyond 3 facing 270: frame 10.50, drawing on the processor 4.18, card 9.09, size (1920, 1080)
+REL done
