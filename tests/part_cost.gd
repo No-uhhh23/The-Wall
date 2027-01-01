@@ -120,7 +120,6 @@ func _things() -> Dictionary:
 		"people and creatures": func(on: bool) -> void: hide.call(_all("CharacterBody3D").filter(func(b: Node) -> bool: return b != current_scene.get("player")), on),
 		"small pictures in pictures": func(on: bool) -> void: put.call(_all("SubViewport"), "render_target_update_mode", SubViewport.UPDATE_DISABLED, on),
 		"painterly finish": func(on: bool) -> void: hide.call(root.get_camera_3d().find_children("*", "MeshInstance3D", true, false), on),
-		"camera attributes and effects": func(on: bool) -> void: put.call([root.get_camera_3d()], "compositor", null, on),
 	}
 	# second look (--more): finer questions, without the parts of the place
 	if more:
