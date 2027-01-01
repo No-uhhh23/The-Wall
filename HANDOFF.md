@@ -357,6 +357,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **Round 37, Jan 1 (after PR 601).** Needs `pip install fast-simplification` beside the other Python tools.
+  - `harness()` in statues.py: the sleeper lies in a real suit of armour (scan); `forge_king` wears a real helmet, its slits painted molten in helmet coordinates (`monument.gdshader`).
+  - Godot's own thinning collapses scans with open edges (an armour went to 1,270 triangles): thin with `fast_simplification` in Python first.
+  - `sand_lion`: Fernkorn's body, its head cut off, a face from a Thames embankment lion turned toward the gate, a made ruff between the two. Eyes are two gleams (`LIGHTS` table).
+  - `_village` (huts and lanterns on the toad, 2 draws), `_burning` (flames along the horse's mane, 1 draw), `crag_` in `terrain_pbr.gdshader` (dark ribs and ice clefts on frozen cliffs).
+  - Puddles show the sky of the gate visited before in a picture server: draw the first land and the fen first in a fresh one.
+
 - **The old way**: `GateSights.way_line()` gives 16 points from gate to giant (`way_ends()` says where from and where to); the ground shader paves them (`old_way`, `way_count` in `terrain_pbr.gdshader`), also where no trail lies. Along it the Ashen ground has split and glows, Frostpeak's ice holds a giant skeleton, and `clearings()` keeps the grass off.
 - **`ASIDE`** turns the traveller on arriving so that the giant stands beside them, never behind their back.
 - **`BeyondWorldGen._own_ground()`** gives a gate its own land's ground: the vale's gate had stood on the Shimmer's. It raises VERSION, so the trails must be baked again.
