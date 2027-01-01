@@ -17,48 +17,7 @@ void vertex() {
 	here = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-// x: distance to the joint, y: chance of this flag
-vec2 flags(vec2 p) {
-	float row = floor((p.y + 20.0) / 1.25);
-	float u = (p.x + 40.0 + mod(row, 2.0) * 0.9 + sin(row * 5.0) * 0.3) / 1.8;
-	float chance = sn_hash(vec2(floor(u), row));
-	u = fract(u);
-	float v = fract((p.y + 20.0) / 1.25);
-	float edge = min(min(u, 1.0 - u) * 1.8, min(v, 1.0 - v) * 1.25);
-	edge += (sn_noise(p * 3.1) - 0.5) * 0.07 + (sn_noise(p * 11.0) - 0.5) * 0.035;      // chipped
-	return vec2(edge, chance);
-}
-
-float groove(float d, float w) { return 1.0 - smoothstep(w * 0.45, w, abs(d)); }
-
-// One ring of signs, cut round the place where the traveller comes to stand.
-float carving(vec2 p) {
-	const float S = 2.05;
-	vec2 c = (p - vec2(-1.44, 2.20)) * S;
-	float r = length(c);
-	float th = atan(c.y, c.x);
-	float worn = 0.75 + 0.5 * sn_noise(p * 2.9 + 3.0);      // thinner here, deeper there
-	float cut = max(max(groove(r - 4.35, 0.066 * worn), groove(r - 4.12, 0.030 * worn)), max(groove(r - 3.05, 0.058 * worn), groove(r - 2.86, 0.026 * worn)));
-	float k = th / 6.2831853 * 18.0;
-	float i = floor(k);
-	vec2 q = vec2((k - i - 0.5) * 6.2831853 / 18.0 * 3.58, r - 3.58);
-	int n = int(mod(i * 5.0, 7.0));
-	float t = float[7](0.0, 0.8, -0.7, 1.4, 0.3, -1.2, 0.6)[n];
-	float stroke = q.x * cos(t) + q.y * sin(t);
-	float sign_ = max(groove(stroke, 0.050 * worn), max(groove(length(q * vec2(1.3, 1.0)) - 0.23, 0.046 * worn), groove(stroke - 0.19, 0.032) * step(3.0, float(n)))) * step(abs(q.y), 0.36);
-	float gone = smoothstep(0.62, 0.72, sn_noise(p * 2.1 + 41.0) + 0.25 * (sn_noise(p * 9.0) - 0.5));      // worn quite away in places
-	return max(cut, sign_) * smoothstep(0.02, 0.07, flags(p).x) * (1.0 - gone);
-}
-
-float height(vec2 p) {
-	vec2 f = flags(p);
-	float h = smoothstep(0.015, 0.075, f.x) * 0.055;
-	h -= (1.0 - smoothstep(0.0, 0.022, abs(sn_noise(p * 1.3 + 60.0) - 0.5 + 0.10 * (sn_noise(p * 7.0) - 0.5)))) * 0.022 * smoothstep(0.55, 0.65, sn_noise(p * 0.7 + 90.0));      // cracks across
-	h += (sn_fbm(p * 5.0) - 0.5) * 0.020 + (sn_noise(p * 31.0) - 0.5) * 0.0045 + (sn_noise(p * 73.0) - 0.5) * 0.0018;
-	h -= smoothstep(0.55, 0.95, sn_noise(p * 6.5 + 20.0)) * 0.012;      // worn hollows
-	return h - carving(p) * 0.030;
-}
-
+#include "res://art/shaders/include/sign_flags.gdshaderinc"
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
@@ -87,7 +46,7 @@ void fragment() {
 	float cushion = smoothstep(0.52, 0.66, sn_fbm(p * 1.4 + 31.0) + 0.22 * smoothstep(0.34, 0.0, f.x) + (fine - 0.5) * 0.30);      // and it has crept from there over the flags, thick and green
 	float tuft = sn_noise(p * 38.0) * 0.6 + sn_noise(p * 90.0) * 0.4;
 	stone = mix(stone, mix(vec3(0.040, 0.060, 0.022), vec3(0.19, 0.22, 0.075), tuft) * (0.7 + 0.6 * cloud), cushion * 0.88 * (1.0 - cut));
-	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
+	float pool = rain(p, h, f.y);
 	float wet = smoothstep(0.500, 0.580, pool + (fine - 0.5) * 0.05);      // rain stands in the hollows, with a damp edge
 	stone *= mix(1.0, 0.42, smoothstep(0.42, 0.52, pool));
 	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
@@ -108,11 +67,9 @@ void fragment() {
 		float y = (hit.y - she.y) / she.w;
 		x += (sn_noise(vec2(p.x * 1.6 + p.y * 1.1, p.y * 13.0 - TIME * 0.35)) - 0.5) * 0.08 + (sn_noise(vec2(p.x * 3.0, p.y * 37.0 + TIME * 0.5)) - 0.5) * 0.04;      // the ripples pull it apart in level strips
 		float strips = mix(0.78, 1.0, smoothstep(0.20, 0.72, sn_noise(vec2(p.x * 1.3 + 8.0, p.y * 19.0 - TIME * 0.3))));
-		float body = strips * smoothstep(0.10, -0.08, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.98, 1.90, y) * step(0.0, y);
-		body += 0.16 * exp(-dot(vec2(x, y - 1.70), vec2(x, y - 1.70)) * 7.0);      // the glow behind her head
 		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y) * strips;
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-		EMISSION += (mix(vec3(0.44, 0.36, 0.40), vec3(0.16, 0.18, 0.28), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 1.25;
+		EMISSION += (colour * pour * 1.5) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 1.25;
 	}
 	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.30 * (1.0 - wet);
 	float level = step(0.6, dot(NORMAL, up));
