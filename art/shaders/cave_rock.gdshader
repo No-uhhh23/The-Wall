@@ -135,16 +135,16 @@ void fragment() {
 		// In the passage the rock is laid round the way as one runs a hand along it: straight down or from the side it smeared in the vault.
 		if (v_more.x > 19.5 && v_more.y < 0.9) {      // (but for the rock it ends at)
 			const vec2 LAID = vec2(4.0, 3.5) / 4.1;
-			float wide = 1.0 + 1.3 * slant;
-			s = floor_of(UV * LAID, ux * LAID * wide, uy * LAID * wide, ROCK);      // (sharp at a slant: most of it is seen along the wall)
+			s = floor_of(UV * LAID, ux * LAID, uy * LAID, ROCK);      // (sharp at a slant: most of it is seen along the wall)
+			if (larger > 0.01) s = blend(s, floor_of(UV * LAID / 2.3 + 0.37, ux * LAID / 2.3, uy * LAID / 2.3, ROCK), larger);
 			s.bump = to_right * s.bump.x - to_up * s.bump.z;
 			// (where the way bends, or its end closes, the lay is pulled out of shape: there it is laid from the side again)
 			if (pulled > 0.01) {
 				Skin w = wall(v_p, lod, real, real, ROCK, 4.1);
 				s = Skin(mix(s.c, w.c, pulled), mix(s.bump, w.bump, pulled), mix(s.rough, w.rough, pulled), mix(s.cav, w.cav, pulled));
 			}
-			s.c.rgb = mix(vec3(0.215, 0.172, 0.135), s.c.rgb, 0.72);      // (calmer than out on the face: seen along the wall it smeared)
-			s.c.rgb *= 1.25;      // (as pale as the stone outside, which has the pale kind mixed in)
+			s.c.rgb = mix(vec3(0.215, 0.172, 0.135), s.c.rgb, 0.92);      // (calmer than out on the face: seen along the wall it smeared)
+			s.c.rgb *= 1.10;      // (as pale as the stone outside, which has the pale kind mixed in)
 			flow = 1.0;
 		} else
 #endif
@@ -212,6 +212,7 @@ void fragment() {
 	const int BARE[2] = {0x6112, 0x22102};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
 	if (((BARE[sd] >> door) & 1) == 1) keeper = 0.0;
 	bool figure = v_more.y < -0.5;      // the keeper's own body, not the niche behind it
+	float out_of = figure ? max(-1.0 - v_more.y, 0.0) * 0.5 : 0.0;      // how far it stands out of the niche's ground there, in metres
 	s.bump *= 1.0 - (figure ? 0.55 : 0.3) * keeper;
 	// What is finer than the body's own points, chisel marks, lids, locks of a beard, is in a picture of each kind.
 	if (keeper > 0.0) {      // (which of the eight stands here: as gates.keepers)
@@ -228,6 +229,7 @@ void fragment() {
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
 	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.28 + 0.88 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
 	col *= mix(1.0, 0.50 + 1.10 * shine, keeper * float(figure));
+	if (figure) col *= mix(0.30, 1.0, smoothstep(0.02, 0.17, out_of));      // dark gathers behind them: so their shape reads from afar
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
@@ -236,7 +238,7 @@ void fragment() {
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
-	if (within) s.bump = s.bump * 0.9 + (to_right * slope.x + to_up * slope.y) * 2.3 * (1.0 - pulled);
+	if (within) s.bump = s.bump * 1.25 + (to_right * slope.x + to_up * slope.y) * 2.3 * (1.0 - pulled);
 	else s.bump = s.bump * 0.8 + (along * slope.x + vec3(0.0, slope.y, 0.0)) * 1.7;
 	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
 	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
@@ -246,7 +248,7 @@ void fragment() {
 	col = mix(col, vec3(0.265, 0.222, 0.175) * (0.45 + 0.9 * s.c.a), 0.42 * name_band);
 	s.bump *= 1.0 - 0.15 * name_band;
 	cut.a *= 1.0 - 0.5 * name_band;
-	if (within) col *= 1.0 - 0.50 * smoothstep(0.34, 0.20, abs(UV.x * 4.0 + 1.74)) * (1.0 - fl) * (0.6 + 0.4 * smoothstep(0.3, 0.6, mid.r));      // the inner arch's front, black with the soot of old offerings
+	if (within) col *= 1.0 - 0.50 * smoothstep(0.44, 0.10, abs(UV.x * 4.0 + 1.74) + (mid.g - 0.5) * 0.6) * (1.0 - fl) * smoothstep(0.25, 0.6, mid.r);      // the inner arch's front, black with the soot of old offerings
 	float hollow = mix(cut.b, 0.5, fl);
 	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
 	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light
@@ -311,7 +313,7 @@ void fragment() {
 		// Cut deep: dark lips, and the light only at the bottom. Whole stretches are dead or have been knocked off.
 		float gone = smoothstep(0.66, 0.50, textureLod(noise_tex, vec2(way_ / 5.3 + own * 3.0, own), 1.0).b + (mid.g - 0.5) * 0.3);
 		float live = smoothstep(0.34, 0.66, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
-		float worn_off = mix(0.25, 1.0, gone) * mix(0.30 * gone, 1.0, staves);
+		float worn_off = mix(0.25, 1.0, gone) * mix(0.16 * gone, 1.0, staves);
 		EMISSION *= 1.0 - 0.72 * smoothstep(0.04, 0.34, round_it.r) * mix(0.35, 1.0, gone);
 		float ember = smoothstep(0.25, 1.0, m.r);
 		EMISSION += (vec3(1.0, 0.68, 0.34) * ember * (0.30 + 2.7 * live) + vec3(0.80, 0.46, 0.20) * round_it.r * (0.10 + 0.55 * live)) * worn_off * warded * (1.0 + 1.6 * smoothstep(3.5, 9.0, length(VERTEX)));      // (from afar the thin cuts would be lost)
