@@ -771,7 +771,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
-	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, 0.0, -0.95), 0.32, Color(0.45, 0.95, 0.62), 0.12, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
+	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, -0.06, -0.70), 0.30, Color(0.45, 0.95, 0.62), 0.14, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
 		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.085, Color(0.72, 1.0, 0.30), 2.6, false], [Vector3(-0.492, 1.616, -0.290), 0.070, Color(0.72, 1.0, 0.30), 2.4, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.35, 0.75, 0.42), 0.20, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
