@@ -28,6 +28,17 @@ t1=$SECONDS
 timeout 1500 "$GODOT" --path . --rendering-driver vulkan --audio-driver Dummy --windowed --resolution 1920x1080 \
 	--position 12000,12000 --script res://tests/stop_hunt.gd -- --leg=8 >"$W/tour.log" 2>&1
 echo "tour: exit $?, $((SECONDS - t1)) s"; grep -a '^SUM' "$W/tour.log" | cut -c1-200
+# The tour ends itself (OS.kill): the pipeline store is whole only once the game's helper has
+# cut it to its header's length (scripts/ui/loading/pipeline_store.gd). Wait for that.
+for f in "$U"/vulkan/*.cache; do
+	[ -f "$f" ] || continue
+	for i in $(seq 60); do
+		want=$(( $(od -An -tu4 -j4 -N4 "$f" | tr -d ' ') + 48 ))
+		[ "$(stat -c %s "$f")" -eq "$want" ] && break
+		sleep 1
+	done
+	[ "$(stat -c %s "$f")" -eq "$want" ] || { echo "STOP: $f never came whole, nothing handed back"; exit 6; }
+done
 if busy; then echo "STOP: a Godot is running now, nothing handed back"; exit 4; fi
 for d in cache shader_cache vulkan; do
 	[ -d "$U/$d" ] && { rm -rf "$REAL/$d.old"; [ -d "$REAL/$d" ] && mv "$REAL/$d" "$REAL/$d.old"; cp -r "$U/$d" "$REAL/$d" && rm -rf "$REAL/$d.old"; }

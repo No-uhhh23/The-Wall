@@ -15,6 +15,7 @@ extends RefCounted
 ## So: at each start a small helper (PowerShell, no window) waits for the game to end and then cuts the file
 ## where needed. Windows and Vulkan only; nothing else is touched.
 
+const MAGIC := 869   # 868 + VK_PIPELINE_CACHE_HEADER_VERSION_ONE: anything else is not Godot's store, never cut
 const HEADER := 48   # sizeof(PipelineCacheHeader) in 4.8: magic, data_size, data_hash, ids, uuid, abi (padded)
 
 
@@ -34,7 +35,7 @@ static func guard() -> void:
 	var ps := ("$p=%d; try { Wait-Process -Id $p -ErrorAction SilentlyContinue } catch {}; " % OS.get_process_id()) + \
 		("Get-ChildItem -LiteralPath '%s' -Filter *.cache | Where-Object { $_.Name -notlike '*.editor.cache' } | ForEach-Object { try { " % dir.replace("'", "''")) + \
 		"$s=[IO.File]::Open($_.FullName,'Open','ReadWrite','None'); $b=New-Object byte[] 8; " + \
-		("if ($s.Read($b,0,8) -eq 8) { $n=[int64][BitConverter]::ToUInt32($b,4)+%d; if ($s.Length -gt $n) { $s.SetLength($n) } }; $s.Close() } catch {} }" % HEADER)
+		("if ($s.Read($b,0,8) -eq 8 -and [BitConverter]::ToUInt32($b,0) -eq %d) { $n=[int64][BitConverter]::ToUInt32($b,4)+%d; if ($s.Length -gt $n) { $s.SetLength($n) } }; $s.Close() } catch {} }" % [MAGIC, HEADER])
 	OS.create_process("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
 
 
@@ -46,7 +47,8 @@ static func whole(path: String) -> String:
 	var length := f.get_length()
 	if length <= HEADER:
 		return "empty"
-	f.get_32()
+	if f.get_32() != MAGIC:
+		return "not a Godot 4.8 store"
 	var size := f.get_32()
 	if length > HEADER + size:
 		return "%d bytes too long" % (length - HEADER - size)
