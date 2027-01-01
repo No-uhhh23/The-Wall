@@ -33,7 +33,22 @@ static func gives(id: StringName) -> String:
 
 
 ## Everything in the pack that can go in, each once: what heals, then what gives mana, the weakest first.
+## Kept until the pack changes: worked out every frame it was the dearest script in town (0.8 ms, Jan 1). Read only.
 static func choices() -> Array[StringName]:
+	var pack := PlayerData.bag.hash()
+	if pack != _pack:
+		_pack = pack
+		_all = _sorted()
+		_healing = _all.filter(func(id: StringName) -> bool: return heals(id) > 0.0)
+	return _all
+
+
+static var _pack := 0
+static var _all: Array[StringName] = []
+static var _healing: Array[StringName] = []
+
+
+static func _sorted() -> Array[StringName]:
 	var health: Array[StringName] = []
 	var mana: Array[StringName] = []
 	for e in PlayerData.bag:
@@ -56,7 +71,7 @@ static func current(of: Node) -> StringName:
 	if picked != &"" and mana_of(picked) > 0.0:
 		all = all.filter(func(id: StringName) -> bool: return mana_of(id) > 0.0)
 		return all.back() if not all.is_empty() else picked
-	var health := all.filter(func(id: StringName) -> bool: return heals(id) > 0.0)
+	var health := _healing
 	if health.is_empty():
 		return picked if picked != &"" or all.is_empty() else all[0]
 	var h := Combat.health_of(of)
