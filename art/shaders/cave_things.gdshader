@@ -22,6 +22,11 @@ void fragment() {
 	float layer = round(v_t.a * 255.0);
 	vec2 uv = (abs(n.y) > 0.75 ? v_p.xz : vec2(v_p.x + v_p.z, -v_p.y)) / 0.8;
 	vec3 col = mix(vec3(0.6), texture(surfaces, vec3(uv, layer)).rgb, layer == 2.0 ? 0.35 : 1.0) * v_t.rgb;
+	if (layer != 2.0 && layer < 6.5) {      // old posts and iron: grey with age, no bright stripes
+		float g = dot(col, vec3(0.35, 0.45, 0.20));
+		col = mix(vec3(g) * vec3(1.06, 1.0, 0.92), col, 0.45);
+		col = mix(vec3(0.075, 0.065, 0.055), col, 0.60);
+	}
 	vec3 way = normalize(v_way);
 	bool flame = layer == 7.0;
 	vec3 own = v_t.rgb * v_e * v_e * (flame ? 9.0 * lamp_light.r : 1.5 * glow_light.g);
