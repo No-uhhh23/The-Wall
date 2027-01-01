@@ -3010,8 +3010,12 @@ How it fits together:
 - `mob_projectile.gd`, `mob_fx.gd`: shots (fire, ice, web, bile, prism,
   seed pod, bolt) and effects.
 - `mob_spawner.gd` (`MobSpawner`): one line in `beyond.gd`
-  (`MobSpawner.attach(self)`). Streams packs into 150 m cells around the
-  player (max 46 alive), never within 70 m of a way-back shaft or 60 m of a
+  (`MobSpawner.attach(self)`). Streams packs into 100 m cells within
+  215 m of the player, emptied past 275 m (max 54 alive; near and many rather
+  than far and wide, since Jan 1), two thirds of them 16-38 m beside the trail
+  where one crosses the cell, 42 m apart. `tests/mob_density_test.gd` (headless,
+  90 s) walks 16 km of trails and counts: a pack every 14 s of running (was 32).
+  Never within 70 m of a way-back shaft or 60 m of a
   landmark. Levels rise from 1 by the Wall to 6 in the far north. Bosses spawn
   at their lairs within 330 m and return 15 min after a kill. Castles fill
   with their garrison within 240 m (archers on walls and gate towers,
