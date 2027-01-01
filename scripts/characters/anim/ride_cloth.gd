@@ -476,7 +476,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		if tail > 0.0:
 			acc += (Vector3.UP * (lerpf(18.0, 10.0, full) * gust + lerpf(24.0, 0.0, full) * sin(_t * 7.3 - row * 0.8 + (0.5 if c > ROUND / 2 else 0.0))) + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(56.0, 30.0, full)) * tail
 		# every bound throws the hem up and lets it drop again
-		acc += (Vector3.UP * 34.0 + out * 20.0) * _heave * (1.0 - smoothstep(0.1, 0.9, fore)) * row / (ROWS - 1.0)
+		acc += (Vector3.UP * lerpf(34.0, 22.0, full) + out * 18.0) * _heave * (1.0 - smoothstep(0.1, 0.9, fore)) * row / (ROWS - 1.0)
 		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -645,7 +645,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			var above := cape[i - W * 2]
 			d = p - above
 			l = d.length()
-			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.76, 0.86, fast)
+			want = (_cape_down[i] + _cape_down[i - W]) * tall * lerpf(0.80, 0.945, fast)
 			if l < want:
 				p += d * ((want - l) / maxf(l, 1e-4) * 0.5)
 			cape[i] = p

@@ -27,6 +27,8 @@ var _give := 0.0               # how far the body is off the line of its feet be
 var _was := Vector3.INF
 var _more := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])      # metres each foot's ground is off that plane
 var _weight := 0.0
+var _spots := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])      # the ground under each foot
+var _shade: Node3D
 var _mount: Mount
 var _big := 1.0
 var _up := Vector3.UP
@@ -112,6 +114,10 @@ func step(mount: Mount, weight: float, rise: float, seat: float, delta: float) -
 	_big = maxf(rig.size, 1.0)
 	_up = (here.basis * up).normalized()
 	rig.stand_on(self, pitch)
+	if not is_instance_valid(_shade):
+		_shade = preload("res://scripts/mounts/hoof_shade.gd").new()
+		mount.add_child(_shade)
+	_shade.press(rig.soles(), _spots, _up, rig.size, weight)
 
 
 ## How much higher the ground is where foot `i` is in its stride than the plane the animal lies on, metres along its own
@@ -125,4 +131,5 @@ func under(i: int, p: Vector3) -> float:
 			_more[i] *= 0.9
 		else:
 			_more[i] = clampf(((hit.position as Vector3) - p).dot(_up), -ODD * _big, ODD * _big)
+	_spots[i] = p + _up * _more[i]
 	return _more[i] * _weight
