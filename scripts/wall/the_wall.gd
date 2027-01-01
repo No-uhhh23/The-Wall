@@ -230,7 +230,8 @@ func build() -> void:
 static func split_material(tall: float) -> ShaderMaterial:
 	var m := rock_material(Color.WHITE, tall)
 	for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
-			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")]]:
+			["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0], ["slate_tex", load("res://art/textures/wall_slate.png")],
+			["scan_tex", load("res://art/cave/rock.webp")], ["scan_relief", load("res://art/cave/rock_relief.webp")]]:
 		m.set_shader_parameter(p[0], p[1])
 	return m
 
@@ -828,7 +829,7 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.25)
 	_bank_mat.set_shader_parameter("soft", 9.0)
-	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 10, 12))
+	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 8, 46))
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
 	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)

@@ -16,6 +16,8 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
   fragment shader twice. `FirstPass` (`scripts/essentials/first_pass.gd`, `art/shaders/include/first_pass.gdshaderinc`)
   skips all of it the first time. A NEW OPAQUE SHADER of more than a few lines should use it too: wrap the body of
   `fragment()` as the include says. Not for shaders with discard, ALPHA or DEPTH.
+  Shaders whose body sits in an include (town_surface, plant_bark_body, plant_card_body) were missed at first and have it since PR 626:
+  the cloud draws one town building 23-46% faster, and it looks the same. `vrm_toon` and `climb_rock_body` cut holes and still do it all twice.
 - Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
@@ -23,6 +25,11 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - People resting out of the picture (their shadow too, CharacterLook.could_be_seen) are taken out of the renderer as well (_take_out), said to the RenderingServer only. OutpostHosts asks far interactables less often. The compass strip and the minimap redraw only what moved; the minimap's rim is its own node. The strip is three layers: plate, band of letters (drawn once all the way round, slid, faded by compass_band.gdshader) and signs; no Controls, a Control whose own corner left the picture isn't drawn.
 - Glasswind Steppe's glass grass (0.93 M triangles, drawn twice) is in squares, so what is behind you isn't drawn. `part_cost.gd --inside=NODE` switches the children of one node off, one kind at a time, and their shadows.
 - `tests/part_cost.gd -- --passes` with `godot --gpu-profile` and `debug/settings/profiler/max_timestamp_query_elements=4096` in override.cfg: every pass of the renderer, graphics card and processor, nothing switched off. `godot -d --profiling` prints the dearest script functions once a second.
+- **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
+  VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
+  (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
+- **Fields of small things sleep while far off.** `scripts/essentials/near_only.gd` takes MultiMeshes with a `visibility_range_end` up to 1000 m out of the renderer until the camera comes near: the engine looks at every one in range or not, for the picture and for each distance of the sun's shadow. It watches the town, the healer's garden and the rim's shores and regions; `NearOnly.watch(root)` for a new field. Test: tests/near_only_test.gd (needs Vulkan).
+- **Jan 1, the first gate and far things beyond.** The loose stones at the first gate cost 2.8 ms on Noah's card: Godot chooses one version for a whole MultiMesh, by its nearest corner and by the size of the mesh, not of its copies. So lay small copies in squares, sorted by size, and set `lod_bias` to the largest copy's scale (`GateSights._shingle`). A gate's carved blocks cast no shadow of their own any more; plain boxes turned inside out do (`ShaftGate._shade`). Castles, ruins and gate crags get coarser far versions after arrival, one surface at a time on a worker: `scripts/beyond/far_later.gd`; anything large made in code beyond should be handed to `FarLater.add`.
 
 ## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
 
@@ -105,9 +112,13 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   whole Wall up to 750 m (`foot/tall_0/1.res`, `carve_foot.py <dir> tall high`); `loose()` makes six broken chunks (`foot/chunk_*.res`) which `Rockfall.strew` lays on the last steps.
   Detail comes from `art/textures/wall_slate.png` (`slate_tex.py`). `stone()` in `carve_foot.py` is the one place for the stone's colours. `MawGlow` (cave_dressing.gd,
   maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
+- The stone's surface is the cave's photo scan (`art/cave/rock.webp` layer 1), laid flat on every face. Pillars stand in two rows (`layer` in `blocks()`), the second fills the clefts of the
+  first. `MawBack` (cave_dressing.gd): black sheet in the cave's crack, drawn only from 78 m off; without it the sky showed through at a slant. The blocks of one pillar share `column()` (shards.py:
+  fold of the front, slate running on), so that it reads as one stone; the cracks across it are drawn in `wall_stone.gdshader`. An unseen steep
+  roof over all that is solid (`roof` in `carve_foot.py shards()`, 31 m up) keeps whoever comes from above out of the crannies. `_gloom` (wallwood_builder.gd): duller leaves near the maw.
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
-- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5 (a critic alone swings by about 1).
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6, 6.5, 6, 6.5, 6 (a critic alone swings by about 1).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
