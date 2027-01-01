@@ -109,7 +109,7 @@ def _splinters():
             L = r.uniform(22., 36.); w = r.uniform(5.6, 8.0)
             made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5))); KIND.append('root')
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
-    for j in range(30):                      # (in tufts of six, one tall, the rest leaning away from it)
+    for j in range(18):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
         if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 2.5; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
         turn = r.uniform(0, 6.28); tall = j % 6 == 0
@@ -123,7 +123,7 @@ def _splinters():
 def _rows():
     """The second and the third row behind the giants, smaller and deeper in: they fill the gaps between the first ones."""
     r = np.random.default_rng(131); made = []; light = []
-    for row, (n, d0, d1, reach, thick, shine) in enumerate([(7, 15., 27., .68, .115, .46), (9, 5., 15., .86, .085, .20)]):
+    for row, (n, d0, d1, reach, thick, shine) in enumerate([(4, 13., 25., .62, .15, .46), (5, 3., 13., .80, .12, .24)]):
         for side in (-1, 1):
             for j in range(n):
                 y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 90.])
@@ -139,8 +139,8 @@ def _rows():
                 if r.random() < .6:                               # a slab split off it
                     made.append((a + np.array([0., r.choice([-1, 1]) * th * .9, -1.5]), q + np.array([0., r.normal(0, .08), 0.]), L * r.uniform(.5, .8), th * .6, th * .4, 1., r.uniform(-.4, .4))); light.append(shine * .85)
     # The arch ends above in hanging splinters, not in the flat undersides of blocks.
-    for j in range(13):
-        s = -1 if j % 2 else 1; y = 92. + 4.1 * j + r.uniform(-2., 2.); h = max(float(hole_half(np.array([y]))[0]), 2.); m = float(hole_mid(np.array([y]))[0])
+    for j in range(7):
+        s = -1 if j % 2 else 1; y = 92. + 7.6 * j + r.uniform(-2., 2.); h = max(float(hole_half(np.array([y]))[0]), 2.); m = float(hole_mid(np.array([y]))[0])
         q = np.array([-s * r.uniform(.12, .4), -1., r.uniform(.05, .3)]); q /= np.linalg.norm(q); L = r.uniform(17., 30.)
         made.append((np.array([m + s * h * r.uniform(.45, .95), y + 9., r.uniform(12., 24.)]), q, L, L * .17, L * .11, 1., r.uniform(-.4, .4))); light.append(.5)
     return made, light
