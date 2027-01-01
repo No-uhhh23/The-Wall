@@ -99,6 +99,7 @@ func _ready() -> void:
 	var home := ApothecaryHome.new()   # Moss & Wildflower: the garden, the bench, the sign
 	add_child(home)
 	await home.build(outpost.town)
+	preload("res://scripts/essentials/near_only.gd").watch(home)
 	await _open_stores()
 	spawn_point.global_position = outpost.town.to_global(LOOKOUT_SPAWN)
 	player.get_node("PlayerController")._yaw = PI   # out over the view
