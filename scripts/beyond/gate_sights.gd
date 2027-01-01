@@ -137,7 +137,7 @@ const OWN := {
 		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
 		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.03, 0.0, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
-	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 54.0, 30.0, Vector2.ZERO, 0.0, -45.0, true],
+	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 54.0, 3.0, Vector2.ZERO, 0.0, -45.0, true],
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_kneel", 470.0, 262.0, 74.0, -14.0, Vector2(6, 0), 0.0, -22.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
@@ -1051,20 +1051,31 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			var up := absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y)
 			if up > 0.45 and (spot.z < 0.25 or spot.x > -0.85) and grown.size() < 1500 and drift.get_noise_2d(spot.x, spot.z) > rng.randf_range(-0.25, 0.35):
 				grown.append(spot)
-		for k in 30000:      # long grass on the slope before him
-			var q := it * Vector3(rng.randf_range(-1.55, 1.55), 0.0, rng.randf_range(-1.05, 0.0))
-			var thick := drift.get_noise_2d(q.x * 0.022, q.z * 0.022)
-			if thick < rng.randf_range(-0.50, 0.10) or gen.normal_at(q.x, q.z).y < 0.55:
+		for k in 42000:      # long grass on the slope before him
+			var i := mini(sum.bsearch(rng.randf() * whole), sum.size() - 1) * 3
+			var u := rng.randf()
+			var w := rng.randf() * (1.0 - u)
+			var spot := hill[i] + (hill[i + 1] - hill[i]) * u + (hill[i + 2] - hill[i]) * w
+			if spot.y > -0.04 or spot.z > 0.1 or absf((hill[i + 1] - hill[i]).cross(hill[i + 2] - hill[i]).normalized().y) < 0.5:
 				continue
-			q.y = gen.drawn_height_at(q.x, q.z) - 0.05
-			var tall := rng.randf_range(0.9, 1.7) * (1.0 + 0.9 * thick)
-			turf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.5, tall, tall * 1.5)), q)), "gate sight: his meadow", false, get_instance_id())
+			var thick := drift.get_noise_2d(spot.x * 1.7 + 5.0, spot.z * 1.7)
+			if thick < rng.randf_range(-0.40, 0.15):
+				continue
+			var q := it * spot
+			var land := gen.drawn_height_at(q.x, q.z)
+			if land > q.y:      # the vale's own ground has come up over his mound
+				if spot.z < -0.72 or gen.normal_at(q.x, q.z).y < 0.5:
+					continue
+				q.y = land
+			q.y -= 0.1
+			var tall := rng.randf_range(1.5, 2.5) * (1.0 + 0.9 * thick)
+			turf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.6, tall, tall * 1.6)), q)), "gate sight: his meadow", false, get_instance_id())
 	if not is_inside_tree():
 		return
 	var green := ShaderMaterial.new()
 	green.shader = preload("res://art/shaders/glass_grass.gdshader")
-	green.set_shader_parameter("foot", Color(0.10, 0.13, 0.035))
-	green.set_shader_parameter("tip", Color(0.58, 0.60, 0.25))
+	green.set_shader_parameter("foot", Color(0.045, 0.065, 0.018))
+	green.set_shader_parameter("tip", Color(0.66, 0.66, 0.30))
 	_lay(_tuft(6, 0.055), turf, green, "HisGrass", 330.0)
 	(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var nails: Array[Transform3D] = []
