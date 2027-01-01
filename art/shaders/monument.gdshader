@@ -462,6 +462,7 @@ void fragment() {
 		closely = mix(closely, 0.7, sanded);
 		float lit_ = broadly * 0.55 + closely * 0.45;
 		ALBEDO *= mix(vec3(0.20, 0.24, 0.34), vec3(1.42, 1.30, 1.14) * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
+		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
 	}

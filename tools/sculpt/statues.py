@@ -347,14 +347,15 @@ def sand_lion(turn=1.05):
     import fast_simplification
     P, I = stand("57a57a99ce1f4e45adee5ae37a91f51b", .515, turn=turn, tall=1.); P = crisp(P, I, .5)
     P, I = P * [-1, 1, 1], I[:, ::-1]                                                                       # turned over: its body lies back along the valley, not into the mountain
-    a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 2] > .66) & (a[:, 1] > .36) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .80) & (a[:, 1] > .25) & (abs(a[:, 0] - .33) < .42))])      # the head that lay on its paws
+    a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 2] > .66) & (a[:, 1] > .36) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .80) & (a[:, 1] > .25) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .42) & (a[:, 1] > .40) & (a[:, 1] < .74) & (abs(a[:, 0] - .33) < .20))])      # the head that lay on its paws
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=80000)
     V, J = weld(*read(fetch("6cd6d09cc2d447cfa76b7329265a71bd"))); V = V - [.405, -33.95, -3.725]
     r = np.hypot(V[:, 0] / .50, (V[:, 1] - .01) / .56)
     V, J = tidy(V, J[((V[:, 2] > .012) & (r < 1.) & ~((V[:, 1] < -.36) & (V[:, 2] < .17)))[J].all(1)])      # without the wall and the basin it drinks into
     V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
     maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
-    V[:, 2] -= .16 * maw
+    V[:, 2] -= .10 * maw
+    spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
     V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
     c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88
     c, s_ = np.cos(.50), np.sin(.50); V = np.stack([V[:, 0] * c - V[:, 2] * s_, V[:, 1], V[:, 2] * c + V[:, 0] * s_], -1)    # turned to whoever stands at the gate
@@ -362,7 +363,7 @@ def sand_lion(turn=1.05):
     # the ruff on its breast, in hanging locks: what the chin rests on
     u, v = np.meshgrid(np.linspace(-np.pi, np.pi, 161), np.linspace(-1.35, 1.35, 61)); w = u * 17 + 1.3 * np.sin(v * 5 + u * 3) + .8 * np.sin(u * 7 - v * 3)
     r = 1 + .13 * (1 - abs(np.sin(w))) ** 1.5 * np.cos(v) + .05 * np.sin(v * 13 + 2 * np.sin(w * .5)) * np.cos(v)
-    R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .30 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
+    R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .17 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
     k = (np.arange(60)[:, None] * 161 + np.arange(160)).ravel(); K = np.concatenate([np.stack([k, k + 1, k + 162], -1), np.stack([k, k + 162, k + 161], -1)])
     out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - .95 * maw
     return out

@@ -57,7 +57,7 @@ const AIR := {
 	B.VALE: {"mist": 0.015, "thin": 0.13, "banks": 0.85, "shade": Color(0.60, 0.88, 1.12), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.34, 0.60, 0.98), "cloud": 0.8},
 	B.DEEPWOOD: {"mist": 0.0095, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.34, 0.62, 0.62), "cloud": 0.6},
 	B.FROSTPEAKS: {"mist": 0.0065, "thin": 0.16, "banks": 0.9, "shade": Color(0.46, 0.80, 1.28), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.26, 0.50, 0.92), "cloud": 0.55, "veils": 0.8},
-	B.BADLANDS: {"mist": 0.0026, "thin": 0.09, "banks": 0.7, "shade": Color(0.60, 0.66, 1.05), "warm": Color(1.0, 0.76, 0.52), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.26, 0.60, 0.82), "cloud": 0.45},
+	B.BADLANDS: {"mist": 0.0016, "thin": 0.09, "banks": 0.7, "shade": Color(0.60, 0.66, 1.05), "warm": Color(1.0, 0.76, 0.52), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.26, 0.60, 0.82), "cloud": 0.45},
 	B.MIREFEN: {"mist": 0.010, "thin": 0.20, "banks": 0.75, "shade": Color(0.22, 0.62, 0.70), "warm": Color(0.74, 0.86, 0.70), "own": Color(0.02, 0.06, 0.05), "zenith": Color(0.05, 0.36, 0.50), "cloud": 0.75},
 	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.44, 0.46, 0.72), "warm": Color(0.92, 0.66, 0.60), "own": Color(0.03, 0.01, 0.02), "zenith": Color(0.34, 0.33, 0.44), "cloud": 0.5},
 	B.SHIMMER: {"mist": 0.006, "thin": 0.16, "banks": 0.95, "shade": Color(0.50, 0.80, 1.14), "warm": Color(1.0, 0.80, 0.60), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.50, 0.52, 0.92), "cloud": 0.55, "veils": 1.0},
