@@ -299,6 +299,11 @@ def shards():
         q = np.array([[cx + a * hx, cy + b * hy, cd + e * hx] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)])
         solid = np.concatenate([solid, q[np.array([[2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])]])
         for h in np.arange(cy - hy, cy + hy, .9): solid = np.concatenate([solid, [[[cx - hx, h, cd - hx], [cx + hx, h, cd - hx], [cx + hx, h, cd + hx]], [[cx - hx, h, cd - hx], [cx + hx, h, cd + hx], [cx - hx, h, cd + hx]]]])      # nobody fits in it from below either
+    # Over all that is solid lies a steep roof (never seen): whoever comes down from above slides off it and into no cranny.
+    V = solid.reshape(-1, 3); V = V[(V[:, 1] > 20.) & (V[:, 1] < 42.)]; xs = np.arange(-168., 169., 4.)
+    f = np.array([max([V[np.abs(V[:, 0] - q) < 7., 2].max(initial=4.), 4.]) for q in xs]) + .5
+    lo = np.stack([xs, np.full(len(xs), 31.), f], 1); hi = np.stack([xs, 31. + 1.5 * (f + 6.), np.full(len(xs), -6.)], 1)
+    roof = np.concatenate([np.stack([lo[:-1], lo[1:], hi[1:]], 1), np.stack([lo[:-1], hi[1:], hi[:-1]], 1)]); solid = np.concatenate([solid, roof, roof[:, ::-1]])      # (solid from both sides)
     g = 1.7; x, y, d = np.meshgrid(np.arange(-154, 154, g), np.arange(-12, 240, g), np.arange(-6, 62, g), indexing='ij')
     occ = (great(x, y, d) < 0).astype('f4')
     # the slabs themselves, by points strewn inside them
