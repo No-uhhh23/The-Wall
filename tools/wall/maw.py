@@ -63,19 +63,19 @@ def sink(x, y):
     return 1 - np.clip((np.hypot(np.maximum(np.abs(x - hole_mid(y)) - np.maximum(hole_half(y), 0.), 0), .8 * np.maximum(y - 150., 0)) + 2.) / 88., 0, 1)
 
 # The giants. Base (inside the rock beside the opening), tip, thickness, how flat, how much of it still stands.
-SPIKES = [
-    ((-62., 122., 26.), (0., 66., 50.), 21., .6, 1.),
-    ((68., 108., 26.), (9., 56., 52.), 21., .6, 1.),
-    ((-62., 22., 26.), (-7., 48., 50.), 17., .6, 1.),
-    ((74., 8., 26.), (13., 34., 50.), 16., .6, 1.),
-    ((68., 70., 24.), (27., 56., 41.), 11., .55, 1.),
-    ((-60., 80., 22.), (-25., 70., 40.), 11., .55, 1.),
-    ((-28., 146., 24.), (-5., 98., 37.), 9., .65, 1.),
-    ((28., 150., 24.), (8., 106., 36.), 8.5, .65, .85),
-    ((-48., -16., 30.), (-17., 25., 47.), 10., .65, 1.),
-    ((52., -16., 30.), (23., 19., 48.), 9., .65, 1.),
-    ((-58., -12., 34.), (-37., 21., 49.), 9., .65, .8),
-    ((72., -12., 32.), (47., 25., 48.), 9., .65, .9),
+SPIKES = [                                   # in pairs down both sides of the hole, every one of them pointing into it
+    ((-34., 150., 12.), (-8., 100., 40.), 10.5, .62, 1.),
+    ((29., 154., 12.), (7., 108., 38.), 9.5, .62, 1.),
+    ((-66., 114., 13.), (-14., 79., 50.), 15.5, .6, 1.),
+    ((66., 107., 13.), (11., 70., 50.), 16.5, .6, 1.),
+    ((-74., 51., 13.), (-15., 54., 52.), 18., .6, 1.),
+    ((73., 41., 13.), (17., 43., 52.), 16.5, .6, 1.),
+    ((-66., 2., 18.), (-23., 31., 50.), 13., .62, 1.),
+    ((66., -4., 18.), (26., 24., 50.), 12., .62, 1.),
+    ((-47., -18., 28.), (-31., 18., 42.), 8.5, .65, 1.),
+    ((50., -18., 28.), (35., 15., 42.), 8., .65, .95),
+    ((-27., 72., 12.), (-9., 30., 28.), 8., .62, 1.),        # further in: these hang over whoever walks in
+    ((31., 64., 12.), (13., 26., 28.), 7.5, .62, 1.),
 ]
 
 KIND = []                                    # what each splinter is (shards.py)
@@ -91,7 +91,7 @@ def _splinters():
             off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
             q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
             made.append((a + off, q / np.linalg.norm(q), L * cut * r.uniform(.42, .9), th * r.uniform(.24, .46), th * flat * r.uniform(.25, .5), 1. if r.random() < .6 else r.uniform(.6, .85), r.uniform(-.4, .4)))
-    for j in range(18):
+    for j in range(8):
         side = 1 if j % 2 else -1
         y = r.uniform(0., 132.); h = float(hole_half(np.array([y]))[0])
         if y < 14. and h < 20.: continue
@@ -105,13 +105,13 @@ def _splinters():
         a, b = np.array(a), np.array(b); ax = (b - a) / np.linalg.norm(b - a)
         for j in range(6):
             up = np.array([0., 1. if j % 2 else -1., 0.])
-            q = ax * r.uniform(.5, 1.0) + up * r.uniform(.5, 1.1) + np.array([0., 0., r.uniform(.05, .35)]); q /= np.linalg.norm(q)
-            L = r.uniform(17., 30.); w = r.uniform(5.6, 8.0)
+            q = ax + up * r.uniform(.0, .32) + np.array([0., 0., r.uniform(.0, .2)]); q /= np.linalg.norm(q)
+            L = r.uniform(22., 36.); w = r.uniform(5.6, 8.0)
             made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5))); KIND.append('root')
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
-    for j in range(84):                      # (in tufts of six, one tall, the rest leaning away from it)
+    for j in range(48):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
-        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 7.; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
+        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 4.; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
         turn = r.uniform(0, 6.28); tall = j % 6 == 0
         a = hub + (0. if tall else 1.) * np.array([np.cos(turn) * 4.5, r.uniform(-3., 0.), np.sin(turn) * 4.5])
         q = np.array([-side * .3 + (0. if tall else .55) * np.cos(turn), 1., .15 + (0. if tall else .5) * np.sin(turn)]); q /= np.linalg.norm(q)

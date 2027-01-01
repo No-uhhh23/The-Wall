@@ -262,7 +262,8 @@ def stone(c, x, y):
     """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
     tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
     rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
-    return c * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
+    far = (1 - .34 * ss(110., 260., np.abs(x)) * (1 - ss(380., 600., np.abs(x))))[:, None]      # the eye belongs to the hole
+    return c * far * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
 
 def tall():
     import shards as sh
@@ -314,7 +315,7 @@ def shards():
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
     c = c * np.where(W > .5, np.where(inner, 1.35, 1.5), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = np.where(big[:, None], stone(c, x, y), c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
+    c = np.where(big[:, None], stone(c, x, y), c * .54 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):
         p, n, w, uv = sh.loose(k); cc = np.median(base[big & (y < 40)], axis=0) * .36 * np.where(w > .5, 1.6, 1.)[:, None] * [1.12, 1.06, .82]
         oo = .22 + .50 * ss(-1., .9, p[:, 1])
