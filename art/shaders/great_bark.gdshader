@@ -23,7 +23,9 @@ void vertex() {
 	VERTEX += NORMAL * (sn_noise(v_w.xz * 1.3 + v_w.y * vec2(0.6, 0.45)) - 0.5) * swell * smoothstep(0.1, 1.0, abs(v_w.y + 1.0));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 q = UV.yx;
 	float n = sn_noise(vec2(q.x * 0.9, q.y * 1.6));
 	float bend = (n - 0.5) * 0.9 + (sn_noise(q * vec2(3.1, 2.0) + 7.0) - 0.5) * 0.25;
@@ -48,4 +50,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.07 * (1.0 - smoothstep(8.0, 30.0, length(VERTEX))), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

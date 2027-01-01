@@ -9,7 +9,9 @@ render_mode unshaded, shadows_disabled;
 
 uniform float daylight : hint_range(0.0, 1.0) = 1.0;
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float n = floor((UV.x + 5.0) / 10.0);
 	vec2 p = vec2(UV.x - n * 10.0, UV.y);
 	bool outside = n > 99.5;
@@ -49,4 +51,5 @@ void fragment() {
 		night = col * tint * wobble * 0.85;
 	}
 	ALBEDO = mix(vec3(0.016, 0.015, 0.018), mix(night, day, daylight), glass);
+}      // FIRST_PASS
 }

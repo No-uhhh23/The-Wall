@@ -13,7 +13,9 @@ void vertex() {
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 bent = UV + 0.10 * (texture(noise_tex, UV * 0.37).rg - 0.5);
 	vec4 plate = texture(noise_tex, bent * vec2(0.30, 0.85));
 	vec4 fine = texture(noise_tex, bent * vec2(2.1, 3.7));
@@ -51,4 +53,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

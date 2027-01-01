@@ -95,7 +95,9 @@ float smithy(float up, float dull) {
 	return 0.52 + 0.34 * smoothstep(-0.1, 0.6, up) + mix(0.95, 0.42, dull) * horizon + 0.28 * lamp + 0.12 * smoothstep(-0.2, -0.9, up);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	int kind = int(v_tone.a + 0.5);
 	vec3 c = v_tone.rgb;
 	vec3 base = c;
@@ -334,4 +336,5 @@ void fragment() {
 	METALLIC = 0.0;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

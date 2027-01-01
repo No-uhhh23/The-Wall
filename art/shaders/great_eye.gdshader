@@ -31,7 +31,9 @@ float vein(vec2 p, float many, float seed, float thick) {
 	return (1.0 - smoothstep(wide * 0.45, wide + 0.02, abs(fract(y) - 0.5))) * smoothstep(0.0, 0.12, grown);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 p = normalize(v_p);
 	vec3 g = normalize(gaze);
 	vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), g));
@@ -102,4 +104,5 @@ void fragment() {
 		+ vec3(0.80, 0.90, 1.0) * ((gleam * smoothstep(3.0, 7.0, up) + wet * 0.35 + edge * shade) * 0.8);
 	// Its own thin haze: storm, rain and fog take the Wall round it, never the eye.
 	FOG = vec4(0.36, 0.36, 0.42, 0.10);
+}      // FIRST_PASS
 }

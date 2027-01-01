@@ -43,7 +43,9 @@ void vertex() {
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = base_color.rgb * texture(albedo_texture, UV * uv_scale).rgb;
 	if (darkest > 0.0) {
 		c = dark_floor(c, darkest);
@@ -65,4 +67,5 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = reflectivity;
 	EMISSION = emission_color.rgb * emission_energy;
+}      // FIRST_PASS
 }

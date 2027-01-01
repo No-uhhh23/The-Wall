@@ -129,7 +129,9 @@ float mid_warp(vec2 q) {
 	return nz(q / 53.0 + vec2(0.2, 0.6)).r;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 c = base_color.rgb * COLOR.rgb;
 	vec3 wp = v_world_pos;
 	// h runs along the face, q is the face laid flat (slightly skewed, so
@@ -241,4 +243,5 @@ void fragment() {
 	}
 	FOG = vec4(fog_col, hz);
 	SPECULAR = sheen * (1.0 - smoothstep(0.45, 0.72, s));
+}      // FIRST_PASS
 }

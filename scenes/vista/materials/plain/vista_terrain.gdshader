@@ -41,7 +41,9 @@ float detail_free(vec2 p, float scale_m) {
 	return clamp(0.5 + (a + b - 1.0) * 0.7, 0.0, 1.0);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(world_normal);
 	float slope = 1.0 - n.y;
 	vec2 p = world_pos.xz;
@@ -78,4 +80,5 @@ void fragment() {
 	EMISSION = haze_color * h + glow * (1.0 - h);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.15;
+}      // FIRST_PASS
 }

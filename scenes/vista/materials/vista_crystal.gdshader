@@ -18,7 +18,9 @@ void vertex() {
 	own = fract(MODEL_MATRIX[3].x * 0.0137 + MODEL_MATRIX[3].z * 0.0219);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float h = vista_haze(wp, CAMERA_POSITION_WORLD);
 	// Flat faces, a bright line down each edge, clouds and cracks inside.
 	vec3 n = normalize(cross(dFdy(wp), dFdx(wp)));
@@ -39,4 +41,5 @@ void fragment() {
 	float side = abs(fract(UV.x * 6.0) - 0.5) * 2.0;
 	col *= 1.0 + 0.45 * smoothstep(0.9, 1.0, side) * step(length(fwidth(UV)), 0.1);
 	ALBEDO = mix(col, haze_color, h * 0.8);
+}      // FIRST_PASS
 }

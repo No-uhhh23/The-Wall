@@ -9,7 +9,9 @@ uniform vec3 heart : source_color = vec3(0.31, 0.215, 0.14);
 uniform vec3 sap : source_color = vec3(0.43, 0.345, 0.24);
 uniform vec3 grey : source_color = vec3(0.30, 0.275, 0.24);
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float id = floor(UV.x / 16.0 + 0.5);
 	vec2 p = vec2(UV.x - id * 16.0, UV.y);
 	float px = max(length(dFdx(p)), length(dFdy(p)));
@@ -35,4 +37,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

@@ -96,7 +96,9 @@ void vertex() {
 	v_wet = rain_wet.x * clamp(wa.x + wa.y + wb.x + wb.w + wc.x + wc.w, 0.0, 1.0);      // only in the lands where it rains
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 p = v_world_pos;
 	vec3 wn = normalize(v_world_normal);
 	float dist = length(VERTEX);
@@ -207,4 +209,5 @@ void fragment() {
 		ROUGHNESS *= mix(1.0, 0.75, v_wet);
 		SPECULAR = max(SPECULAR, (1.0 - smoothstep(25.0, 60.0, length(VERTEX))) * 0.45 * v_wet);
 	}
+}      // FIRST_PASS
 }

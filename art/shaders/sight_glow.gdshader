@@ -34,9 +34,12 @@ void vertex() {
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
-	float a;
+	float a = 0.0;
 	ALPHA = 0.0;      // only adds light
-	if (ring) {
+	// These cards fill much of the picture, and the patterns are dear: they are worked out only where something shows.
+	if (smoke > 0.0) {
+		// all of it below
+	} else if (ring) {
 		float r = length(p);
 		float th = atan(p.y, p.x);
 		float swirl = sn_noise(vec2(p.x, p.y) * 3.0 + vec2(cos(r * 5.0 - TIME * 0.06), sin(r * 5.0 - TIME * 0.06)) * 1.3);
@@ -60,7 +63,7 @@ void fragment() {
 		float d = length(p);
 		float breath = 0.88 + 0.12 * sin(TIME * 0.9 + NODE_POSITION_WORLD.x);
 		a = (exp(-d * d * 4.0) * 0.45 + exp(-d * d * 30.0) * 1.1) * smoothstep(1.0, 0.6, d) * breath;
-		if (rays > 0.0) {
+		if (rays > 0.0 && d < 1.0) {
 			float th = atan(p.y, p.x);
 			vec2 on = vec2(cos(th), sin(th));
 			float beam = smoothstep(0.30, 0.90, sn_noise(on * 3.1 + TIME * 0.015)) * 0.75 + smoothstep(0.35, 0.90, sn_noise(on * 8.0 - TIME * 0.02 + d * 0.8)) * 0.35;
@@ -68,26 +71,34 @@ void fragment() {
 			a = mix(a, (exp(-d * d * 7.0) * 0.22 + beam * exp(-d * 1.9) * 0.75) * smoothstep(1.0, 0.5, d) * smoothstep(0.05, 0.25, d), rays);
 		}
 		if (mist) {
-			vec2 q = p * 2.2 + vec2(NODE_POSITION_WORLD.x, TIME * 0.22);
-			float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;
-			a = smoothstep(0.25, 0.75, roll) * smoothstep(1.0, 0.1, length(p * vec2(1.0, 1.0 + 0.6 * step(0.0, p.y))));
+			a = smoothstep(1.0, 0.1, length(p * vec2(1.0, 1.0 + 0.6 * step(0.0, p.y))));
+			if (a > 0.0) {
+				vec2 q = p * 2.2 + vec2(NODE_POSITION_WORLD.x, TIME * 0.22);
+				float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;
+				a *= smoothstep(0.25, 0.75, roll);
+			}
 		}
 	}
 	if (smoke > 0.0) {
-		vec2 q = vec2(p.x * 1.7 + NODE_POSITION_WORLD.x * 0.01, p.y * 1.3);
-		float roll = sn_noise(q * 1.25 + sn_noise(q * 2.3) * 0.8 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
-		roll = mix(roll, 0.15 + 1.1 * billow(q * 1.35 + vec2(TIME * 0.012, 0.0)), 0.45);      // its edge is heaped too
-		float round_ = 1.0 - length(vec2(p.x, max(p.y * -1.0, 0.0) * 1.0 + max(p.y, 0.0) * 0.35));      // thick at the ground, torn above
-		float thick = smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 1.15) * smoothstep(1.0, 0.80, abs(p.x)) * smoothstep(-1.0, -0.72, -p.y) * smoothstep(-1.0, -0.45, p.y);
 		vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
 		float gap = VERTEX.z - there.z / there.w;
-		thick *= smoothstep(0.0, 11.0, gap);      // no line where it meets a hill
-		ALPHA = thick * smoke;
-		vec2 drift = q * 1.35 + vec2(TIME * 0.012, 0.0);
-		float heap = billow(drift);      // heaped up in heads, dark in the folds between
-		float lit = (heap - billow(drift + vec2(0.07, -0.10))) * 1.6 + (heap - 0.34) * 0.5;
-		float bulk = mix(5.0, 0.75, smoothstep(0.10, 0.45, max(colour.r, colour.b)));      // a dark storm shows its towers by their lit shoulders alone
-		a = ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
+		float thick = smoothstep(0.0, 11.0, gap);      // no line where it meets a hill
+		thick *= smoothstep(1.0, 0.80, abs(p.x)) * smoothstep(-1.0, -0.72, -p.y) * smoothstep(-1.0, -0.45, p.y);
+		float round_ = 1.0 - length(vec2(p.x, max(p.y * -1.0, 0.0) * 1.0 + max(p.y, 0.0) * 0.35));      // thick at the ground, torn above
+		if (thick > 0.0) {
+			vec2 q = vec2(p.x * 1.7 + NODE_POSITION_WORLD.x * 0.01, p.y * 1.3);
+			vec2 drift = q * 1.35 + vec2(TIME * 0.012, 0.0);
+			float heap = billow(drift);      // heaped up in heads, dark in the folds between
+			float roll = sn_noise(q * 1.25 + sn_noise(q * 2.3) * 0.8 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
+			roll = mix(roll, 0.15 + 1.1 * heap, 0.45);      // its edge is heaped too
+			thick *= smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 1.15);
+			ALPHA = thick * smoke;
+			if (thick > 0.0) {
+				float lit = (heap - billow(drift + vec2(0.07, -0.10))) * 1.6 + (heap - 0.34) * 0.5;
+				float bulk = mix(5.0, 0.75, smoothstep(0.10, 0.45, max(colour.r, colour.b)));      // a dark storm shows its towers by their lit shoulders alone
+				a = ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
+			}
+		}
 	}
 	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
 }

@@ -93,7 +93,9 @@ void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 w = v_world_pos;
 	float n1 = sn_noise(w.xz * 5.0 + v_h.xy * 30.0);
 	float n2 = sn_noise(w.xz * 23.0);
@@ -130,4 +132,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.012 * fade, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

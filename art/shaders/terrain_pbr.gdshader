@@ -214,7 +214,9 @@ vec3 swept(vec3 c, float how) {
 	return mix(c, c * (0.62 / max(l, 0.05)), smoothstep(0.56, 0.36, l) * how * 0.85);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 p = v_world_pos;
 	vec3 wn = normalize(v_world_normal);
 	float dist = length(VERTEX);
@@ -1002,4 +1004,5 @@ void fragment() {
 	// A slope turned away from a low sun is in its own shade, whatever its small bumps face: the shadow map alone let the sun through in rows of dots.
 	result.n = normalize(result.n - sun_toward * max(dot(result.n, sun_toward), 0.0) * smoothstep(0.10, 0.0, dot(wn, sun_toward)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
+}      // FIRST_PASS
 }

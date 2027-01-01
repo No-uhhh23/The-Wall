@@ -96,7 +96,9 @@ void vertex() {
 	VERTEX.y -= 0.045 * smoothstep(0.3, 0.8, max(bed.g, bed.b));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 xz = v_world_pos.xz;
 	vec2 muv = (xz - mask_rect.xy) / mask_rect.zw;
 	vec4 m = texture(mask_tex, muv);
@@ -325,4 +327,5 @@ void fragment() {
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool * 0.92));
 	ROUGHNESS = mix(1.0, 0.13, pool);
 	SPECULAR = 0.35 * pool;
+}      // FIRST_PASS
 }
