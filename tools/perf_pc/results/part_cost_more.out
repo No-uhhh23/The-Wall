@@ -1,0 +1,110 @@
+copy at e87b538884e9246ffa7f4353535dcf8dbd979faf
+== import: 109 s
+== base_warm: 477 s
+[stall] 21925 ms in Main at (-1.0, 3.0, 33.0) | builders 434.2, scripts 473.5, physics 22.7, late 41.4, rest (drawing, graphics card, OS) 20953.6 ms, last piece "wall: collision strip", pipelines made: specialization 91, surface 378, canvas 6, objects 48787, memory 1913 MB
+[stall] 1153 ms in Main at (-1.0, 3.0, 33.0) | builders 22.2, scripts 5.0, physics 20.8, late 7.5, rest (drawing, graphics card, OS) 1097.0 ms, pipelines made: specialization 10, surface 217, objects 48882, memory 1927 MB
+[stall] 361 ms in Main at (-1.0, 2.0, 34.0) | builders 248.4, scripts 12.7, physics 20.7, late 3.5, rest (drawing, graphics card, OS) 75.4 ms, objects 49153, memory 1948 MB
+[stall] 1874 ms in Main at (-1.0, 2.0, 34.0) | builders 27.3, scripts 54.2, physics 16.1, late 1.8, rest (drawing, graphics card, OS) 1774.5 ms, pipelines made: surface 6, canvas 4, objects 49400, memory 1951 MB
+[stall] 434 ms in Main at (-1.0, 2.0, 34.0) | builders 103.5, scripts 24.0, physics 17.9, late 48.1, rest (drawing, graphics card, OS) 240.0 ms, pipelines made: surface 9, objects 49467, memory 1965 MB
+[stall] 349 ms in Main at (-1.0, 2.0, 34.0) | builders 241.9, scripts 16.9, physics 22.0, late 2.0, rest (drawing, graphics card, OS) 66.4 ms, objects 49763, memory 1941 MB
+[stall] 1230 ms in Main at (-1.0, 2.0, 34.0) | builders 26.6, scripts 21.9, physics 7.3, late 1147.5, rest (drawing, graphics card, OS) 26.6 ms, objects 51087, memory 1995 MB
+[stall] 212 ms in Main at (-1.0, 2.0, 34.0) | builders 200.5, scripts 3.1, physics 1.5, late 1.4, rest (drawing, graphics card, OS) 5.7 ms, objects 53532, memory 2039 MB
+PART town 0 (26, -133) facing 0: frame 13.5, drawing on the processor 4.0, card 7.9
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 11.0, drawing on the processor 3.3, card 9.4
+PART town 0 (26, -133) facing 90: frame 13.8, drawing on the processor 4.7, card 10.0
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 13.6, drawing on the processor 4.5, card 11.4
+PART town 0 (26, -133) facing 180: frame 16.5, drawing on the processor 5.5, card 9.1
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 16.3, drawing on the processor 5.4, card 10.3
+PART town 0 (26, -133) facing 270: frame 13.1, drawing on the processor 4.2, card 9.8
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 13.0, drawing on the processor 4.1, card 11.2
+[stall] 312 ms in Main at (-19.0, 48.0, -66.0) | builders 289.8, scripts 5.9, physics 4.7, late 1.7, rest (drawing, graphics card, OS) 10.3 ms, objects 62318, memory 1901 MB
+[stall] 264 ms in Main at (-19.0, 47.0, -66.0) | builders 125.6, scripts 10.4, physics 18.0, late 2.9, rest (drawing, graphics card, OS) 107.0 ms, pipelines made: surface 30, objects 62405, memory 1910 MB
+PART town 1 (-16, -67) facing 0: frame 13.6, drawing on the processor 4.3, card 9.4
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 13.7, drawing on the processor 4.3, card 10.0
+PART town 1 (-16, -67) facing 90: frame 13.3, drawing on the processor 4.4, card 10.6
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 13.2, drawing on the processor 4.3, card 11.4
+PART town 1 (-16, -67) facing 180: frame 15.6, drawing on the processor 5.1, card 9.6
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 15.7, drawing on the processor 5.2, card 10.2
+PART town 1 (-16, -67) facing 270: frame 17.3, drawing on the processor 5.6, card 10.4
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 17.5, drawing on the processor 5.7, card 10.9
+PART town 2 (3, -100) facing 0: frame 12.4, drawing on the processor 3.9, card 7.7
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 12.2, drawing on the processor 3.8, card 8.3
+PART town 2 (3, -100) facing 90: frame 13.4, drawing on the processor 4.5, card 9.2
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 13.2, drawing on the processor 4.5, card 9.7
+PART town 2 (3, -100) facing 180: frame 15.8, drawing on the processor 5.3, card 8.0
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 15.7, drawing on the processor 5.3, card 8.2
+PART town 2 (3, -100) facing 270: frame 14.1, drawing on the processor 4.7, card 8.5
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 14.2, drawing on the processor 4.7, card 8.9
+[stall] 234 ms in Beyond at - (loading screen up) | builders 19.8, scripts 22.1, physics 0.1, late 0.7, rest (drawing, graphics card, OS) 191.8 ms, last piece "rim: grove", objects 41926, memory 1763 MB
+[stall] 400 ms in Beyond at - (loading screen up) | builders 44.6, scripts 1.5, physics 0.1, late 1.0, rest (drawing, graphics card, OS) 352.8 ms, last piece "isle: decorate", pipelines made: surface 2, objects 49914, memory 1828 MB
+[stall] 1607 ms in Beyond at - (loading screen up) | builders 1601.5, scripts 1.6, physics 0.1, late 1.2, rest (drawing, graphics card, OS) 3.2 ms, last piece "scatter: meshes", objects 55444, memory 1920 MB
+[stall] 2206 ms in Beyond at - (loading screen up) | builders 15.8, scripts 1.2, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 2188.2 ms, objects 56679, memory 1946 MB
+[stall] 401 ms in Beyond at (-353.0, 16.0, -165.0) | builders 13.9, scripts 6.1, physics 7.3, late 4.3, rest (drawing, graphics card, OS) 370.0 ms, last piece "town beyond: shape", objects 75896, memory 2195 MB
+[stall] 935 ms in Beyond at (-353.0, 16.0, -165.0) | builders 0.5, scripts 3.6, physics 9.8, late 2.2, rest (drawing, graphics card, OS) 919.3 ms, objects 76735, memory 2197 MB
+PART beyond 0 (-339, -159) facing 0: frame 14.0, drawing on the processor 4.8, card 13.3
+[stall] 202 ms in Beyond at (-339.0, 17.0, -156.0) | builders 0.0, scripts 5.1, physics 7.8, late 2.1, rest (drawing, graphics card, OS) 187.1 ms, pipelines made: surface 15, objects 77804, memory 2209 MB
+[stall] 220 ms in Beyond at (-339.0, 17.0, -156.0) | builders 0.0, scripts 6.7, physics 9.4, late 3.4, rest (drawing, graphics card, OS) 200.5 ms, objects 77803, memory 2209 MB
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 19.6, drawing on the processor 7.4, card 18.2
+[stall] 206 ms in Beyond at (-339.0, 17.0, -160.0) | builders 0.0, scripts 7.4, physics 6.3, late 2.8, rest (drawing, graphics card, OS) 190.0 ms, pipelines made: specialization 9, objects 77803, memory 2210 MB
+[stall] 307 ms in Beyond at (-339.0, 17.0, -160.0) | builders 0.0, scripts 5.7, physics 6.6, late 3.1, rest (drawing, graphics card, OS) 291.9 ms, objects 77803, memory 2209 MB
+[stall] 902 ms in Beyond at (-339.0, 17.0, -160.0) | builders 0.0, scripts 8.9, physics 7.8, late 3.9, rest (drawing, graphics card, OS) 881.4 ms, objects 77802, memory 2209 MB
+PART beyond 0 (-339, -159) facing 90: frame 16.7, drawing on the processor 6.3, card 13.1
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 18.4, drawing on the processor 4.7, card 18.3
+[stall] 245 ms in Beyond at (-340.0, 17.0, -161.0) | builders 0.0, scripts 6.4, physics 8.7, late 2.6, rest (drawing, graphics card, OS) 227.6 ms, objects 77802, memory 2211 MB
+PART beyond 0 (-339, -159) facing 180: frame 13.9, drawing on the processor 5.0, card 12.9
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 17.7, drawing on the processor 4.7, card 17.5
+[stall] 233 ms in Beyond at (-342.0, 17.0, -158.0) | builders 0.0, scripts 5.3, physics 7.1, late 2.0, rest (drawing, graphics card, OS) 218.7 ms, objects 77806, memory 2211 MB
+PART beyond 0 (-339, -159) facing 270: frame 13.1, drawing on the processor 4.6, card 10.8
+[stall] 249 ms in Beyond at (-342.0, 17.0, -158.0) | builders 0.0, scripts 8.5, physics 6.6, late 61.3, rest (drawing, graphics card, OS) 172.1 ms, objects 77809, memory 2212 MB
+[stall] 214 ms in Beyond at (-342.0, 17.0, -158.0) | builders 0.0, scripts 3.8, physics 4.8, late 1.7, rest (drawing, graphics card, OS) 204.2 ms, objects 77808, memory 2211 MB
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 15.1, drawing on the processor 4.4, card 14.9
+PART beyond 1 (-431, -1065) facing 0: frame 13.1, drawing on the processor 4.5, card 6.4
+[stall] 208 ms in Beyond at (-430.0, 51.0, -1062.0) | builders 0.0, scripts 6.5, physics 6.2, late 2.1, rest (drawing, graphics card, OS) 193.3 ms, objects 79668, memory 2223 MB
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 14.5, drawing on the processor 5.0, card 9.4
+[stall] 215 ms in Beyond at (-430.0, 51.0, -1066.0) | builders 0.0, scripts 5.4, physics 7.8, late 2.2, rest (drawing, graphics card, OS) 199.9 ms, objects 79674, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 90: frame 12.5, drawing on the processor 4.1, card 5.6
+[stall] 201 ms in Beyond at (-430.0, 51.0, -1066.0) | builders 0.0, scripts 5.4, physics 6.0, late 2.1, rest (drawing, graphics card, OS) 187.2 ms, objects 79676, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 12.3, drawing on the processor 4.1, card 7.7
+[stall] 229 ms in Beyond at (-432.0, 51.0, -1067.0) | builders 0.0, scripts 5.8, physics 6.4, late 2.5, rest (drawing, graphics card, OS) 213.9 ms, objects 79676, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 180: frame 14.1, drawing on the processor 4.9, card 7.2
+[stall] 223 ms in Beyond at (-432.0, 51.0, -1068.0) | builders 0.0, scripts 5.6, physics 7.3, late 2.7, rest (drawing, graphics card, OS) 207.2 ms, objects 79743, memory 2224 MB
+[stall] 217 ms in Beyond at (-432.0, 51.0, -1068.0) | builders 0.0, scripts 4.9, physics 6.3, late 2.1, rest (drawing, graphics card, OS) 203.2 ms, objects 79743, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 13.0, drawing on the processor 4.6, card 10.1
+[stall] 206 ms in Beyond at (-434.0, 51.0, -1064.0) | builders 0.0, scripts 5.0, physics 7.5, late 2.7, rest (drawing, graphics card, OS) 190.9 ms, objects 79743, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 270: frame 12.8, drawing on the processor 4.4, card 7.3
+[stall] 207 ms in Beyond at (-434.0, 51.0, -1064.0) | builders 0.0, scripts 6.2, physics 6.0, late 3.0, rest (drawing, graphics card, OS) 191.5 ms, objects 79743, memory 2224 MB
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 12.6, drawing on the processor 4.4, card 10.4
+PART beyond 2 (-395, -1651) facing 0: frame 16.1, drawing on the processor 3.8, card 7.3
+[stall] 253 ms in Beyond at (-394.0, 66.0, -1648.0) | builders 22.4, scripts 7.4, physics 11.3, late 2.9, rest (drawing, graphics card, OS) 208.8 ms, last piece "person: a piece", objects 82944, memory 2274 MB
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 19.5, drawing on the processor 4.1, card 12.0
+[stall] 202 ms in Beyond at (-392.0, 66.0, -1652.0) | builders 4.1, scripts 5.5, physics 11.0, late 2.9, rest (drawing, graphics card, OS) 178.1 ms, pipelines made: specialization 2, objects 84128, memory 2270 MB
+[stall] 222 ms in Beyond at (-392.0, 66.0, -1652.0) | builders 0.0, scripts 6.9, physics 11.3, late 2.2, rest (drawing, graphics card, OS) 201.1 ms, objects 84129, memory 2269 MB
+PART beyond 2 (-395, -1651) facing 90: frame 13.5, drawing on the processor 4.0, card 6.8
+[stall] 209 ms in Beyond at (-392.0, 66.0, -1652.0) | builders 0.0, scripts 4.4, physics 8.7, late 1.8, rest (drawing, graphics card, OS) 194.5 ms, objects 84506, memory 2264 MB
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 13.2, drawing on the processor 4.0, card 10.4
+[stall] 223 ms in Beyond at (-396.0, 66.0, -1654.0) | builders 0.0, scripts 7.1, physics 10.0, late 3.4, rest (drawing, graphics card, OS) 203.0 ms, objects 84509, memory 2264 MB
+PART beyond 2 (-395, -1651) facing 180: frame 15.4, drawing on the processor 5.2, card 7.1
+[stall] 218 ms in Beyond at (-396.0, 66.0, -1654.0) | builders 0.0, scripts 5.3, physics 9.6, late 3.1, rest (drawing, graphics card, OS) 200.1 ms, objects 84508, memory 2264 MB
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 15.3, drawing on the processor 5.1, card 9.4
+[stall] 221 ms in Beyond at (-398.0, 66.0, -1650.0) | builders 0.0, scripts 4.9, physics 9.5, late 2.8, rest (drawing, graphics card, OS) 204.1 ms, objects 84508, memory 2264 MB
+PART beyond 2 (-395, -1651) facing 270: frame 14.3, drawing on the processor 4.5, card 7.1
+[stall] 214 ms in Beyond at (-398.0, 66.0, -1650.0) | builders 0.0, scripts 4.4, physics 10.6, late 1.7, rest (drawing, graphics card, OS) 197.2 ms, objects 84511, memory 2264 MB
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 14.2, drawing on the processor 4.6, card 11.2
+[stall] 263 ms in Beyond at (-561.0, 106.0, 100.0) | builders 20.1, scripts 29.0, physics 9.2, late 38.0, rest (drawing, graphics card, OS) 166.8 ms, last piece "wall: collision strip", pipelines made: specialization 1, objects 83010, memory 2255 MB
+PART beyond 3 (-558, 99) facing 0: frame 12.5, drawing on the processor 4.2, card 7.3
+[stall] 222 ms in Beyond at (-557.0, 0.0, 102.0) | builders 0.0, scripts 6.1, physics 5.6, late 3.5, rest (drawing, graphics card, OS) 206.3 ms, objects 85082, memory 2269 MB
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 12.6, drawing on the processor 4.2, card 10.2
+[stall] 204 ms in Beyond at (-555.0, 0.0, 98.0) | builders 0.0, scripts 5.3, physics 5.4, late 3.0, rest (drawing, graphics card, OS) 189.8 ms, pipelines made: specialization 1, objects 85081, memory 2270 MB
+[stall] 219 ms in Beyond at (-555.0, 0.0, 98.0) | builders 0.0, scripts 4.6, physics 5.0, late 2.0, rest (drawing, graphics card, OS) 207.3 ms, objects 85081, memory 2269 MB
+PART beyond 3 (-558, 99) facing 90: frame 12.3, drawing on the processor 3.9, card 7.1
+[stall] 215 ms in Beyond at (-555.0, 0.0, 98.0) | builders 0.0, scripts 4.1, physics 5.8, late 1.6, rest (drawing, graphics card, OS) 203.2 ms, objects 85083, memory 2269 MB
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 12.1, drawing on the processor 3.9, card 9.6
+[stall] 218 ms in Beyond at (-559.0, 0.0, 96.0) | builders 0.0, scripts 5.4, physics 5.2, late 3.4, rest (drawing, graphics card, OS) 204.0 ms, objects 85081, memory 2270 MB
+PART beyond 3 (-558, 99) facing 180: frame 12.5, drawing on the processor 4.1, card 7.1
+[stall] 221 ms in Beyond at (-559.0, 0.0, 96.0) | builders 0.0, scripts 5.3, physics 5.2, late 2.9, rest (drawing, graphics card, OS) 207.8 ms, objects 85089, memory 2270 MB
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 12.5, drawing on the processor 4.1, card 9.5
+[stall] 215 ms in Beyond at (-561.0, 0.0, 100.0) | builders 0.0, scripts 4.4, physics 5.0, late 1.8, rest (drawing, graphics card, OS) 204.1 ms, objects 85088, memory 2270 MB
+PART beyond 3 (-558, 99) facing 270: frame 14.5, drawing on the processor 5.0, card 7.7
+[stall] 224 ms in Beyond at (-561.0, 0.0, 100.0) | builders 0.0, scripts 4.6, physics 5.0, late 3.0, rest (drawing, graphics card, OS) 211.1 ms, objects 85089, memory 2270 MB
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 12.9, drawing on the processor 4.3, card 10.6
+PART done
