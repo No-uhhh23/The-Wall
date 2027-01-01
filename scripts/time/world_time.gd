@@ -48,6 +48,9 @@ const DAY_MINUTES := 1440.0
 
 ## Game minutes since 00:00 on day 1.
 static var minutes: float = 9.0 * 60.0
+## Minutes the sky is ahead of this clock: a guest in somebody's world sees their hour (Together). Only hour() knows
+## of it. The day, the rent and everything saved go by `minutes`, which are the player's own.
+static var shift := 0.0
 ## Stops time passing (cutscenes, tests).
 static var frozen := false
 ## Extra speed factor (tests, debug keys). 1 = normal.
@@ -62,7 +65,7 @@ static func day() -> int:
 
 
 static func hour() -> float:
-	return fposmod(minutes, DAY_MINUTES) / 60.0
+	return fposmod(minutes + shift, DAY_MINUTES) / 60.0
 
 
 static func clock_text(h: float = -1.0) -> String:

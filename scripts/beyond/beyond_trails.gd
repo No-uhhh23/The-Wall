@@ -109,6 +109,8 @@ static func load_stored() -> Dictionary:
 		if not FileAccess.file_exists(path):
 			continue
 		var j = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if path != BAKED and (not j is Dictionary or String(j.get("beside", "")) != FileAccess.get_md5(BAKED)):
+			continue      # solved here beside an older BAKED: its trails may run through what stands there now
 		if j is Dictionary and int(j.get("version", -1)) == VERSION and int(j.get("world", -1)) == BeyondWorldGen.VERSION:
 			return _unpack(j)
 	return {}
@@ -131,7 +133,7 @@ static func _unpack(j: Dictionary) -> Dictionary:
 	return {"key": int(j.key), "nodes": ns, "edges": es}
 
 
-static func _pack(d: Dictionary) -> String:
+static func _pack(d: Dictionary, beside := false) -> String:
 	var ns := []
 	for n in d.nodes:
 		ns.append([snappedf(n.xz.x, 0.1), snappedf(n.xz.y, 0.1), n.name, n.kind])
@@ -145,21 +147,29 @@ static func _pack(d: Dictionary) -> String:
 		for b in e.bridges:
 			br.append([snappedf(b[0].x, 0.1), snappedf(b[0].y, 0.1), snappedf(b[1].x, 0.1), snappedf(b[1].y, 0.1)])
 		es.append({"n": [e.a, e.b], "w": snappedf(e.wear, 0.01), "p": raw, "b": br})
-	return JSON.stringify({"version": VERSION, "world": BeyondWorldGen.VERSION, "key": d.key, "nodes": ns, "edges": es})
+	return JSON.stringify({"version": VERSION, "world": BeyondWorldGen.VERSION, "key": d.key, "beside": FileAccess.get_md5(BAKED) if beside else "", "nodes": ns, "edges": es})
+
+
+## Tells one network from another by where its trails run (its key only knows the places they join).
+static func _course(d: Dictionary) -> int:
+	var h := int(d.key)
+	for e in d.edges:
+		h = hash([h, e.pts, e.wear])
+	return h
 
 
 static func _stored_mask(d: Dictionary) -> PackedByteArray:
 	var path := USER_MASK % VERSION
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-		if f and f.get_length() > 8 and f.get_64() == int(d.key):
+		if f and f.get_length() > 8 and f.get_64() == _course(d):
 			var bytes := f.get_buffer(MASK_N * MASK_NZ * 2)
 			if bytes.size() == MASK_N * MASK_NZ * 2:
 				return bytes
 	var mask := draw_mask(d.edges)
 	var out := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if out:
-		out.store_64(int(d.key))
+		out.store_64(_course(d))
 		out.store_buffer(mask)
 	return mask
 
@@ -193,6 +203,7 @@ func build(beyond: Node3D) -> void:
 	edges = _loaded.edges
 	_mask = _loaded.mask
 	_wear_paths(beyond)
+	wear_sight_paths(gen, _mask)
 	_loaded = {"key": key}
 	_index()
 	_map_edges = []
@@ -229,13 +240,34 @@ func _wear_paths(beyond: Node3D) -> void:
 				_stamp(_mask, pts[k], pts[k + 1], 128 + int(127.0 * float(path[1])))
 
 
+## Trodden ways inside the sights before the gates: [ahead of the gate, to its right].
+const SIGHT_PATHS := {
+	&"glasswind_steppe": [[Vector2(33, 7.6), Vector2(41, 8.0), Vector2(48, 8.6), Vector2(55, 9.6), Vector2(61, 9.8)], [Vector2(55, 9.6), Vector2(58, 18), Vector2(60, 27)], [Vector2(48, 8.6), Vector2(55, 24), Vector2(58, 40), Vector2(62, 54)]],
+	&"stonehorn_rise": [[Vector2(12, 0), Vector2(26, 2), Vector2(38, -5), Vector2(50, -16), Vector2(62, -26), Vector2(72, -30)], [Vector2(26, 2), Vector2(42, 14), Vector2(54, 24)]],
+}
+
+static func wear_sight_paths(world: BeyondWorldGen, mask: PackedByteArray) -> void:
+	for spawn: StringName in SIGHT_PATHS:
+		var at: Vector3 = world.arrivals[spawn][0]
+		var face := Basis(Vector3.UP, float(world.arrivals[spawn][1]))
+		for way: Array in SIGHT_PATHS[spawn]:
+			for k in way.size() - 1:
+				for i in 4:      # never quite straight
+					var ends: Array[Vector2] = []
+					for f: float in [i / 4.0, (i + 1) / 4.0]:
+						var p: Vector2 = (way[k] as Vector2).lerp(way[k + 1], f)
+						p.y += 0.5 * sin(p.x * 0.8)
+						ends.append(_flat(at + face * Vector3(p.y, 0, -p.x)))
+					_stamp(mask, ends[0], ends[1], 128 + 105)
+
+
 static func _store(d: Dictionary) -> void:
 	var f := FileAccess.open(USER_FILE % VERSION, FileAccess.WRITE)
 	if f:
-		f.store_string(_pack(d))
+		f.store_string(_pack(d, true))
 	var m := FileAccess.open_compressed(USER_MASK % VERSION, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if m:
-		m.store_64(int(d.key))
+		m.store_64(_course(d))
 		m.store_buffer(d.mask)
 
 
@@ -362,9 +394,12 @@ func total_length() -> float:
 static func gather_places(beyond: Node3D) -> Array:
 	var out := []
 	for m in beyond.get_node("Spawns").get_children():
+		if m.position.z < -HALF:
+			continue      # the gates of the north were set beside the trails there are
 		# An arch's crag (beyond_arch.gd) is a horseshoe about 70 m across with
 		# its arms reaching past the spawn: the only way in is from the front.
-		out.append({"xz": _flat(m.transform * Vector3(0, 0, -24)), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
+		# From the first land's ledge a stair leads down (BeyondWorldGen.STAIR_TOP): there the trail starts at its foot.
+		out.append({"xz": _flat(m.transform * (Vector3(8, 0, -35) if m.name == &"glasswind_steppe" else Vector3(0, 0, -24))), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
 			"name": String(m.get_meta("title", m.name)), "kind": "arch", "major": true})
 	for l in beyond.get_node("Landmarks").get_children():
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
@@ -555,6 +590,17 @@ static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) ->
 	var solid := places.duplicate()
 	for a in avoid:
 		solid.append({"centre": a[0], "r": a[1], "kind": "hidden"})
+	for p in places:
+		if p.kind == "castle":      # past its gate, but never through its walls
+			solid.append({"centre": p.centre, "r": 56.0, "kind": "walls"})
+	for k: StringName in world.arrivals:      # the crags of the northern gates, which are no places here
+		var at: Vector3 = world.arrivals[k][0]
+		if at.z < -HALF:
+			solid.append({"centre": _flat(at + Basis(Vector3.UP, float(world.arrivals[k][1])) * Vector3(0, 0, 14)), "r": 36.0, "kind": "arch"})
+	# And the cliffs and giants that stand before a gate, foot by foot.
+	for q: Vector2 in load("res://scripts/beyond/gate_sights.gd").footing(world):
+		var c := _cell_of(q)
+		w[c.y * N + c.x] = maxf(w[c.y * N + c.x], 700.0)
 	for p in solid:
 		var r := float(p.r)
 		var c := _cell_of(p.centre)

@@ -11,6 +11,7 @@ const REACH := 0.80          # the most ground one planted foot covers, sculpt u
 var legs := {}               # key -> [pivots 0,1,2/foot.., rest joints in body space]
 var _home := Vector3.ZERO
 var _air := 0.0
+var _more := {"fl": 0.0, "fr": 0.0, "hl": 0.0, "hr": 0.0}      # how much higher each foot's ground is
 
 
 func setup(pivots: Dictionary, body: Node3D) -> void:
@@ -43,6 +44,11 @@ static func offset(key: String, gallop: float) -> float:
 	return lerpf(WALK[key], BOUND[key], gallop)
 
 
+func stand(more: PackedFloat32Array, size: float) -> void:
+	for i in 4:
+		_more[["fl", "fr", "hl", "hr"][i]] = more[i] / size
+
+
 func animate(body: Node3D, phase: float, gallop: float, speed: float, airborne: bool, delta: float) -> void:
 	_air = move_toward(_air, 1.0 if airborne else 0.0, delta * 4.0)
 	var amp := clampf(speed / 1.2, 0.0, 1.0)
@@ -67,7 +73,7 @@ func animate(body: Node3D, phase: float, gallop: float, speed: float, airborne: 
 		along = along * travel * amp * (1.0 - _air)
 		up = up * amp * (1.0 - _air) + _air * 0.10
 		var rest: Vector3 = js[2]
-		var goal := rest + _home + Vector3(-signf(rest.x) * up * 0.35, up, -along + (0.12 if front else -0.16) * -_air)
+		var goal := rest + _home + Vector3(-signf(rest.x) * up * 0.35, up + float(_more[key]) * (1.0 - _air), -along + (0.12 if front else -0.16) * -_air)
 		_reach(ps, js, inv * goal, curl * amp * lerpf(0.5, 0.9, gallop) + _air * 0.5, body)
 
 

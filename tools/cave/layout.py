@@ -80,6 +80,7 @@ def arrays(p, fl):
     for i, d in enumerate(p['doors']):
         q = np.array(d['p']); o = np.array(d['out']); c = np.array(p['rooms'][d['room']][0]) if i else np.array([1., 0, -338.])
         way(q, q + o * 6, 2.0)
+        if d['spur']: way(q + o * 6, d['spur'][-1], 1.3); continue      # at the back of a dead end, which is a way already
         s = [np.array([r[0] + (r[2] - r[0]) * t, 0, r[1] + (r[3] - r[1]) * t]) for r in R[:2 + sum(len(q[2]) - 1 for q in p['tunnels'])] for t in np.linspace(0, 1, 9)]
         e = q + o * 6; n = min(s, key=lambda v: math.hypot(v[0] - e[0], v[2] - e[2])); way(e, n, 1.5)
         if i: way(e, c, 1.3)                                  # and straight across its hall: doorways are found along that line

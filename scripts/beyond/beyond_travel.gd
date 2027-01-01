@@ -19,7 +19,8 @@ const DEFAULT_SPAWN := &"verdant_gate"
 ## name -> { title, xz (approximate world X/Z in the beyond scene) }
 ## The beyond scene nudges each to the nearest flat ground and faces the
 ## player toward the middle of the land. North is -Z; the back of the Wall is
-## the south edge (z = +2048). 16 spawns, two in each biome.
+## the south edge (z = +2048). 16 spawns in the eight old lands, one in each
+## of the four northern ones.
 const SPAWNS := {
 	&"verdant_gate": {"title": "Verdant Gate", "xz": Vector2(-1035, 412)},          # Verdant Vale
 	&"amber_meadow": {"title": "Amber Meadow", "xz": Vector2(945, -457)},          # Verdant Vale, by a lake
@@ -37,6 +38,11 @@ const SPAWNS := {
 	&"glasswind_steppe": {"title": "Glasswind Steppe", "xz": Vector2(-457, -182)},      # Shimmerglass Wilds, near the Beacon
 	&"stonehorn_rise": {"title": "Stonehorn Rise", "xz": Vector2(-418, 407)},        # Stonehorn Highlands
 	&"highcrag_pass": {"title": "Highcrag Pass", "xz": Vector2(-369, -1734)},         # Stonehorn Highlands, far north
+	# North of the Hushback Mountains, one in each land there (Noah, Dec 31).
+	&"everfall": {"title": "The Everfall", "xz": Vector2(-1237, -2641)},
+	&"saltmirror": {"title": "The Saltmirror", "xz": Vector2(972, -4311)},
+	&"nightfold": {"title": "The Nightfold", "xz": Vector2(-877, -4641)},
+	&"wreckers_shore": {"title": "The Wreckers' Shore", "xz": Vector2(-1482, -5018)},
 }
 
 ## Spawn the next beyond scene should use. Cleared once used.

@@ -14,11 +14,12 @@ class Land extends Node3D:
 
 const Sights := preload("res://scripts/beyond/gate_sights.gd")
 
+var who: CharacterLook
 var args := {"gate": "amber_meadow", "hours": "17.3", "out": "/tmp/arrive", "views": "out,down,on,back", "size": "960x540"}
 var land: Land
 var cam: Camera3D
 var air: BeyondAtmosphere
-var cover: BeyondGroundCover
+var cover: Node      # loaded late: its scripts name autoloads, which are not there yet when this one is read
 var wall: TheWall
 var marker: Marker3D
 var _t: BeyondTerrain
@@ -72,6 +73,14 @@ func go() -> void:
 	wall = TheWall.attach_back(land, land.gen)
 	wall.finish_now()
 	_t = t
+	# The trails as they are stored, and the ways inside the sights.
+	const Trails := preload("res://scripts/beyond/beyond_trails.gd")
+	Trails._mask = Trails.draw_mask(Trails.load_stored().get("edges", []))
+	Trails.wear_sight_paths(land.gen, Trails._mask)
+	var worn := Image.create_from_data(Trails.MASK_N, Trails.MASK_NZ, false, Image.FORMAT_RG8, Trails._mask)
+	worn.generate_mipmaps()
+	(t.material as ShaderMaterial).set_shader_parameter("trail_mask", ImageTexture.create_from_image(worn))
+	(t.material as ShaderMaterial).set_shader_parameter("trail_strength", 1.0)
 	await stand_at(StringName(args.gate))
 	DayNight.attach(land)
 	air = BeyondAtmosphere.attach(land)
@@ -125,21 +134,23 @@ func stand_at(spawn: StringName) -> void:
 		_pieces = _pieces + [["elder_tree", tree.global_transform, 40.0]]
 	var most := 0.0
 	for piece: Array in ahead[spawn]:
-		if float(piece[2]) > most:
+		if float(piece[2]) > most and piece[1].origin.distance_to(marker.position) < 250.0:
 			most = piece[2]
 			_goal = piece[1].origin + Vector3.UP * most * 0.8
+	if Sights.OWN.has(spawn):      # its giant always comes first
+		_goal = ahead[spawn][0][1].origin + Vector3.UP * (ahead[spawn][0][1].basis.x.length() if ahead[spawn][0][0] in Sights.GIANTS else 26.0)
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)
 	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn), land.gen, spawn)
 	for piece: Array in ahead[spawn]:
 		print("SIGHT %s %.0f m off" % [piece[0], piece[1].origin.distance_to(marker.position)])
-	var things := BeyondScatter.new()
+	var things: Node3D = load("res://scripts/beyond/beyond_scatter.gd").new()
 	things.name = "Scatter"
 	land.add_child(things)
 	land.scatter = things
 	await things.build(land.gen, clear + Sights.openings(ahead, land.gen), marker.position)
-	cover = BeyondGroundCover.attach(land, clear)
+	cover = load("res://scripts/beyond/beyond_groundcover.gd").attach(land, clear)
 
 
 func ground(x: float, z: float) -> float:
@@ -149,11 +160,18 @@ func ground(x: float, z: float) -> float:
 func shoot(nm: String, view: String, hour: float) -> void:
 	var ahead := -marker.global_basis.z
 	var at := marker.global_position
-	var look := ahead.rotated(Vector3.UP, Sights.turn_to(_pieces, at + ahead * 14.0, marker.global_rotation.y)) + Vector3.UP * 0.12      # as the player's own camera stands (beyond.gd FIRST_LOOK)
+	var look := ahead.rotated(Vector3.UP, Sights.turn_to(_pieces, at + ahead * 14.0, marker.global_rotation.y)) + Vector3.UP * Sights.first_look(StringName(args.gate))      # as the player's own camera stands
 	var stand := at + ahead * 14.0      # beyond.gd _place_player
 	stand.y = land.gen.height_at(stand.x, stand.z)
 	var eye := stand + Vector3.UP * 1.68 - look * 5.0
 	var to := eye + look * 10.0
+	if who == null:      # the traveller stands before the camera, as in the game
+		who = CharacterLook.new()
+		who.class_id = "shadow"
+		land.add_child(who)
+	who.visible = view in ["out", "walk"]
+	who.global_position = stand
+	who.global_basis = Basis.looking_at(Vector3(look.x, 0, look.z))
 	match view:
 		"down":
 			eye += Vector3.UP * 1.2 - ahead * 0.6
@@ -163,9 +181,16 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = eye + ahead.rotated(Vector3.UP, 0.5) * 10.0 + Vector3.DOWN * 0.4
 		"walk":
-			eye = at.lerp(_goal, 0.36)
+			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.36 if args.gate == "mirefen_shallows" else 0.31)
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = _goal
+			if args.gate != "glasswind_steppe":
+				to.y = clampf(to.y, eye.y + eye.distance_to(to) * 0.10, eye.y + eye.distance_to(to) * 0.24)
+			var on := ((_goal - eye) * Vector3(1, 0, 1)).normalized()
+			var by := eye + on * 5.0 + on.cross(Vector3.UP) * -1.3
+			by.y = ground(by.x, by.z)
+			who.global_position = by
+			who.global_basis = Basis.looking_at(on)
 		"back":
 			eye = at + ahead * 26.0
 			eye.y = ground(eye.x, eye.z) + 2.2
@@ -195,7 +220,13 @@ func picture(nm: String, eye: Vector3, to: Vector3, hour: float) -> void:
 		air._fx[kind].preprocess = air._fx[kind].lifetime
 		air._fx[kind].restart()
 	root.disable_3d = false
-	for i in 4 if hour == _hour else 14:      # the sky's light takes a few frames
+	var full: float = root.scaling_3d_scale
+	if hour != _hour:      # the sky's light takes a few frames: drawn small, they cost little
+		root.scaling_3d_scale = 0.3
+		for i in 10:
+			await process_frame
+		root.scaling_3d_scale = full
+	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, nm], 0.92)

@@ -219,8 +219,8 @@ func _places() -> void:
 		for i in 4:
 			draw_dashed_line(p.at + c[i], p.at + c[(i + 1) % 4], INK, 0.7, 2.2, true, true)
 	# the great fissure in the Wall: the way into the cave
-	var mouth := PackedVector2Array([Vector2(-7, -297), Vector2(-9.5, -304), Vector2(-6.5, -311), Vector2(-7, -320), Vector2(-2.5, -330), Vector2(2.5, -330),
-		Vector2(5.5, -320), Vector2(8.5, -312), Vector2(7, -304), Vector2(8, -297)])
+	var mouth := PackedVector2Array([Vector2(-46, -297), Vector2(-38, -303), Vector2(-40, -307), Vector2(-24, -310), Vector2(-22, -316), Vector2(-9, -320), Vector2(-4, -330), Vector2(4, -330),
+		Vector2(10, -319), Vector2(21, -317), Vector2(26, -309), Vector2(41, -308), Vector2(40, -302), Vector2(47, -297)])
 	draw_colored_polygon(mouth, Color(0.10, 0.07, 0.07))
 	draw_polyline(mouth, INK, 1.0, true)
 

@@ -1,12 +1,17 @@
 shader_type spatial;
 // The light in a great sight before a gate (scripts/beyond/gate_sights.gd): inside a skull it is seen
 // through the sockets, behind a figure it is a halo. `veil`: a hanging sheet of it, filling a doorway.
-render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
 uniform vec3 colour : source_color = vec3(1.0);
 uniform float strength = 1.0;
 uniform bool veil = false;
+uniform bool mist = false;      // spray, rolling up from where water strikes
+uniform float rays = 0.0;       // breaks the round glow into long rays that turn slowly
+uniform bool ring = false;      // a veil stretched in a round frame
+uniform float hides = 0.0;      // by night the ring is a moon of its own: no stars shine through it
+uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
 
 void vertex() {
 	if (!veil) {
@@ -17,16 +22,43 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float a;
-	if (veil) {
+	ALPHA = 0.0;      // only adds light
+	if (ring) {
+		float r = length(p);
+		float th = atan(p.y, p.x);
+		float swirl = sn_noise(vec2(p.x, p.y) * 3.0 + vec2(cos(r * 5.0 - TIME * 0.06), sin(r * 5.0 - TIME * 0.06)) * 1.3);
+		float fine = sn_noise(p * 9.0 + swirl * 2.0);
+		// a bright rim that falls off softly inward, and thin threads turning in the clear middle
+		float thread = sn_noise(vec2(r * 16.0 + swirl * 5.0, 3.0)) * sn_noise(vec2(cos(th + r * 3.0 - TIME * 0.02), sin(th + r * 3.0 - TIME * 0.02)) * 4.0);
+		a = (0.05 + 2.6 * exp(-(1.0 - r) * 14.0) + 1.0 * exp(-(1.0 - r) * 4.5) + 0.22 * thread * smoothstep(0.1, 0.8, r) + 0.08 * fine * r) * smoothstep(1.0, 0.985, r);
+		float sky = step(textureLod(behind, SCREEN_UV, 0.0).r, 0.0);
+		float seas = smoothstep(0.35, 0.68, sn_noise(p * 3.1 + 3.0) * 0.55 + sn_noise(p * 7.3 + 8.0) * 0.30 + sn_noise(p * 19.0) * 0.15);
+		float pits = smoothstep(0.62, 0.74, sn_noise(p * 13.0 + 21.0)) * (1.0 - seas);
+		ALPHA = hides * smoothstep(1.0, 0.985, r) * mix(0.62, 1.0, sky);      // the towers stand dark before its face
+		a = mix(a, a * mix(0.25, 1.0, sky), hides);
+		a += hides * smoothstep(1.0, 0.985, r) * sky * (0.34 + 0.95 * seas - 0.24 * pits + 0.35 * smoothstep(0.80, 0.98, r)) * mix(1.0, 0.70, r * r);
+	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
 		float fine = sn_noise(q * vec2(14.0, 2.2) + vec2(0.0, TIME * 0.31));
-		float edge = smoothstep(1.0, 0.55, abs(p.x)) * smoothstep(-1.0, -0.6, p.y) * smoothstep(1.0, 0.4, p.y);
+		float edge = smoothstep(1.0, 0.55, abs(p.x)) * smoothstep(-1.0, -0.6, p.y) * smoothstep(1.0, 0.8, p.y);
 		a = (0.25 + 0.75 * smoothstep(0.32, 0.75, fall * 0.7 + fine * 0.3)) * edge;
 	} else {
 		float d = length(p);
 		float breath = 0.88 + 0.12 * sin(TIME * 0.9 + NODE_POSITION_WORLD.x);
 		a = (exp(-d * d * 4.0) * 0.45 + exp(-d * d * 30.0) * 1.1) * smoothstep(1.0, 0.6, d) * breath;
+		if (rays > 0.0) {
+			float th = atan(p.y, p.x);
+			vec2 on = vec2(cos(th), sin(th));
+			float beam = smoothstep(0.30, 0.90, sn_noise(on * 3.1 + TIME * 0.015)) * 0.75 + smoothstep(0.35, 0.90, sn_noise(on * 8.0 - TIME * 0.02 + d * 0.8)) * 0.35;
+			beam *= 0.35 + 0.9 * sn_noise(p * 2.3 + 5.0 - TIME * 0.03);      // broken by what drifts through it
+			a = mix(a, (exp(-d * d * 7.0) * 0.22 + beam * exp(-d * 1.9) * 0.75) * smoothstep(1.0, 0.5, d) * smoothstep(0.05, 0.25, d), rays);
+		}
+		if (mist) {
+			vec2 q = p * 2.2 + vec2(NODE_POSITION_WORLD.x, TIME * 0.22);
+			float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;
+			a = smoothstep(0.25, 0.75, roll) * smoothstep(1.0, 0.1, length(p * vec2(1.0, 1.0 + 0.6 * step(0.0, p.y))));
+		}
 	}
-	ALBEDO = colour * a * strength;
+	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
 }

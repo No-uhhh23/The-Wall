@@ -15,6 +15,8 @@ const FOLD_HIND := [0.5, -0.72, 0.62]
 
 var legs := {}         # key -> {p: [Node3D], j: rest joints in body space, ...}
 var _air := 0.0
+var _more := {"fl": 0.0, "fr": 0.0, "hl": 0.0, "hr": 0.0}      # how much higher each foot's ground is
+var _hang := 0.0       # feet further to the tail (+) or the head, uphill and downhill
 var _home := Vector3.ZERO     # where the body rests above the ground
 
 
@@ -47,11 +49,18 @@ func setup(pivots: Dictionary, body: Node3D) -> void:
 				legs[key].straight = f
 
 
+func stand(more: PackedFloat32Array, hang: float, size: float) -> void:
+	for i in 4:
+		_more[["fl", "fr", "hl", "hr"][i]] = more[i] / size
+	_hang = hang * _home.y
+
+
 func animate(body: Node3D, phase: float, trot: float, gallop: float, hooved: bool, speed: float, stride: float, airborne: bool, delta: float) -> void:
 	_air = move_toward(_air, 1.0 if airborne else 0.0, delta * 4.0)
 	var amp := clampf(speed / 1.2, 0.0, 1.0)
 	var duty := lerpf(lerpf(0.62, 0.4, trot), 0.24, gallop)
 	var travel := minf(stride * duty, 1.25)
+	body.position.y -= _hang * _hang * 0.5 / maxf(_home.y, 0.1)      # a slanting leg reaches less far down
 	var inv := body.transform.affine_inverse()
 	for key: String in legs:
 		var l: Dictionary = legs[key]
@@ -80,7 +89,7 @@ func animate(body: Node3D, phase: float, trot: float, gallop: float, hooved: boo
 			along = lerpf(along, 0.34 if front else -0.42, _air)
 			up = lerpf(up, 0.36 if front else 0.2, _air)
 			flick = lerpf(flick, -0.9 if front else -0.5, _air)
-		_reach(l, inv, along, up, flick, front)
+		_reach(l, inv, along - _hang * (1.0 - _air), up + float(_more[key]) * (1.0 - _air), flick, front)
 
 
 func _reach(l: Dictionary, inv: Transform3D, along: float, up: float, flick: float, front: bool) -> void:

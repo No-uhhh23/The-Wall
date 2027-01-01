@@ -104,10 +104,28 @@ func bring(what: String, seconds := 150.0) -> void:
 	Combat.events.notice.emit(KINDS[what].say)
 
 
+## Is a spell on, or coming in?
+func raging() -> bool:
+	return _goal > 0.0
+
+
+var _led := false      # a guest in somebody's world: theirs says when it comes and goes
+
+
+## `storm`: [is a spell on, seconds left of it or until the next]; []: nobody leads, it goes by itself again.
+func follow(storm: Array) -> void:
+	_led = not storm.is_empty()
+	if not _led:
+		return
+	if storm[0] != raging():
+		bring(_kind_at(atmosphere.call("_viewer_pos")) if storm[0] else "")
+	_left = maxf(storm[1], 1.0)
+
+
 func _process(delta: float) -> void:
 	var at: Vector3 = atmosphere.call("_viewer_pos")
 	_left -= delta
-	if _left <= 0.0:
+	if _left <= 0.0 and not _led:
 		if _goal > 0.0:
 			bring("")
 		else:

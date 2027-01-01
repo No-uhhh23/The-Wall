@@ -11,7 +11,8 @@ extends RefCounted
 ## wear (an armour set; no hoods or masks indoors), thrift (0 pays gladly, 1 never),
 ##   hello   first visit, one is picked
 ##   back    later visits: [after a poor potion, after a good one]
-##   needs   recipe id -> what they say when they need it. What they can ask for
+##   needs   recipe id -> what they say when they need it, or several different
+##           problems, told in turn over their visits. What they can ask for
 ##   yes / wait / bye / up / down   order taken, still waiting, sent away,
 ##           agrees to pay more, will not
 ##   hand    on being handed a Cloudy, Fine, Flawless or Masterwork bottle
@@ -24,8 +25,11 @@ extends RefCounted
 
 const LILY := "Lily"
 const LILY_VOICE := "lily"
+const Townsfolk := preload("res://scripts/alchemy/townsfolk.gd")
+## Everyone who may come in: the explorers below and the town's own people.
+const PEOPLE := REGULARS + Townsfolk.PEOPLE
 
-const PEOPLE := [
+const REGULARS := [
 	{"name": "Edda Marsh", "cls": "water", "sex": "female", "age": 44, "voice": "edda", "thrift": 0.3,
 		"features": {"hair_style": 2, "hair_color": Color(0.36, 0.3, 0.25), "eye_color": Color(0.35, 0.5, 0.42), "skin": 2}, "wear": "crowfoot",
 		"hello": ["Oh, it smells like somebody's garden in here. Don't mind the boots, they're mostly mud.",
@@ -33,13 +37,18 @@ const PEOPLE := [
 		"back": ["I'm back. That last one was a bit thin, love, if you'll forgive me. It got me home, though. Mostly.",
 			"There you are. That last bottle did everything you said it would, and I told the whole landing."],
 		"needs": {
-			"clearwater_antidote": "The water where I'm going is green. All of it. And sooner or later I'll have to drink some.",
-			"mending_draught": "A pike the size of a door had hold of my arm. It let go first, mind you. Have you something for that?",
+			"clearwater_antidote": ["The water where I'm going is green. All of it. And sooner or later I'll have to drink some.",
+				"Somebody's cow got into the good spring. I won't say what she did there, but I'd already filled my flask."],
+			"mending_draught": ["A pike the size of a door had hold of my arm. It let go first, mind you. Have you something for that?",
+				"I caught my hand on a fish hook. My own hook. My own fish. We don't need to talk about it, love."],
 			"frostward_cordial": "The fens have frozen early. I'd like something warm in me that isn't soup.",
 			"owl_eye_drops": "You can't carry a lamp out there. Things come to look at it. I need to see without one.",
 			"venomward": "There are stingers nesting on my best path. I'm fond of that path. I'm not giving it up.",
 			"stormglass_draught": "There's a storm sitting on the marsh and it won't move on. I have to walk under it.",
-			"moonwell_dew": "I need to see the fen as it was. Before the water. They say there's only one potion that does that."},
+			"moonwell_dew": "I need to see the fen as it was. Before the water. They say there's only one potion that does that.",
+			"honeythroat_syrup": "There's a fog out on the fen that gets in your chest and sits there. I sound like a gate.",
+			"settlewell_bitters": "I ate the eel. I knew about the eel, and I ate it anyway.",
+			"gentlebeast_drops": "There's a heron the size of a hay cart stood on my jetty, and she won't let me past. I don't want her hurt. I just want my boat."},
 		"yes": "Bless you. I'll stand over here and drip quietly.",
 		"wait": "Take your time. It smells better in here than anywhere I've slept this month.",
 		"bye": "Never mind, love. I'll manage. The fen teaches you that much.",
@@ -77,13 +86,19 @@ const PEOPLE := [
 		"back": ["That last bottle was weak. I'm telling you to your face, because nobody else will.",
 			"I'm alive. I put some of that down to you. Don't let it go to your prices."],
 		"needs": {
-			"mending_draught": "Something got its teeth in me and it won't close. I'd rather not explain it to a surgeon.",
-			"dreamless_sleep": "I count people in my sleep. I always come up short. I'd like one night with nothing in it.",
+			"mending_draught": ["Something got its teeth in me and it won't close. I'd rather not explain it to a surgeon.",
+				"I was showing a new lad how to hold a shield. He learned. I need something for the elbow."],
+			"dreamless_sleep": ["I count people in my sleep. I always come up short. I'd like one night with nothing in it.",
+				"I've slept in ditches for thirty years. Now I've got a bed, and I can't do it. It's too soft. Give me something."],
 			"stoneskin_draught": "There's a beast on the third road that hits like a falling door. I can't go round it.",
 			"ramfoot_tonic": "The ledge is about as wide as your counter. Then it isn't. I need steady feet.",
 			"quiet_walker": "I have to walk seven people past something that's asleep. It's a very light sleeper.",
 			"weavers_clarity": "I keep finding my own camp. I've walked away from it four times. I need to see which path is lying.",
-			"drakeheart_elixir": "I'm going back for the ones I left. All of them. I'll need a braver heart than this one."},
+			"drakeheart_elixir": "I'm going back for the ones I left. All of them. I'll need a braver heart than this one.",
+			"honeythroat_syrup": "I've been shouting orders into the wind for a week. This is what's left.",
+			"candlewatch_tonic": "I've got the watch three nights running, and nobody I'd trust to take one off me. I need to stay sharp.",
+			"stoutheart_cordial": "I've been asked to give a speech. To forty people. I'd sooner have the beast.",
+			"rememberwell": "There was a lad on my fourth trip who hummed. All day, the same tune. I've lost the tune. I'd like it back."},
 		"yes": "Good. I'll wait. I'm good at that.",
 		"wait": "I'm not in a hurry. The ones in a hurry are the ones I've had to count.",
 		"bye": "Hm. Straight answer, at least. I'll find it somewhere.",
@@ -120,13 +135,19 @@ const PEOPLE := [
 		"back": ["Hello again! So, that last one tasted like a pond, but in a good way. Mostly in a pond way.",
 			"It worked! It worked, it worked, I was stood there, whole, and I laughed out loud!"],
 		"needs": {
-			"hearthfire_tonic": "I'm going up where the snow is, and I'd like to keep all my toes. I've named some of them.",
-			"mending_draught": "I fell out of a tree. Then I fell out of a different tree. It's been a big day.",
+			"hearthfire_tonic": ["I'm going up where the snow is, and I'd like to keep all my toes. I've named some of them.",
+				"I fell in the horse trough. Then I got out, and it was snowing, so I got back in to get warm. It didn't work."],
+			"mending_draught": ["I fell out of a tree. Then I fell out of a different tree. It's been a big day.",
+				"There was a goose. I don't want to say any more about the goose."],
 			"ramfoot_tonic": "There's a cliff, and the nest is at the top, and I'm at the bottom. Can you help with that?",
 			"frostward_cordial": "I sneezed yesterday and it bounced. Have you got anything for cold like that?",
 			"featherstep": "If somebody were to fall off something really, really high, is there a potion for that? For a friend. It's me. I'm the friend.",
 			"emberblood": "She breathes on me. Only a bit! It's friendly! But my eyebrows aren't growing back.",
-			"drakeheart_elixir": "I'm going to touch her nose. I've decided. I need a braver heart, only bigger, and by Thursday."},
+			"drakeheart_elixir": "I'm going to touch her nose. I've decided. I need a braver heart, only bigger, and by Thursday.",
+			"honeythroat_syrup": "I've been practising my roar, for when I see her. I did it for two days, and now I sound like a duck.",
+			"settlewell_bitters": "I ate nine pies. It was a contest! I came second. The man who came first is still lying down.",
+			"stoutheart_cordial": "There's somebody I'd like to ask to the dance, and every time I try, I end up talking about turnips.",
+			"gentlebeast_drops": "Gran's bull has gone off me. We used to be friends. I think I smell of dragon."},
 		"yes": "Can I watch? I'll be so quiet. I'll be the quietest you've ever heard.",
 		"wait": "I'm not touching anything. I touched one thing. It's fine. It rolled back.",
 		"bye": "Oh. That's all right! I'll just be extra careful. Gran says I've never tried that.",
@@ -164,12 +185,17 @@ const PEOPLE := [
 			"Peace on this house. Your last potion carried two people home. I thought you should know that."],
 		"needs": {
 			"dreamless_sleep": "It isn't for me. There's a boy at the shrine who wakes up shouting. I would like him to have one whole night.",
-			"mending_draught": "The ones I find are not always dead. When they aren't, I should like to be ready.",
+			"mending_draught": ["The ones I find are not always dead. When they aren't, I should like to be ready.",
+				"The shovel slipped. It is an old shovel, and I am an old woman, and neither of us was looking."],
 			"clearwater_antidote": "Half the camp by the marsh is down with swamp fever. I'm the one who can still walk.",
 			"owl_eye_drops": "The dead don't mind the dark. I do. I should like to see their faces when I say the words.",
 			"venomward": "There is a burying to do, and the ground there is full of stings. I will not be hurried through a prayer.",
 			"quiet_walker": "They sleep so lightly, some of them. I'd like to pass without making them hope.",
-			"moonwell_dew": "I have carried so many of them. Just once, I'd like to hear one of them speak."},
+			"moonwell_dew": "I have carried so many of them. Just once, I'd like to hear one of them speak.",
+			"honeythroat_syrup": "I have sung three burials this week, child, and there is one more tomorrow. I have no voice left to sing it with.",
+			"settlewell_bitters": "The pilgrims made me a stew, to say thank you. I ate it, to say you're welcome. I should like that to be the end of it.",
+			"candlewatch_tonic": "I am to sit up with someone tonight. It may be a long sitting. I should like to be awake for it.",
+			"rememberwell": "There is a stone with no name on it, and I was there when he told me. I have been trying to hear it again ever since."},
 		"yes": "Thank you, child. I will sit with your flowers.",
 		"wait": "There is no hurry. I have spent my life with people who are never in a hurry.",
 		"bye": "Then it was not to be today. Peace on you all the same.",
@@ -206,12 +232,18 @@ const PEOPLE := [
 			"Evening. Or morning. That last bottle was perfect. I'd say so louder, but I don't do loud."],
 		"needs": {
 			"owl_eye_drops": "Lamps are for people who want company. Have you got something for the dark?",
-			"dreamless_sleep": "I dream about a door. I'd like a night off from it.",
+			"dreamless_sleep": ["I dream about a door. I'd like a night off from it.",
+				"I've gone straight for a week. I can't sleep. It's the quiet. Nobody's looking for me."],
 			"quiet_walker": "There are ears out there. I'd like mine to be the only ones that hear me.",
 			"ramfoot_tonic": "It's a roof job. Never you mind whose roof. It's a very steep roof.",
 			"featherstep": "I may need to leave a tall building without using the stairs.",
 			"venomward": "Somebody's put a needle in the lock. Clever. I'd like to be cleverer.",
-			"weavers_clarity": "There's a corridor, and it keeps being the same corridor. I need to see the seam in it."},
+			"weavers_clarity": "There's a corridor, and it keeps being the same corridor. I need to see the seam in it.",
+			"mending_draught": "I went through a window. It was shut. We'll leave it there.",
+			"honeythroat_syrup": "I've got a tickle in my throat. In my line of work, that's how people get caught.",
+			"settlewell_bitters": "I ate something off a windowsill. That's not a crime. Well. It is. It also wasn't cooked.",
+			"candlewatch_tonic": "I've got to watch one house for two nights. Don't ask which. It's not yours. I'd tell you if it was yours.",
+			"gentlebeast_drops": "There's a dog. There's always a dog. I like dogs, that's the trouble. I want him asleep and happy."},
 		"yes": "I'll be in the corner. You won't see me. That isn't a trick, it's just a dark corner.",
 		"wait": "Still here. I've counted your exits. You've got four. The fairy door's a tight squeeze.",
 		"bye": "Shame. You never saw me, then. You're good at that already.",
@@ -247,13 +279,20 @@ const PEOPLE := [
 		"back": ["Good day! I've described your last potion as brave. It's the kindest word I could find that was still true.",
 			"Good day! I've given your last potion a whole paragraph. It would have been a page, but my editor has opinions."],
 		"needs": {
-			"dreamless_sleep": "I've been awake for three nights arguing with a chapter. The chapter's winning. Make it stop.",
+			"dreamless_sleep": ["I've been awake for three nights arguing with a chapter. The chapter's winning. Make it stop.",
+				"I've started dreaming in footnotes. They have footnotes of their own. I haven't reached the bottom of a page in a week."],
 			"owl_eye_drops": "I need to read an inscription in a cave, and the cave eats candles. I don't know how else to put it.",
 			"hearthfire_tonic": "I'm off to interview a hermit. He lives in a glacier. On purpose, apparently.",
 			"stormglass_draught": "I'm told the lightning in the highlands writes the same word every time. I need to be close enough to read it.",
 			"stoneskin_draught": "My next source is a troll. He's very well informed, but he gestures.",
 			"weavers_clarity": "The maps disagree, the guides disagree, and I disagree with my own notes. I need to see what's really there.",
-			"moonwell_dew": "The last chapter needs a witness, and everyone who saw it is dead. So I need to ask the water."},
+			"moonwell_dew": "The last chapter needs a witness, and everyone who saw it is dead. So I need to ask the water.",
+			"mending_draught": "It's only a paper cut. It's rather a lot of paper cuts. I fell down the stairs with chapter six.",
+			"honeythroat_syrup": "I read the whole of chapter four aloud to the cat. Twice. The cat's fine. I'm not.",
+			"settlewell_bitters": "I've had nothing but biscuits and ink since Sunday. The ink was an accident. Both times.",
+			"candlewatch_tonic": "My publisher wants it by Friday. It's Thursday. It's been Thursday for some time.",
+			"stoutheart_cordial": "I'm to read aloud at the inn tonight, in front of people who can throw things.",
+			"rememberwell": "I thought of the perfect last line in the bath, and by the time I'd found a towel, it was gone. I want it back."},
 		"yes": "Marvellous. I'll describe your ceiling while I wait. It deserves describing.",
 		"wait": "Don't mind me. What's a word for the smell of rain that isn't petrichor? Everyone's used petrichor.",
 		"bye": "Ah. Then I shall have to be careful, which makes for a dreadful chapter.",
@@ -290,13 +329,18 @@ const PEOPLE := [
 		"back": ["That last one didn't do much, girl. Nor do I, these days. No harm done.",
 			"I took the stairs this morning. The stairs! Two at a time! Well. One at a time. But quick."],
 		"needs": {
-			"mending_draught": "It's my hands. Sixty years of stone in them. They want to close, and they won't open after.",
+			"mending_draught": ["It's my hands. Sixty years of stone in them. They want to close, and they won't open after.",
+				"I dropped a hammer on my foot. Fifty years I've told lads not to do that. Don't you tell them."],
 			"dreamless_sleep": "I hear it creaking, nights. The Wall. My wife says it's me. I'd like a night without either of us.",
 			"hearthfire_tonic": "There's a cold gets into a mason and never leaves. I'd like to give it notice.",
 			"ramfoot_tonic": "There's one stone up there I set crooked in my first year. I mean to go up and straighten it. Don't tell my wife.",
 			"stoneskin_draught": "The boys want me to show them the old high scaffold. I'd like to bounce, if it comes to that.",
 			"frostward_cordial": "The top course is all ice this time of year. Mortar won't take. Nor will I.",
-			"stormglass_draught": "She talks in a storm. The Wall. I want to stand right up against her and hear what she's saying."},
+			"stormglass_draught": "She talks in a storm. The Wall. I want to stand right up against her and hear what she's saying.",
+			"honeythroat_syrup": "It's the dust. It gets in your pipes, and it sets. When I cough, my daughter says she can hear gravel.",
+			"settlewell_bitters": "The wife's been trying out a new recipe. It's turnip. It's all turnip, girl, right the way down.",
+			"candlewatch_tonic": "There's a grandson coming, any night now. I missed the last two being born, on account of being asleep.",
+			"rememberwell": "My wife says I promised her something, and I can't think what. She won't tell me. She's enjoying it."},
 		"yes": "Take as long as you like. I'll just lean on this. Is this load-bearing? It is now.",
 		"wait": "Don't rush it, girl. Rushed work falls on somebody.",
 		"bye": "Right you are. I'll go home the way I came, then. Slower.",
@@ -333,12 +377,17 @@ const PEOPLE := [
 			"It worked. I came back. Take that as the compliment it is."],
 		"needs": {
 			"stoneskin_draught": "I'm going to be hit. I've made my peace with it. I'd like it to hurt less.",
-			"mending_draught": "I need something for a wound. No, not this one, that's old. The other one.",
+			"mending_draught": ["I need something for a wound. No, not this one, that's old. The other one.",
+				"It's a splinter. Stop looking at me like that. It's a splinter from a siege engine."],
 			"hearthfire_tonic": "I've come off the ice, and I can't get warm. Three blankets. Still can't.",
 			"venomward": "I've been stung twice. They say the third is the one you remember. Briefly.",
 			"emberblood": "The ground smokes where I'm headed. My last boots are still there.",
 			"featherstep": "The tower has no stairs. That's rather the point of the tower. I plan to leave by the window.",
-			"drakeheart_elixir": "It's as big as the inn. I said I'd do it. I said it in front of people."},
+			"drakeheart_elixir": "It's as big as the inn. I said I'd do it. I said it in front of people.",
+			"settlewell_bitters": "Never eat anything that's still looking at you. I was told that. I thought it was a figure of speech.",
+			"candlewatch_tonic": "It only moves when you blink. I intend not to blink until Thursday.",
+			"stoutheart_cordial": "My mother is visiting. I've fought things with nine heads. I'd like something for courage.",
+			"gentlebeast_drops": "My horse has decided that she's afraid of hats. I work with a great many people who wear hats."},
 		"yes": "Good. I'll wait. I'm not good at it, so be quick.",
 		"wait": "Is it always this quiet in here? It's not a complaint. I'd forgotten.",
 		"bye": "Then you've saved us both some time. I respect that.",
@@ -375,11 +424,16 @@ const PEOPLE := [
 		"needs": {
 			"dreamless_sleep": "I keep dreaming he's knocking, and I can't get the door open. I'd like to sleep through it, just once.",
 			"clearwater_antidote": "I drank from a stream. It was a very pretty stream. I don't think it was a very good one.",
-			"mending_draught": "I'd like to have a thing for wounds before I need it, this time.",
+			"mending_draught": ["I'd like to have a thing for wounds before I need it, this time.",
+				"I shut my hand in the door. Not your door. A different door. Yours is a lovely door."],
 			"ramfoot_tonic": "My knees shake on the high path. Could you do something about my knees?",
 			"quiet_walker": "I breathe too loudly. Everyone says so. Out there, I think that matters.",
 			"emberblood": "He went into the Ashen Reach. So I suppose that's where I'm going.",
-			"weavers_clarity": "I keep seeing him. On ridges, a long way off, waving. I need to know which one's really him."},
+			"weavers_clarity": "I keep seeing him. On ridges, a long way off, waving. I need to know which one's really him.",
+			"honeythroat_syrup": "I've lost my voice. I know. I know nobody could tell.",
+			"settlewell_bitters": "I get butterflies. Not the nice sort. It's more like bats.",
+			"stoutheart_cordial": "I'd like to ask for my wages. I've written it down. I just can't seem to say it while he's looking at me.",
+			"gentlebeast_drops": "There's a cat in my bed. She isn't mine. She hisses if I try to get in, so I've been sleeping on the floor."},
 		"yes": "Thank you. I'll stand here. Is here all right? I'll stand here.",
 		"wait": "I'm all right. I like the sound it makes. The bubbling. It's friendly.",
 		"bye": "No, that's fine. I should have asked better. Sorry. Thank you. Sorry.",
@@ -415,13 +469,19 @@ const PEOPLE := [
 		"back": ["Right. That last one. I'm not cross. The lads are a bit cross. One of them's a bit green.",
 			"That last bottle! I've told everyone! I've told people I don't even like!"],
 		"needs": {
-			"mending_draught": "One of the lads dropped a chisel, and one of the lads was under it. Different lad. It's a whole thing.",
+			"mending_draught": ["One of the lads dropped a chisel, and one of the lads was under it. Different lad. It's a whole thing.",
+				"Three smashed thumbs today. Three. They're all hitting the same nail. I've asked them to take turns."],
 			"stoneskin_draught": "We're going under the overhang tomorrow. If it comes down, I'd like it to come off worse.",
 			"ramfoot_tonic": "I need steady feet. The rock up there comes away in your hand, and then so do you.",
 			"hearthfire_tonic": "It's bitter on the scaffold. I've got a man who's frozen to a bucket. He's all right, he's just attached.",
-			"clearwater_antidote": "The crew's been at the cistern again. I said don't drink from the cistern. I made a sign.",
+			"clearwater_antidote": ["The crew's been at the cistern again. I said don't drink from the cistern. I made a sign.",
+				"They took the sign down. They needed the wood. And then they had a drink from the cistern, to celebrate."],
 			"featherstep": "We've run out of rope, and we've not run out of cliff. You see my problem.",
-			"stormglass_draught": "Lightning's hit the crane three times. The same spot. I think it's got a grudge."},
+			"stormglass_draught": "Lightning's hit the crane three times. The same spot. I think it's got a grudge.",
+			"honeythroat_syrup": "I've lost my voice. This is me with it lost. The lads say it's been lovely and peaceful.",
+			"settlewell_bitters": "It was my turn to cook. I'd rather not say how many are down. It's all of them.",
+			"candlewatch_tonic": "We're setting mortar right through the night, and if one of them nods off in it, he'll be a feature.",
+			"gentlebeast_drops": "There's a mountain goat living on my scaffold. She's eaten two hats and a set of plans. I'm not angry. I just want a word."},
 		"yes": "Lovely. I'll wait here. I'll try and do it quietly. This is quiet. For me.",
 		"wait": "No rush! If you hear shouting outside, that's just them being friendly.",
 		"bye": "Ah well! Worth a knock. I'll tell them to be careful. They'll laugh.",
@@ -468,6 +528,12 @@ const NEED := {
 	"stormglass_draught": "There's a storm on the pass, and it knows my face.",
 	"weavers_clarity": "The paths out there lie to you. I need to see which one is true.",
 	"drakeheart_elixir": "I've found the drake. Now I have to stand in front of it.",
+	"honeythroat_syrup": "It's this cough. It's had me up three nights. Have you anything for it?",
+	"settlewell_bitters": "Something I ate has fallen out with me. Can you make the peace?",
+	"candlewatch_tonic": "I need to stay awake tonight. All of tonight.",
+	"stoutheart_cordial": "There's something I have to say to somebody, and I keep not saying it.",
+	"gentlebeast_drops": "It's for an animal. It's frightened, and I'd like it not to be.",
+	"rememberwell": "There's something I've forgotten, and I know that it mattered.",
 	"moonwell_dew": "They say you can brew what the Moonwell gives. I didn't believe it. I'd like to.",
 }
 
@@ -509,6 +575,10 @@ const SAYS := {
 	"level": ["I'm getting better at this.", "My hands knew what to do before I did."],
 	"low": ["I'm out of something. Time for a walk in the garden."],
 	"morning": ["Good morning, house."],
+	# the day's coming and going
+	"rush": ["Goodness. All right. One at a time, everybody.", "Oh, it's one of those days. Come in, come in, there's room.",
+		"Everyone at once, is it? I'd better get the big pot hot."],
+	"lull": ["Well. That's gone quiet.", "Quiet out there. I could get a few ahead while it lasts."],
 }
 
 
@@ -517,6 +587,12 @@ static func find(who: String) -> Dictionary:
 		if p.name == who:
 			return p
 	return {}
+
+
+## Every way this person has of needing that potion.
+static func problems(p: Dictionary, recipe: String) -> Array:
+	var said: Variant = (p.get("needs", {}) as Dictionary).get(recipe, NEED[recipe])
+	return said if said is Array else [said]
 
 
 ## The voice bank's name for one of this shop's people, or "".
@@ -541,7 +617,8 @@ static func lines_of(p: Dictionary) -> Array:
 			out.append([v, w])
 	var needs: Dictionary = p.get("needs", {})
 	for id: String in (NEED if needs.is_empty() else needs):
-		out.append([v, String(needs.get(id, NEED.get(id, "")))])
+		for s: String in problems(p, id):
+			out.append([v, s])
 	for scene: Array in p.get("story", []):
 		for l: Variant in scene:
 			if l is Dictionary:

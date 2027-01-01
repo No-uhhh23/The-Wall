@@ -18,6 +18,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	Controls.apply()   # the game registers its key actions at boot
+	MountVault.skipped = true
 	SaveGame.extra = {}
 	world = Node3D.new()
 	root.add_child(world)
@@ -42,6 +43,7 @@ func _initialize() -> void:
 	for info: Dictionary in MountCatalog.MOUNTS:
 		var m := Mount.new()
 		m.info = info
+		p.global_position = Vector3(0, 0.05, 0)      # the plain ends some 1300 m out
 		m.player = p
 		world.add_child(m)
 		m.global_position = p.global_position

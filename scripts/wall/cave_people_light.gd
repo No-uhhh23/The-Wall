@@ -52,7 +52,7 @@ func _soft(shine: float) -> OmniLight3D:
 	l.omni_range = 9.0
 	l.omni_attenuation = 0.0      # even over the whole body
 	l.light_specular = shine
-	l.light_cull_mask = 0xFFFFF & ~(CaveModel.CAVE_LAYER | CaveModel.LIT_LAYER)
+	l.light_cull_mask = 0xFFFFF & ~CaveModel.CAVE_LAYER
 	l.visible = false
 	add_child(l)
 	return l

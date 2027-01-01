@@ -45,7 +45,7 @@ const DEEDS := {
 	"long_trip": ["The Long Way Round", "Stay out 25 minutes and still come home.", "Long Walker"],
 	"sightseer": ["Just Looking", "Come home with nothing new at all.", "Sightseer"],
 	"gates_4": ["Wayfarer", "Cross through four different gates.", "Wayfarer"],
-	"gates_16": ["Keeper of Gates", "Cross through all sixteen gates.", "Keeper of Gates"],
+	"gates_16": ["Keeper of Gates", "Cross through all twenty gates.", "Keeper of Gates"],
 	"walk_10k": ["Long Road", "Walk ten kilometres beyond the Wall.", "Roadworn"],
 	"died_5": ["Moonwell Regular", "Be given back by the Moonwell five times.", "Twice-Born"],
 	"last_words": ["Keeper of Last Words", "Read twenty-five slates left by the fallen.", "Rememberer"],

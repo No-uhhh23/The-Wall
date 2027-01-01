@@ -11,6 +11,10 @@ const VIEWS := {
 	"mid": [Vector3(-60, 6, -190), Vector3(-30, 55, -300)],
 	"town": [Vector3(30, 3, 0), Vector3(0, 130, -300)],
 	"home": [Vector3(67, 9, -179), Vector3(20, 60, -300)],
+	"maw_town": [Vector3(7, 9, -121), Vector3(0, 62, -300)],
+	"maw_trail": [Vector3(-4, 9, -206), Vector3(0, 55, -300)],
+	"maw_side": [Vector3(-120, 9, -190), Vector3(0, 60, -290)],
+	"maw_foot": [Vector3(10, 9, -240), Vector3(0, 30, -300)],
 	"wide": [Vector3(-150, 6, -120), Vector3(120, 60, -300)],
 }
 
@@ -39,6 +43,15 @@ func _run() -> void:
 	ground.position = Vector3(0, 7.0, -60)
 	ground.material_override = ArtStyle.toon(Color(0.20, 0.24, 0.12))
 	world.add_child(ground)
+	var dark := MeshInstance3D.new()      # the cave is not built here
+	dark.mesh = BoxMesh.new()
+	dark.mesh.size = Vector3(40, 110, 1)
+	dark.position = Vector3(0, 55, OutpostBuilder.WALL_Z - 14.0)
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.004, 0.005, 0.007)
+	dark.material_override = ink
+	world.add_child(dark)
 	var wall := TheWall.new()
 	wall.position = Vector3(0, 7.0, OutpostBuilder.WALL_Z)
 	wall.fissure_x = 0.0

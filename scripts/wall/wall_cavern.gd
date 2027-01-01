@@ -4,7 +4,7 @@ extends Node3D
 ##
 ## One gaping crack splits the foot of the Wall (TheWall fissure_x: the face
 ## mesh leaves it open). Behind it the rock is a cave you wander through:
-## winding tunnels between chambers, forks, a few dead ends. The 16 shafts
+## winding tunnels between chambers, forks, a few dead ends. The 20 shafts
 ## start as plain doorways cut into the cave walls (CarvedDoorway): the easy
 ## lands near the crack, the hard ones deep in.
 ##
@@ -41,6 +41,10 @@ const ROOMS := [
 const LINKS := [[0, 1, 6.5], [0, 2, 7.0], [1, 3, 6.0], [1, 4, 5.5], [2, 5, 6.5], [3, 6, 6.0], [5, 6, 5.5], [3, 2, 5.0]]
 ## Dead-end passages to wander into: [from room, toward].
 const SPURS := [[4, Vector3(-120, 6, -560)], [2, Vector3(105, 6, -412)], [6, Vector3(-40, 5, -630)]]
+## The four gates to the lands of the north (Noah, Dec 31), after the sixteen: at the back of a hall
+## ("room") or where a dead end ends ("spur", an index into SPURS). Easiest first, like the rest.
+const LATE_DOORS := [["spur", 1], ["spur", 0], ["room", 5], ["spur", 2]]
+const EARLY := 16
 ## Rock columns left standing in the halls: [x, z, radius].
 const COLUMNS := [[-6, -398, 3.2], [58, -446, 3.6], [74, -520, 3.0], [-62, -414, 2.6]]
 
@@ -56,11 +60,13 @@ var _pads: Array = []        # doorways as the field sees them: [pos, out, bound
 ## points a..b, cave-local) and which room each doorway opens from.
 var tunnels := {}
 var door_rooms: Array[int] = []
+var door_spurs := {}          # doorway -> the dead end it stands in (points from its hall outward)
+var _spur_ways: Array[PackedVector3Array] = []
 var _body: StaticBody3D
 
 
-## spawns: BeyondTravel spawn keys, easiest first. names: shaft names (same order).
-func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void:
+## spawns: BeyondTravel spawn keys, easiest first.
+func build(p_fx: float, p_shape: WallShape, spawns: Array) -> void:
 	plan(p_fx, p_shape, spawns.size())
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
@@ -79,10 +85,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		d.position = spot[0]
 		var out: Vector3 = spot[1]
 		d.rotation.y = atan2(out.x, out.z)   # +z out of the doorway, into the cave
-		await d.build(ShaftGate.region_for_spawn(spawns[k]), 4177 + k * 31, names[k],
-			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
-		await Pace.rest("cavern: doorway")
 	CaveDressing.shade_from_sun(self)
 
 
@@ -197,7 +200,7 @@ func _plan_tunnels() -> void:
 	for l: Array in LINKS:
 		tunnels[Vector2i(l[0], l[1])] = _wind(ROOMS[l[0]][0], ROOMS[l[1]][0], float(l[2]), rng)
 	for s: Array in SPURS:
-		_wind(ROOMS[s[0]][0], s[1], 4.5, rng)
+		_spur_ways.append(_wind(ROOMS[s[0]][0], s[1], 4.5, rng))
 
 
 ## A tunnel that wanders between a and b in a few bends.
@@ -218,7 +221,8 @@ func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> Pack
 
 ## Doorways: in each room, march out from the middle until the rock, then cut
 ## a short tunnel behind each door into the field. Easy lands get the first.
-func _plan_doors(n: int) -> void:
+func _plan_doors(all: int) -> void:
+	var n := mini(all, EARLY)      # these stand where people have learned to find them
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 991
 	# Doorway 0 (the first, lowest gate) is cut into the side of the crack
@@ -242,8 +246,27 @@ func _plan_doors(n: int) -> void:
 				var dir := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
 				if _try_door(Vector3(c.x, 0, c.z), dir, ri):
 					placed += 1
-	if _door_spots.size() < n:
-		push_warning("WallCavern: only %d of %d doorways found room" % [_door_spots.size(), n])
+	for k in all - n:
+		_late_door(LATE_DOORS[k], rng)
+	if _door_spots.size() < all:
+		push_warning("WallCavern: only %d of %d doorways found room" % [_door_spots.size(), all])
+
+
+func _late_door(spot: Array, rng: RandomNumberGenerator) -> void:
+	if spot[0] == "room":
+		var c: Vector3 = ROOMS[spot[1]][0]
+		for t in 200:
+			if _try_door(Vector3(c.x, 0, c.z), Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU), spot[1]):
+				return
+		return
+	var way: PackedVector3Array = _spur_ways[spot[1]]
+	var end := way[way.size() - 1]
+	var on := (end - way[way.size() - 2]) * Vector3(1, 0, 1)
+	for t in 24:      # straight on where the way ends, or a little to one side
+		var turn := deg_to_rad(7.0) * ceilf(t * 0.5) * (1.0 if t % 2 else -1.0)
+		if _try_door(Vector3(end.x, 0, end.z), on.normalized().rotated(Vector3.UP, turn), SPURS[spot[1]][0]):
+			door_spurs[_door_spots.size() - 1] = way
+			return
 
 
 ## Walks from `from` along `dir` to the rock and cuts a doorway there if the

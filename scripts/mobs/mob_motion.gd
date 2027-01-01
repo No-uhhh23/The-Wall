@@ -240,6 +240,9 @@ static func _ang(v: Vector3) -> float:
 
 
 ## Advances the stride and puts every foot where the stride wants it.
+var _flat := 1.0
+
+
 func _step(delta: float, reach: float, quick: float) -> void:
 	var v := rig.move_speed / maxf(rig.size, 0.1)
 	_speed = lerpf(_speed, v, clampf(delta * 9.0, 0.0, 1.0))
@@ -266,6 +269,9 @@ func _step(delta: float, reach: float, quick: float) -> void:
 		_duty = lerpf(_duty, 0.20, flat_out)
 		longest = lerpf(longest, 1.7, flat_out)
 	_stride = minf(_hip * (0.45 + 0.75 * fr) * reach, _hip * longest * reach)
+	if poses and poses.ridden:           # the quicker the bounds, the flatter: no back flies up and down like a hammer
+		var w := TAU * pace * _duty / maxf(_stride, 0.05)
+		_flat = lerpf(_flat, clampf(10.0 / maxf(w * w, 1.0) / (0.10 * _hip * rig.size), 0.12, 1.0), 1.0 - exp(-5.0 * delta))
 	beat = fposmod(beat + delta * pace * _duty / maxf(_stride, 0.05) * quick, 1.0)
 	rig._phase = beat * TAU
 	var dir := rig.move_dir
@@ -321,6 +327,18 @@ func _hold(l: Dictionary, amount: float, at: Vector3, pitch := 0.0) -> void:
 	l.pose_pitch = pitch
 
 
+## A mount on uneven ground: how much higher each foot's place is (metres), and how far the feet hang towards the tail.
+var _more: PackedFloat32Array
+var _hang := 0.0
+
+
+func stand(more: PackedFloat32Array, hang: float, size: float) -> void:
+	_more = more
+	for i in _more.size():
+		_more[i] /= size
+	_hang = hang * _hip
+
+
 ## Bends every leg from the posed body to its foot.
 func _plant() -> void:
 	if legs.is_empty():
@@ -339,6 +357,9 @@ func _plant() -> void:
 	for l in legs:
 		var k: float = l.hold
 		var at: Vector3 = (l.foot as Vector3) + (l.at as Vector3).lerp(l.pose, k)
+		if not _more.is_empty():
+			var firm := 1.0 - (maxf(poses.fly, float(poses.leap)) if poses else 0.0)
+			at += Vector3(0.0, _more[l.index], _hang) * firm
 		if l.has("yaw"):
 			_reach_spider(l, inv * at)
 			continue
@@ -400,9 +421,9 @@ func quadruped(delta: float) -> void:
 	var trot_bob := cos(beat * TAU * 2.0)
 	var bound := sin(beat * TAU)
 	var pos := Vector3(0.0, 0.0, 0.0)
-	pos.y += (trot_bob * 0.030 * (1.0 - _gallop) + (0.05 + bound * 0.10) * _gallop) * h * g + breath * 0.008
+	pos.y += (trot_bob * 0.030 * (1.0 - _gallop) + (0.05 + bound * 0.10) * _gallop * _flat) * h * g + breath * 0.008
 	pos.x = sin(beat * TAU) * 0.035 * h * g * (1.0 - _trot) + sin(t * 0.7) * 0.012 * calm
-	var rot := Vector3(cos(beat * TAU) * 0.13 * _gallop * g, sin(beat * TAU) * 0.035 * g * (1.0 - _gallop), sin(beat * TAU) * 0.03 * g * (1.0 - _gallop))
+	var rot := Vector3(cos(beat * TAU) * 0.13 * _gallop * sqrt(_flat) * g, sin(beat * TAU) * 0.035 * g * (1.0 - _gallop), sin(beat * TAU) * 0.03 * g * (1.0 - _gallop))
 	rot.z -= clampf(_turn * 0.045, -0.18, 0.18) * g
 	var neck := Vector3(0.05 * calm + breath * 0.025 - 0.10 * _gallop * g + trot_bob * 0.035 * g, look, 0.0)
 	neck.x -= rot.x * 0.6

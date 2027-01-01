@@ -127,11 +127,11 @@ float tp_brook(float z) {
 
 // Stones that came down from the Wall: Rise.scree() (rise.gd), change both together.
 float tp_scree(vec2 xz) {
-	if (xz.y > -268.0 || abs(xz.x) > 2300.0) {
+	if (xz.y > -244.0 || abs(xz.x) > 2300.0) {
 		return 0.0;
 	}
-	float front = -289.0 + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
-	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * smoothstep(11.5, 16.0, abs(xz.x));
+	float front = -289.0 + 31.0 * (1.0 - smoothstep(92.0, 148.0, abs(xz.x))) * (1.0 - 0.28 * (1.0 - smoothstep(48.0, 100.0, abs(xz.x)))) * smoothstep(7.0, 12.0, abs(xz.x + 95.0)) + 16.0 * (1.0 - smoothstep(40.0, 84.0, abs(xz.x))) + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * max(smoothstep(11.5, 16.0, abs(xz.x)), 0.8 * smoothstep(-261.0, -272.0, xz.y + 2.0 * sin(xz.x * 0.7)));
 }
 
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
@@ -151,9 +151,15 @@ float tp_wood(vec2 xz) {
 
 // The ground from the town's lawn to the foot of the Wall, one painting.
 // wood: tp_wood(), shade: hollows in the lawn, bare earth in the wood.
+// Toward the great maw in the Wall the grass is duller and darker, by and by.
+vec3 tp_sombre(vec3 c, vec2 xz) {
+	float k = smoothstep(-176.0, -236.0, xz.y) * (1.0 - smoothstep(70.0, 170.0, abs(xz.x)));
+	return mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 1.03, 0.95), 0.42) * 0.62, k);
+}
+
 vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float patches, out float shade) {
 	if (wood >= 1.0) {
-		return tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), patches, shade);
+		return tp_sombre(tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), patches, shade), xz);
 	}
 	float p2;
 	float s2;
@@ -164,7 +170,7 @@ vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float pa
 		patches = mix(patches, p2, wood);
 		shade = mix(shade, s2, wood);
 	}
-	return c;
+	return tp_sombre(c, xz);
 }
 
 // The grass of the manor that is yours is kept short (homestead_site.gd): x, z, half its side, 1 when there is one.
@@ -415,8 +421,8 @@ vec3 tp_afar(vec3 c, vec2 xz, float wide, float dist, float worn, float wood) {
 			float drift = smoothstep(0.60, 0.78, sn_fbm(q * 0.093 + 140.0) + (tuft - 0.5) * 0.30) * fine * (1.0 - wood);
 			if (drift > 0.0) {
 				float kind = sn_noise(q * 0.021 + 5.0);
-				vec3 bloom = kind < 0.42 ? vec3(0.62, 0.58, 0.44) : (kind < 0.6 ? vec3(0.56, 0.42, 0.10) : vec3(0.36, 0.27, 0.46));
-				f = mix(f, bloom, drift * 0.42 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
+				vec3 bloom = kind < 0.42 ? vec3(0.44, 0.42, 0.27) : (kind < 0.6 ? vec3(0.50, 0.37, 0.09) : vec3(0.30, 0.22, 0.34));      // never paler than the grass can bear: it read as spilt lime
+				f = mix(f, bloom, drift * 0.34 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
 			}
 		}
 	}

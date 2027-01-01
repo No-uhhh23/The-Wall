@@ -43,6 +43,7 @@ uniform float cloud_scale = 1.2;
 uniform float cloud_speed = 0.004;
 uniform float overcast : hint_range(0.0, 1.0) = 0.0;      // rain and ash beyond the Wall: one heavy lid over it all
 uniform vec3 overcast_tint = vec3(0.7);                   // of the clouds' own shade at this hour
+uniform float veils : hint_range(0.0, 1.0) = 0.0;         // over the crystal land beyond: curtains of light, by day too
 group_uniforms;
 
 float sky_hash(vec2 p) {
@@ -176,6 +177,25 @@ void sky() {
 			lid = mix(haze_color.rgb, lid, smoothstep(0.0, 0.22, h));
 			col = mix(col, lid, overcast);
 		}
+	}
+	if (veils > 0.001 && h > 0.0) {
+		// Thin folded curtains, gathered layer over layer from their bright foot up into violet; half the sky stays quiet.
+		vec3 light = vec3(0.0);
+		vec2 way = d.xz / (h + 0.16);
+		const vec2 AHEAD = vec2(-0.77, -0.64);      // the greatest of them hangs over the vale before the first gate
+		for (int i = 0; i < 24; i++) {
+			float k = (float(i) + 0.5) / 24.0;
+			vec2 q = way * (1.0 + k * 0.75);
+			vec2 bent = q + (vec2(sky_noise(q * 1.1 + 3.0), sky_noise(q * 1.1 + 17.0)) - 0.5) * 1.1;
+			float side = dot(q, vec2(-AHEAD.y, AHEAD.x));
+			float swing = sin(side * 1.35 + 0.6 + TIME * 0.011) * 0.42 + (sky_noise(vec2(side * 2.1 + TIME * 0.013, 5.0)) - 0.5) * 0.85 + (sky_noise(vec2(side * 6.0, 9.0)) - 0.5) * 0.16;
+			float great = smoothstep(0.085, 0.0, abs(dot(q, AHEAD) - 2.15 - swing));
+			float lone = smoothstep(0.035, 0.0, abs(sky_noise(bent * vec2(0.8, 0.6) + 31.0 + TIME * 0.004) - 0.5)) * smoothstep(0.55, 0.72, sky_noise(way * 0.5 + 7.3)) * 0.6;
+			float rays = 0.35 + 0.9 * sky_noise(vec2(side * 17.0 + TIME * 0.05, 1.0));
+			vec3 hue = mix(vec3(0.20, 1.0, 0.70), vec3(0.62, 0.30, 1.0), smoothstep(0.05, 0.65, k));
+			light += hue * max(great, lone) * rays * exp(-k * 2.3) * smoothstep(0.0, 0.10, k);
+		}
+		col += light * 0.26 * veils * (1.0 - overcast) * smoothstep(0.02, 0.16, h);
 	}
 	COLOR = col;
 }

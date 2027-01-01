@@ -696,7 +696,7 @@ func _page_people() -> void:
 	var today: Dictionary = Brewing.today()
 	_title(_left, "People")
 	_left.add_child(_ink("Today: %d served, %d gold. %s" % [int(today.get("served", 0)), int(today.get("gold", 0)),
-		"That was everyone for today." if int(today.came) >= Brewing.day_limit() else "The door is open until dusk."], 15, "italic", FADED, true))
+		"That was everyone for today." if Brewing.day_done() else "The door is open until dusk."], 15, "italic", FADED, true))
 	var list := _list(_left, 2)
 	var met: Array = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return not Brewing.memory(p.name).is_empty())
 	if met.is_empty():

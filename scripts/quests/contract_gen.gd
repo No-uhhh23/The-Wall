@@ -183,6 +183,7 @@ const BIOME_OF := {
 	&"old_root_grove": B.DEEPWOOD, &"frostpeak_ledge": B.FROSTPEAKS, &"mirefen_shallows": B.MIREFEN, &"sunken_fen": B.MIREFEN,
 	&"sunscar_mesa": B.BADLANDS, &"redrock_canyon": B.BADLANDS, &"ashen_verge": B.ASHEN, &"cinder_hollow": B.ASHEN,
 	&"shimmer_glade": B.SHIMMER, &"glasswind_steppe": B.SHIMMER, &"stonehorn_rise": B.HIGHLANDS, &"highcrag_pass": B.HIGHLANDS,
+	&"everfall": B.EVERFALL, &"saltmirror": B.SALTMIRROR, &"nightfold": B.NIGHTFOLD, &"wreckers_shore": B.SHORE,
 }
 
 

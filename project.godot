@@ -24,6 +24,7 @@ Loading="*res://scripts/ui/loading/loading_screen.gd"
 People="*res://scripts/people/people.gd"
 Secrets="*res://scripts/secrets/secrets.gd"
 SideQuests="*res://scripts/quests/side_quests.gd"
+Together="*res://scripts/net/together.gd"
 
 [display]
 
@@ -57,6 +58,14 @@ night_amount={
 turf_litter={
 "type": "sampler2D",
 "value": "res://art/textures/turf/litter.png"
+}
+ride_net={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
+}
+ride_backs={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
 }
 litter_map={
 "type": "sampler2D",

@@ -69,6 +69,8 @@ var rider: Adventurer = null
 var flying := false
 var climbing := false
 
+var _ground := preload("res://scripts/mounts/mount_ground.gd").new()
+var _firm := 1.0           # 1 on its feet .. 0 in the air
 var _seat_y := 1.3          # top of the saddle above the ground, metres
 var _half := Vector3(0.4, 0.8, 1.0)
 var _body: StaticBody3D
@@ -140,6 +142,7 @@ func get_up() -> void:
 
 
 func _ready() -> void:
+	process_priority = -5      # before the rider's look: it sits where the saddle is in this very picture
 	# Between the player's controls (-10) and the body's move (0), so the
 	# flight and climb forces land in the same tick as the keys.
 	process_physics_priority = -5
@@ -387,12 +390,14 @@ func ride(who: Adventurer = player) -> void:
 	MountVault.get_on(who, self)
 	rider = who
 	_saved = {"walk": who.walk_speed, "sprint": who.sprint_speed, "jump": who.jump_velocity,
-		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle}
+		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle,
+		"snap": who.floor_snap_length}
 	who.mount = self
 	_ground_speeds()
 	who.jump_velocity = float(info.jump)
 	who.acceleration = 24.0   # an animal's weight: a touch slower to get going and to stop
 	who.turn_speed = 7.0
+	who.floor_snap_length = 0.45      # downhill at a gallop the ground drops away faster than it falls
 	if ability() == "surefoot":
 		who.floor_max_angle = deg_to_rad(SUREFOOT_ANGLE)
 	_body.collision_layer = 0
@@ -436,6 +441,7 @@ func dismount(step_off := true) -> void:
 		who.acceleration = _saved.get("accel", 30.0)
 		who.turn_speed = _saved.get("turn", 10.0)
 		who.floor_max_angle = _saved.get("floor", deg_to_rad(52.0))
+		who.floor_snap_length = _saved.get("snap", 0.1)
 		who.gravity_scale = 1.0
 		if who.look:
 			who.look.walk_speed = who.walk_speed
@@ -444,6 +450,7 @@ func dismount(step_off := true) -> void:
 			who.look.seat_pitch = 0.0
 			who.look.seat_roll = 0.0
 			who.look.seat_shift = Vector3.ZERO
+			who.look.rides = null
 			who.look.seated = false
 			MountVault.stop(who.look)
 			rig.held_by(null)
@@ -467,6 +474,7 @@ func dismount(step_off := true) -> void:
 	rig.fly = 0.0
 	rig.vert_speed = 0.0
 	rig.airborne = false
+	rig.set_process(true)
 	_body.collision_layer = 0 if _under_foot else 1
 	_body.collision_mask = 0 if _under_foot else 1
 	_hint.visible = false
@@ -655,6 +663,8 @@ func _process(delta: float) -> void:
 		rig.turn_rate = 0.0
 		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
 		Notices.ask(self, "interact", "Ride %s" % info.name if _meant() else "")
+	if rider == null:
+		_on_its_own(delta)
 	_scent_t -= delta
 	if _scent_t <= 0.0:
 		_scent_t = 0.5
@@ -702,6 +712,21 @@ func stroke() -> void:
 			return
 
 
+## With nobody up: it stands and runs along the ground as it lies.
+func _on_its_own(delta: float) -> void:
+	if rig.lying() > 0.05:
+		return
+	_ground.step(self, 1.0 - clampf(rig.fly * 2.0, 0.0, 1.0), 0.0, _seat_y, delta)
+	rig.basis = _ground.basis.scaled_local(rig.scale)
+	rig.position = _ground.origin
+
+
+## The height of what lies under a place, up to `room` metres above or below it: NAN for nothing, or a wall.
+func floor_under(p: Vector3, room: float) -> float:
+	var hit := _floor_hit(p + Vector3.UP * room, p - Vector3.UP * room)
+	return NAN if hit.is_empty() or (hit.normal as Vector3).y < 0.35 else (hit.position as Vector3).y
+
+
 func _follow_rider(delta: float) -> void:
 	# The rider's look is drawn between physics ticks; follow it, not the
 	# stepped body, so the two never drift apart on a fast screen.
@@ -731,17 +756,17 @@ func _follow_rider(delta: float) -> void:
 	var climb_pitch := _climb_w * 1.25
 	var s := Vector3(0, _seat_y, 0)
 	var R := Basis(Vector3.RIGHT, climb_pitch)
-	rig.basis = R.scaled_local(rig.scale)        # turning it must not undo its size
-	rig.position = s - R * s
+	_firm = move_toward(_firm, 1.0 if _off_floor < 0.12 and _fly_w < 0.5 else 0.0, delta * (9.0 if _off_floor <= 0.0 else 5.0))
+	_ground.step(self, _firm * (1.0 - _climb_w), 0.0 if flying or climbing or rider.swimming else rider.velocity.y, _seat_y, delta)
+	rig.basis = (_ground.basis * R).scaled_local(rig.scale)        # turning it must not undo its size
+	rig.position = _ground.origin + _ground.basis * (s - R * s)
+	# The animal moves first, then its rider with it, in the same picture.
+	rig.set_process(false)
+	rig._process(delta)
 	if look and is_instance_valid(look):
-		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
-		if rig.carries():          # a big back moves: the rider goes with the saddle
-			var on := rig.seat_now()
-			var lean := on.basis.get_euler()
-			look.seat_height = _seat_height_for(rider) + on.origin.y
-			look.seat_shift = Vector3(on.origin.x, 0.0, on.origin.z)
-			look.seat_pitch = climb_pitch * 0.85 + lean.x * 0.8
-			look.seat_roll = lean.z * 0.85
+		if look.rides == null:
+			look.rides = RiderMotion.new()
+		look.rides.step(look, rig, rider.velocity, climb_pitch, delta, _ground)
 
 
 ## The nearest pack you could take without getting down (freed ones count

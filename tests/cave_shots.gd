@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the caves behind the Wall without the outpost round them (~1 min).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
-##     --path . --script res://tests/cave_shots.gd -- <out dir> <view,view|all> [hour,hour] [who|lily]
+##     --path . --script res://tests/cave_shots.gd -- <out dir> <view,view|all|g0..g19> [hour,hour] [who|lily|sealed]
 ## "lily" stands Lily (lit by the real day and night) 3 m before the camera: does she sit in the
 ## rock's light? (Views p_*; Vulkan shows people as the PC does: --rendering-method forward_plus.)
 
@@ -71,7 +71,7 @@ func _initialize() -> void:
 	var cave := WallCavern.new()
 	world.add_child(cave)
 	var t := Time.get_ticks_msec()
-	await cave.build(OutpostBuilder.FISSURE_X, shape, spawns, OutpostBuilder.SHAFT_NAMES.duplicate())
+	await cave.build(OutpostBuilder.FISSURE_X, shape, spawns)
 	print("cave up in %d ms" % (Time.get_ticks_msec() - t))
 	ob.free()
 	var cam := Camera3D.new()
@@ -87,6 +87,12 @@ func _initialize() -> void:
 	cap.height = 1.8
 	who.mesh = cap
 	world.add_child(who)
+	if args.size() > 3 and args[3] == "sealed":      # as on a new game (main.gd _seal_if_locked)
+		for door: Node3D in cave.doors:
+			var seal := GateSeal.new()
+			door.add_child(seal)
+			seal.position = Vector3(0, 0, -1.6)
+			seal.build(CarvedDoorway.HW * 2.0 - 0.1, door.height, Color(0.80, 0.62, 0.42), true)
 	var lily: CharacterLook = null
 	if args.size() > 3 and args[3] == "lily":
 		lily = CharacterLook.new()
@@ -99,14 +105,21 @@ func _initialize() -> void:
 		for i in 10:
 			await process_frame
 	for k: String in only:
-		var v: Array = VIEWS[k]
+		var v: Array = VIEWS.get(k, [])
+		if v.is_empty():      # gate 7: "g7" from the way, "n7" its name, "s7" from the side, "i7" from inside
+			var door: Node3D = cave.doors[int(k.substr(1))]
+			var from: Array = {"g": [Vector3(2.6, 2.4, 9.5), Vector3(0, 3.7, 0)], "n": [Vector3(0.6, 3.2, 5.0), Vector3(0, 5.9, 0)], "s": [Vector3(4.6, 1.9, 3.6), Vector3(-1.0, 2.8, -0.6)], "i": [Vector3(0.4, 1.9, 1.2), Vector3(-0.2, 2.2, -6)]}[k[0]]
+			v = [door.transform * from[0], door.transform * from[1]]
+			var wall := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(door.transform * Vector3(0, 2.6, 1.5), v[0]))
+			if k[0] == "g" and not wall.is_empty():      # (a narrow way: as far back as there is air)
+				v[0] = wall.position.lerp(door.transform * Vector3(0, 2.6, 1.5), 0.12)
 		cam.global_position = v[0]
 		cam.look_at(v[1])
 		var at: Vector3 = v[0] + (v[1] - v[0]) * Vector3(1, 0, 1) * 0.35
 		if lily:
 			at = v[0] + ((v[1] - v[0]) * Vector3(1, 0, 1)).normalized() * 3.0
 		var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, 5, at.z), Vector3(at.x, -4, at.z)))
-		who.visible = args.size() > 3 and lily == null and not hit.is_empty()
+		who.visible = args.size() > 3 and args[3] == "who" and not hit.is_empty()
 		if who.visible:
 			who.position = hit.position + Vector3.UP * 0.9
 		if lily and not hit.is_empty():

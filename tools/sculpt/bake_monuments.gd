@@ -92,6 +92,32 @@ func _shape(into: String, faces: PackedVector3Array, most: int) -> void:
 			if idx.size() / 3 > most:
 				idx = im.get_surface_lod_indices(0, l)
 		a[Mesh.ARRAY_INDEX] = idx
+	# Sharply carved scans will not thin out: their corners are then gathered into ever wider cells.
+	var cell := 90.0
+	while idx.size() / 3 > most * 3 / 2 and cell > 8.0:
+		var into_: Array[int] = []
+		into_.resize(v.size())
+		var first := {}
+		for i in v.size():
+			var at := Vector3i((v[i] * cell).round())
+			if not first.has(at):
+				first[at] = i
+			into_[i] = first[at]
+		idx = PackedInt32Array()
+		var seen := {}
+		var whole: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, whole.size(), 3):
+			var t := [into_[whole[i]], into_[whole[i + 1]], into_[whole[i + 2]]]
+			if t[0] == t[1] or t[1] == t[2] or t[2] == t[0]:
+				continue
+			var key := t.duplicate()
+			key.sort()
+			if seen.has(key):
+				continue
+			seen[key] = true
+			idx.append_array(PackedInt32Array(t))
+		cell *= 0.8
+	a[Mesh.ARRAY_INDEX] = idx
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(_corners(a))
 	ResourceSaver.save(shape, "res://models/beyond/%s_shape.res" % into, ResourceSaver.FLAG_COMPRESS)

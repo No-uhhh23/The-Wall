@@ -251,6 +251,30 @@ func _physics_interval() -> int:
 	return 2 if d2 < 6400.0 else 4
 
 
+## A mount that isn't flying has nothing to push against in the air: from the moment its feet leave the ground until they
+## touch it again it keeps its speed and its direction. Wedged somewhere on the way, it may turn and get out.
+var _leaping := false
+var _leap := Vector3.ZERO
+var _wedged := 0.0
+
+
+func _in_a_leap(target: Vector3, delta: float) -> bool:
+	var aloft := mount != null and not is_on_floor() and gravity_scale > 0.0 and not swimming and push_weight <= 0.0 and not is_stepping()
+	if not aloft:
+		_leaping = false
+		_wedged = 0.0
+		return false
+	if not _leaping:
+		_leaping = true
+		_wedged = 0.0
+		_leap = Vector3(velocity.x, 0.0, velocity.z)
+	if _leap.length() < 1.0 and target.length() > 1.0:      # from a stand, or up against a rock: where it first wants to go
+		_leap = target * 0.5
+	if _wedged < 0.35:
+		_wedged = _wedged + delta if get_real_velocity().length() < 0.6 else 0.0
+	return _wedged < 0.35
+
+
 ## Not fighting, falling, swimming, riding or dead.
 func is_calm() -> bool:
 	if push_weight > 0.0 or swimming or mount != null or velocity.y < -8.0:
@@ -332,6 +356,8 @@ func _physics_process(delta: float) -> void:
 	var go := move_intent + _aside * move_intent.length()
 	var target := go.limit_length(minf(move_intent.length(), 1.0)) * speed
 	var quick := acceleration * (3.0 if door_drag < 1.0 else 1.0)
+	if _in_a_leap(target, delta):       # a mount off its feet flies on the way it left the ground
+		target = _leap
 	velocity.x = move_toward(velocity.x, target.x, quick * delta)
 	velocity.z = move_toward(velocity.z, target.z, quick * delta)
 	if push_weight > 0.0:
@@ -339,6 +365,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, push_velocity.z, push_weight)
 
 	var facing := face_dir if face_dir.length_squared() > 0.01 else go * move_scale
+	if _leaping and _wedged < 0.35:
+		facing = _leap if _leap.length() > 1.0 else Vector3.ZERO
 	if facing.length_squared() > 0.01:
 		var yaw := atan2(-facing.x, -facing.z)
 		rotation.y = lerp_angle(rotation.y, yaw, clampf(turn_speed * delta, 0.0, 1.0))

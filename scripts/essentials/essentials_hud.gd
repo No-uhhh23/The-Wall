@@ -369,7 +369,7 @@ func _draw_strip() -> void:
 			var tip := x + dir * 19.0
 			_strip.draw_colored_polygon(PackedVector2Array([Vector2(tip, y), Vector2(tip - dir * 6, y - 6), Vector2(tip - dir * 6, y + 6)]), MarkSigns.STAR if star else MarkSigns.LIGHT)
 			continue
-		if absf(off) < 14.0 or m.kind in ["quest", "pin", "robber"]:
+		if absf(off) < 14.0 or m.kind in ["quest", "pin", "robber", "friend"]:
 			var dist := Vector2(m.pos.x - p.x, m.pos.z - p.z).length()
 			var txt := "%s  %d m" % [m.label, int(dist)] if m.label != "" else "%d m" % int(dist)
 			var tw := body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

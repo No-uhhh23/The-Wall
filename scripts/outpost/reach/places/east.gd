@@ -386,7 +386,7 @@ static func finish_shipyard(root: Node3D, reach: Reach) -> void:
 		root.add_child(TownFx.smoke(Vector3(on.x, ReachShape.ground(on.x, on.y) + 1.2, on.y)))
 	var c := ReachPlaces.at("shipyard")
 	var gate := Vector2(c.x - 15.0, ReachShape.road(c.x - 15.0) + 5.0)
-	Carving.place(Carving.post(root, Vector3(gate.x, ReachShape.ground(gate.x, gate.y) - 0.05, gate.y), 150.0, "The Last Shipyard"), "The Last Shipyard", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(gate.x, ReachShape.ground(gate.x, gate.y) - 0.05, gate.y), 150.0, "The Last Shipyard", 0.0, true), "The Last Shipyard", Vector3(c.x, 0, c.y))
 	for q: Vector2 in [Vector2(-9.6, 14.5), Vector2(0, -8.0), Vector2(14.0, -8.0)]:
 		TownFx.light(root, Vector3(c.x + q.x, ReachShape.ground(c.x, c.y) + 2.6, c.y + q.y), Color(1, 0.68, 0.38), 1.5, 13.0)
 	for q: Vector3 in [Vector3(-15.0, 5.0, 15.0), Vector3(-14.0, 5.0, -9.0), Vector3(15.0, 5.0, 14.0)]:      # what the bright grass and the Wall throw back at her sides
@@ -645,7 +645,7 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 		sunlit(n)
 		reach.sway(n, 0.07 + 0.02 * (k % 3), 0.35 + 0.06 * k)
 	var s := Vector2(c.x - 13.0, ReachShape.road(c.x - 13.0) + 4.5)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Kite Meadow"), "Kite Meadow", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Kite Meadow", 0.0, true), "Kite Meadow", Vector3(c.x, 0, c.y))
 
 
 ## Thin new cloth in the wind: the sun comes through it, and no weather has bleached it yet.
@@ -789,7 +789,7 @@ static func draw_wreck_b(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wrec
 static func finish_wreck_a(root: Node3D, _reach: Reach) -> void:
 	var c := ReachPlaces.at("wreck_a")
 	var s := Vector2(c.x - 14.0, ReachShape.road(c.x - 14.0) + 4.6)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Wreck Orchard"), "Wreck Orchard", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Wreck Orchard", 0.0, true), "Wreck Orchard", Vector3(c.x, 0, c.y))
 
 
 # ---------------------------------------------------------------- the cloth mills
@@ -923,19 +923,39 @@ static func finish_mill_a(root: Node3D, reach: Reach) -> void:
 	_sails(root, reach, 0)
 	var c := ReachPlaces.at("mill_a")
 	var s := Vector2(c.x - 14.0, ReachShape.road(c.x - 14.0) + 4.6)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "The Cloth Mills"), "The Cloth Mills", Vector3(c.x + 75.0, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "The Cloth Mills", 0.0, true), "The Cloth Mills", Vector3(c.x + 75.0, 0, c.y))
 static func finish_mill_b(root: Node3D, reach: Reach) -> void: _sails(root, reach, 1)
 static func finish_mill_c(root: Node3D, reach: Reach) -> void: _sails(root, reach, 2)
 
 
 # ---------------------------------------------------------------- the beacon
 
+## How far out the face of the tower's stones lies at a height over its foot (as Towers._drum lays them).
+static func beacon_face(y: float) -> float:
+	return lerpf(3.5, 2.4, pow(clampf((y + 0.6) / 14.1, 0.0, 1.0), 0.8)) + 0.03
+
+
+## Stands at the tower's face, y up along it, z out of it. a = PI / 2 is the door's side, 0 the brink's, PI the Wall's.
+static func _on_face(a: float, y: float, out := 0.0) -> Transform3D:
+	var rad := beacon_face(y) + out
+	return Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3(cos(a) * rad, y, sin(a) * rad))
+
+
+static func _ring(tm: TownMesh, c: Vector3, rad: float, thick: float, flat: bool, sides := 20) -> void:
+	var pts := []
+	for k in sides + 1:
+		var a := TAU * k / sides
+		pts.append(c + (Vector3(cos(a), 0, sin(a)) if flat else Vector3(cos(a), sin(a), 0)) * rad)
+	tm.tube(pts, W._radii(sides + 1, thick, thick), "iron_rust", 8)
+
+
 static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 	var c := ReachPlaces.at("beacon")
-	West.hut(tm, h, c + Vector2(-13.5, -4.0), -70.0)
-	Towers._in(tm, h, c, -90.0)
+	tm.weather()
+	West.hut(tm, h, c + ReachPlaces.SHELTER, 8.0, false)
+	var low := Towers._in(tm, h, c, -90.0)
 	var r := J.dice(6501)
-	Towers._drum(tm, -0.6, 13.5, 3.5, 2.4, 26, "ancient_cut", 6500, 0.0, 0.0)
+	Towers._drum(tm, -0.6, 13.5, 3.5, 2.4, 26, "ancient_cut", 6500, 0.0, 0.0, [], 4)
 	tm.add_shape(TownMesh.cyl_shape(3.4, 14.0), Transform3D(Basis(), Vector3(0, 6.5, 0)), "stone")
 	for q in 16:
 		var a := TAU * q / 16.0
@@ -944,79 +964,132 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 		var a := TAU * q / 6.0
 		var d := Vector3(cos(a), 0, sin(a))
 		tm.tube([d * 1.0 + Vector3(0, 13.6, 0), d * 1.75 + Vector3(0, 14.6, 0), d * 1.7 + Vector3(0, 16.0, 0), d * 0.7 + Vector3(0, 17.4, 0), Vector3(0, 17.9, 0)], [0.10, 0.09, 0.08, 0.07, 0.05], "iron_rust", 8)
-	for y: float in [14.6, 15.8]:
-		W._hoop(tm, Vector3(0, y, 0), 1.74, 0.12, "iron_rust", 30)
+	for y: float in [14.65, 15.85]:
+		_ring(tm, Vector3(0, y, 0), 1.76, 0.055, true, 30)
 	Stones.block(tm, Vector3(0, 13.6, 0), Vector3(2.0, 0.5, 2.0), "ancient_cut", Vector3.ZERO, 4, 0.1)
 	for q in 9:      # a fire laid with whole logs
 		var a := q * 0.7
 		tm.tube([Vector3(cos(a) * 1.1, 13.9, sin(a) * 1.1), Vector3(-cos(a) * 0.2, 15.0, -sin(a) * 0.2)], [0.14, 0.09], "timber_old", 8)
 	for q in 3:
 		tm.flame(Vector3(cos(q * 2.1) * 0.5, 14.1, sin(q * 2.1) * 0.5), 1.5, 2.8 + q * 0.5)
-	for ring in 3:      # it stands on the living rock, cut into steps on the side one comes from
-		var n := 17 + ring * 6
-		for q in n:
-			var a := TAU * (q + 0.5 * (ring % 2)) / n
-			var rad := 4.3 + ring * 1.25
-			if absf(angle_difference(a, PI * 0.5)) < 0.42 - ring * 0.07:
-				continue
-			Stones.block(tm, Vector3(cos(a) * rad, 0.85 - ring * 0.42 + r.randfn(0, 0.09), sin(a) * rad), Vector3(1.75, r.randf_range(1.0, 1.5), 1.6), "ancient_cut" if q % 3 else "stone_dark_cut", Vector3(r.randfn(0, 7), 90.0 - rad_to_deg(a) + r.randfn(0, 9), r.randfn(0, 7)), 6, 0.2)
-	tm.add_shape(TownMesh.cyl_shape(5.2, 1.5), Transform3D(Basis(), Vector3(0, 0.0, 0)), "stone")
-	for q in 4:      # wood for the fire, more than one winter of it, under a lean-to against the drum
-		var x := -5.2 - (q % 2) * 0.1
-		for w in 7 - q:
-			tm.tube([Vector3(x - 1.4, 0.25 + q * 0.3, -2.2 + w * 0.32 + q * 0.16), Vector3(x + 0.6, 0.25 + q * 0.3, -2.2 + w * 0.32 + q * 0.16)], [0.15, 0.15], "timber_old", 8)
-	for z: float in [-2.9, 0.4]:
-		J.beam(tm, Vector3(-6.9, -0.3, z), Vector3(-6.9, 2.1, z), 0.18, 0.18, "timber_old", 6560 + int(z * 3), {"arris": 0.03})
-		J.beam(tm, Vector3(-7.2, 2.05, z), Vector3(-3.2, 3.1, z), 0.16, 0.14, "timber_old", 6565 + int(z * 3), {"arris": 0.03})
-	for q in 11:
-		J.beam(tm, Vector3(-7.3, 2.12, -3.1 + q * 0.37), Vector3(-3.1, 3.24, -3.1 + q * 0.37), 0.38, 0.06, "timber_old", 6570 + q, {"arris": 0.012})
-	F.barrel(tm, Vector3(-4.6, 0.0, 4.2))
-	F.crate(tm, Vector3(-5.6, 0.0, 3.4), 0.9, 24.0)
-	W.rope_coil(tm, Vector3(4.6, 0.75, 3.4), 0.5, 8)
+	_beacon_foot(tm, low, r)
+	_beacon_shed(tm)
+	# what the keeper has to hand, beside the door
+	F.barrel(tm, Vector3(-3.1, 0.05, 3.4))
+	F.crate(tm, Vector3(-3.9, 0.05, 2.55), 0.8, 24.0)
 	# the keeper's door, deep in the stone, and slits up the stair behind it
 	for f: float in [0.0, PI * 0.5]:      # one side looks at the Long Walk, one at the land it lights
 		tm.push(Transform3D(Basis(Vector3.UP, f), Vector3.ZERO))
 		if f == 0.0:
 			for s: float in [-1.0, 1.0]:
-				Stones.block(tm, Vector3(s * 0.95, 1.25, 3.42), Vector3(0.55, 2.7, 0.7), "stone_warm_cut", Vector3(0, 0, s * 1.5), 6, 0.08)
-			Stones.block(tm, Vector3(0, 2.8, 3.4), Vector3(2.7, 0.6, 0.85), "stone_warm_cut", Vector3.ZERO, 6, 0.08)
+				Stones.block(tm, Vector3(s * 0.95, 1.25, 3.42), Vector3(0.55, 2.7, 0.7), "ancient_cut", Vector3(0, 0, s * 1.5), 6, 0.05)
+			Stones.block(tm, Vector3(0, 2.8, 3.4), Vector3(2.7, 0.6, 0.85), "ancient_cut", Vector3.ZERO, 6, 0.06)
 			for q in 5:
 				J.beam(tm, Vector3(-0.56 + q * 0.28, -0.05, 3.5), Vector3(-0.56 + q * 0.28, 2.5, 3.44), 0.27, 0.09, "timber_old", 6530 + q, {"arris": 0.012})
 			for y: float in [0.6, 1.9]:
-				J.beam(tm, Vector3(-0.68, y, 3.58), Vector3(0.6, y, 3.58), 0.1, 0.03, "iron_rust", 6540 + int(y * 2), {"arris": 0.008})
-			Stones.block(tm, Vector3(0, 0.02, 4.1), Vector3(2.4, 0.3, 1.0), "ancient_cut", Vector3.ZERO, 4, 0.08)
+				J.beam(tm, Vector3(-0.68, y, 3.58), Vector3(0.6, y, 3.56), 0.1, 0.03, "iron_rust", 6540 + int(y * 2), {"arris": 0.008})
+			_ring(tm, Vector3(0.42, 1.16, 3.58), 0.09, 0.013, false, 12)
+			Stones.block(tm, Vector3(0, 0.04, 4.0), Vector3(2.2, 0.3, 0.9), "ancient_cut", Vector3.ZERO, 4, 0.06)
 		for q in 3:
 			var y := 4.6 + q * 2.9
-			var z := lerpf(3.5, 2.4, y / 13.5) - 0.02
+			var z := beacon_face(y) - 0.08
 			for s: float in [-1.0, 1.0]:
-				Stones.block(tm, Vector3(s * 0.42, y, z), Vector3(0.3, 1.3, 0.4), "stone_warm_cut", Vector3.ZERO, 4, 0.08)
+				Stones.block(tm, Vector3(s * 0.42, y, z), Vector3(0.3, 1.3, 0.4), "ancient_cut", Vector3.ZERO, 4, 0.06)
 			for s: float in [-1.0, 1.0]:
-				Stones.block(tm, Vector3(0, y + s * 0.75, z), Vector3(1.3, 0.28, 0.46), "stone_warm_cut", Vector3.ZERO, 4, 0.08)
-			tm.box(Vector3(0, y, z + 0.03), Vector3(0.40, 1.24, 0.1), "glass_amber", Vector3.ZERO, false)
+				Stones.block(tm, Vector3(0, y + s * 0.75, z), Vector3(1.3, 0.28, 0.46), "ancient_cut", Vector3.ZERO, 4, 0.06)
+			tm.box(Vector3(0, y, z + 0.09), Vector3(0.56, 1.3, 0.1), "glass_amber", Vector3.ZERO, false)
+			tm.tube([Vector3(0, y - 0.64, z + 0.16), Vector3(0, y + 0.64, z + 0.16)], [0.02, 0.02], "iron_rust", 6)
+			for k in 3:
+				tm.tube([Vector3(-0.28, y - 0.34 + k * 0.34, z + 0.16), Vector3(0.28, y - 0.33 + k * 0.34, z + 0.16)], [0.016, 0.016], "iron_rust", 6)
 		tm.pop()
-	for q in 60:      # ivy up the side the weather leaves alone
-		var a := r.randfn(2.6, 0.5)
-		var top := r.randf_range(3.0, 9.5) * maxf(1.0 - absf(a - 2.6) * 0.6, 0.2)
-		var last := Vector3(cos(a) * 3.55, -0.1, sin(a) * 3.55)
-		for y in range(1, int(top / 0.42)):
-			a += r.randfn(0, 0.03)
-			var rad := lerpf(3.52, 2.45, y * 0.42 / 13.5) + 0.05
-			var p := Vector3(cos(a) * rad, y * 0.42, sin(a) * rad)
-			var out := Vector3(cos(a), 0, sin(a))
-			var side := Vector3(-out.z, 0, out.x)
-			for n in 2:
-				var m := p + side * r.randfn(0, 0.22) + out * r.randf_range(0.02, 0.14)
-				var w := r.randf_range(0.12, 0.22)
-				tm.tri(m - side * w, m + Vector3(0, w * 0.9, 0) + out * 0.05, m + side * w, "leaf_dark" if n else "ivy", [], [])
-				tm.tri(m - side * w, m + side * w, m - Vector3(0, w * 1.4, 0) + out * 0.1, "leaf_dark" if n else "ivy", [], [])
-			last = p
+	for q in 58:      # ivy up the side the weather leaves alone, between the door and the wood
+		var t := pow(r.randf(), 1.5)
+		var y := 0.35 + t * 8.6
+		var a := 2.36 + sin(y * 0.8) * 0.10 + r.randfn(0.0, 0.17) * (1.0 - t * 0.6)
+		var at := _on_face(clampf(a, 2.02, 2.72), y, 0.02)
+		tm.herb("ivy", at.origin, r.randf_range(1.0, 1.5) * (1.0 - t * 0.25), PI * 0.5 - clampf(a, 2.02, 2.72))
+	for q in 7:      # and where it has only begun
+		var a: float = [0.62, 0.8, -0.75, -0.95, -1.9, -2.05, -2.2][q]
+		tm.herb("ivy", _on_face(a, 0.4 + 0.35 * (q % 3), 0.02).origin, r.randf_range(0.8, 1.15), PI * 0.5 - a)
 	J.turned(tm, Vector3(0, 17.8, 0), [Vector2(0.0, 0.0), Vector2(0.22, 0.05), Vector2(0.28, 0.25), Vector2(0.1, 0.5), Vector2(0.03, 1.1), Vector2(0.0, 1.15)], 14, "brass")
-	# mooring rings as thick as an arm, worn thin on their underside, and the last rope
+	# mooring rings as thick as a wrist, each hanging from an eye let into the stone, and the last rope
 	for q in 5:
-		tm.push(Transform3D(Basis(Vector3.UP, q * 0.9 + 0.3) * Basis(Vector3.RIGHT, PI * 0.5), Basis(Vector3.UP, q * 0.9 + 0.3) * Vector3(0, 2.0 + 0.5 * (q % 2), 3.55)))
-		W._hoop(tm, Vector3.ZERO, 0.42, 0.12, "iron_rust", 18)
+		var a: float = [1.02, 0.42, -0.45, -1.25, -2.1][q]
+		var y := 1.75 + 0.4 * (q % 2)
+		tm.push(_on_face(a, y))
+		Stones.block(tm, Vector3(0, 0, 0.0), Vector3(0.34, 0.34, 0.16), "ancient_cut", Vector3(0, 0, r.randfn(0, 4)), 3, 0.06)
+		tm.tube([Vector3(0, -0.07, 0.04), Vector3(0, -0.05, 0.15), Vector3(0, 0.02, 0.19), Vector3(0, 0.07, 0.14), Vector3(0, 0.07, 0.04)], W._radii(5, 0.028, 0.028), "iron_rust", 8)
+		tm.push(Transform3D(Basis(Vector3.RIGHT, 0.10) * Basis(Vector3.UP, r.randfn(0, 0.16)), Vector3(0, -0.02, 0.15)))
+		_ring(tm, Vector3(0, -0.24, 0), 0.25, 0.036, false)
+		if q == 0:
+			tm.tube([Vector3(0, -0.42, 0.0), Vector3(0.03, -0.55, 0.06), Vector3(0.02, -1.1, 0.10), Vector3(0.10, -1.62, 0.22)], [0.03, 0.026, 0.026, 0.026], "rope", 7)
+			W._bound(tm, Vector3(0.02, -0.62, 0.065), 0.03, 4, "rope", 0.02)
 		tm.pop()
-	Kit.rubble(tm, h, c + Vector2(4.0, 2.0), 2.4, 12, 0.7, 6510)
+		tm.pop()
+	W.rope_coil(tm, Vector3(cos(1.02) * 4.0, 0.08, sin(1.02) * 4.0), 0.36, 6)
+	tm.pop()
+	tm.weather(false)
+
+
+## What the tower stands on: flags worn hollow all round it, and at its back the rock the hill is made of, coming through.
+## Every one of those can be stood on and none walked through.
+static func _beacon_foot(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> void:
+	for ring in 2:
+		var n := 19 + ring * 5
+		for q in n:
+			var a := TAU * (q + 0.5 * ring + r.randfn(0, 0.07)) / n
+			var rad := 3.92 + ring * 0.98 + r.randfn(0, 0.04)
+			if ring == 1 and r.randf() < 0.24 and absf(angle_difference(a, PI * 0.5)) > 0.4:
+				continue      # the grass has had this one
+			var at := Vector3(cos(a) * rad, 0, sin(a) * rad)
+			at.y = float(low.call(at.x, at.z)) - 0.085 - ring * 0.03 + r.randfn(0, 0.014)
+			Stones.block(tm, at, Vector3(TAU * rad / n * r.randf_range(0.9, 1.0), 0.3, r.randf_range(0.88, 1.0)), "ancient_cut" if q % 4 else "stone_dark_cut",
+				Vector3(r.randfn(0, 1.4), 90.0 - rad_to_deg(a) + r.randfn(0, 3), r.randfn(0, 1.4)), 5, 0.06)
+	tm.add_shape(TownMesh.cyl_shape(4.4, 1.0), Transform3D(Basis(), Vector3(0, -0.45, 0)), "stone")
+	# [angle, how far out, how big]
+	for e: Array in [[-0.05, 5.2, 1.5], [-0.42, 5.7, 1.05], [-0.78, 5.0, 1.9], [-1.18, 5.8, 1.3], [-1.45, 4.9, 1.6], [-1.80, 5.7, 2.1], [-2.12, 4.9, 1.0], [0.30, 5.9, 0.9], [-0.95, 6.6, 0.8], [-1.55, 6.7, 0.95]]:
+		var s := float(e[2])
+		var at := Vector3(cos(e[0]) * float(e[1]), 0, sin(e[0]) * float(e[1]))
+		at.y = float(low.call(at.x, at.z)) + s * 0.04
+		var skin := Kit.block_skin(tm, at, Vector3(s, s * r.randf_range(0.66, 0.84), s * r.randf_range(0.7, 0.92)), "boulder",
+			Vector3(r.randf_range(-24, 24), r.randf() * 360.0, r.randf_range(-24, 24)), 6, 0.26)
+		var seen := {}
+		for p in skin:
+			seen[p.snappedf(0.02)] = true
+		tm.add_shape(TownMesh.hull_shape(PackedVector3Array(seen.keys())), Transform3D(), "stone")
+	for q in 26:      # chips of it in the grass between
+		var a := r.randf_range(-2.5, 0.6)
+		var rad := r.randf_range(4.6, 7.4)
+		var s := r.randf_range(0.12, 0.34)
+		Stones.block(tm, Vector3(cos(a) * rad, float(low.call(cos(a) * rad, sin(a) * rad)) + s * 0.08, sin(a) * rad), Vector3(s, s * 0.6, s * 0.8), "boulder", Vector3(r.randf_range(-12, 12), r.randf() * 360.0, r.randf_range(-12, 12)), 3, 0.12)
+
+
+## Wood for the fire, more than one winter of it, under a lean-to against the drum: its boards run up to the round wall.
+static func _beacon_shed(tm: TownMesh) -> void:
+	tm.push(Transform3D(Basis(Vector3.UP, -0.40), Vector3.ZERO))      # local -x is out from the tower
+	var roof := func(x: float) -> float: return 2.14 + (x + 6.1) * 0.37
+	for z: float in [-1.55, 1.55]:
+		var k := int(z * 3.0)
+		J.beam(tm, Vector3(-5.8, -0.4, z), Vector3(-5.78, float(roof.call(-5.8)) - 0.32, z), 0.19, 0.18, "timber_old", 6560 + k, {"arris": 0.03})
+		J.beam(tm, Vector3(-6.15, float(roof.call(-6.15)) - 0.25, z), Vector3(-2.7, float(roof.call(-2.7)) - 0.25, z), 0.15, 0.14, "timber_old", 6570 + k, {"arris": 0.03})
+		J.beam(tm, Vector3(-5.75, 1.25, z), Vector3(-5.0, float(roof.call(-5.0)) - 0.31, z), 0.1, 0.09, "timber_old", 6580 + k, {"arris": 0.02})
+		tm.add_shape(TownMesh.box_shape(Vector3(0.2, 2.2, 0.2)), Transform3D(Basis(), Vector3(-5.8, 0.9, z)), "timber")
+	for x: float in [-5.85, -4.6, -3.5]:
+		J.beam(tm, Vector3(x, float(roof.call(x)) - 0.12, -1.95), Vector3(x, float(roof.call(x)) - 0.12, 1.95), 0.12, 0.12, "timber_old", 6590 + int(x * 4.0), {"arris": 0.02})
+	var r := J.dice(6555)
+	var z := -1.92
+	var n := 0
+	while z < 1.8:
+		var w := r.randf_range(0.24, 0.4)
+		var m := z + w * 0.5
+		var head := -sqrt(maxf(3.12 * 3.12 - m * m, 0.0)) + 0.06
+		var eave := -6.3 + r.randfn(0, 0.05)
+		J.beam(tm, Vector3(eave, float(roof.call(eave)) + 0.012 * (n % 2), m), Vector3(head, float(roof.call(head)) + 0.012 * (n % 2), m + r.randfn(0, 0.012)), w + 0.02, 0.05, "timber_old", 6600 + n, {"arris": 0.01})
+		z += w
+		n += 1
+	var pitch := atan(0.37)
+	tm.add_shape(TownMesh.box_shape(Vector3(3.6, 0.1, 4.16)), Transform3D(Basis(Vector3.BACK, pitch), Vector3(-4.65, float(roof.call(-4.65)), 0.06)), "timber")
+	Things.logs(tm, Vector3(-4.62, 0.04, 0), 90.0, 8, 5, 0.125, 1.5, 6610)
 	tm.pop()
 
 
@@ -1090,5 +1163,5 @@ static func finish_beacon(root: Node3D, reach: Reach) -> void:
 	spot.distance_fade_begin = 260.0
 	turn.add_child(spot)
 	reach.anim.spin(turn, Vector3(0, 0.07, 0))
-	var s := Vector2(c.x - 13.0, c.y - 2.0)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon"), "The Far Beacon", Vector3(c.x, 0, c.y))
+	var s := Vector2(c.x - 12.5, c.y + 3.2)      # beside the end of the road
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon", 0.0, true), "The Far Beacon", Vector3(c.x, 0, c.y))

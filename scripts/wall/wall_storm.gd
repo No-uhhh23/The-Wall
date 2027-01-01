@@ -147,7 +147,7 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 	if sun:
 		var c := sun.light_color.srgb_to_linear() * sun.light_energy
 		_mat.set_shader_parameter("sun_dir", (global_basis.inverse() * sun.global_basis.z).normalized())
-		_mat.set_shader_parameter("sun_light", Vector3(c.r * 0.8, c.g * 0.8, c.b) * 0.45)
+		_mat.set_shader_parameter("sun_light", Vector3(c.r * 0.8, c.g * 0.8, c.b) * (0.45 if float(air[2]) <= 0.0 else 1.0))
 	var hz := haze.srgb_to_linear()
 	_mat.set_shader_parameter("haze_color", Vector3(hz.r, hz.g, hz.b))
 	_mat.set_shader_parameter("haze_density", haze_density)
@@ -157,7 +157,7 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 		var a: Color = (air[k] as Color).srgb_to_linear()
 		# A blue zenith over a near-black cloud left a navy one: storms stay grey.
 		var grey := a.get_luminance() * 1.15
-		a = a.lerp(Color(grey, grey, grey), 0.65)
+		a = a.lerp(Color(grey, grey, grey), lerpf(0.65, 0.12, smoothstep(0.03, 0.2, lum)))      # (by day it takes the evening's rose, or it lies on the land like smoke)
 		_mat.set_shader_parameter(["air_horizon", "air_zenith"][k], Vector3(a.r, a.g, a.b))
 	# Render scale below 100% is how the game is told to go easy on the card.
 	var cheap := is_inside_tree() and BigScreen.drawn(get_tree().root).scaling_3d_scale < 0.99

@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 26
+const VERSION := 29
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -228,9 +228,34 @@ func generate(passes := true) -> void:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
 			_open_view(s, arrivals[s][0], arrivals[s][1])
+	_own_ground(&"verdant_gate", Biome.VALE, 78.0)
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The neighbour's ground reached over this gate: one stepped out of the green vale onto silver sage. The hills stay as they are.
+func _own_ground(spawn: StringName, own: int, reach: float) -> void:
+	if not arrivals.has(spawn):
+		return
+	var at: Vector3 = arrivals[spawn][0]
+	var paint := ground.duplicate()
+	var out := Basis(Vector3.UP, arrivals[spawn][1]) * Vector3(0, 0, -120.0)      # its own colours lie ahead
+	for zi in range(maxi(int((at.z + NORTH - reach * 1.4) / SPACING), 0), mini(int((at.z + NORTH + reach * 1.4) / SPACING) + 1, ROWS - 1)):
+		for xi in range(maxi(int((at.x + HALF - reach * 1.4) / SPACING), 0), mini(int((at.x + HALF + reach * 1.4) / SPACING) + 1, SIZE - 1)):
+			var x := xi * SPACING - HALF
+			var z := zi * SPACING - NORTH
+			var i := zi * SIZE + xi
+			if biome[i] == own or Vector2(x - at.x, z - at.z).length() > reach * (1.0 + 0.35 * _n_detail.get_noise_2d(x, z)):
+				continue
+			var from := index_at(x + out.x, z + out.z)
+			for step in 5:
+				if biome[from] == own:
+					break
+				from = index_at(x + out.x * (1.0 + 0.2 * step), z + out.z * (1.0 + 0.2 * step))
+			biome[i] = own
+			for k in 3:
+				ground[i * 3 + k] = paint[from * 3 + k]
 
 
 ## The ways through, and the ground made level for what stands on it.
@@ -273,6 +298,11 @@ const ARRIVE := {
 	&"sunken_fen": [Vector2(1512.000, 1073.000), 0.6918],
 	&"sunscar_mesa": [Vector2(1316.000, 81.000), 1.5093],
 	&"verdant_gate": [Vector2(-1099.000, 420.000), -2.7766],
+	# In the north each looks across a trail that was there before it (BeyondTrails.gather_places leaves them out).
+	&"everfall": [Vector2(-1237.381, -2641.438), 2.2267],
+	&"saltmirror": [Vector2(971.579, -4310.719), -2.3473],
+	&"nightfold": [Vector2(-877.345, -4641.272), -1.4569],
+	&"wreckers_shore": [Vector2(-1482.288, -5017.881), 0.5533],
 }
 
 
@@ -314,6 +344,9 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 ## The court lies on a lip and the land falls away before it, so that the first look out goes far:
 ## a shallow vale, 70 m of it, opening like a fan. Only ever takes ground away.
 func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
+	if spawn == &"glasswind_steppe":
+		_open_vale(pos, yaw)
+		return
 	var out := Basis(Vector3.UP, yaw)
 	const REACH := 130
 	var cx := roundi((pos.x + HALF) / SPACING)
@@ -345,6 +378,73 @@ func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 			floor_ += _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7) * 0.9 * smoothstep(16.0, 34.0, ahead)
 			var i := zi * SIZE + xi
 			heights[i] = minf(heights[i], maxf(floor_, minf(pos.y - 0.5, 4.8)))
+
+
+## Before the first gate one enters: a ledge, a deep vale below it with a river of light, and a gap in the
+## mountains behind, so that the Weeper (gate_sights.gd) stands against the sky. River: metres ahead of the gate and
+## to its right, and half the water's width; the first two lie about her feet.
+const LIGHT_RIVER: Array[Vector3] = [Vector3(108, 51, 25), Vector3(92, 44, 25), Vector3(75, 28, 9), Vector3(66, 11, 4.5), Vector3(63, -5, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
+	Vector3(43, -1, 4.0), Vector3(43, 12, 4.4), Vector3(47, 24, 5.0), Vector3(48, 38, 7.0), Vector3(47, 47, 9.0)]
+const LIGHT_LEVEL := 4.55
+## The vale, and the opening through the ridge to the lake and the mountains behind it: ahead, right, half its width.
+const VALE: Array[Vector3] = [Vector3(30, 6, 22), Vector3(62, 16, 32), Vector3(98, 34, 44), Vector3(150, 40, 34), Vector3(215, 50, 27), Vector3(300, 70, 32), Vector3(400, 94, 44), Vector3(490, 118, 66)]
+## The stair down from the ledge: 30 steps, 9 m down over 18 m (models/beyond/wonder_broken_stair).
+const STAIR_TOP := Vector2(15.5, 2.0)      # (ahead, right)
+const STAIR_TURN := 0.30                    # to the right of straight ahead
+
+## How far (x, z) is from the river's edge, below 0 in the water.
+func river_edge(x: float, z: float) -> float:
+	var at: Vector3 = arrivals[&"glasswind_steppe"][0]
+	var l := Basis(Vector3.UP, float(arrivals[&"glasswind_steppe"][1])).inverse() * Vector3(x - at.x, 0, z - at.z)
+	return _off_river(Vector2(-l.z, l.x))
+
+
+static func _off_river(p: Vector2) -> float:
+	return _off_line(p, LIGHT_RIVER).x
+
+
+## How far a point (ahead, right) is from the edge of a course, below 0 inside it, and how far along it (in its own points).
+static func _off_line(p: Vector2, line: Array[Vector3]) -> Vector2:
+	var least := Vector2(INF, 0)
+	for i in line.size() - 1:
+		var a := Vector2(line[i].x, line[i].y)
+		var ab := Vector2(line[i + 1].x, line[i + 1].y) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var d := p.distance_to(a + ab * t) - lerpf(line[i].z, line[i + 1].z, t)
+		if d < least.x:
+			least = Vector2(d, i + t)
+	return least
+
+
+func _open_vale(pos: Vector3, yaw: float) -> void:
+	var out := Basis(Vector3.UP, yaw)
+	const REACH := 620.0
+	var n := int(REACH / SPACING)
+	var cx := roundi((pos.x + HALF) / SPACING)
+	var cz := roundi((pos.z + NORTH) / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
+			var w := Vector3(xi * SPACING - HALF - pos.x, 0, zi * SPACING - NORTH - pos.z)
+			var ahead := -w.dot(out.z)
+			if ahead < 13.0:
+				continue
+			var right := w.dot(out.x)
+			var p := Vector2(ahead, right)
+			var off := _off_line(p, VALE)
+			var side := maxf(off.x + 6.0 * sin(ahead * 0.05 + right * 0.03), 0.0)
+			if side > 150.0:
+				continue
+			var gap := smoothstep(2.6, 4.0, off.y)      # past the vale the walls stand steeper, and the floor sinks to the lake
+			var rough := _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7)
+			var bed := pos.y - 9.0 * smoothstep(14.0, 24.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
+			var steps := (p - STAIR_TOP).rotated(-STAIR_TURN)
+			bed = lerpf(minf(pos.y - 0.45 * smoothstep(-0.5, 4.5, steps.x) - 0.5 * clampf(steps.x, 0.0, 18.0), bed + 3.0), bed, smoothstep(3.2, 7.0, absf(steps.y)) if steps.x < 21.0 else 1.0)
+			bed += -3.4 * smoothstep(4.0, 7.0, off.y) + rough * 2.0 * gap
+			bed += lerpf(0.30 * side + 0.014 * side * side, 0.55 * side + 0.030 * side * side, gap)
+			bed = maxf(bed, lerpf(LIGHT_LEVEL + 0.45, 1.6, smoothstep(4.0, 7.0, off.y)))
+			bed = lerpf(LIGHT_LEVEL - 0.75, bed, smoothstep(-2.5, 5.0, _off_river(Vector2(ahead, right))))
+			var i := zi * SIZE + xi
+			heights[i] = minf(heights[i], bed)
 
 
 ## The stretches of trail within `reach` of a place, as [from, to].

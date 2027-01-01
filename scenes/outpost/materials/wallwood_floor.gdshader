@@ -42,12 +42,27 @@ void fragment() {
 		float g = sn_fbm(xz * 1.1 + 5.0);
 		scree = smoothstep(0.55, 0.85, scree * 0.95 + (g - 0.5) * 1.5) * scree;
 		vec3 stone = mix(vec3(0.060, 0.056, 0.066), vec3(0.270, 0.255, 0.255), smoothstep(0.25, 0.8, sn_noise(xz * 3.1) * 0.5 + sn_noise(xz * 7.3) * 0.5));
+		// Beside the town the heaps lie in the open: grit and earth between real stones (Rockfall.cover), all of one tone.
+		// Those dark and pale blots turned blue in the shade and white in the sun there.
+		float open = smoothstep(200.0, 262.0, abs(xz.x));
+		if (open > 0.0) {
+			vec2 q = xz + vec2(v_world.y * 0.35, -v_world.y * 0.8);      // no smear down the slope
+			float fine = sn_noise(q * 5.3) * 0.45 + sn_noise(q * 13.0) * 0.35 + sn_noise(q * 31.0) * 0.2;
+			vec3 grit = mix(vec3(0.082, 0.070, 0.053), vec3(0.205, 0.186, 0.158), smoothstep(0.2, 0.85, fine));
+			grit = mix(grit, vec3(0.085, 0.095, 0.040), smoothstep(0.56, 0.78, sn_fbm(q * 0.55 + 31.0)) * 0.6);      // moss
+			stone = mix(stone, grit, open);
+			c = mix(c, mix(vec3(0.115, 0.098, 0.050), vec3(0.150, 0.150, 0.066), g), open * talus * smoothstep(0.02, 0.3, COLOR.r));      // no ripe grass on a heap
+		}
 		float h2 = hgt;
 		tp_pebbles(stone, h2, xz, dFdx(xz), dFdy(xz), 1.0 - smoothstep(30.0, 70.0, dist));
 		tp_pebbles(stone, h2, xz.yx * 0.45 + 13.0, dFdx(xz.yx) * 0.45, dFdy(xz.yx) * 0.45, 1.0 - smoothstep(50.0, 110.0, dist));
+		stone *= mix(vec3(1.0), vec3(0.80, 0.66, 0.44), smoothstep(-236.0, -256.0, xz.y) * (1.0 - smoothstep(50.0, 90.0, abs(xz.x))));      // in the maw's shade the sky alone made it blue
 		c = mix(c, stone, scree);
 		hgt = mix(hgt, h2, scree);
 	}
+	// Before the great maw the ground goes down into its dark, bit by bit.
+	float gloom = smoothstep(-222.0, -286.0, xz.y + 6.0 * sn_noise(xz * 0.09)) * (1.0 - smoothstep(48.0, 110.0, abs(xz.x)));
+	c *= mix(vec3(1.0), vec3(0.34, 0.31, 0.26), gloom);
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;
 	vec3 dpdx = dFdx(VERTEX);

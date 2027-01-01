@@ -140,6 +140,16 @@ static func height(x: float, z: float) -> float:
 			var d := Vector2(x, z).distance_to(c)
 			for q: float in TERRACES:
 				h += 0.55 * (1.0 - smoothstep(q - 0.6, q + 1.0, d))
+	for k in 5 if x < -1100.0 and x > -1430.0 else 0:      # the barrows have slid, and fallen in where somebody dug
+		var c := ReachPlaces.at("barrow_%d" % k)
+		if absf(x - c.x) > 24.0:
+			continue
+		var door := 1.0 if float(ReachPlaces.SPOTS["barrow_%d" % k][1]) < 0.0 else -1.0
+		for q: Array in [[0.5, 6.5, 3.8, 2.3], [2.2, 9.5, 4.6, 2.6], [3.5, 5.0, 3.2, 1.5], [4.6, 11.5, 5.2, -1.3], [5.5, 8.5, 3.6, 2.0], [0.1 - k * 0.7, 10.0, 5.5, 3.2], [-0.45 - k * 0.7, 5.5, 3.4, 1.6], [2.95 - k * 0.7, 10.0, 5.5, 3.0]]:
+			var a: float = float(q[0]) + k * 0.7
+			if absf(angle_difference(a, PI * 0.5 * door)) < 0.95:
+				continue
+			h -= float(q[3]) * (1.0 - smoothstep(0.0, q[2], Vector2(x, z).distance_to(c + Vector2.from_angle(a) * float(q[1]))))
 	var wet := ReachPlaces.pool()      # the willows' pool lies in a bowl of its own
 	if absf(x - wet.x) < 7.0:
 		h -= 1.15 * (1.0 - smoothstep(3.4, 6.4, Vector2(x, z).distance_to(wet)))
