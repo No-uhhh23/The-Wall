@@ -70,7 +70,7 @@ void fragment() {
 		a = (m.r * torn * 0.95 * life + m.g * 0.62 * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
 		// Between the strokes hangs the ward itself: a thin skin of light from wall to wall, in slow folds, thickest where it is rooted in the rock.
 		float fold = patchy(vec2(p.x * 9.0 + 1.5 * patchy(p * 5.0 + TIME * 0.06), p.y * 2.2 - TIME * 0.05));
-		float skin = (0.075 + 0.17 * fold * fold) * mix(0.55, 1.5, smoothstep(-0.16, 0.0, d)) + 0.16 * smoothstep(-0.05, 0.0, d) * (0.4 + 0.6 * fold);
+		float skin = (0.12 + 0.30 * fold * fold) * mix(0.55, 1.5, smoothstep(-0.16, 0.0, d)) + 0.16 * smoothstep(-0.05, 0.0, d) * (0.4 + 0.6 * fold);
 		a += skin * near * breath;
 		a *= smoothstep(0.0, 0.035, -d);      // (no edge where it meets open air)
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);

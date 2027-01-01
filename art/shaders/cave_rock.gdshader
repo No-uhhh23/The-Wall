@@ -232,7 +232,7 @@ void fragment() {
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
-	if (within) s.bump = s.bump * 0.9 + (to_right * slope.x + to_up * slope.y) * 1.1 * (1.0 - pulled);
+	if (within) s.bump = s.bump * 0.9 + (to_right * slope.x + to_up * slope.y) * 2.3 * (1.0 - pulled);
 	else s.bump = s.bump * 0.8 + (along * slope.x + vec3(0.0, slope.y, 0.0)) * 1.7;
 	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
 	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
@@ -294,7 +294,7 @@ void fragment() {
 	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, dusk) * (1.0 - smoothstep(0.25, 1.0, dusk));      // candle light that has gone from wall to wall: the last of the rock one makes out
 	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, dusk);      // dusk, not a hole
 	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
-	EMISSION += col * vec3(0.80, 0.56, 0.32) * (1.7 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
+	EMISSION += col * vec3(0.80, 0.56, 0.32) * (2.4 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
 	if (within && fl < 0.5 && abs(UV.x * 4.0 + 1.55) < 0.34) {
 		float way_ = UV.y * 3.5;
