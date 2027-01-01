@@ -442,6 +442,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
 	var fast := smoothstep(5.5, 9.0, blow)
+	var gust := 0.7 + 0.5 * sin(_t * 2.3) * sin(_t * 0.9 + 2.0)
 	var reach_on := maxf(full, 0.5 * calm if _open < ROWS - 1 else 0.0)      # at speed a coat streams back off the thighs
 	var room := maxf(_stop - 0.10 - (_body_in * _lap - (_back.seat as Vector3)).z, 0.05) if _stop < INF else INF
 	for i in range(ROUND, n):
@@ -465,6 +466,10 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		_skirt_was[i] = p
 		acc += (hang.basis.x.normalized() * sin(TAU * c / ROUND) * 0.8 + Vector3.UP * 0.7) * _lift * 5.0 * row * lee
 		acc += air / maxf(blow, 0.1) * fast * lee * 5.0 * row      # it streams out behind them
+		# and the tails fly: up off the rump and down again, in waves that grow towards the hem
+		var tail := fast * smoothstep(0.75, -0.15, fore) * (row - 1) / (ROWS - 2.0)
+		if tail > 0.0:
+			acc += (Vector3.UP * lerpf(21.0, 10.0, full) * gust + air / maxf(blow, 0.1) * 5.0 + out * sin(_t * 9.5 - row * 1.1 + c * 0.7) * lerpf(52.0, 30.0, full)) * tail
 		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -482,7 +487,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee + 0.24 * tail * gust) * tall
 		if p.y > high:
 			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
@@ -562,6 +567,10 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		cape[i] = C * _cut[i]
 	var fall := pull * STEP * STEP
 	var blow := air.length()
+	# at a gallop the air carries it: it streams out behind, and swells run down to the hem, wider the further they get
+	var fast := smoothstep(6.0, 9.5, blow)
+	var gust := 0.75 + 0.45 * sin(_t * 1.9) * sin(_t * 0.7 + 1.0)
+	var stream := (air / maxf(blow, 0.1) * 3.0 + Vector3.UP * 4.6 * gust) * fast
 	for i in range(first, n):
 		var c := i % W
 		var p := cape[i]
@@ -573,6 +582,9 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var row := i / W
 		var flap := sin(_t * 9.0 - row * 1.15 + c * 0.9) + 0.6 * sin(_t * 15.1 - row * 1.8 - c * 1.7)
 		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * minf(blow, 8.0) * 0.09) + u * SLIP
+		if fast > 0.0:
+			var far := (row - 1) / float(CAPE_LONG - 2)
+			acc += stream * (0.4 + far) + out * sin(_t * 10.5 - row * 1.05 + c * 0.55) * 17.0 * far * fast
 		_cape_was[i] = p
 		p += v * KEEP + fall + acc * STEP * STEP
 		# the end of it trails, it doesn't curl up on what it lies on

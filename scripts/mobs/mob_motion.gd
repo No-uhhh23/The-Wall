@@ -327,15 +327,15 @@ func _hold(l: Dictionary, amount: float, at: Vector3, pitch := 0.0) -> void:
 	l.pose_pitch = pitch
 
 
-## A mount on uneven ground: how much higher each foot's place is (metres), and how far the feet hang towards the tail.
-var _more: PackedFloat32Array
+## A mount on uneven ground (MountGround): how high each foot's place is, and how far the feet hang towards the tail.
+var _ground: RefCounted
+var _size := 1.0
 var _hang := 0.0
 
 
-func stand(more: PackedFloat32Array, hang: float, size: float) -> void:
-	_more = more
-	for i in _more.size():
-		_more[i] /= size
+func stand(ground: RefCounted, hang: float, size: float) -> void:
+	_ground = ground
+	_size = size
 	_hang = hang * _hip
 
 
@@ -357,9 +357,11 @@ func _plant() -> void:
 	for l in legs:
 		var k: float = l.hold
 		var at: Vector3 = (l.foot as Vector3) + (l.at as Vector3).lerp(l.pose, k)
-		if not _more.is_empty():
+		if _ground:
 			var firm := 1.0 - (maxf(poses.fly, float(poses.leap)) if poses else 0.0)
-			at += Vector3(0.0, _more[l.index], _hang) * firm
+			if firm > 0.0:
+				at.z += _hang * firm
+				at.y += _ground.under(l.index, rig.global_transform * Vector3(at.x, 0.0, at.z)) / _size * firm
 		if l.has("yaw"):
 			_reach_spider(l, inv * at)
 			continue
