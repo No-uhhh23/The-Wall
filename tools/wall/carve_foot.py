@@ -241,6 +241,9 @@ def tile(k):
         c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + (spike * (.05 + .95 * ss(8., 38., y)))[:, None] * np.array([1.15, 1.0, .72]))
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
+        # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
+        lt = (.04 + .74 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(-1., 5., side)) * (1 - ss(22., 30., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
+        c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .34 * lt * [.76, .88, .78]
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)

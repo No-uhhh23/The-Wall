@@ -94,7 +94,10 @@ func _shards(dir: String) -> void:
 		mesh.set_meta("solid", strips.keys().map(func(s: int) -> Array: return [s * 24.0 + 12.0, strips[s]]))
 		var b := []
 		b.resize(Mesh.ARRAY_MAX)
-		b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
+		var sunk: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()      # a little inside the stone, or its shade falls on itself in a weave
+		for q in sunk.size():
+			sunk[q] -= (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)[q] * 1.1
+		b[Mesh.ARRAY_VERTEX] = sunk
 		var low := PackedInt32Array()      # (no higher, or its shade lies over half the town)
 		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]

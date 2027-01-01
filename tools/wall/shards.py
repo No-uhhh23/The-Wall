@@ -95,11 +95,11 @@ def chunk(r, w, h, back, lean):
          plane([1, j(.05), j(.06)], [w, 0, 0]), plane([-1, j(.05), j(.06)], [-w, 0, 0]),
          plane([j(.10), 1, j(.14)], [0, h, 0]), plane([j(.10), -1, j(.14)], [0, -h, 0])]
     # its front broke in two or three planes, never one
-    s = r.choice([-1, 1]); p.append(plane([s * r.uniform(.25, .8), j(.12), 1], [s * w * r.uniform(.15, .75), 0, 0]))
-    s = r.choice([-1, 1]); p.append(plane([j(.10), s * r.uniform(.2, .7), 1], [0, s * h * r.uniform(.35, .85), 0]))
+    s = r.choice([-1, 1]); p.append(plane([s * r.uniform(.2, .8), j(.08), 1], [s * w * r.uniform(.45, .85), 0, 0]))
+    s = r.choice([-1, 1]); p.append(plane([j(.10), s * r.uniform(.2, .7), 1], [0, s * (h - w * r.uniform(.2, .6)), 0]))
     for _ in range(r.integers(3, 6)):
         s, t = r.choice([-1, 1]), r.choice([-1, 1]); n = np.array([s * r.uniform(.2, 1), t * r.uniform(.1, 1), r.uniform(.3, 1)]); n /= np.linalg.norm(n)
-        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.15, .6)))
+        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36)))
     return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
 
 def blocks(r, face):
@@ -107,10 +107,10 @@ def blocks(r, face):
     hole's own sides. face(x, y): how far the carved rock stands out. Gives (origin, half w, half h, thickness, lean, light)."""
     out = []; x = -285.
     while x < 285.:
-        w = r.uniform(7.5, 17.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
-        own = r.uniform(-1.2, 2.2)
+        w = r.uniform(11., 25.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
+        own = r.uniform(-2.5, 4.5); turn = r.normal(0, .10)      # tall pillars, each its own depth, with deep cracks between
         while y < 232.:
-            h = w * r.uniform(.9, 2.6); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+            h = w * r.uniform(1.1, 3.6); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
             if abs(xx - mid) - w / 2 < low - 1.5 and low > -3.: continue
@@ -118,10 +118,10 @@ def blocks(r, face):
             gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
             ok = f > -3.
             if ok.mean() < .7 or 140. < abs(xx) + w / 2 < 160. and r.random() < .3: continue
-            if r.random() < 1.15 * maw.ss(150., 285., abs(xx) + .25 * yc): continue      # further off the plain Wall takes over, block by block
+            if r.random() < 1.15 * maw.ss(190., 300., abs(xx) + .25 * yc): continue      # further off the plain Wall takes over, block by block
             A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
-            s[:2] = np.clip(s[:2], -.35, .35)
-            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.8, 2.4)
+            s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
+            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.5, 1.3)
             out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
     # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
     x = -62.
@@ -160,7 +160,7 @@ def build(face):
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 20, 'sheaf': 0, 'root': 3, 'small': 3, 'tooth': 4, 'row': 5}[kind]
+        n = {'giant': 20, 'sheaf': 0, 'root': 3, 'small': 2, 'tooth': 4, 'row': 5}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
         if kind == 'small': th, fl = th * 1.15, fl * 1.5

@@ -823,7 +823,7 @@ func _build_foot_mist() -> void:
 		return
 	# On both sides of the great maw it lies high and thick, at any hour.
 	_bank_mat = m.duplicate()
-	_bank_mat.set_shader_parameter("density", 0.8)
+	_bank_mat.set_shader_parameter("density", 0.92)
 	_bank_mat.set_shader_parameter("bank", 1.0)
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.25)
@@ -832,7 +832,7 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
 	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)
-		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [22.0, 50.0, 88.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
+		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [30.0, 58.0, 92.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for k in vs.size():
 			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + [30.0, 16.0, 7.0][layer]
