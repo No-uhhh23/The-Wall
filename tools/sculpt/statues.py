@@ -325,13 +325,11 @@ def sleeper():
     return P, N, I, cav
 
 
-def sand_lion():
-    """Sunscar: a lion the size of a mesa, still sitting guard with its paw on a shield nobody can read any more; the desert has it to the breast.
-    (Lion before the National Library, Vienna, scanned by www.noe-3d.at.)"""
-    P, I = stand("4522a4cdc1c14190bf1a8811fa27da32", .085, turn=1.1); P = crisp(P, I, .6)
-    a = .50 * ss(.95, 1.50, P[:, 1]); c, s_ = np.cos(a), np.sin(a); y = P[:, 1] - 1.05; z = P[:, 2] - .10                  # it bows its head to whoever comes
-    P = np.stack([P[:, 0], y * c - z * s_ + 1.05, z * c + y * s_ + .10], -1)
-    return done(P, I)
+def sand_lion(turn=1.05):
+    """Sunscar: a lion as long as a fleet of ships, brought down by a spear in its side an age ago, its head sunk on its paws; the dunes are climbing it.
+    (Lion of Aspern by Anton Dominik Fernkorn, 1858, scanned by www.noe-3d.at.)"""
+    P, I = stand("57a57a99ce1f4e45adee5ae37a91f51b", .515, turn=turn, tall=1.); P = crisp(P, I, .5)
+    return done(P * [-1, 1, 1], I[:, ::-1])                                                                 # turned over: its body lies back along the valley, not into the mountain
 
 
 def fire_horse():
@@ -382,7 +380,7 @@ def fallen_feathers():
     return done(*join(*out))
 
 
-ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 150000, 3000), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
+ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image
