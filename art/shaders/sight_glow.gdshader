@@ -13,6 +13,8 @@ uniform bool ring = false;      // a veil stretched in a round frame
 uniform float smoke = 0.0;      // a bank of air behind a giant, thick enough to hide what lies there: the giant stands clear before it
 uniform float calm = 0.0;       // the bank is still air, not smoke: light low over the land, going over into `above` higher up, with long thin streaks of mist
 uniform vec3 above : source_color = vec3(0.0);
+uniform vec4 disc = vec4(0.0);       // a low sun in that still air: where on the sheet, how large (of half its height), how wide the sheet is for its height
+uniform vec3 disc_light : source_color = vec3(1.0, 0.80, 0.50);
 uniform float hour = 1.0;       // how much light is on it
 uniform float hides = 0.0;      // by night the ring is a moon of its own: no stars shine through it
 uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
@@ -104,6 +106,12 @@ void fragment() {
 				thick = mix(thick, still * (0.90 + 0.10 * streak), calm);
 				ALPHA = thick * smoke;
 				tint = mix(colour, above, high * calm);
+				if (disc.z > 0.0) {
+					float far_ = length((p - disc.xy) * vec2(disc.w, 1.0)) / disc.z;
+					float face = smoothstep(1.03, 0.97, far_) * (0.55 + 0.45 * smoothstep(1.0, -0.8, (p.y - disc.y) / disc.z)) * (0.80 + 0.40 * streak);      // dust lies across its foot
+					tint = mix(tint, disc_light, clamp(0.50 * exp(-max(far_ - 1.0, 0.0) * 0.85), 0.0, 1.0));
+					tint += disc_light * (1.5 * face + 0.35 * exp(-max(far_ - 1.0, 0.0) * 2.2));
+				}
 				a = mix(0.0, ALPHA * (0.86 + 0.28 * streak) * hour / max(strength, 0.001), calm);
 			}
 			if (thick > 0.0 && calm < 1.0) {

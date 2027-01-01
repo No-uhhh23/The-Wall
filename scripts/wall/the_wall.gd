@@ -829,7 +829,7 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.25)
 	_bank_mat.set_shader_parameter("soft", 9.0)
-	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 10, 12))
+	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 8, 46))
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
 	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)
