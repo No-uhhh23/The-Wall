@@ -6,6 +6,7 @@ extends SceneTree
 ##   On the PC: godot --rendering-driver vulkan --windowed --resolution 1920x1080 --audio-driver Dummy \
 ##     --path . --script res://tests/lag_walk.gd [-- --only=town|beyond --hold=2.5]
 ## --guard: leave a physics step out while every worker thread is busy (Jolt waits for them).
+## --clean-quit: end as when the game is closed (the engine then saves its pipeline store).
 ## Run it twice in a row: the second run shows what is left once the pipeline store is warm.
 
 const TOWN := [Vector2(26, -133), Vector2(2, 35), Vector2(-16, -67), Vector2(-58, -104), Vector2(3, -100),
@@ -126,4 +127,7 @@ func _run() -> void:
 			await _spot("beyond %d" % i, BEYOND[i])
 	print("LAG all spots: %s, pipelines made while drawing in all %d, cull threads from %s, physics steps left out %d" % [
 		_stats(_all), _pipes(), ProjectSettings.get_setting("rendering/limits/spatial_indexer/threaded_cull_minimum_instances"), _left])
-	OS.kill(OS.get_process_id())
+	if "--clean-quit" in OS.get_cmdline_user_args():
+		quit()   # lets the engine save the pipeline store, as when Noah closes the game
+	else:
+		OS.kill(OS.get_process_id())
