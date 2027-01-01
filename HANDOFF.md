@@ -17,6 +17,8 @@ Noah: check the outpost's other far end and fix anything that looks bad; a secon
   All are as high at their ends (`WALL_END`). More fall toward both ends of the land; in the west whole gaps (the collision behind them is unchanged).
 - **Stones in the open are not black** (`Reach.lift`, `in_open`): the sun stands behind the Wall, so one always sees the shaded side. Out here the stone
   materials are copies with a warm, brighter shade. The town keeps the cool one. A new stone surface for the reach: add its key to `LIFTED`.
+- **Headstones** lean, and some have sunk (`West.rows`; the third entry is the turf's own place, which stays down). Theirs is a lighter shade still
+  (`lift(mesh, true)`): at the `in_open` shade the small ones were black pegs against the straw. Plants on the barrows throw no shadow (`_place`): a low sun made stripes.
 - **Grass** west of the graveyards stands tall here and short there (`_sow`, `high`). A patch may be taller than wide: `town_grass.gdshader` takes the
   blade's width from the X axis of the instance, not Y, or the blades turn into leaves.
 - **Ground** (`town_ground.gdshader`, shared with the town): puddles run together in some places and are dry in others, soft muddy rims, none on slopes; road
