@@ -670,6 +670,9 @@ func _place(n: String) -> void:
 			TownProps.grow(root, tm.plants, ReachShape.ground)
 	if not is_inside_tree():
 		return
+	if n.begins_with("barrow"):      # a low sun drew a long dark stripe down the mound from every tuft; the grass round them throws none either
+		for mmi: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if from.has_method("finish_" + n):
 		if from == West and _graves.is_empty() and n in ["rows_a", "rows_b", "kindled"]:
 			await _lay_graves()

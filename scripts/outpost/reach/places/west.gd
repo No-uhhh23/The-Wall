@@ -657,12 +657,18 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 			continue
 		for n in r.randi_range(1, 4):
 			var on := p + Vector2(r.randfn(0, 0.9), r.randfn(0, 0.9))
-			var g := r.randf_range(0.25, 0.55) if n == 0 else r.randf_range(0.12, 0.3)      # low ones: an evening sun drew long wedges behind the tall
+			var g := r.randf_range(0.22, 0.42) if n == 0 else r.randf_range(0.12, 0.3)      # low ones: an evening sun drew long wedges behind the tall
 			Stones.block(tm, Kit.on(h, on.x, on.y, g * 0.08), Vector3(g * 1.3, g * 0.65, g), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 5, 0.2)
 		for n in r.randi_range(5, 13):
 			var on := p + Vector2(r.randfn(0, 1.1), r.randfn(0, 1.1))
 			var kind: String = ["bush", "tussock", "dock", "tussock", "spikes", "plume"][r.randi() % 6]
 			tm.herb(kind, Kit.on(h, on.x, on.y, -0.02), r.randf_range(0.8, 2.1) * (0.42 if kind == "bush" else 1.0), r.randf() * TAU, Color(0.72, 0.64, 0.42))
+	for q in 320:      # and rough growth all over it, in patches: from afar, where the blades of grass end, its side was bare as a dune
+		var p := c + Vector2.from_angle(r.randf() * TAU) * 14.0 * sqrt(r.randf())
+		if absf(p.x - c.x) < 3.4 and (p.y - c.y) * south > 7.0 or sin(p.x * 0.8 + k) + sin(p.y * 1.1 + p.x * 0.3) < -0.9:
+			continue
+		var scrub := q % 2 == 0
+		tm.herb("bush" if scrub else ["tussock", "plume", "dock"][q % 3], Kit.on(h, p.x, p.y, 0.05 if scrub else -0.03), r.randf_range(0.8, 1.5), r.randf() * TAU, Color(0.70, 0.60, 0.34).lerp(Color(0.5, 0.54, 0.32), r.randf()))
 	# the way in: two leaning uprights, a lintel longer than a cart, three steps up into the dark, and a door that is not quite shut
 	var foot := c + Vector2(0, 18.6 * south)
 	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 2.1), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
