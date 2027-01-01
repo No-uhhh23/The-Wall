@@ -99,6 +99,7 @@ vec3 rock_at(vec3 p, vec3 dx, vec3 dy, vec3 b, float layer, vec3 mean, float dee
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
+	float metal_ = knoll > 0.0 ? metal * (1.0 - step(0.95, COLOR.r)) : metal;      // (the hill a man in iron lies on is not iron)
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
 	w *= w;
@@ -132,9 +133,9 @@ void fragment() {
 	vec3 iron = mix(base * (0.75 + 0.4 * mid + (fine - 0.5) * 0.25), band * (0.65 + 0.7 * fine), rust);
 	float edge = smoothstep(0.72, 0.98, cav + (fine - 0.5) * 0.25) * (1.0 - rust * 0.8);
 	iron = mix(iron, base * 2.6 + 0.04, edge * 0.45);
-	c = mix(c, iron, metal);
-	float shine = metal * (1.0 - rust) * 0.85;
-	float rough = mix(0.9, mix(0.50, 0.90, rust), metal);
+	c = mix(c, iron, metal_);
+	float shine = metal_ * (1.0 - rust) * 0.85;
+	float rough = mix(0.9, mix(0.50, 0.90, rust), metal_);
 
 	if (crown) {
 		// Same shapes as giant_head() in tools/sculpt/monuments.py (its Z is -z here).
@@ -276,7 +277,7 @@ void fragment() {
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
-	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
+	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal_));
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
@@ -335,6 +336,20 @@ void fragment() {
 		float hot = beard * clamp(0.30 + 0.9 * runs + 0.7 * (0.65 - cav), 0.0, 1.0);
 		float near_ = smoothstep(0.30, 0.0, abs(v_m.x + 0.06)) * smoothstep(0.80, 1.0, up_) * smoothstep(1.75, 1.55, up_) * smoothstep(0.55, 0.25, cav) * (1.0 - beard);      // the hollows about it glow
 		hot = max(hot, near_ * 0.5) * molten;
+		// His helmet is a furnace with the door shut: white heat deep behind the bars, and its light on their edges.
+		vec3 helm = v_m - vec3(-0.075, 1.790, 0.215);
+		float fore = helm.x * 0.3894 - helm.z * 0.9211;
+		float in_helm = smoothstep(0.34, 0.31, length(helm)) * smoothstep(-0.24, -0.20, helm.y) * step(1.50, up_);
+		vec2 at_ = vec2(abs(helm.x * 0.9211 + helm.z * 0.3894), helm.y * 0.9872 + fore * 0.1593) / 0.56;      // on his visor: one long slit for the eyes, three broken ones under it, each bent down to the ridge
+		float row = abs(at_.y - 0.077) - 0.017;
+		row = min(row, abs(at_.y - (-0.040 + 0.16 * at_.x)) - 0.013);
+		row = min(row, abs(at_.y - (-0.132 + 0.30 * at_.x)) - 0.013);
+		row = min(row, abs(at_.y - (-0.220 + 0.40 * at_.x)) - 0.013);
+		row = max(row, max(0.016 - at_.x, at_.x - 0.215));
+		if (at_.y < 0.03) row = max(row, 0.010 - abs(at_.x - 0.122));
+		float bars = smoothstep(0.02, 0.10, fore);
+		float fire_ = 0.78 + 0.22 * sin(TIME * 2.1 + up_ * 9.0) * sin(TIME * 0.83);
+		hot = mix(hot, (smoothstep(0.004, -0.004, row) * 1.2 + 0.26 * exp(-max(row, 0.0) * 42.0)) * fire_ * bars, in_helm * molten);
 		ALBEDO *= 1.0 - hot;
 		if (up_ < 0.01) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
@@ -413,7 +428,7 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * 0.9;
 	vec3 dpdx = dFdx(VERTEX);
@@ -422,7 +437,7 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal_) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
 	if (rock > 0.0) {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * lean / max(length(MODEL_MATRIX[0].xyz), 0.001), 0.0)).xyz * 1.5 * (1.0 - d * 0.5));
 	}
@@ -449,6 +464,7 @@ void fragment() {
 		closely = mix(closely, 0.7, sanded);
 		float lit_ = broadly * 0.55 + closely * 0.45;
 		ALBEDO *= mix(vec3(0.20, 0.24, 0.34), vec3(1.42, 1.30, 1.14) * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
+		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
 	}
