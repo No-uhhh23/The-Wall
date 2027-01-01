@@ -39,6 +39,9 @@ void fragment() {
 		vec3 seen = in_the_mirror(here, back, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 		float glance = pow(1.0 - clamp(back.y, 0.0, 1.0), 2.5);
 		float mirror = mix(0.22, 0.92, glance) * bright;
+		// On a mere gloss the giant shows and little else: the edge of a hill in it would read as a seam in the ground.
+		vec2 to_him = normalize(giant.xz - here.xz);
+		mirror *= mix(1.0, mix(0.30, 1.0, smoothstep(0.80, 0.96, dot(normalize(back.xz), to_him))), ice);
 		ALBEDO = mix(mix(deep * 0.25, deep * hour * 0.5 + seen * mirror, wet), seen, ice);
 		ALPHA = mix(max(damp * 0.55, wet * 0.94), wet * mirror, ice) * smoothstep(95.0, 70.0, far_);
 	}
