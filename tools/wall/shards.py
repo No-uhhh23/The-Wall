@@ -162,6 +162,7 @@ def blocks(r, face):
             h = w * r.uniform(1.2, 3.2); yc = y + h / 2; y += h * .97
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             if abs(xc - mid) > half + 10.: continue
+            if yc > 30. and abs(xc - mid) + w * .5 < half * np.interp(yc, [30, 60, 120], [.62, .5, .3]): continue      # the middle stays open and black, all the way up into the arch
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > (.34 if yc < 84. else .62) or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
@@ -170,20 +171,22 @@ def blocks(r, face):
 
 def tall(r, face):
     """The great face over the foot: the same pillars, three times as big, up to where the storm begins."""
-    out = []; x = -600.
-    while x < 600.:
-        w = r.uniform(20., 50.); xc = x + w / 2; x += w * .975; y = (226. if abs(xc) < 150. else 112.) - r.uniform(0, 40)
-        own = r.uniform(0., 12.); turn = r.normal(0, .09); was = None
-        while y < 750.:
-            h = w * r.uniform(2.0, 5.5); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
-            if r.random() < maw.ss(520., 760., yc) * .9: continue
-            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 7) * h); f = face(xx + gx, yc + gy)
-            A = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], 1); s = np.linalg.lstsq(A, f.ravel(), rcond=None)[0]
-            s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
-            d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64); was = d if was is None else .75 * was + .25 * d
-            d = max(was, d - 5.) + own + r.uniform(-.8, 1.4)
-            out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
-            ledges(r, out, xx, yc, d, w, h, s, 2.2, 2)
+    out = []
+    for layer in (0, 1):      # (a second row behind the first here too, over the hole)
+        x = -600. if layer == 0 else -260.
+        while x < (600. if layer == 0 else 260.):
+            w = r.uniform(20., 50.) if layer == 0 else r.uniform(15., 28.); xc = x + w / 2; x += w * .975; y = (226. if abs(xc) < 150. else 112.) - r.uniform(0, 40)
+            own = r.uniform(0., 12.) if layer == 0 else r.uniform(-1.5, 1.); turn = r.normal(0, .09); was = None
+            while y < (750. if layer == 0 else 470.):
+                h = w * r.uniform(2.0, 5.5); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+                if r.random() < maw.ss(520., 760., yc) * .9: continue
+                gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 7) * h); f = face(xx + gx, yc + gy)
+                A = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], 1); s = np.linalg.lstsq(A, f.ravel(), rcond=None)[0]
+                s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
+                d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64); was = d if was is None else .75 * was + .25 * d
+                d = max(was, d - 5.) + own + r.uniform(-.8, 1.4)
+                out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
+                if layer == 0: ledges(r, out, xx, yc, d, w, h, s, 2.2, 2)
     return out
 
 def build_tall(face):

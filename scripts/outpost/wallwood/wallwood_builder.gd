@@ -180,7 +180,7 @@ func _place_trees() -> void:
 			col = col.lightened(rng.randf_range(-0.08, 0.1))
 			if sp == "dead":
 				col = Color(0.16, 0.14, 0.15)
-			_field.add(names[rng.randi() % names.size()], Transform3D(b, Vector3(p.x, 0, p.y)), col.darkened(0.15))
+			_field.add(names[rng.randi() % names.size()], Transform3D(b, Vector3(p.x, 0, p.y)), _gloom(col, p).darkened(0.15))
 			_solid(trunk_shape, p.x, Vector3(p.x, 3.0, p.y))
 			count += 1
 		z -= step
@@ -188,6 +188,13 @@ func _place_trees() -> void:
 
 
 ## Something to bump into, kept in bodies of 40 m of the wood each.
+## Toward the great maw every leaf is duller and darker, as the grass is (tp_sombre in turf_paint).
+func _gloom(c: Color, p: Vector2) -> Color:
+	var k := smoothstep(-172.0, -226.0, p.y) * (1.0 - smoothstep(150.0, 420.0, absf(p.x)))
+	var g := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	return c.lerp(c.lerp(Color(g * 0.88, g, g * 0.92), 0.5) * 0.6, k)
+
+
 func _solid(shape: Shape3D, x: float, at: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
@@ -235,11 +242,11 @@ func _place_undergrowth() -> void:
 				continue      # (nor a fern here and a fern there: they stand in drifts)
 			if r < 0.34:
 				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(rng.randf_range(-0.1, 0.1))
-				_field.add("fern", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)), pos), c)
+				_field.add("fern", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)), pos), _gloom(c, p))
 			elif r < 0.44:
 				var c := Color(0.36, 0.52, 0.24).lerp(Color(0.2, 0.32, 0.22), t)
 				var low := lerpf(1.0, 0.6, open)
-				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6) * low), pos), c)
+				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6) * low), pos), _gloom(c, p))
 			elif r < 0.475:
 				var big := rng.randf_range(0.5, 2.2)
 				var rock := rocks[rng.randi() % 5]

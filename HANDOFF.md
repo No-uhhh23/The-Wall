@@ -111,11 +111,11 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   Detail comes from `art/textures/wall_slate.png` (`slate_tex.py`). `stone()` in `carve_foot.py` is the one place for the stone's colours. `MawGlow` (cave_dressing.gd,
   maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
 - The stone's surface is the cave's photo scan (`art/cave/rock.webp` layer 1), laid flat on every face. Pillars stand in two rows (`layer` in `blocks()`), the second fills the clefts of the
-  first. `MawBack` (cave_dressing.gd): black sheet in the cave's crack, drawn only from 78 m off; without it the sky showed through at a slant. Plugs in `carve_foot.py shards()` close
-  crannies `way_out_test` found: after any new bake of the shards run it at both spots, a new one often opens.
+  first. `MawBack` (cave_dressing.gd): black sheet in the cave's crack, drawn only from 78 m off; without it the sky showed through at a slant. An unseen steep
+  roof over all that is solid (`roof` in `carve_foot.py shards()`, 31 m up) keeps whoever comes from above out of the crannies. `_gloom` (wallwood_builder.gd): duller leaves near the maw.
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
-- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6 (a critic alone swings by about 1).
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6, 6.5 (a critic alone swings by about 1).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
