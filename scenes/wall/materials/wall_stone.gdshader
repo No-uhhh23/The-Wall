@@ -51,6 +51,8 @@ void fragment() {
 		r.emission *= mix(vec3(1.0), hue, split);
 		// It mostly lies in the Wall's own shade: the sky's light from the upper left picks out its planes.
 		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
+		// Shadows of the storm's clouds drift over the great face.
+		k *= mix(0.52, 1.06, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.

@@ -55,7 +55,7 @@ def cleft(x, y):
 def hole_mid(y): return -1. + 5.5 * np.sin(y * .031 + .4) * ss(20., 90., y) + 2.2 * np.abs(((y / 17.) % 2) - 1) * 2 - 2.2
 def hole_half(y):
     """Where the funnel begins at the front: widest a third of the way up, drawn together slowly into the crack above."""
-    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 118, 134, 148, 158, 262], [36, 40, 45, 46, 40, 32, 23, 12, 3, -4, -8, -8])
+    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 118, 134, 148, 158, 262], [38, 42, 49, 51, 46, 39, 30, 19, 9, 1, -6, -8])
     return q + 1.5 * (np.abs((y / 7.3) % 2 - 1) - .5) * ss(0., 20., y)
 
 def sink(x, y):

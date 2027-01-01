@@ -27,10 +27,10 @@ def plane(n, through):
 
 def slab(r, L, hw, ht, tip, back):
     """One slab in its own space: x across, y through, z along to the point. Faces with a mark: 0 split face, 1 worn edge."""
-    k = ht * r.uniform(.15, .4)
+    k = ht * r.uniform(.04, .14)
     p = [plane([L, 0, hw - tip], [hw, 0, 0]), plane([-L, 0, hw + tip], [-hw, 0, 0]),
          plane([r.normal(0, .05), 1, (ht - k) / L], [0, ht, 0]), plane([r.normal(0, .05), -1, (ht - k) / L], [0, -ht, 0]),
-         plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.9, .9), 1], [tip, 0, L * .985])]
+         plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.9, .9), 1], [tip, 0, L * .995])]
     # one flank breaks back in a second plane, as stone does
     s = r.choice([-1, 1]); z = r.uniform(.45, .75) * L
     p.append(plane([s * L * .6, 0, hw], [s * (hw + (s * tip - hw) * z / L) * .93, 0, z]))
@@ -104,7 +104,7 @@ def chunk(r, w, h, back, lean, rough=1.):
 
 def ledges(r, out, x, y, d, w, h, s, big):
     """What is left of the sheets that split off a pillar's front: broken plates, a step prouder than it."""
-    for _ in range(int(r.integers(1, 4))):
+    for _ in range(int(r.integers(0, 4))):
         a, b = w * r.uniform(.16, .36), min(h * r.uniform(.10, .34), w * 1.1)
         u, v = r.uniform(-1, 1) * (w / 2 - a * .8), r.uniform(-1, 1) * (h / 2 - b)
         out.append((np.array([x + u, y + v, d + s[0] * u + s[1] * v + r.uniform(.5, 1.9) * big]), a, b, 3.5 * big, -np.array(s[:2]) + r.normal(0, .06, 2), 2.))
@@ -142,7 +142,7 @@ def blocks(r, face):
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
-            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .06 + 1.0 * float(maw.ss(3., 30., d)) ** 1.25 * .93))
+            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.11 + .88 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
     return out
 
 def tall(r, face):

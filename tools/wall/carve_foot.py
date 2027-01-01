@@ -244,7 +244,7 @@ def tile(k):
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
         # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
-        lt = (.05 + .90 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(6., 14., side)) * (1 - ss(34., 44., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
+        lt = (.10 + .86 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(6., 14., side)) * (1 - ss(34., 44., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
         c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .36 * lt * [.76, .88, .78]
         o = np.maximum(o, .36 * of[:, 0])
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
@@ -307,9 +307,9 @@ def shards():
     c = base * .58 * front[:, None] * (1 + np.array([.95, .90, .78]) * (.35 + .65 * ss(4., 34., y))[:, None])
     big = L > 1.5                                                             # the Wall's own blocks: darker with every step in
     side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
-    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * 1.05, c * 1.22)
+    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * .92, c * 1.0)
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
-    c = c * np.where(W > .5, np.where(inner, 1.9, np.where(big, 1.6, 2.0)), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = c * np.where(W > .5, np.where(inner, 1.35, 1.5), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
     c = np.where(big[:, None], stone(c, x, y), c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):
