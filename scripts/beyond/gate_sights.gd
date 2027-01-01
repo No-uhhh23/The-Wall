@@ -764,7 +764,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		await _grow_elders(pieces, region, gen, spawn)
 		if not is_inside_tree():
 			return
-	if UNDERGROWTH.has(region) and OWN.has(spawn) and _paved.size() > 1:
+	if (UNDERGROWTH.has(region) or RUINS.has(region)) and OWN.has(spawn) and _paved.size() > 1:
 		await _undergrowth(pieces, region, gen)
 		if not is_inside_tree():
 			return
@@ -870,13 +870,13 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick, and where the air is still: its colour high up, how still].
 const STAGE := {
-	&"frostpeak_ledge": [0.70, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
+	&"frostpeak_ledge": [0.58, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(4.2, 1.9), Color(0.50, 0.62, 0.76), 0.94, Color(0.045, 0.070, 0.140), 0.88],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
 	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.42, 0.66, 0.62), 0.95, Color(0.300, 0.165, 0.105), 0.55],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.48), 0.92, Color(0.13, 0.29, 0.46), 0.92],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.84, 0.54), 1.0, Color(0.20, 0.42, 0.62), 1.0],      # a storm behind him, and the last sun on his iron
 }
 
 
@@ -1060,6 +1060,8 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	var size := he.basis.x.length()
 	# The fires of his wake, all along the foot of his hill.
 	var fires: Array[Array] = []
+	var hearth: Array[Transform3D] = []
+	var logs: Array[Transform3D] = []
 	var gate: Vector3 = gen.arrivals[&"verdant_gate"][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1]))
 	for i in 14:
@@ -1071,7 +1073,19 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		for k in 3:
 			fires.append([q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.5, 2.6 + 1.6 * f - 0.5 * k, 0.85 + 0.3 * f])
 		_gleam(q + Vector3.UP * 1.4, 5.5, Color(1.0, 0.50, 0.18), 0.34)
+		for k in 9:      # a ring of stones, and burnt logs across it
+			var th := k * TAU / 9.0 + f
+			hearth.append(Transform3D(Basis.from_euler(Vector3(th * 3.0, th * 5.0, th)).scaled_local(Vector3.ONE * (0.24 + 0.10 * fposmod(k * 0.618, 1.0))), q + Vector3(cos(th), 0.02, sin(th)) * 1.35))
+		for k in 5:
+			logs.append(Transform3D(Basis(Vector3.UP, k * 1.25 + f * 6.0) * Basis(Vector3.RIGHT, 1.12).scaled_local(Vector3(0.16, 1.5, 0.16)), q + Vector3.UP * 0.35))
 	_fires(fires, "WakeFires", 5.0)
+	_lay(load(DIR % "stone2"), hearth, stone("ashen"), "Hearths", 130.0)
+	var log_ := CylinderMesh.new()
+	log_.top_radius = 0.7
+	log_.bottom_radius = 1.0
+	log_.height = 1.3
+	log_.radial_segments = 9
+	_lay(log_, logs, stone("ashen"), "Logs", 130.0)
 	# Oaks have grown up on him while he slept: beside them you see how large he is.
 	var spots: Array[Vector3] = [Vector3(1.324, 0.124, 0.131), Vector3(-1.005, -0.366, -0.482), Vector3(1.148, 0.320, 0.157), Vector3(0.498, 0.363, 0.400), Vector3(1.338, 0.184, 0.350), Vector3(1.284, 0.228, 0.478), Vector3(0.377, 0.328, 0.448),
 			Vector3(1.176, 0.212, 0.748), Vector3(1.135, 0.199, 0.862), Vector3(-0.937, 0.156, 0.744), Vector3(0.972, 0.338, 0.688), Vector3(-1.181, 0.079, 0.693), Vector3(1.067, -0.034, -0.376), Vector3(-0.233, 0.313, 0.544),
@@ -1440,7 +1454,7 @@ func _undergrowth(pieces: Array, region: String, gen: BeyondWorldGen) -> void:
 	for k in 40:      # thick clumps with open ground between them, close at both hands first, wider further on
 		var d := whole * 0.86 * pow((k + rng.randf()) / 40.0, 1.35)
 		beds.append(from + on * d + over * (1.0 if k % 2 else -1.0) * (4.2 + rng.randf() * (4.0 + d * 0.40)))
-	for what: Array in UNDERGROWTH[region]:
+	for what: Array in UNDERGROWTH.get(region, []):
 		var tree: bool = what[0] in ["spruce", "oak", "mossy", "dead", "pine"]
 		for k in int(what[1]):
 			var bed := beds[rng.randi() % beds.size()]
@@ -1449,6 +1463,8 @@ func _undergrowth(pieces: Array, region: String, gen: BeyondWorldGen) -> void:
 			var clear := INF
 			for w in _paved:
 				clear = minf(clear, w.distance_squared_to(q))
+			if tree and absf((q - from).dot(over)) < 9.0:
+				continue      # none between the traveller and the giant
 			if clear < pow(2.4 + size * (1.6 if tree else 0.8), 2.0) or Trails.near_trail(q.x, q.y, 1.6 + size) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 7.0:
 				continue
 			var y := gen.drawn_height_at(q.x, q.y)
@@ -1466,6 +1482,7 @@ const RUINS := {
 	"deepwood": [[0.34, 13.0, 4, 1.9], [0.56, -24.0, 5, 2.4]],
 	"stonehorn": [[0.30, 16.0, 5, 2.2], [0.46, 30.0, 6, 2.8], [0.40, -30.0, 5, 2.6]],
 	"mire": [[0.34, 26.0, 5, 2.4], [0.42, -30.0, 5, 2.8]],
+	"ashen": [],
 	"frost": [[0.26, 17.0, 4, 2.4], [0.44, -22.0, 5, 3.0]],
 }
 
@@ -1516,8 +1533,20 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 					cs.shape = post
 					cs.position = at + Vector3.UP * (size - deep)
 				body.add_child(cs)
+	if region == "ashen":      # slag has piled up along the shore of the burning lake
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		for k in 9000:
+			if broken.size() > 170:
+				break
+			var q := from + on * rng.randf_range(4.0, 110.0) + over * rng.randf_range(-70.0, 70.0)
+			var y := gen.drawn_height_at(q.x, q.y)
+			if y < -0.5 or y > 0.45 or Trails.near_trail(q.x, q.y, 2.0) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 9.0:
+				continue
+			var big := 0.35 + 1.5 * pow(rng.randf(), 2.5)
+			broken.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled_local(Vector3(big, big * 0.7, big)), Vector3(q.x, y, q.y)))
 	add_child(body)
-	var look := _material("wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
+	var look := _material("rim_clinker" if region == "ashen" else "wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
 	_lay(load(DIR % "wonder_pillar"), stand, look, "HallColumns", 420.0)
 	_lay(load(DIR % "wonder_pillar_fallen"), lie, look, "HallFallen", 260.0)
 	_lay(load(DIR % "stone2"), broken, look, "HallRubble", 160.0)

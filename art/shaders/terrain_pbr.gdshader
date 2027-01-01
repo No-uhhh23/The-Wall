@@ -719,7 +719,7 @@ void fragment() {
 			// The wind has laid thin snow over it, in long tongues that fray at their edges; between them it is black and clear.
 			vec2 blow_ = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p.xz;
 			float dust_ = noise4(blow_ * vec2(0.28, 1.0) + (nm.rg - 0.5) * 4.0, 46.0).r * 0.62 + nf.r * 0.20 + noise4(blow_ * vec2(0.25, 1.0), 7.0).g * 0.18;
-			dust_ = smoothstep(0.50, 0.66, dust_);
+			dust_ = smoothstep(0.57, 0.67, dust_);
 			result.albedo = mix(result.albedo * 0.82, vec3(0.60, 0.67, 0.80), ice * dust_ * 0.86);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			glaze = ice * (1.0 - 0.9 * dust_) * mix(1.0, 0.82, smoothstep(0.45, 0.65, nb.g)) * (1.0 - 0.6 * smoothstep(0.05, 0.0, split));      // one sheet, dull only where it has split
