@@ -7,6 +7,7 @@ Each comes from here: cut from its plinth, set two units tall like the other scu
 """
 import gzip, json, os, struct, sys, urllib.request
 import numpy as np
+from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 
 HOME = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/"
@@ -172,15 +173,15 @@ def feathers(P, wing):
         d = np.hypot(W[:, 0] - x, W[:, 1] - y); k = d < .07
         return np.percentile(W[k, 2], 90) if k.any() else W[d.argmin(), 2]
     for s in (1, -1):
-        for row, (down, long, wide, count) in enumerate(((1.02, .56, .054, 11), (.70, .62, .052, 13), (.42, .46, .046, 14), (.22, .32, .040, 16), (.08, .22, .034, 18), (-.02, .15, .028, 20))):
+        for row, (down, long, wide, count) in enumerate(((1.02, .64, .078, 8), (.72, .58, .066, 9), (.45, .40, .048, 13), (.27, .23, .034, 18), (.15, .16, .027, 23), (.06, .12, .022, 28), (-.02, .10, .019, 32))):
             for i in range(count):
                 t = (i + .5 * (row % 2) + .25) / count; x = .23 + t * .57; top = np.interp(x, *edge[s])
-                if rng.random() < .02: continue
-                a = -.10 + .46 * t ** 1.4 + rng.normal(0, .010); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .004)
-                L = long * (.72 + .42 * t) * rng.uniform(.95, 1.05); d = np.array([s * np.sin(a), -np.cos(a), 0.])
+                if rng.random() < (.09 if row < 2 else .03): continue
+                a = -.10 + .46 * t ** 1.4 + rng.normal(0, .034 if row < 2 else .020); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .004)
+                L = long * (.72 + .42 * t) * rng.uniform(.86, 1.10); d = np.array([s * np.sin(a), -np.cos(a), 0.])
                 z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
                 d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
-                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.42, rng, rng.uniform(.55, .88) if rng.random() < .05 else 1.))
+                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * 1.42, rng, rng.uniform(.50, .88) if rng.random() < .13 else 1.))
     return join(*out)
 
 
@@ -220,16 +221,13 @@ def king_iron(h=.0075):
                 G = np.minimum(G, np.sqrt(sum(np.maximum(v + r, 0) ** 2 for v in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]) + r, 0) - r)
             return G + noise(ax, 2.6, 41, 3) * .012 + noise(ax, 9., 47, 2) * .004 - F
         P, _, I, _ = mesh(a, step, lo, hi, relief, soft=.45); out.append((P, I))
-    hc = A((-.060, 1.800, -.205)); yaw = .48; c, s_ = np.cos(yaw), np.sin(yaw)
+    hc = A((-.075, 1.790, -.215)); yaw = .40; c, s_ = np.cos(yaw), np.sin(yaw)
     H = lambda x, y, f: hc + A((x * c + f * s_, y, -x * s_ + f * c))
     def horns(add):
-        for s in (-1, 1):                                                                                  # horns: out, back, down and forward again
-            q = []
-            for i in range(105):
-                t = i / 104; th = 1.9 - t * 7.2; r = .215 * (1 - t * .55)
-                q.append(H(s * (.075 + .26 * t ** .75 + .05 * np.sin(t * 3.1)), .075 + r * (np.sin(th) - .95), -.03 + r * np.cos(th)))
-            for i in range(104): t = i / 104; add(Rod(q[i], q[i + 1], (.072 * (1 - t) ** .75 + .006) * (1.16, 1.0, .86, 1.0)[i % 4]), .003)
-    cast("horns", (-.62, 1.35, -.62), (.52, 2.12, .22), h, horns)
+        for s in (-1, 1):                                                                                  # a wild ox's horns: out from the temples, forward, and up over the swords
+            q = [H(s * (.155 + .50 * np.sin(t * 1.75) ** .9), .045 - .07 * np.sin(t * 2.6) + .66 * t ** 2.1, -.02 + .26 * np.sin(t * 2.4) - .10 * t * t) for t in np.linspace(0, 1, 90)]
+            for i in range(89): t = i / 89; add(Rod(q[i], q[i + 1], (.066 * (1 - t) ** .70 + .005) * (1.10, 1.0, .93, 1.0)[i % 4 if t < .55 else 1]), .003)
+    cast("horns", (-.92, 1.60, -.72), (.78, 2.66, .22), h, horns)
     def swords(add):
         rng = np.random.default_rng(9)
         for k in range(37):                                                                                # swords, points up, fused behind him
@@ -259,8 +257,13 @@ def king_iron(h=.0075):
 def forge_king():
     """Stonehorn: the smith king, horned, on a throne of swords. His beard is molten metal (monument.gdshader `molten`).
     (Moses, cast in bronze after Michelangelo at Augustana University, scanned by Jerry Fisher.)"""
-    P, I = stand("0285f6b21ed545918511f4ee0fcd40ff", .078)
-    return done(*join((P, I), *king_iron()))
+    P, I = stand("0285f6b21ed545918511f4ee0fcd40ff", .078); P, I = tidy(P, I[~((P[I][:, :, 1] > 1.60) & (np.abs(P[I][:, :, 0] + .08) < .22)).all(1)])
+    # His head is a helmet with a furnace in it: one sees the fire through its bars. (Maximilian helmet, Livrustkammaren, scanned by Erik Lernestal.)
+    import fast_simplification
+    V, J = weld(*read(fetch("030abbcd9cf548968ae5b5204210ab6b"))); V = V - (V.min(0) + V.max(0)) / 2; V = V / np.ptp(V, 0)[1]; V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=60000); V = V.astype(float)
+    a = -.16; V = np.stack([V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a), V[:, 1] * np.cos(a) + V[:, 0] * np.sin(a), V[:, 2]], -1) * .56; c, s_ = np.cos(.40), np.sin(.40)      # bent down toward whoever comes
+    V = np.stack([s_ * V[:, 0] - c * V[:, 2], V[:, 1], c * V[:, 0] + s_ * V[:, 2]], -1) + [-.075, 1.790, -.215]
+    return done(*join((P, I), (V, J.astype(int)), *king_iron()))
 
 
 def icicles(P, I, count, seed, least, most, thick=.055, where=None, face=-.55):
@@ -294,42 +297,76 @@ def moss_troll():
     return done(*join((P, I), icicles(P, I, 340, 7, .10, .42, .045, hips, face=-.05), icicles(P, I, 420, 8, .06, .36, .035, all_over)))
 
 
+def harness(reach=((-.285, .045, .190), (-.275, -.050, .225)), twist=(1.35, 1.15)):
+    """A king's whole suit of plate, in metres, standing, front at +x; the forearms come up and both hands close over the breastbone.
+    (Parade armour of Erik XIV of Sweden, 1562, Livrustkammaren, scanned by Erik Lernestal. Its left gauntlet is lost: the right one stands in.)"""
+    P, I = weld(*read(fetch("bd189bba7d9e4924b12826a6d68200d9"))); P = P - P.min(0); P[:, 2] -= .346
+    hand = P[(P[:, 1] > .58) & (P[:, 1] < .70) & (abs(P[:, 2]) > .17)][:, 2].mean(); P[:, 2] *= np.sign(hand); I = I if hand > 0 else I[:, ::-1]      # the arm that has its hand: at +z
+    x, y, z = P.T; low = (y < 1.050) & (y > .50) & (abs(z) > np.interp(y, [.60, .80, .96, .985, 1.05], [.165, .178, .190, .212, .214]) + .030 * (z < 0))
+    whole = low[I].all(1); rest = ~low[I].any(1); body = tidy(P, I[rest]); A, J = tidy(P, I[whole & (P[I][:, :, 2] > 0).all(1)])
+    parts = [body]; E = np.array([.185, 1.085, .288])
+    for side, d, tw in zip((1, -1), reach, twist):
+        b = np.array([d[2], d[1], d[0]]); b /= np.linalg.norm(b); a = np.array([0, -1., 0]); v = np.cross(a, b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + K + K @ K / (1 + a @ b)
+        c, s = np.cos(tw), np.sin(tw); T = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])      # first round its own length, then up
+        Q = (A - E) @ T.T @ R.T + E; parts.append((Q * [1, 1, side], J if side > 0 else J[:, ::-1]))
+        u = np.linspace(0, 2 * np.pi, 33)[:-1]; w = np.linspace(-1, 1, 17) * 1.5; B = np.array([[np.cos(f) * np.cos(t), np.sin(f), np.cos(f) * np.sin(t)] for f in w for t in u]) * [.030, .034, .030] + E      # the elbow between them
+        k = np.arange(16 * 32); n_ = k // 32 * 32 + (k + 1) % 32; C = np.concatenate([np.stack([k, k + 32, n_], -1), np.stack([n_, k + 32, n_ + 32], -1)]); parts.append((B * [1, 1, side], C if side > 0 else C[:, ::-1]))
+    return join(*parts)
+
+
 def sleeper():
-    """Verdant vale: a knight who lay down on a hill, one hand on the sword, and has been grown over. The hill is his now.
-    (Wooden effigy of a knight, Southwark Cathedral, about 1280, scanned by nate_sid.)"""
-    P, I = weld(*read(fetch("6f7006f3cf5649f5b5b221ba5c0c9f4a"))); P = P - P.min(0)
-    x, y, z = P.T; ok = (x > 1.32) & (x < 18.1) & (z > .72 + .033 * x + .75 * ss(2.9, 1.9, x)) & (y < 4.05) & (y > 1.50 + .010 * x) & (z < 4.9 + .035 * x)      # him alone, without the niche and the slab
-    P, I = tidy(P, I[ok[I].all(1)]); P = P - [9.6, 1.40, 3.0]; P[:, 1] -= .010 * (P[:, 0] + 9.6)
-    P = crisp(P / 9.6, I, .75) * 9.6; P[:, 1] *= 1.22
-    # His head is turned a little to whoever comes, and a little larger than life.
-    m = ss(-4.9, -5.9, P[:, 0]); at = np.array([-5.6, 1.1, .1]); a = .30 * m; k = (1 + .24 * m)[:, None]; Q = (P - at) * k; c, s_ = np.cos(a), np.sin(a)
-    P = np.stack([Q[:, 0], Q[:, 1] * c - Q[:, 2] * s_, Q[:, 2] * c + Q[:, 1] * s_], -1) + at + np.array([0, .35, 0]) * m[:, None]
+    """Verdant vale: a knight who lay down on a hill, in all his plate, and has been grown over. The hill is his now."""
+    P, I = harness(); x, y, z = P.T.copy(); k = 10.4
+    # Flat on his back, head at -x; the helmet turned to whoever comes, and a little larger than life.
+    m = ss(1.400, 1.475, y); a = .28 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
+    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
+    P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
+    import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
+    full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=120000); P = P.astype(float); I = I.astype(int)
+    deep = deep[cKDTree(full).query(P)[1]]; man = len(P)
     # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
-    h = .07; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
-    H = np.full(n, -9.); np.maximum.at(H, (k[:, 0], k[:, 1]), P[:, 1])
-    hole = H < -8; out = nd.distance_transform_edt(hole) * h; F = np.where(hole, 0., H); under = nd.gaussian_filter(nd.grey_opening(np.minimum(nd.minimum_filter(F, 9), nd.gaussian_filter(F, 1.5)), 19), 1.5) - .10
-    rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((6, .4), (16, .8), (34, 1.3)))
-    base = lump * .5 * ss(0, 2., out) - .16 * nd.gaussian_filter(out, 10.) ** 1.7
-    # Up against his back the turf stands high.
-    tall = H > .75; has = np.flatnonzero(tall.any(1)); z0 = np.array([np.flatnonzero(tall[q])[0] for q in has]); top = np.array([H[q, z:z + 15].max() for q, z in zip(has, z0)])
-    z0 = nd.gaussian_filter1d(nd.maximum_filter1d(z0, 9).astype(float), 3.); top = nd.gaussian_filter1d(nd.minimum_filter1d(top, 15), 5.) - .10; all_ = np.arange(n[0]); z0 = np.interp(all_, has, z0)[:, None]; top = np.interp(all_, has, top)[:, None]
-    away = (z0 + 3 - np.arange(n[1])[None]) * h; ends = np.maximum(np.maximum(has[0] - all_, all_ - has[-1]), 0)[:, None] * h
-    bank = top * ss(2.9, .3, away) * ss(-.25 - 2.4 * np.minimum(ends, .8), .12, away) * ss(1.6, 0., ends)
-    H = np.where(away > 0, np.minimum(np.where(hole, 9., under), base + bank), np.where(hole, base + bank * (ends > 0), under)); H = np.where(hole & (away > .2), nd.gaussian_filter(H, 2.), H)
+    h = .13; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
+    here = np.zeros(n, bool); here[k[:, 0], k[:, 1]] = True; here = nd.binary_fill_holes(nd.binary_closing(here, iterations=5)); out = nd.distance_transform_edt(~here) * h
+    rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .4), (8, .8), (18, 1.3)))
+    # He has sunk into it: the turf stands at his sides, higher at his far side, and has crept between his legs and round his helmet.
+    X = (lo[0] + np.arange(n[0]) * h)[:, None]; Z = (lo[1] + np.arange(n[1]) * h)[None]
+    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out)
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
     P, I = join((P, I), (Q, J)); a = .42; c, s_ = np.cos(a), np.sin(a)      # the hill leans toward whoever comes: one sees his face and his hands
     P = np.stack([P[:, 0], P[:, 1] * c - P[:, 2] * s_, P[:, 2] * c + P[:, 1] * s_], -1) / 9.6
-    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
+    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:man] = np.minimum(cav[:man], deep); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P, N, I, cav
 
 
 def sand_lion(turn=1.05):
-    """Sunscar: a lion as long as a fleet of ships, brought down by a spear in its side an age ago, its head sunk on its paws; the dunes are climbing it.
-    (Lion of Aspern by Anton Dominik Fernkorn, 1858, scanned by www.noe-3d.at.)"""
+    """Sunscar: a lion as long as a fleet of ships, brought down by a spear in its side an age ago. It lies in the dunes that climb it, and lifts its head at whoever comes.
+    (Lion of Aspern by Anton Dominik Fernkorn, 1858, scanned by www.noe-3d.at; the face from the Thames embankment by Timothy Butler, about 1868, scanned by Jack M. Glauser.)"""
+    import fast_simplification
     P, I = stand("57a57a99ce1f4e45adee5ae37a91f51b", .515, turn=turn, tall=1.); P = crisp(P, I, .5)
-    return done(P * [-1, 1, 1], I[:, ::-1])                                                                 # turned over: its body lies back along the valley, not into the mountain
+    P, I = P * [-1, 1, 1], I[:, ::-1]                                                                       # turned over: its body lies back along the valley, not into the mountain
+    a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 2] > .66) & (a[:, 1] > .36) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .80) & (a[:, 1] > .25) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .42) & (a[:, 1] > .40) & (a[:, 1] < .74) & (abs(a[:, 0] - .33) < .20))])      # the head that lay on its paws
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=80000)
+    V, J = weld(*read(fetch("6cd6d09cc2d447cfa76b7329265a71bd"))); V = V - [.405, -33.95, -3.725]
+    r = np.hypot(V[:, 0] / .50, (V[:, 1] - .01) / .56)
+    V, J = tidy(V, J[((V[:, 2] > .012) & (r < 1.) & ~((V[:, 1] < -.36) & (V[:, 2] < .17)))[J].all(1)])      # without the wall and the basin it drinks into
+    V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
+    maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
+    V[:, 2] -= .10 * maw
+    spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
+    V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
+    c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88
+    c, s_ = np.cos(.50), np.sin(.50); V = np.stack([V[:, 0] * c - V[:, 2] * s_, V[:, 1], V[:, 2] * c + V[:, 0] * s_], -1)    # turned to whoever stands at the gate
+    V = V + [.33, .68, .66]; V = crisp(V, J.astype(int), .5)
+    # the ruff on its breast, in hanging locks: what the chin rests on
+    u, v = np.meshgrid(np.linspace(-np.pi, np.pi, 161), np.linspace(-1.35, 1.35, 61)); w = u * 17 + 1.3 * np.sin(v * 5 + u * 3) + .8 * np.sin(u * 7 - v * 3)
+    r = 1 + .13 * (1 - abs(np.sin(w))) ** 1.5 * np.cos(v) + .05 * np.sin(v * 13 + 2 * np.sin(w * .5)) * np.cos(v)
+    R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .17 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
+    k = (np.arange(60)[:, None] * 161 + np.arange(160)).ravel(); K = np.concatenate([np.stack([k, k + 1, k + 162], -1), np.stack([k, k + 162, k + 161], -1)])
+    out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - .95 * maw
+    return out
 
 
 def fire_horse():
@@ -380,7 +417,7 @@ def fallen_feathers():
     return done(*join(*out))
 
 
-ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
+ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image
