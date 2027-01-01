@@ -783,7 +783,7 @@ void fragment() {
 			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5 * (1.0 - log_)) * laid;
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
 			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
-			slab *= mix(vec3(1.0), mix(vec3(0.46, 0.50, 0.40), vec3(0.26, 0.40, 0.13), smoothstep(0.42, 0.62, nm.g * 0.6 + nf.b * 0.4)), wa.y);      // under the great trees: old, damp, mossed over
+			slab *= mix(vec3(1.0), mix(vec3(0.62, 0.62, 0.56), vec3(0.28, 0.42, 0.14), smoothstep(0.44, 0.60, nm.g * 0.6 + nf.b * 0.4)), clamp(wa.x + wa.y + wb.w, 0.0, 1.0));      // green country: old, damp, mossed over
 			if (log_ > 0.5) {      // grey wood gone dark with wet, its grain along the log
 				float grain_ = noise4(vec2(dot(p.xz, vec2(-lie_.y, lie_.x)) * 0.35, dot(p.xz, lie_) * 5.0 + who.x * 40.0), 1.3).g;
 				slab = mix(vec3(0.095, 0.075, 0.053), vec3(0.20, 0.17, 0.125), smoothstep(0.25, 0.75, grain_)) * (0.55 + 0.7 * who.y) * (0.45 + 0.75 * smoothstep(0.05, 0.42, rim_));      // round: dark where it turns under
