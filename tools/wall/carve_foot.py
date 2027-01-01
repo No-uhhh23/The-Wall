@@ -26,7 +26,7 @@ if HIGH:
     Y0, Y1, D0, D1 = 84., 756., -42., 46.
 else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
-    STEP, X0, X1, TILES = 0.62, -372., 372., 8
+    STEP, X0, X1, TILES = 0.775, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
 if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = 1.15, -156.4, 156.4, 4, -6., 262., -4., 52.
 STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
@@ -182,6 +182,8 @@ def tile(k):
     xp = np.arange(-pad, len(xs) + pad) * STEP + xs[0]
     x, y, d = np.meshgrid(xp, ys, ds, indexing='ij')
     v = solid(x, y, d)
+    if MAW:      # behind the blocks that line the hole it lies well back, so that none of it pushes through between them
+        v = v + 3.6 * ss(7., 15., d) * (1 - ss(5., 12., np.abs(x - maw.hole_mid(y)) - maw.hole_half(y))) * ss(-4., 0., maw.hole_half(y) + 3.)
     base = at(S, xp, np.zeros(len(xp)))[:, None, None]
     # what broke off lies at the foot
     for c, s, q in [b for j in (-1, 0, 1) for b in boxes(x0 + j * w, x0 + (j + 1) * w)]:
@@ -242,8 +244,9 @@ def tile(k):
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
         # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
-        lt = (.05 + .90 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(-1., 5., side)) * (1 - ss(22., 30., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
-        c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .34 * lt * [.76, .88, .78]
+        lt = (.05 + .90 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(6., 14., side)) * (1 - ss(34., 44., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
+        c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .36 * lt * [.76, .88, .78]
+        o = np.maximum(o, .36 * of[:, 0])
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)
@@ -304,9 +307,9 @@ def shards():
     c = base * .58 * front[:, None] * (1 + np.array([.95, .90, .78]) * (.35 + .65 * ss(4., 34., y))[:, None])
     big = L > 1.5                                                             # the Wall's own blocks: darker with every step in
     side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
-    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * 1.05, c * 1.22)
+    c = np.where(big[:, None], base * ((1 - .55 * near) * (1.12 - .22 * ss(30., 4., np.abs(side))) * (.62 + .38 * ss(50., 160., np.abs(x) + .3 * y)))[:, None] * 1.05, c * 1.05)
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
-    c = c * np.where(W > .5, np.where(inner, 1.2, 1.7), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = c * np.where(W > .5, np.where(inner, 1.25, np.where(big, 1.6, 2.1)), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
     c = np.where(big[:, None], stone(c, x, y), c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):

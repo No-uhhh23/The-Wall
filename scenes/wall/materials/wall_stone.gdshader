@@ -40,7 +40,12 @@ void fragment() {
 		float far = smoothstep(50.0, 170.0, length(VERTEX));
 		vec4 a = texture(slate_tex, UV / 15.0), b = texture(slate_tex, UV.yx / vec2(61.0, 47.0) + 0.31);
 		vec4 t = mix(a, b, 0.25 + 0.5 * far);
-		float k = mix(0.50, 1.50, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, far * 0.6), mix(1.0, b.g, 0.75)));
+		float k = mix(0.50, 1.50, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
+		// Ochre where the stone broke lately, dark and wet where water comes down.
+		vec3 hue = mix(vec3(0.90, 0.97, 1.03), vec3(1.28, 1.04, 0.74), smoothstep(0.50, 0.72, b.r));
+		hue *= mix(1.0, 0.50, smoothstep(0.54, 0.70, texture(noise_tex, vec2(v_world_pos.x * 0.017, v_world_pos.y * 0.0016)).r));
+		r.albedo *= mix(vec3(1.0), hue, split);
+		r.emission *= mix(vec3(1.0), hue, split);
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.

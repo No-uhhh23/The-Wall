@@ -85,7 +85,7 @@ def sheaf(r, a, ax, L, th, fl, turn, n):
         q = ax + v * (r.normal(0, .035) - side * th / L * .55) + u * (r.normal(0, .025) - lay * fl / L * .4); q /= np.linalg.norm(q)
         w = v - q * (v @ q); w /= np.linalg.norm(w)
         hw = th * r.uniform(.26, .52)
-        out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.20, .36), hw * r.uniform(-.7, .7)))
+        out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.26, .48), hw * r.uniform(-.7, .7)))
     return out
 
 def chunk(r, w, h, back, lean):
@@ -101,6 +101,13 @@ def chunk(r, w, h, back, lean):
         s, t = r.choice([-1, 1]), r.choice([-1, 1]); n = np.array([s * r.uniform(.2, 1), t * r.uniform(.1, 1), r.uniform(.3, 1)]); n /= np.linalg.norm(n)
         p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36)))
     return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
+
+def ledges(r, out, x, y, d, w, h, s, big):
+    """What is left of the sheets that split off a pillar's front: broken plates, a step prouder than it."""
+    for _ in range(int(r.integers(1, 4))):
+        a, b = w * r.uniform(.16, .36), min(h * r.uniform(.10, .34), w * 1.1)
+        u, v = r.uniform(-1, 1) * (w / 2 - a * .8), r.uniform(-1, 1) * (h / 2 - b)
+        out.append((np.array([x + u, y + v, d + s[0] * u + s[1] * v + r.uniform(.5, 1.9) * big]), a, b, 3.5 * big, -np.array(s[:2]) + r.normal(0, .06, 2), 2.))
 
 def blocks(r, face):
     """The Wall beside the opening as great upright blocks, stacked in columns, and behind the splinters the dim steps of the
@@ -123,18 +130,19 @@ def blocks(r, face):
             s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
             d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.5, 1.3)
             out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
+            ledges(r, out, xx, yc, d, w, h, s, 1.)
     # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
-    x = -62.
-    while x < 62.:
+    x = -68.
+    while x < 68.:
         w = r.uniform(4.5, 9.5); xc = x + w / 2; x += w * .96; y = -6. - r.uniform(0, 8)
         while y < 150.:
             h = w * r.uniform(1.2, 3.2); yc = y + h / 2; y += h * .97
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
-            if abs(xc - mid) > half + w * .8 + 1.: continue
+            if abs(xc - mid) > half + 10.: continue
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
-            out.append((np.array([xc, yc, d]), w / 2 - .05, h / 2 - .05, 9., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .05 + .90 * float(maw.ss(3., 30., d)) ** 1.25))
+            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .06 + 1.0 * float(maw.ss(3., 30., d)) ** 1.25 * .93))
     return out
 
 def tall(r, face):
@@ -151,6 +159,7 @@ def tall(r, face):
             s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
             d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64) + own + r.uniform(-1., 3.)
             out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
+            ledges(r, out, xx, yc, d, w, h, s, 2.2)
     return out
 
 def build_tall(face):
@@ -160,7 +169,7 @@ def build_tall(face):
         for m, c, wn in chunk(r, w, h, back, lean):
             if m[2] < -.9: continue
             c = c + o
-            for t in fine(c, 60.):
+            for t in fine(c, 90.):
                 if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
                 e = (t - o) * .42; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
                 P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3)
@@ -181,7 +190,7 @@ def build(face):
             if ((np.abs(c[:, 0]) < 13.) & (c[:, 1] < 14.)).any(): print('in the way', o)
             tri = [c[[0, i, i + 1]] for i in range(1, len(c) - 1)]
             if c[:, 1].min() < 30.: solid += tri
-            for t in fine(c, 15.):
+            for t in fine(c, 26.):
                 if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
                 e = t - o; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
                 P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3); S.append([light] * 3)
@@ -190,10 +199,10 @@ def build(face):
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 20, 'sheaf': 0, 'root': 3, 'small': 2, 'tooth': 4, 'row': 5}[kind]
+        n = {'giant': 20, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
-        if kind == 'small': th, fl = th * 1.15, fl * 1.5
+        if kind == 'small': th, fl = th * 1.15, fl * 1.9
         for o, q, v, u, l, hw, ht, tip in sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n):
             f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26.)
             if not f: continue
@@ -202,13 +211,13 @@ def build(face):
             allp = np.concatenate([x[1] for x in ring])
             if ((np.abs(allp[:, 0]) < 11.) & (allp[:, 1] < 13.)).any(): continue      # the way in stays open
             count += 1
-            most = 4.5 if kind in ('giant', 'tooth') else 7.
+            most = 10. if kind in ('giant', 'tooth') else 14.
             shift = r.uniform(0, 90, 2)
             for m, c, w, loc in ring:
                 for t in ([c[[0, i, i + 1]] for i in range(1, len(c) - 1)] if c[:, 1].min() < 30. else []): solid.append(t)
                 for t in fine(c, most):
                     if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
-                    e = t - o; s = light if light >= 1 else light * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .24, 1.)      # those behind come out of the dark, they do not hang in it
+                    e = t - o; s = light if light >= 1 else max(light, .32) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
                     P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); S.append(list(np.broadcast_to(s, 3)))
                     UV.append(np.stack([e @ v * .8 + e @ u * .6 + shift[0], e @ q + shift[1]], 1))
     print(count, 'slabs', len(P), 'triangles')
