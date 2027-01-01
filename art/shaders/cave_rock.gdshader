@@ -316,7 +316,7 @@ void fragment() {
 		float worn_off = mix(0.25, 1.0, gone) * mix(0.16 * gone, 1.0, staves);
 		EMISSION *= 1.0 - 0.72 * smoothstep(0.04, 0.34, round_it.r) * mix(0.35, 1.0, gone);
 		float ember = smoothstep(0.25, 1.0, m.r);
-		EMISSION += (vec3(1.0, 0.68, 0.34) * ember * (0.30 + 2.7 * live) + vec3(0.80, 0.46, 0.20) * round_it.r * (0.10 + 0.55 * live)) * worn_off * warded * (1.0 + 1.6 * smoothstep(3.5, 9.0, length(VERTEX)));      // (from afar the thin cuts would be lost)
+		EMISSION += (vec3(1.0, 0.68, 0.34) * ember * (0.30 + 2.7 * live) + vec3(0.80, 0.46, 0.20) * round_it.r * (0.10 + 0.55 * live)) * worn_off * warded * (1.0 + 3.0 * smoothstep(3.5, 9.0, length(VERTEX)));      // (from afar the thin cuts would be lost)
 	}
 #endif
 #ifdef MOUTH
