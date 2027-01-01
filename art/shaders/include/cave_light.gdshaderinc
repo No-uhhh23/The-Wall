@@ -17,7 +17,8 @@ vec3 unfold(vec2 e) {
 }
 
 // (varyings may only be written in vertex() itself, so this is a macro)
-#define LIGHT_IN v_light = CUSTOM0.rgb * CUSTOM0.rgb * 8.0 * glow_light + CUSTOM0.a * CUSTOM0.a * 8.0 * lamp_light + CUSTOM1.x * CUSTOM1.x * 8.0 * sky_light; v_open = CUSTOM1.w; v_way = unfold(CUSTOM1.yz * 2.0 - 1.0);
+// (the glow of crystals and fungus is paled a little: it tints the stone, it does not paint it)
+#define LIGHT_IN v_light = mix(vec3(dot(CUSTOM0.rgb * CUSTOM0.rgb, vec3(0.3, 0.45, 0.25))), CUSTOM0.rgb * CUSTOM0.rgb, 0.55) * 7.0 * glow_light + CUSTOM0.a * CUSTOM0.a * 8.0 * lamp_light + CUSTOM1.x * CUSTOM1.x * 8.0 * sky_light; v_open = CUSTOM1.w; v_way = unfold(CUSTOM1.yz * 2.0 - 1.0);
 
 vec3 baked(vec3 n, vec3 fine, vec3 way) {
 	float turn = clamp((dot(fine, way) + 0.22) / (max(dot(n, way), 0.0) + 0.22), 0.0, 2.2);
