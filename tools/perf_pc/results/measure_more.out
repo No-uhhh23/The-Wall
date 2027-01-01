@@ -1,0 +1,135 @@
+copy at 7048b9a1e9d5711694ebd622b8c7232c7664248b
+== import: 24 s
+warm STOPPED: another Godot was opened
+== warm: 175 s
+warm STOPPED: another Godot was opened
+== warm: 98 s
+== warm: 304 s
+PART town 0 (26, -133) facing 0: frame 10.3, drawing on the processor 3.1, card 8.1
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 11.1, drawing on the processor 3.1, card 9.6
+PART town 0 (26, -133) facing 90: frame 14.9, drawing on the processor 4.8, card 10.5
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 14.1, drawing on the processor 4.7, card 12.0
+PART town 0 (26, -133) facing 180: frame 17.2, drawing on the processor 5.6, card 9.7
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 16.1, drawing on the processor 5.6, card 11.1
+PART town 0 (26, -133) facing 270: frame 14.2, drawing on the processor 4.1, card 10.1
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 12.8, drawing on the processor 4.2, card 11.5
+PART town 1 (-16, -67) facing 0: frame 13.8, drawing on the processor 4.6, card 9.4
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 13.9, drawing on the processor 4.4, card 10.3
+PART town 1 (-16, -67) facing 90: frame 13.4, drawing on the processor 4.5, card 11.1
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 13.6, drawing on the processor 4.4, card 12.0
+PART town 1 (-16, -67) facing 180: frame 15.1, drawing on the processor 5.1, card 10.4
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 15.4, drawing on the processor 5.3, card 10.9
+PART town 1 (-16, -67) facing 270: frame 16.9, drawing on the processor 5.7, card 11.2
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 16.1, drawing on the processor 5.5, card 11.8
+PART town 2 (3, -100) facing 0: frame 12.2, drawing on the processor 3.8, card 7.8
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 12.4, drawing on the processor 3.8, card 8.3
+PART town 2 (3, -100) facing 90: frame 13.2, drawing on the processor 4.5, card 9.7
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 12.8, drawing on the processor 4.4, card 10.2
+PART town 2 (3, -100) facing 180: frame 15.3, drawing on the processor 5.3, card 8.7
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 15.1, drawing on the processor 5.5, card 9.0
+PART town 2 (3, -100) facing 270: frame 13.7, drawing on the processor 4.7, card 8.8
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 14.0, drawing on the processor 4.6, card 9.2
+PART beyond 0 (-339, -159) facing 0: frame 13.9, drawing on the processor 4.7, card 13.3
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 21.8, drawing on the processor 7.6, card 19.5
+PART beyond 0 (-339, -159) facing 90: frame 18.0, drawing on the processor 6.8, card 12.7
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 19.1, drawing on the processor 5.3, card 18.9
+PART beyond 0 (-339, -159) facing 180: frame 49.2, drawing on the processor 37.0, card 12.8
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 19.2, drawing on the processor 4.9, card 19.0
+PART beyond 0 (-339, -159) facing 270: frame 13.4, drawing on the processor 4.8, card 10.9
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 16.9, drawing on the processor 5.5, card 16.7
+PART beyond 1 (-431, -1065) facing 0: frame 13.1, drawing on the processor 4.5, card 6.3
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 14.7, drawing on the processor 5.0, card 9.7
+PART beyond 1 (-431, -1065) facing 90: frame 13.5, drawing on the processor 4.4, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 12.6, drawing on the processor 4.2, card 8.0
+PART beyond 1 (-431, -1065) facing 180: frame 13.7, drawing on the processor 4.5, card 7.2
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 13.2, drawing on the processor 4.4, card 10.2
+PART beyond 1 (-431, -1065) facing 270: frame 14.6, drawing on the processor 5.2, card 7.3
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 14.0, drawing on the processor 4.5, card 10.6
+PART beyond 2 (-395, -1651) facing 0: frame 15.4, drawing on the processor 3.7, card 7.3
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 15.7, drawing on the processor 3.9, card 11.3
+PART beyond 2 (-395, -1651) facing 90: frame 15.4, drawing on the processor 4.0, card 6.6
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 14.7, drawing on the processor 4.1, card 9.8
+PART beyond 2 (-395, -1651) facing 180: frame 17.8, drawing on the processor 5.0, card 7.0
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 17.3, drawing on the processor 5.3, card 8.9
+PART beyond 2 (-395, -1651) facing 270: frame 14.0, drawing on the processor 4.7, card 7.2
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 13.9, drawing on the processor 4.7, card 10.0
+PART beyond 3 (-558, 99) facing 0: frame 12.6, drawing on the processor 4.3, card 7.3
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 12.5, drawing on the processor 4.3, card 9.9
+PART beyond 3 (-558, 99) facing 90: frame 12.4, drawing on the processor 4.2, card 7.1
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 12.0, drawing on the processor 3.9, card 9.7
+PART beyond 3 (-558, 99) facing 180: frame 12.9, drawing on the processor 4.6, card 7.1
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 11.9, drawing on the processor 4.0, card 9.6
+PART beyond 3 (-558, 99) facing 270: frame 12.6, drawing on the processor 4.4, card 7.6
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 12.4, drawing on the processor 4.3, card 10.4
+PART done
+town0 STOPPED: another Godot was opened
+== town0: 217 s
+== town0: 402 s
+PART town 0 (26, -133) facing 0: frame 11.5, drawing on the processor 3.4, card 8.0
+PART town 0 (26, -133) facing 90: frame 13.8, drawing on the processor 4.6, card 10.5
+PART town 0 (26, -133) facing 180: frame 16.0, drawing on the processor 5.7, card 9.8
+PART town 0 (26, -133) facing 270: frame 12.5, drawing on the processor 4.2, card 10.0
+PART town 0 (26, -133) facing 180, all on: frame 15.7, drawing on the processor 5.5, card 9.9 | 2935 draws, 11.8 M triangles
+PART town 0 (26, -133) split: builders 0.2, scripts 3.6, physics 1.8, late 2.0, rest 8.4
+PART town 0 (26, -133) | the land (no 3D at all)                  saves   8.1 /   4.6 /  10.1
+PART town 0 (26, -133) | whole game paused                        saves   5.9 /   1.0 /  -0.3
+PART town 0 (26, -133) | sun shadows                              saves   2.6 /   1.7 /   1.9
+PART town 0 (26, -133) | sun shadows, half the reach              saves   2.0 /   1.2 /   0.8
+PART town 0 (26, -133) | SSAO                                     saves   0.2 /   0.1 /   1.8
+PART town 0 (26, -133) | people and creatures                     saves   1.7 /   0.8 /   0.4
+PART town 0 (26, -133) | people's shadows                         saves   1.6 /   1.2 /   0.1
+PART town 0 (26, -133) | physics at 60                            saves   1.6 /  -0.0 /  -0.0
+PART town 0 (26, -133) | skeletons                                saves   1.2 /   0.6 /   0.4
+PART town 0 (26, -133) | 5/6 of the lines (900 for 1080)          saves   0.0 /   0.1 /   1.0
+PART town 0 (26, -133) | sun shadows, 2 splits for 4              saves   0.7 /   0.5 /   0.8
+PART town 0 (26, -133) | layer /root/Main/EssentialsHud           saves   0.6 /   0.1 /   0.1
+PART town 0 (26, -133) | HUD                                      saves   0.6 /   0.1 /   0.0
+PART town 0 (26, -133) | shadows of buildings (Shadow nodes)      saves   0.6 /   0.5 /   0.5
+PART town 0 (26, -133) | lamps and spots                          saves   0.5 /   0.4 /   0.4
+PART town 0 (26, -133) | shadows of fields (MultiMesh)            saves   0.4 /   0.3 /   0.1
+PART town 0 (26, -133) | finer models (LOD threshold x2)          saves  -0.1 /  -0.1 /   0.4
+PART town 0 (26, -133) | particles                                saves   0.4 /   0.2 /  -0.2
+PART town 0 (26, -133) | layer /root/Main/Player/PlayerCombatInput/CombatHud/DeathWords saves   0.3 /   0.1 /  -0.3
+PART town 0 (26, -133) | glow                                     saves   0.1 /   0.0 /   0.3
+PART town 0 (26, -133) | sun shadow map 2048 for 4096             saves   0.0 /  -0.0 /   0.3
+PART town 0 (26, -133) | layer /root/Main/RangeStation            saves   0.3 /   0.1 /  -0.1
+PART town 0 (26, -133) | layer /root/Main/QuestCorner             saves   0.2 /   0.1 /   0.0
+PART town 0 (26, -133) | animation players                        saves  -0.1 /  -0.1 /   0.2
+PART town 0 (26, -133) | shadows of single things under 2 m past 30 m saves   0.2 /   0.1 /  -0.1
+PART town 0 (26, -133) | SSAO very low, 1 blur                    saves   0.0 /  -0.0 /   0.2
+PART town 0 (26, -133) | layer /root/Main/LowHealth               saves   0.1 /   0.0 /   0.2
+PART town 0 (26, -133) | layer /root/Main/OutpostHosts/@CanvasLayer@8091 saves   0.2 /   0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/StashMenu               saves  -0.2 /  -0.0 /   0.2
+PART town 0 (26, -133) | layer /root/Main/SideQuestScene/@CanvasLayer@9269 saves   0.1 /  -0.1 /  -0.0
+PART town 0 (26, -133) | small pictures in pictures               saves   0.1 /   0.1 /  -0.0
+PART town 0 (26, -133) | fog                                      saves   0.1 /   0.0 /   0.1
+PART town 0 (26, -133) | sky                                      saves   0.1 /   0.0 /   0.1
+PART town 0 (26, -133) | layer /root/Main/AnvilStation            saves   0.1 /  -0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/SongbookMenu/@CanvasLayer@9968 saves   0.0 /  -0.0 /   0.1
+PART town 0 (26, -133) | layer /root/Main/Player/PlayerCombatInput/CombatHud saves   0.1 /   0.1 /  -0.3
+PART town 0 (26, -133) | shadow splits blended                    saves   0.1 /   0.1 /   0.1
+PART town 0 (26, -133) | SSAO very low                            saves   0.1 /   0.0 /  -0.1
+PART town 0 (26, -133) | layer /root/Essentials/KeysAndAccessibility saves   0.1 /   0.0 /  -0.1
+PART town 0 (26, -133) | SSAO 1 blur for 2                        saves  -0.1 /  -0.1 /   0.1
+PART town 0 (26, -133) | layer /root/Essentials/Notices           saves   0.0 /   0.0 /   0.1
+PART town 0 (26, -133) | layer /root/Main/RuneStation             saves  -0.2 /  -0.1 /   0.1
+PART town 0 (26, -133) | layer /root/Secrets/@CanvasLayer@316     saves   0.1 /   0.1 /  -0.2
+PART town 0 (26, -133) | layer /root/Loading                      saves  -0.3 /  -0.1 /   0.1
+PART town 0 (26, -133) | layer /root/Main/SongbookMenu            saves  -0.0 /   0.0 /   0.1
+PART town 0 (26, -133) | layer /root/Main/DayNight/ClockHud       saves   0.1 /   0.0 /  -0.2
+PART town 0 (26, -133) | layer /root/Main/SeamStation             saves   0.1 /   0.0 /  -0.0
+PART town 0 (26, -133) | FSR 2 (plain stretch)                    saves  -0.1 /  -0.0 /   0.1
+PART town 0 (26, -133) | lamps' shadows                           saves   0.0 /   0.1 /  -0.1
+PART town 0 (26, -133) | soft shadow filter                       saves  -1.9 /  -0.1 /   0.0
+PART town 0 (26, -133) | people's shadows past 30 m               saves   0.0 /   0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/Player/SkillCaster/SkillBar saves   0.0 /   0.0 /  -0.2
+PART town 0 (26, -133) | layer /root/Main/GuardStation            saves   0.0 /   0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/OutpostHosts/@CanvasLayer@8076 saves  -0.3 /  -0.2 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/WallbonesTable/Wallbones saves  -0.1 /  -0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Essentials/LootFeed          saves  -0.0 /  -0.0 /  -0.0
+PART town 0 (26, -133) | painterly finish                         saves  -0.3 /  -0.0 /  -0.0
+PART town 0 (26, -133) | layer /root/Main/GameMenu                saves  -0.1 /  -0.0 /  -0.1
+PART town 0 (26, -133) | layer /root/Main/OutpostMerchants/ShopMenu saves  -0.1 /  -0.0 /  -0.1
+PART town 0 (26, -133) | layer /root/Main/HUD                     saves  -0.3 /  -0.1 /  -0.1
+PART town 0 (26, -133) | layer /root/Main/SideQuestScene/@CanvasLayer@9332 saves  -0.2 /  -0.0 /  -0.2
+PART done
