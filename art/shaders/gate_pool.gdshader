@@ -31,7 +31,7 @@ void fragment() {
 	if (damp + wet > 0.0) {
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
 		float far_ = length(here - CAMERA_POSITION_WORLD);
-		float calm_ = mix(1.0, 0.25, ice);
+		float calm_ = mix(1.0, 0.25, ice) * mix(1.0, 0.35, smoothstep(5.0, 22.0, far_));      // (seen flat along it, a ripple throws the picture far off)
 		vec2 wave = vec2(sn_noise(q * 1.7 + TIME * 0.25) - 0.5, sn_noise(q * 1.7 + 30.0 - TIME * 0.22) - 0.5) * 0.030 + vec2(sn_noise(q * 6.0 + TIME * 0.5) - 0.5, sn_noise(q * 6.0 + 9.0 - TIME * 0.4) - 0.5) * 0.012;
 		vec3 up = normalize(vec3(wave.x * calm_, 1.0, wave.y * calm_));
 		vec3 back = reflect(view, up);
