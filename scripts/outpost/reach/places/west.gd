@@ -99,7 +99,12 @@ static func rows(c: Vector2, turn: float, seed_value: int, h: Callable) -> Array
 			var which: int = HEADS.size() + r.randi() % SLABS if r.randf() < 0.72 else r.randi() % HEADS.size()
 			var up := Vector3(float(h.call(at.x - 1, at.y)) - float(h.call(at.x + 1, at.y)), 4.0, float(h.call(at.x, at.y - 1)) - float(h.call(at.x, at.y + 1))).normalized()
 			var b := Basis(up.cross(Vector3.BACK).normalized(), up, Vector3.BACK).orthonormalized()
-			out.append([which, Transform3D(b * Basis(Vector3.UP, PI * 0.5 - here + r.randfn(0, 0.08)).scaled(Vector3.ONE * r.randf_range(0.85, 1.25)), Kit.on(h, at.x, at.y, -0.02))])
+			var size := r.randf_range(0.72, 1.3)
+			var gone := r.randf() < 0.28      # the ground has given under it
+			var lean := Basis(Vector3.RIGHT, deg_to_rad(r.randfn(0, 11.0 if gone else 2.5))) * Basis(Vector3.BACK, deg_to_rad(r.randfn(0, 8.0 if gone else 2.5)))
+			var flat := Transform3D(b * Basis(Vector3.UP, PI * 0.5 - here + r.randfn(0, 0.08)).scaled(Vector3.ONE * size), Kit.on(h, at.x, at.y, -0.02))
+			var foot := Vector3(0, 0, -1.05)      # (it leans where it stands, at the head of its turf; the turf stays down)
+			out.append([which, flat * Transform3D(lean, foot - lean * foot - Vector3(0, r.randf_range(0.05, 0.3) if gone else 0.0, 0)), flat])
 	return out
 
 

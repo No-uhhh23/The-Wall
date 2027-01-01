@@ -634,19 +634,22 @@ static func in_open(root: Node) -> void:
 			lift(mi.mesh)
 
 
-static func lift(mesh: ArrayMesh) -> void:
-	if _open_mats.is_empty():
+## graves: the small stones are seen against bright straw, and were near black pegs there: theirs is lighter still
+static var _grave_mats := {}
+static func lift(mesh: ArrayMesh, graves := false) -> void:
+	var mats := _grave_mats if graves else _open_mats
+	if mats.is_empty():
 		for key: String in LIFTED:
 			var m := TownMats.get_mat(key) as ShaderMaterial
-			if m and not _open_mats.has(m):
+			if m and not mats.has(m):
 				var own := m.duplicate() as ShaderMaterial
-				own.set_shader_parameter("shadow_tint", Color(0.66, 0.60, 0.53))
-				own.set_shader_parameter("shadow_fill", 0.52)
+				own.set_shader_parameter("shadow_tint", Color(0.75, 0.735, 0.66) if graves else Color(0.66, 0.60, 0.53))
+				own.set_shader_parameter("shadow_fill", 0.9 if graves else 0.52)
 				if key == "boulder":      # (another shader: no shade of its own to warm)
 					own.set_shader_parameter("own_color", Color(0.60, 0.535, 0.45))
-				_open_mats[m] = own
+				mats[m] = own
 	for i in mesh.get_surface_count():
-		var own: ShaderMaterial = _open_mats.get(mesh.surface_get_material(i))
+		var own: ShaderMaterial = mats.get(mesh.surface_get_material(i))
 		if own:
 			mesh.surface_set_material(i, own)
 const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut"]
@@ -690,13 +693,13 @@ func _lay_graves() -> void:
 	for tm: TownMesh in made:
 		var mi := tm.commit(keep, "Grave", false)
 		_graves.append(_with_lods(mi.mesh))
-		lift(_graves[-1])
+		lift(_graves[-1], true)
 		await Pace.rest("reach: grave")
 	keep.free()
 	_turf = West.turf()
 
 
-## list: [design, transform] ... Each stands on its own turf, solid from the knee down to its head.
+## list: [design, transform, its turf's if the stone leans] ... Each stands on its own turf, solid from the knee down to its head.
 func set_graves(root: Node3D, list: Array) -> void:
 	var body := StaticBody3D.new()
 	body.name = "GravesSolid"
@@ -714,7 +717,7 @@ func set_graves(root: Node3D, list: Array) -> void:
 	root.add_child(body)
 	for k: int in by:
 		_many(root, _graves[k], by[k], 200.0)
-	var mounds: Array = list.filter(func(e: Array) -> bool: return int(e[0]) < _graves.size() - 2).map(func(e: Array) -> Transform3D: return e[1])
+	var mounds: Array = list.filter(func(e: Array) -> bool: return int(e[0]) < _graves.size() - 2).map(func(e: Array) -> Transform3D: return e[-1])
 	if not mounds.is_empty():
 		var mmi := _many(root, _turf, mounds, 200.0)
 		mmi.material_override = ground_mats[0]
