@@ -45,10 +45,10 @@ def slab(r, L, hw, ht, tip, back, rough=1.):
     if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): return []
     return worn(r, p, mid, np.clip(.055 * hw, .12, .42))
 
-def shaft(r, L, hw, ht, tip, back, chips=6):
+def shaft(r, L, hw, ht, tip, back, chips=6, blunt=1.):
     """The same, but it always reaches its point: a wedge that swells a little before it runs out, with long flakes split off its edges."""
     for _ in range(20):
-        p = [plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.6, .6), 1], [tip, 0, L * .995])]
+        p = [plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.6, .6), 1], [tip * blunt, 0, L * .995 * blunt])]      # blunt: where it broke off
         for axis, half, end in ((0, hw, tip), (1, ht, 0.)):
             for s in (-1, 1):
                 z = r.uniform(.3, .78); w = half + (s * end - half) * z + half * r.uniform(.05, .40); n = [0, 0, (half * 1.02 - w) / (z * L)]; n[axis] = s
@@ -61,7 +61,7 @@ def shaft(r, L, hw, ht, tip, back, chips=6):
         mid = np.array([0, 0, 0.])
         if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): continue
         f = worn(r, p, mid, np.clip(.045 * hw, .12, .42))
-        if f and max(c[:, 2].max() for _, c, _ in f) > .9 * L: return f
+        if f and max(c[:, 2].max() for _, c, _ in f) >  .9 * L * blunt ** 1.3: return f
     return []
 
 def worn(r, p, mid, b):
@@ -223,7 +223,7 @@ def build(face):
         r = np.random.default_rng(5200 + k)                       # each its own chance: a change to one leaves the others as they are
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 9, 'sheaf': 0, 'root': 2, 'small': 1, 'tooth': 2, 'row': 2}[kind]
+        n = {'giant': 7, 'sheaf': 0, 'root': 2, 'small': 1, 'tooth': 2, 'row': 2}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
         if kind == 'small': th, fl = th * 1.15, fl * 1.9
@@ -231,7 +231,7 @@ def build(face):
         parts = sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n)
         if kind == 'giant':      # heavy: wedges as thick as they are wide, and round its root the broken ends of the beds it was torn from
             mid = parts[0][0]      # what split off it lies proud of it, step on step
-            parts = [(o + u * ((o - mid) @ u) * .4 + v * ((o - mid) @ v) * .1, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
+            parts = [(o + u * ((o - mid) @ u) * .4 + v * ((o - mid) @ v) * .1, q, v, u, l, hw, max(ht * .8, hw * r.uniform(.34, .52)), tip) for o, q, v, u, l, hw, ht, tip in parts]
             for i in range(1, len(parts)):
                 o, q, v, u, l, hw, ht, tip = parts[i]; aim = parts[0][0] + parts[0][1] * parts[0][4] * r.uniform(.92, 1.1) + (o - mid) * .12 - o
                 q = aim / np.linalg.norm(aim); v = v - q * (v @ q); v /= np.linalg.norm(v); w = np.cross(q, v); parts[i] = (o, q, v, w * np.sign(w @ u), min(l, L * cut * .84) * r.uniform(.62, 1.), hw * r.uniform(.8, 1.5), ht * r.uniform(.8, 1.3), tip * .5)
@@ -243,7 +243,7 @@ def build(face):
         for o, q, v, u, l, hw, ht, tip in parts:
             if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
             else:
-                f = shaft(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., {'giant': 6, 'row': 2}.get(kind, 3))
+                f = shaft(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., {'giant': 7, 'row': 2}.get(kind, 3), 1. if kind != 'giant' or l > .9 * L * cut or r.random() < .35 else r.uniform(.55, .8))
                 for _ in range(0 if f else 12):
                     f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., 1.35 if kind == 'giant' else 1.)
                     if f and max(c[:, 2].max() for _, c, _ in f) > .94 * l: break
