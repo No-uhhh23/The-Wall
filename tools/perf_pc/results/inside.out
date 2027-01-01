@@ -1,0 +1,17 @@
+copy at b2315d3fa55a0e7f31a0fc381cdc4ada2d6cc467
+== import: 24 s
+== warm: 107 s
+PART beyond 0 (-339, -159) facing 0: frame 13.0, drawing on the processor 4.3, card 12.9
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 17.1, drawing on the processor 4.2, card 16.9
+PART beyond 0 (-339, -159) facing 90: frame 13.7, drawing on the processor 4.7, card 13.3
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 16.7, drawing on the processor 4.1, card 16.5
+PART beyond 0 (-339, -159) facing 180: frame 12.9, drawing on the processor 4.2, card 12.9
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 16.5, drawing on the processor 4.2, card 16.3
+PART beyond 0 (-339, -159) facing 270: frame 10.6, drawing on the processor 4.2, card 10.2
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 13.8, drawing on the processor 4.3, card 13.5
+PART done
+inside STOPPED: another Godot was opened
+== inside: 49 s
+ENDED EARLY: someone is using the PC
+saves and settings unchanged: True
+logs in %TEMP%\the-wall-parts\out
