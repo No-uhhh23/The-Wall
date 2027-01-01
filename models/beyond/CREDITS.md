@@ -11,8 +11,8 @@ The statues themselves are old and free of rights; the scans are theirs, used un
 | wonder_frost_mammoth | Mammuthus primigenius (Blumbach) | Smithsonian | CC0 | https://sketchfab.com/3d-models/229976b3db4646b39c44e57a7e3d8744 |
 | wonder_moss_troll | Troll that smells Christian blood | rigsters | CC BY 4.0 | https://sketchfab.com/3d-models/beadbdd81d454c02b8876230f6665f06 |
 | wonder_sleeper | The Parade Armour of King Erik XIV of Sweden (1562) | TheRoyalArmoury (Livrustkammaren) | CC BY 4.0 | https://sketchfab.com/3d-models/bd189bba7d9e4924b12826a6d68200d9 |
-| wonder_sand_lion | Löwe von Asparn (Anton Dominik Fernkorn, 1858) | www.noe-3d.at | CC0 | https://sketchfab.com/3d-models/57a57a99ce1f4e45adee5ae37a91f51b |
-| wonder_sand_lion (face) | Meet Leo! (lion of the Thames embankment, Timothy Butler, about 1868) | JackMGlauser | CC BY 4.0 | https://sketchfab.com/3d-models/6cd6d09cc2d447cfa76b7329265a71bd |
+| wonder_sand_lion | Löwe, Justizpalast Wien (Emanuel Pendl, about 1880) | www.noe-3d.at | CC0 | https://sketchfab.com/3d-models/3396c1f61742469ea956b1320d22eb95 |
+| wonder_moss_troll (head) | Moses By Michelangelo (cast at Augustana) | jerryfisher | CC BY 4.0 | https://sketchfab.com/3d-models/4e82f1a4501f4ccd8f3d50d040548771 |
 | wonder_fire_horse | Equestrian statue of Vercingetorix (Auguste Bartholdi, died 1904) | mosheca | CC BY 4.0 | https://sketchfab.com/3d-models/18ff0691cb15495787e81cafc6f06092 |
 | wonder_fen_toad | Model 11 - Fowler's Toad | DigitalLife3D | CC BY 4.0 | https://sketchfab.com/3d-models/268e8fe5175e49c38b632329337fd002 |
 | wonder_crag | Rocks | rodrigogelmi | CC BY 4.0 | https://sketchfab.com/3d-models/630c92c7ad7343a3b04b187f60965856 |
