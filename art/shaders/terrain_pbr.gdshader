@@ -435,6 +435,15 @@ void fragment() {
 		g.albedo = mix(g.albedo, vec3(0.66, 0.40, 0.21), 0.30 * wa.w * (1.0 - rockiness));
 		g.albedo = mix(g.albedo, vec3(0.70, 0.43, 0.23), comb * 0.75) * (1.0 + sin(ph) * 0.22 * comb);
 		g.albedo = mix(g.albedo, vec3(1.0, 0.68, 0.36), smoothstep(0.25, 1.0, sin(ph)) * comb * 0.45);      // the low sun on every crest
+		float sharp_ = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 30.0, dist));
+		if (sharp_ > 0.01) {      // near the eye: small ripples across the great ones, every grain, blue in the lee
+			vec4 s1 = noise4(p.xz, 0.9);
+			float ph2 = dot(p.xz, vec2(0.45, 0.89)) * 42.0 + nm.b * 60.0 + s1.r * 5.0;
+			float edge_ = smoothstep(-0.2, 0.9, sin(ph2));
+			float grain_ = noise4(p.zx, 0.16).g;
+			g.albedo *= mix(vec3(1.0), mix(vec3(0.60, 0.60, 0.78), vec3(1.10), edge_) * (0.72 + 0.56 * grain_), sharp_ * 0.85);
+			g.n = normalize(g.n + vec3(0.45, 0.0, 0.89) * cos(ph2) * 0.42 * sharp_ + vec3(s1.g - 0.5, 0.0, s1.b - 0.5) * 0.35 * sharp_);
+		}
 	}
 
 	// Shore sand.
@@ -618,9 +627,9 @@ void fragment() {
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
 		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
 		swept_ += 0.13 * smoothstep(7.5, 3.0, abs(way_.y + (nm.b - 0.5) * 5.0)) * smoothstep(4.0, 12.0, way_.x) * smoothstep(74.0, 58.0, way_.x);
-		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.535, 0.555, swept_) * 0.6);      // the snow's lip stands bright over it
+		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.50, 0.555, swept_) * 0.85);      // the snow's lip stands bright over it
 		float under_lip = smoothstep(0.590, 0.562, swept_);
-		ice *= smoothstep(0.552, 0.590, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
+		ice *= smoothstep(0.560, 0.574, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
 		if (ice > 0.01) {
 			float split = 1.0;      // straight splits where great plates met, not the wandering edge of a stain
 			for (int s = 0; s < 2; s++) {
