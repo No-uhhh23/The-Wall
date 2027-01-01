@@ -67,7 +67,7 @@ func _initialize() -> void:
 
 ## The splinters of the great maw (tools/wall/shards.py): hard slabs, no coarser steps (those would round them off).
 func _shards(dir: String) -> void:
-	for name: String in ["shard_0", "shard_1", "chunk_0", "chunk_1", "chunk_2", "chunk_3", "chunk_4", "chunk_5"]:
+	for name: String in ["shard_0", "shard_1", "tall_0", "tall_1", "chunk_0", "chunk_1", "chunk_2", "chunk_3", "chunk_4", "chunk_5"]:
 		var f := FileAccess.open(dir.path_join(name + ".bin"), FileAccess.READ)
 		var n := f.get_32()
 		var t := f.get_32()
@@ -82,7 +82,7 @@ func _shards(dir: String) -> void:
 		var hull := f.get_buffer(h * 36).to_vector3_array()
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-		if name.begins_with("chunk"):
+		if h == 0:
 			ResourceSaver.save(mesh, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 			continue
 		var strips := {}

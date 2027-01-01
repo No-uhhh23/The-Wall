@@ -105,11 +105,11 @@ def chunk(r, w, h, back, lean):
 def blocks(r, face):
     """The Wall beside the opening as great upright blocks, stacked in columns, and behind the splinters the dim steps of the
     hole's own sides. face(x, y): how far the carved rock stands out. Gives (origin, half w, half h, thickness, lean, light)."""
-    out = []; x = -285.
-    while x < 285.:
+    out = []; x = -366.
+    while x < 366.:
         w = r.uniform(11., 25.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
         own = r.uniform(-2.5, 4.5); turn = r.normal(0, .10)      # tall pillars, each its own depth, with deep cracks between
-        while y < 232.:
+        while y < (232. if abs(xc) < 150. else 120.):
             h = w * r.uniform(1.1, 3.6); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
@@ -118,7 +118,7 @@ def blocks(r, face):
             gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
             ok = f > -3.
             if ok.mean() < .7 or 140. < abs(xx) + w / 2 < 160. and r.random() < .3: continue
-            if r.random() < 1.15 * maw.ss(190., 300., abs(xx) + .25 * yc): continue      # further off the plain Wall takes over, block by block
+            if r.random() < .55 * maw.ss(330., 372., abs(xx)): continue      # further off the plain Wall takes over, block by block
             A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
             s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
             d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.5, 1.3)
@@ -134,8 +134,38 @@ def blocks(r, face):
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
-            out.append((np.array([xc, yc, d]), w / 2 - .05, h / 2 - .05, 9., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .04 + .74 * float(maw.ss(3., 30., d)) ** 1.25))
+            out.append((np.array([xc, yc, d]), w / 2 - .05, h / 2 - .05, 9., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), .05 + .90 * float(maw.ss(3., 30., d)) ** 1.25))
     return out
+
+def tall(r, face):
+    """The great face over the foot: the same pillars, three times as big, up to where the storm begins."""
+    out = []; x = -600.
+    while x < 600.:
+        w = r.uniform(20., 50.); xc = x + w / 2; x += w * .975; y = (226. if abs(xc) < 150. else 112.) - r.uniform(0, 40)
+        own = r.uniform(-5., 7.); turn = r.normal(0, .09)
+        while y < 750.:
+            h = w * r.uniform(1.2, 4.2); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+            if r.random() < maw.ss(520., 760., yc) * .9: continue
+            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 7) * h); f = face(xx + gx, yc + gy)
+            A = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], 1); s = np.linalg.lstsq(A, f.ravel(), rcond=None)[0]
+            s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
+            d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64) + own + r.uniform(-1., 3.)
+            out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
+    return out
+
+def build_tall(face):
+    r = np.random.default_rng(77); P, N, W, UV = [], [], [], []
+    for o, w, h, back, lean, _ in tall(np.random.default_rng(31), face):
+        shift = r.uniform(0, 90, 2)
+        for m, c, wn in chunk(r, w, h, back, lean):
+            if m[2] < -.9: continue
+            c = c + o
+            for t in fine(c, 60.):
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                e = (t - o) * .42; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3)
+                UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
+    return np.concatenate(P), np.concatenate(N), np.array(W).ravel(), np.concatenate(UV)
 
 def build(face):
     """All slabs: arrays pos, normal, worn, light, along (metres across and along), triangles' slab; and the plain hulls."""

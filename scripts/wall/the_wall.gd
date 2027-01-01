@@ -193,7 +193,7 @@ func build() -> void:
 			r[part] = r[part].map(_pack)
 		if with_foot:
 			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k)) + range(4).map(func(k: int) -> ArrayMesh: return load(FOOT + "maw_%d.res" % k)) + range(2).map(func(k: int) -> ArrayMesh: return load(FOOT + "shard_%d.res" % k))
-			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
+			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k)) + range(2).map(func(k: int) -> ArrayMesh: return load(FOOT + "tall_%d.res" % k))
 		if winged:
 			var face: Resource = load(WINGS + "face.res")
 			for part in ["lower", "upper"]:
@@ -561,7 +561,7 @@ func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Foot" if low else "High"
 	mi.mesh = m
-	mi.material_override = _shard_mat if m.resource_path.contains("shard_") else _rock_mat
+	mi.material_override = _shard_mat if m.resource_path.contains("shard_") or m.resource_path.contains("tall_") else _rock_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (as the plain face up there)
 	g.add_child(mi, true)
 	if low:

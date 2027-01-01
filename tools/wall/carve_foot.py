@@ -242,7 +242,7 @@ def tile(k):
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
         # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
-        lt = (.04 + .74 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(-1., 5., side)) * (1 - ss(22., 30., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
+        lt = (.05 + .90 * ss(3., 30., d) ** 1.25)[:, None]; of = ((1 - ss(-1., 5., side)) * (1 - ss(22., 30., d)) * ss(-4., 1., maw.hole_half(y) + 3.))[:, None]
         c = c * (1 - of) + of * np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * .34 * lt * [.76, .88, .78]
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
@@ -254,6 +254,29 @@ def tile(k):
         np.array([len(pos), len(tri)], 'i4').tofile(h)
         for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     return len(tri), round(float(pos[:, 2].max()), 1)
+
+def stone(c, x, y):
+    """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
+    tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
+    rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
+    return c * (1 - tone + tone * .66 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
+
+def tall():
+    import shards as sh
+    def front(x, y):
+        keep = ss(.03, .55, at(SUNK, x, y)); f = at(F, x, y) - at(S, x, y)
+        return at(S, x, y) + out(x, y) * keep + (f - 1.6) * (1 - keep)
+    P, N, W_, UV = sh.build_tall(front); x, y, d = P.T
+    c = np.stack([at(COL[:, :, a], x, y) for a in range(3)], 1) * np.where(W_ > .5, 1.5, .88 + .24 * rnd(np.repeat(np.floor(UV[::3, 0] * .05), 3) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = stone(c, x, y); o = .40 + .28 * np.clip(N[:, 2], 0, 1)
+    for k, s in enumerate((-1, 1)):
+        on = np.repeat(np.sign(P.reshape(-1, 3, 3)[:, :, 0].mean(1) + 1e-6) == s, 3)
+        q = np.concatenate([P, N, c, o[:, None], UV], 1)[on].astype('f4')
+        u, back = np.unique(np.round(q, 3), axis=0, return_inverse=True); tri = back.ravel().reshape(-1, 3)[:, ::-1]
+        with open(f'{src}/tall_{k}.bin', 'wb') as h:
+            np.array([len(u), len(tri), 0], 'i4').tofile(h)
+            for a, t in ((u[:, :3], 'f4'), (u[:, 3:6], 'f4'), (u[:, 6:10], 'f4'), (u[:, 10:], 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
+        print('tall', k, len(u), 'points', len(tri), 'triangles')
 
 def shards():
     """The splinters (shards.py), painted like the rock they stand in; how open they lie is read from a coarse block of it all."""
@@ -285,7 +308,7 @@ def shards():
     inner = (L < 1) & (d < 24.); o = np.where(inner, np.maximum(o, .42), o); c = np.where(inner[:, None], c * np.array([.76, .90, .80]), c)      # deep in, a cold green
     c = c * np.where(W > .5, np.where(inner, 1.2, 1.7), .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18]))
+    c = np.where(big[:, None], stone(c, x, y), c * .66 * np.array([.90, .92, .80]) * (1 + rust[:, None] * np.array([.34, .17, -.18])))
     for k in range(6):
         p, n, w, uv = sh.loose(k); cc = np.median(base[big & (y < 40)], axis=0) * .36 * np.where(w > .5, 1.6, 1.)[:, None] * [1.12, 1.06, .82]
         oo = .22 + .50 * ss(-1., .9, p[:, 1])
@@ -303,6 +326,7 @@ def shards():
         print('shard', k, len(u), 'points', len(tri), 'triangles', len(S_), 'solid')
 
 if __name__ == '__main__':
+    if 'tall' in sys.argv[2:]: tall(); sys.exit()
     if 'shards' in sys.argv[2:]: MAW = True; shards(); sys.exit()
     with mp.Pool(4) as pool:
         print(pool.map(tile, range(TILES), 1))
