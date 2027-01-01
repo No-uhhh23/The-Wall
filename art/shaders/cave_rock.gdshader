@@ -197,28 +197,30 @@ void fragment() {
 	// On the flanks of what stands out of the face the picture would be drawn out into stripes: there is only the rock.
 	float flank = within ? 0.0 : smoothstep(0.9, 1.7, max(log2(length(dx * uy.y - dy * ux.y) / 10.24 / area + 1e-6), log2(length(dx * uy.x - dy * ux.x) / 8.96 / area + 1e-6)));
 	vec2 from_keeper = vec2(abs(abs(UV.x - 0.5) * 10.24 - 3.28), 8.56 - UV.y * 8.96);
-	flank *= max(smoothstep(0.52, 0.60, from_keeper.x), step(3.5, from_keeper.y));
 	cut = mix(cut, vec4(0.5, 0.5, 0.5, 0.5), flank);
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
 	// The keepers in the jambs were rubbed smooth: the rough of the rock must not hide their faces.
 	float keeper = within || between ? 0.0 : smoothstep(0.56, 0.48, from_keeper.x) * smoothstep(0.30, 0.45, from_keeper.y) * smoothstep(3.50, 3.30, from_keeper.y) * (1.0 - fl);
-	s.bump *= 1.0 - 0.8 * keeper;
-	// Their faces are finer than the baked light: lit here from a candle low on one side, as a carver would look at them.
+	int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
+	const int BARE[2] = {0x6112, 0x22302};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
+	if (((BARE[sd] >> door) & 1) == 1) keeper = 0.0;
+	bool figure = v_more.y < -0.5;      // the keeper's own body, not the niche behind it
+	s.bump *= 1.0 - (figure ? 0.55 : 0.3) * keeper;
+	// What is finer than the body's own points, chisel marks, lids, locks of a beard, is in a picture of each kind.
 	if (keeper > 0.0) {      // (which of the eight stands here: as gates.keepers)
-		int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
 		int kind = (door * 3 + door / 4 + sd * (door % 2)) % 4 + ((door * 7 / 3) % 2 == sd ? 4 : 0);
 		vec2 at = vec2(((UV.x - 0.5) * 10.24 - (sd == 1 ? 3.28 : -3.28) + 0.6) / 1.2, (3.25 - from_keeper.y + 0.35) / 3.4);
 		vec4 fine_cut = textureGrad(keepers, vec3(at, float(kind)), dFdx(UV) * vec2(10.24 / 1.2, 8.96 / 3.4), dFdy(UV) * vec2(10.24 / 1.2, 8.96 / 3.4));
-		float whole = smoothstep(0.3, 0.8, cut.a) * smoothstep(0.3, 0.7, fine_cut.a);
-		cut.rgb = mix(cut.rgb, fine_cut.rgb, whole);
+		float whole = figure ? smoothstep(0.3, 0.7, fine_cut.a) * (1.0 - flank) : 0.0;
+		cut.rg += (fine_cut.rg - 0.5) * whole;
+		cut.b = min(mix(0.52, cut.b, 0.6), mix(0.5, fine_cut.b, whole));
 		cut.a = mix(cut.a, 0.45, keeper);
 		slope = cut.rg * 2.0 - 1.0;
 	}
 	vec3 cutn = normalize(vec3(-slope, 0.45));
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
-	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), 0.56 * keeper) * mix(1.0, 0.36 + 0.66 * smoothstep(0.15, 0.80, cut.b), keeper);      // (soot and dirt have stayed in the folds)
-	col *= mix(1.0, 0.22 + 1.05 * shine, keeper);
-	slope *= 1.0 - 0.5 * keeper;
+	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.20 + 0.95 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
+	col *= mix(1.0, 0.34 + 0.95 * shine, keeper * float(figure));
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
@@ -279,7 +281,7 @@ void fragment() {
 	FOG = vec4(fog.rgb, (1.0 - exp(-length(VERTEX) * fog.a)) * from_town);
 	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
 #ifdef GATE
-	float dusk = v_more.y * 0.80;      // never quite black: a last of the rock
+	float dusk = max(v_more.y, 0.0) * 0.80;      // never quite black: a last of the rock
 	float gloom = 1.0 - dusk;
 	EMISSION *= mix(0.42, 1.12, smoothstep(0.12, 0.75, v_open));      // under every ledge of the arch the dark gathers
 	ALBEDO *= gloom;

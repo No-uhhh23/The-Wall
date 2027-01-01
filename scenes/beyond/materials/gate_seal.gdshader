@@ -9,6 +9,12 @@ uniform float worn = 0.0;      // 1: the old wards in the cave: dull runes scrat
 uniform sampler2D old_ward : hint_default_black, filter_linear_mipmap;      // tools/cave/gates.py ward()
 uniform float aspect = 0.66;   // width / height of the quad
 
+varying flat float own;      // each gate has its own: where its runes begin, how wide its wheel is
+
+void vertex() {
+	own = fract(dot(MODEL_MATRIX[3].xz, vec2(0.137, 0.271)));
+}
+
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 float patchy(vec2 p) {
@@ -40,8 +46,8 @@ void fragment() {
 	float hot = 0.0;
 	float a = (veil + runes * 0.7 + rim) * step(n, strength) * strength;
 	if (worn > 0.5) {      // scratched runes, half worn off, that breathe slowly in a little haze
-		vec2 q = (p - vec2(0.0, 0.485)) / 0.29;      // 1.75 m round, clear of the uneven walls
-		float a0 = TIME * 0.02;
+		vec2 q = (p - vec2(0.0, 0.485)) / (0.24 + 0.10 * own);      // 1.75 m round, clear of the uneven walls
+		float a0 = TIME * 0.02 + own * 40.0;
 		vec2 back = mat2(vec2(cos(a0), -sin(a0)), vec2(sin(a0), cos(a0))) * q;
 		float r0 = length(q);
 		// The outer band of staves does not hang free: it runs up one wall, round under the vault and down the other, rooted in the rock.
@@ -50,6 +56,7 @@ void fragment() {
 		float whole_way = 2.0 * spring + PI * r;
 		float walk = (p.x < 0.0 ? round_ : whole_way - round_) / whole_way;
 		float on_band = clamp(1.0 - in_ / 0.15 * 0.31, 0.0, 1.0);
+		walk = own + (own > 0.5 ? walk : -walk);
 		vec2 band = vec2(sin(walk * TAU), -cos(walk * TAU)) * on_band;
 		vec2 band_dx = dFdx(p) * 2.1, band_dy = dFdy(p) * 2.1;      // (even where the two ends meet)
 		vec2 m = on_band > 0.685 && in_ > 0.0 ? textureGrad(old_ward, band * 0.5 + 0.5, band_dx, band_dy).rg * smoothstep(0.685, 0.72, on_band) : vec2(0.0);
