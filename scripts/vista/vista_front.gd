@@ -24,7 +24,7 @@ const RINGS := [2300.0, 4200.0, 7500.0, 13000.0, 24000.0]
 const RING_EASE := [0.5, 0.25, 0.18, 0.15]
 const NEAR := 2300.0
 const FAR := 24000.0
-## The coarse land leaves off here (see `cut` in vista_terrain.gdshader).
+## The coarse land leaves off here (see `cut` in vista_terrain_cut.gdshader).
 const CUT := Vector2(2400.0, 103.0)
 const TREE_STEP := 25.0
 const TREE_NEAR := 2700.0
