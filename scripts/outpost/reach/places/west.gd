@@ -219,7 +219,7 @@ static func _wall(tm: TownMesh, h: Callable, a: Vector2, b: Vector2, seed_value:
 			var p := a.lerp(b, clampf((x + w * 0.5) / long, 0.0, 1.0))
 			if r.randf() > loose * 0.5:
 				Stones.block(tm, Kit.on(h, p.x, p.y, row * 0.255 + 0.05 + r.randfn(0, 0.018)), Vector3(w * 1.04, 0.31 * r.randf_range(0.85, 1.2), 0.62 - row * 0.04 + r.randf_range(-0.06, 0.08)),
-					["ancient_cut", "ancient_cut", "boulder", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4 + 5 * loose), turn + r.randfn(0, 5), r.randfn(0, 4 + 6 * loose)), 4, 0.17)
+					["ancient_cut", "ancient_cut", "stone_dark_cut", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4 + 5 * loose), turn + r.randfn(0, 5), r.randfn(0, 4 + 6 * loose)), 4, 0.17)
 			x += w
 	for k in int(long * 0.9):      # what has come down from it
 		var s := r.randf_range(0.18, 0.5)
@@ -287,7 +287,7 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float, graves := 
 				if x + w > long - 0.2:      # the corner stone ends at the corner
 					w = long + 0.26 - x
 				var p := a.lerp(b, (x + w * 0.5) / long)
-				Stones.block(tm, Vector3(p.x, row * 0.3 + 0.05, p.y), Vector3(w * 0.99, 0.31, 0.6), ["ancient_cut", "ancient_cut", "stone_cut", "boulder"][r.randi() % 4] if graves else ("stone_cut" if r.randf() < 0.6 else "stone_warm_cut"), Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3), r.randfn(0, 2.5)), 3, 0.13)
+				Stones.block(tm, Vector3(p.x, row * 0.3 + 0.05, p.y), Vector3(w * 0.99, 0.31, 0.6), ["ancient_cut", "ancient_cut", "stone_cut", "stone_dark_cut"][r.randi() % 4] if graves else ("stone_cut" if r.randf() < 0.6 else "stone_warm_cut"), Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3), r.randfn(0, 2.5)), 3, 0.13)
 				x += w
 		tm.push_at(Vector3((a.x + b.x) * 0.5, 1.2, (a.y + b.y) * 0.5), turn)
 		tm.add_shape(TownMesh.box_shape(Vector3(long, 2.5, 0.55)), Transform3D(), "stone")
@@ -443,6 +443,10 @@ static func draw_cairns(tm: TownMesh, h: Callable) -> void:
 		var a := k * 2.39996 + 0.4 + r.randfn(0, 0.12)
 		var rad := 4.0 + sqrt(k / 46.0) * 34.0
 		var p := c + Vector2(cos(a) * rad, sin(a) * rad * 0.7)
+		if k >= 34:      # a dozen close together where the path comes up to the stone with the words
+			p = c + Vector2(9.0, -24.0) + Vector2.from_angle(k * 2.39996) * (2.4 + 1.5 * sqrt(float(k - 33)))
+			if absf(p.x - c.x - 9.0) < 1.6:
+				continue
 		if ReachShape.edge(p.x) - p.y < 5.5:
 			continue
 		var tall: float = [0.9, 1.5, 1.1, 2.3, 1.3, 0.8, 1.7][k % 7] * r.randf_range(0.8, 1.25) * (1.7 if k == 0 else 1.0)
@@ -450,7 +454,7 @@ static func draw_cairns(tm: TownMesh, h: Callable) -> void:
 		var g := tall * 0.62
 		var at := Kit.on(h, p.x, p.y)
 		while g > 0.14:
-			Stones.block(tm, at + Vector3(r.randfn(0, g * 0.05), y + g * 0.16, r.randfn(0, g * 0.05)), Vector3(g * 1.25, g * 0.42, g * 1.05), ["boulder", "boulder", "stone_warm_cut", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 3, 0.16)
+			Stones.block(tm, at + Vector3(r.randfn(0, g * 0.05), y + g * 0.16, r.randfn(0, g * 0.05)), Vector3(g * 1.25, g * 0.42, g * 1.05), ["ancient_cut", "ancient_cut", "stone_dark_cut", "stone_warm_cut", "stone_cut"][r.randi() % 5], Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 3, 0.16)
 			y += g * 0.36
 			g *= r.randf_range(0.82, 0.91)
 		tm.add_shape(TownMesh.cyl_shape(tall * 0.42, y), Transform3D(Basis(), at + Vector3(0, y * 0.5, 0)), "stone")
@@ -929,12 +933,17 @@ static func _rough(tm: TownMesh, h: Callable, c: Vector2) -> void:
 		if not open.call(at, 0.4):
 			continue
 		var big := 0.35 + 0.65 * pow(r.randf(), 1.5)
-		var with: Array = [["tussock", "meadow", "tussock"], ["bush", "tussock", "dock"], ["plume", "tussock", "spikes"], ["nettle", "dock", "meadow"], ["bells", "meadow", "tussock"]][r.randi() % 5]
+		var with: Array = [["tussock", "meadow", "tussock"], ["tussock", "bush", "dock"], ["plume", "tussock", "spikes"], ["nettle", "dock", "meadow"], ["bells", "meadow", "tussock"]][r.randi() % 5]
+		var bushes := 0
 		for q in int(lerpf(4.0, 15.0, big)):
 			var p := at + Vector2(r.randfn(0, 0.8), r.randfn(0, 0.8)) * lerpf(0.5, 1.5, big)
 			if open.call(p, 0.0):
 				var kind: String = with[0 if r.randf() < 0.5 else r.randi() % 3]
-				tm.herb(kind, Kit.on(h, p.x, p.y, -0.01), r.randf_range(0.55, 1.35) * (0.8 if kind == "bush" else 1.0), r.randf() * TAU, Color(0.74, 0.64, 0.42) if kind in ["tussock", "plume", "dock", "nettle"] else Color(0.9, 0.86, 0.8))
+				if kind == "bush":      # one old one and its shoot, never a row of them
+					bushes += 1
+					if bushes > 2:
+						kind = "tussock"
+				tm.herb(kind, Kit.on(h, p.x, p.y, -0.01), r.randf_range(0.55, 1.35) * ([1.25, 0.45][bushes % 2] if kind == "bush" else 1.0), r.randf() * TAU, Color(0.50, 0.47, 0.30) if kind == "bush" else Color(0.74, 0.64, 0.42) if kind in ["tussock", "plume", "dock", "nettle"] else Color(0.9, 0.86, 0.8))
 		for q in (0 if r.randf() < 0.3 else r.randi_range(1, 4)):      # stone in the heart of it, mossed over
 			var s := r.randf_range(0.5, 1.25) * big if q == 0 else r.randf_range(0.15, 0.4)
 			var p := at + Vector2(r.randfn(0, 0.5), r.randfn(0, 0.5)) * (0.3 if q == 0 else 1.3)
@@ -951,7 +960,16 @@ static func _rough(tm: TownMesh, h: Callable, c: Vector2) -> void:
 			Stones.block(tm, Kit.on(h, on.x, on.y, s * 0.08), Vector3(s * 1.2, s * 0.6, s * 0.8), "ancient_cut" if r.randf() < 0.6 else "boulder", Vector3(r.randfn(0, 12), r.randf() * 180.0, r.randfn(0, 12)), 5, 0.2)
 		for q in r.randi_range(4, 9):
 			var on := p + Vector2(r.randfn(0, 0.75), r.randfn(0, 0.6))
-			tm.herb(["tussock", "plume", "meadow", "tussock", "bush"][r.randi() % 5], Kit.on(h, on.x, on.y, -0.01), r.randf_range(0.5, 1.15), r.randf() * TAU, Color(0.78, 0.68, 0.42))
+			tm.herb(["tussock", "plume", "meadow", "tussock", "dock"][r.randi() % 5], Kit.on(h, on.x, on.y, -0.01), r.randf_range(0.5, 1.15), r.randf() * TAU, Color(0.78, 0.68, 0.42))
+	for k in 90:      # where the wheels have broken the turf off at the road's edge: clods, stones, tufts hanging on
+		var x := r.randf_range(-2122.0, -2062.0)
+		var s := 1.0 if r.randf() < 0.6 else -1.0
+		var on := Vector2(x, ReachShape.road(x) + s * r.randf_range(1.5, 2.7))
+		if k % 3:
+			var g := r.randf_range(0.10, 0.24) * (1.9 if r.randf() < 0.12 else 1.0)
+			Stones.block(tm, Kit.on(h, on.x, on.y, g * 0.05), Vector3(g * 1.3, g * 0.55, g), "boulder", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 9)), 3, 0.22)
+		else:
+			tm.herb(["tussock", "meadow", "dock"][r.randi() % 3], Kit.on(h, on.x, on.y, -0.01), r.randf_range(0.35, 0.8), r.randf() * TAU, Color(0.76, 0.68, 0.45))
 	for k in 46:      # and the turf has grown up against the sides of everything that lies still
 		var on := c + Vector2.from_angle(k * 2.39996) * r.randf_range(3.5, 4.6)
 		if k % 4 and on.distance_to(c + Vector2(3.0, 3.4)) > 1.7:

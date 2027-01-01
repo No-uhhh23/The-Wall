@@ -70,7 +70,7 @@ static func build(reach: Reach, side: float) -> void:
 		if key == "canvas":      # a hundred years of weather: what is left of its colour
 			var left := PackedColorArray()
 			for c: Color in cut._surfaces[key].c:
-				left.append(Color(c.r, c.g, c.b).lerp(Color(0.20, 0.18, 0.15), 0.45) * 0.5)
+				left.append(Color(c.r, c.g, c.b).lerp(Color(0.20, 0.18, 0.15), 0.7) * 0.36)
 			cut._add_surface(mesh, key, cut._surfaces[key], left)
 			var rag := StandardMaterial3D.new()
 			rag.vertex_color_use_as_albedo = true

@@ -302,8 +302,9 @@ static func _with_lods(from: ArrayMesh) -> ArrayMesh:
 static func _wall_kind(at: Vector3) -> int:
 	var r := absi(hash(Vector2i(roundi(at.x * 4.0), roundi(at.z * 4.0)))) % 1000 / 1000.0
 	var worn := 0.17 + 0.36 * smoothstep(1850.0, 2140.0, absf(at.x))
-	if at.x < 0.0 and fposmod(at.x, 38.0) < 5.6:      # here it has come down altogether, two lengths together
-		return 7 if at.x < -1700.0 and fposmod(at.x, 38.0) < 2.95 else 6
+	var beat := fposmod(at.x, 23.0 if at.x < -2040.0 else 38.0)
+	if at.x < 0.0 and beat < 5.6:      # here it has come down altogether, two lengths together
+		return 7 if at.x < -1700.0 and beat < 2.95 else 6
 	if r < worn:
 		return 4 + int(r / worn * 2.999)
 	return int((r - worn) / (1.0 - worn) * 3.999)
@@ -634,7 +635,7 @@ static func lift(mesh: ArrayMesh) -> void:
 			if m and not _open_mats.has(m):
 				var own := m.duplicate() as ShaderMaterial
 				own.set_shader_parameter("shadow_tint", Color(0.66, 0.60, 0.53))
-				own.set_shader_parameter("shadow_fill", 0.62)
+				own.set_shader_parameter("shadow_fill", 0.52)
 				_open_mats[m] = own
 	for i in mesh.get_surface_count():
 		var own: ShaderMaterial = _open_mats.get(mesh.surface_get_material(i))

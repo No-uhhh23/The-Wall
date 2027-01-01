@@ -140,7 +140,7 @@ void fragment() {
 		if (lane.g > 0.0) {
 			float off = (lane.r - 0.5) * 8.0 + (sn_noise(xz * 0.31 + 17.0) - 0.5) * 0.9 + (sn_noise(xz * 1.3 + 3.0) - 0.5) * 0.16;
 			soft = smoothstep(0.30, 0.62, sn_fbm(xz * 0.13 + 57.0));
-			blob = smoothstep(0.36, 0.66, sn_noise(xz * 0.62 + 5.0) * 0.75 + sn_noise(xz * 1.7 + 41.0) * 0.25);      // here it has run together, there it is dry
+			blob = smoothstep(0.36, 0.66, sn_noise(xz * 0.62 + 5.0 + 23.0 * step(0.0, off)) * 0.75 + sn_noise(xz * 1.7 + 41.0) * 0.25);      // here it has run together, there it is dry
 			rut = (1.0 - smoothstep(0.05, mix(0.28, 0.62, blob), abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
 			crown = (1.0 - smoothstep(0.18, 0.48, abs(off))) * lane.g;
 			side = smoothstep(1.15, 1.75, abs(off)) * lane.g;

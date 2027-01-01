@@ -119,7 +119,9 @@ func _paint(name: String) -> void:
 			var on := Vector2(c.x + 7.0, ReachShape.road(c.x + 7.0))      # and a way to the road
 			for q in 9:
 				stamp.call((c + Vector2(4.0, -3.5)).lerp(on, q / 8.0) + Vector2(0.35 * sin(q * 1.7), 0.0), 0.55 + 0.15 * (q % 2), 0.62)
-	if side < 0.0:      # and round the tree at the very end
+	if side < 0.0:      # bare patches where the sheep lie, and round the tree at the very end
+		for o: Vector2 in [Vector2(-5.5, 5.6), Vector2(-7.0, 6.3), Vector2(5.0, 9.0), Vector2(-16.0, -12.5), Vector2(-17.2, -11.4), Vector2(21.0, 9.5), Vector2(8.0, -13.0)]:
+			stamp.call(ReachPlaces.at("last_bell") + o, 0.9 + 0.1 * absf(o.x - o.y) / 3.0, 0.5)
 		for q in 7:
 			stamp.call(ReachPlaces.at("last_bell") + ReachPlaces.LAST + Vector2.from_angle(q * 2.39996) * sqrt(float(q)) * 1.1, 0.7 + 0.4 * (q % 2), 0.6)
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
