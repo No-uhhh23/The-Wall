@@ -267,7 +267,7 @@ def stone(c, x, y):
     """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
     tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
     rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
-    far = (1 - .46 * ss(100., 250., np.abs(x)) * (1 - ss(380., 600., np.abs(x))))[:, None]      # the eye belongs to the hole
+    far = (1 - .40 * ss(100., 210., np.abs(x)) * (1 - ss(230., 420., np.abs(x))))[:, None]      # the eye belongs to the hole
     return c * far * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.24, .12, -.12]))
 
 def tall():

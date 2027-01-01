@@ -37,8 +37,17 @@ void fragment() {
 		vec3 outward = vec3(-face_dir.y, 0.0, face_dir.x);
 		flat_n = normalize(mix(flat_n, outward * (dot(flat_n, outward) < 0.0 ? -1.0 : 1.0), iron));
 	}
-	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
+	// Who stands at the way in sees dim stone where from the town there is only the dark.
+	vec4 painted = COLOR;
+	if (split <= 0.0) painted.rgb = mix(painted.rgb, max(painted.rgb, vec3(0.088, 0.084, 0.086)), 1.0 - smoothstep(22.0, 60.0, length(VERTEX)));
+	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, painted, length(VERTEX), CAMERA_POSITION_WORLD);
 	v_paint = r.paint;
+	if (split <= 0.0) {      // the older rock darkens toward the pillars of the fissure, so that they stand in it and not on it
+		float x = abs(v_world_pos.x) + (texture(noise_tex, v_world_pos.xy / 210.0).g - 0.5) * 160.0;
+		float d = 1.0 - 0.45 * smoothstep(280.0, 370.0, x) * (1.0 - smoothstep(380.0, 1000.0, x));
+		r.albedo *= d;
+		r.emission *= d;
+	}
 	if (split > 0.0) {
 		// Flat chipped facets and open cracks, once small for who stands before it and once great for who looks from the town.
 		float far = smoothstep(50.0, 170.0, length(VERTEX));
@@ -85,7 +94,7 @@ void fragment() {
 	}
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
 	float seen = mix(1.0, smoothstep(0.003, 0.012, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
-	float eyes = mix(1.0, mix(mix(11.0, 3.5, split), 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
+	float eyes = mix(1.0, mix(mix(1.0, 3.5, split), 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
 	seen *= eyes;
 	ALBEDO = r.albedo * seen;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);
