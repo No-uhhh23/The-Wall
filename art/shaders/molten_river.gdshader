@@ -61,7 +61,11 @@ void fragment() {
 		float strand = sn_noise(vec2(UV.x * 2.6 + 1.3 * sn_noise(vec2(UV.y * 0.22 - TIME * 0.5, 2.0)), UV.y * 0.10 - TIME * 0.6));
 		float scab = smoothstep(0.50, 0.62, sn_noise(vec2(UV.x * 1.3 + 8.0, UV.y * 0.30 - TIME * 0.55)) * 0.7 + strand * 0.3);
 		float heart = smoothstep(0.10, 0.95, COLOR.r + (lump - 0.5) * 0.9 + (strand - 0.5) * 0.5);
-		hot = mix(hot, clamp(heart * (0.35 + 0.85 * lump) * (1.0 - 0.88 * scab) + 0.08, 0.0, 1.0), fall);
+		// Skinned over black as it drops, in ropes, and split along them: the fire shows in the splits and in the heart of it.
+		vec2 run = vec2(UV.x * 1.15 + 0.9 * sn_noise(vec2(UV.y * 0.16 - TIME * 0.42, 5.0)), UV.y * 0.085 - TIME * 0.40);
+		float split = max(1.0 - smoothstep(0.0, 0.085, abs(sn_noise(run) - 0.5)), (1.0 - smoothstep(0.0, 0.075, abs(sn_noise(run * vec2(2.3, 2.9) + 9.0) - 0.5))) * 0.7);
+		float torn = 1.0 - smoothstep(0.0, 0.10, abs(sn_noise(vec2(UV.x * 0.7 + lump * 2.0, UV.y * 0.42 - TIME * 0.62)) - 0.5));
+		hot = mix(hot, clamp(0.10 + 0.34 * heart * (1.0 - scab) + split * (0.35 + 0.65 * heart) + torn * 0.30 * heart, 0.0, 1.0), fall);
 	}
 	float grain = mix(sn_noise(UV * 3.1), 0.5, smoothstep(0.08, 0.3, px));
 	ALBEDO = mix(vec3(0.045, 0.038, 0.036), vec3(0.10, 0.075, 0.06), grain) * (1.0 - hot);
