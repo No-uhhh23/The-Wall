@@ -56,7 +56,7 @@ func dress(root: Node3D) -> void:
 		for p: Array in _pillars:
 			await Hewn.pillar(root, p[0], p[1], p[2], cut, rough, p[3])
 	for h: Dictionary in _houses:
-		await TownBuilding.build(root, h)
+		await BeyondHouse.put_up(root, h)
 		await Pace.rest("place: house")
 
 

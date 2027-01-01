@@ -166,15 +166,34 @@ static func _dress(bufs: Array, species: String, level: int, toon: bool) -> Arra
 static func whole(species: String, toon: bool) -> ArrayMesh:
 	var key := "%s/whole/%s" % [species, toon]
 	if not _meshes.has(key):
-		var all := Buf.new()
-		for variant in VARIANTS:
-			var bufs := _shaped(species, variant, 2)
-			for i in 2:
-				all.take(bufs[i], 1.0 if variant == 0 else 0.5, BARK if i == 0 else -1)
-		var m := ArrayMesh.new()
-		all.add_to(m, whole_mat(species, toon))
-		_meshes[key] = m
+		_meshes[key] = _dress_whole(_shaped_whole(species), species, toon)
 	return _meshes[key]
+
+
+## whole(), shaped on a worker the first time (an oak held a frame for 30 ms). Await it, then ask whole().
+static func whole_ready(species: String, toon: bool) -> void:
+	var key := "%s/whole/%s" % [species, toon]
+	if _meshes.has(key):
+		return
+	var got := []
+	await PaceJobs.on_worker(func() -> void: got.append(_shaped_whole(species)), "plants: far shape")
+	if not _meshes.has(key) and not got.is_empty():
+		_meshes[key] = _dress_whole(got[0], species, toon)
+
+
+static func _shaped_whole(species: String) -> Buf:
+	var all := Buf.new()
+	for variant in VARIANTS:
+		var bufs := _shaped(species, variant, 2)
+		for i in 2:
+			all.take(bufs[i], 1.0 if variant == 0 else 0.5, BARK if i == 0 else -1)
+	return all
+
+
+static func _dress_whole(all: Buf, species: String, toon: bool) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	all.add_to(m, whole_mat(species, toon))
+	return m
 
 
 static func whole_color(leaf: Color, variant: int) -> Color:

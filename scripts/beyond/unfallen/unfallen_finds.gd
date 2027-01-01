@@ -7,6 +7,16 @@ extends RefCounted
 const KEY := "unfallen"
 
 
+## Everything laid out in the Unfallen, shaped ahead (each took a frame of its own, up to 40 ms).
+const LAID := [&"unfallen_light_thread", &"unfallen_last_round", &"unfallen_old_coast", &"unfallen_kite", &"unfallen_ring_chip", &"unfallen_noon", &"unfallen_warm_loaf"]
+
+
+static func shape_all() -> void:
+	for id: StringName in LAID:
+		if not told(String(id)):
+			await LootModels.ready_made(id)
+
+
 static func told(what: String) -> bool:
 	return bool(_book().get(what, false))
 

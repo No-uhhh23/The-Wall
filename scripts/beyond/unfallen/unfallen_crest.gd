@@ -116,7 +116,7 @@ func _way_up() -> void:
 		at += rng.randf_range(14.0, 26.0)
 		await Pace.rest("unfallen: carried")
 	tm._shapes.clear()
-	tm.commit(_passage, "CarriedThings", false)
+	await tm.commit_paced(_passage, "CarriedThings", false)
 	await Pace.rest("unfallen: way up")
 	for k in 7:
 		var o := OmniLight3D.new()
@@ -223,8 +223,10 @@ func _top() -> void:
 	var lamp_at := _on(-5.4, 2.2, -0.1)
 	var barrels_at := _on(-15.5, 1.6)
 	var tree_at := _on(-13.5, 4.6, -0.15)
-	var made: Dictionary = await TownBuilding.build(self, {"name": "HighestHouse", "pos": plot + Vector3(0, 0.12, 0), "yaw": 62.0, "w": 7.6, "d": 6.8, "floors": 1,
+	var made: Dictionary = await BeyondHouse.put_up(self, {"name": "HighestHouse", "pos": plot + Vector3(0, 0.12, 0), "yaw": 62.0, "w": 7.6, "d": 6.8, "floors": 1,
 		"h1": 3.6, "kind": "home", "wall": "stone_warm", "roof": "thatch", "chimney": true, "porch": true, "timber": true, "flowers": true, "seed": 9012, "title": "", "stairs": false})
+	if made.is_empty():
+		return
 	var house: Node3D = made.node
 	var tm := TownMesh.new()
 	# The bit of garden it came up with.
@@ -254,7 +256,7 @@ func _top() -> void:
 	tm.pop()
 	TownDetails.barrels(tm, barrels_at, Vector3(0.4, 0, 1).normalized(), rng)
 	await Pace.rest("unfallen: table")
-	tm.commit(self, "Garden", true, 60.0)
+	await tm.commit_paced(self, "Garden", true, 60.0)
 	for l: Array in [[lamp, 1.8, 13.0], [t + Vector3(0, 1.6, 0), 0.9, 7.0]]:
 		var o := OmniLight3D.new()
 		o.position = l[0]
@@ -298,19 +300,10 @@ func _under_the_curl() -> void:
 		add_child(root)
 		var tm := TownMesh.new()
 		tm.push_at(Vector3.ZERO, rng.randf() * 360.0, Vector3(rng.randf_range(-25, 25), 0, rng.randf_range(-35, 35)))
-		match String(d[2]):
-			"lantern": W.candle_stand(tm, Vector3(0, -0.6, 0), 1.1)
-			"book": W.open_book(tm, Vector3.ZERO, 0.0, 2.0)
-			"lute": W.lute(tm, Vector3(0, -0.4, 0), 0.0)
-			"loaf": W.basket(tm, Vector3(0, -0.2, 0), "bread", rng, 1.3)
-			"boots": W.boots(tm, Vector3(0, -0.2, 0), 0.0)
-			"helmet": W.helmet(tm, Vector3(0, -0.15, 0), 0.0, "steel", "cloth_red")
-			"scale": W.balance_scale(tm, Vector3(0, -0.3, 0), 1.7)
-			"apple": W.basket(tm, Vector3(0, -0.2, 0), "apple", rng, 1.1)
-			"strongbox": W.strongbox(tm, Vector3(0, -0.2, 0), 0.0, 1.2)
+		await Pace.on_worker(_held.bind(tm, String(d[2])), "unfallen: held thing")
 		tm.pop()
 		tm._shapes.clear()
-		var thing := tm.commit(root, "Thing", false)
+		var thing := await tm.commit_paced(root, "Thing", false)
 		var ball := SphereMesh.new()
 		ball.radius = float(d[1]) * 0.5
 		ball.height = float(d[1]) * 1.12
@@ -332,6 +325,19 @@ func _under_the_curl() -> void:
 		_hold(root, skin, m, thing, cache, float(d[1]))
 		await Pace.rest("unfallen: drop")
 	await Pace.rest("unfallen: drops")
+
+
+func _held(tm: TownMesh, what: String) -> void:
+	match what:
+		"lantern": W.candle_stand(tm, Vector3(0, -0.6, 0), 1.1)
+		"book": W.open_book(tm, Vector3.ZERO, 0.0, 2.0)
+		"lute": W.lute(tm, Vector3(0, -0.4, 0), 0.0)
+		"loaf": W.basket(tm, Vector3(0, -0.2, 0), "bread", rng, 1.3)
+		"boots": W.boots(tm, Vector3(0, -0.2, 0), 0.0)
+		"helmet": W.helmet(tm, Vector3(0, -0.15, 0), 0.0, "steel", "cloth_red")
+		"scale": W.balance_scale(tm, Vector3(0, -0.3, 0), 1.7)
+		"apple": W.basket(tm, Vector3(0, -0.2, 0), "apple", rng, 1.1)
+		"strongbox": W.strongbox(tm, Vector3(0, -0.2, 0), 0.0, 1.2)
 
 
 func _hold(root: Node3D, skin: MeshInstance3D, m: ShaderMaterial, thing: Node3D, cache: LootCache, size: float) -> void:
