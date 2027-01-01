@@ -15,7 +15,13 @@ public static class Idle {
 }
 '@
 $mine = 0
-function Other { Get-Process | Where-Object { ($_.ProcessName -like '*godot*' -or $_.ProcessName -like 'The Wall*' -or $_.ProcessName -like 'TheWall*') -and $_.Id -ne $script:mine } }
+# The game started here may start helpers of its own (the town built ahead): they run in the test copy, so their
+# command line names it. They are ours, and are ended with the run.
+function Ours($id) { $c = (Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue); $c -and $c.Name -like '*godot*' -and $c.CommandLine -like '*the-wall-lag*' }
+function Gone($id) { -not (Get-Process -Id $id -ErrorAction SilentlyContinue) }
+function Games { Get-Process | Where-Object { ($_.ProcessName -like '*godot*' -or $_.ProcessName -like 'The Wall*' -or $_.ProcessName -like 'TheWall*') -and $_.Id -ne $script:mine } }
+function Other { Games | Where-Object { -not (Ours $_.Id) -and -not (Gone $_.Id) } }
+function Sweep { Games | Where-Object { Ours $_.Id } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue } }
 function Guard($idle) {
   if (Other) { Write-Output 'STOP: a Godot or the game is open'; exit 3 }
   if ([Idle]::Secs() -lt $idle) { Write-Output "STOP: someone used the PC $([int][Idle]::Secs()) s ago"; exit 6 }
@@ -51,6 +57,7 @@ function Go($name, $secs, [string[]]$a) {
   }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(20000) | Out-Null; Write-Output "$name STOPPED: $why" }
   $script:mine = 0
+  Sweep
   Write-Output ("== {0}: {1:n0} s" -f $name, ((Get-Date) - $t).TotalSeconds)
   if ($why -ne 'time limit') { throw $why }
   Select-String -Path $o, "$o.err" -Pattern '^LAG|\[stall\]|Startup PSO|Invalid Vulkan|SCRIPT ERROR|threaded_cull' | ForEach-Object { $_.Line }
