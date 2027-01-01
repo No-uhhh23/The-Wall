@@ -103,7 +103,8 @@ void vertex() {
 	float burned = 0.0;
 	if (giant_deed.w > 0.5 && giant_deed.w < 2.5) {
 		burned = smoothstep(1.05, 0.72, distance(root.xz, giant_deed.xy) / giant_deed.z + (nb.r - 0.5) * 0.55 + (nm.g - 0.5) * 0.30);
-		keep *= 1.0 - burned * (giant_deed.w < 1.5 ? 0.90 : 0.45) * step(fract(CUSTOM0.w * 3.77), 0.93);
+		keep *= 1.0 - burned * (giant_deed.w < 1.5 ? 1.0 : 0.45) * step(fract(CUSTOM0.w * 3.77), 0.93);
+		keep *= step(0.25, keep);      // no stubble a pixel high: with the sun behind it stood there as rows of red dots
 	}
 	float tall = keep * mix(0.7, 1.3, nm.b) * mix(0.7, 1.0, lush);
 	// Grazed lawn here, a deep stand there, some twenty metres across (not in the silver grass).

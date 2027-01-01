@@ -579,7 +579,7 @@ static func _material(what: String, region: String) -> Material:
 	if region == "sunscar" and (what == "wonder_pillar" or what.begins_with("wonder_onlooker")):      # the lion's own warm stone
 		if not _stones.has("court"):
 			var court: ShaderMaterial = stone("sunscar").duplicate()
-			for k: Array in [["carved", 1.0], ["eroded", 0.0], ["base", Color(0.74, 0.47, 0.28)], ["band", Color(0.50, 0.29, 0.17)], ["deep", Color(0.05, 0.016, 0.010)], ["dust", Color(0.72, 0.44, 0.24)], ["dust_amount", 0.5], ["bed_size", 3.0], ["buried", 1.4], ["rock", 0.45], ["rock_size", Vector2(4.0, 1.4)], ["cracked", 0.4], ["weathered", 0.6]]:
+			for k: Array in [["carved", 1.0], ["eroded", 0.0], ["base", Color(0.70, 0.54, 0.38)], ["band", Color(0.46, 0.33, 0.23)], ["deep", Color(0.05, 0.016, 0.010)], ["dust", Color(0.68, 0.50, 0.33)], ["dust_amount", 0.5], ["bed_size", 3.0], ["buried", 1.4], ["rock", 0.45], ["rock_size", Vector2(4.0, 1.4)], ["cracked", 0.4], ["weathered", 0.6]]:
 				court.set_shader_parameter(k[0], k[1])
 			_stones["court"] = court
 		return _stones["court"]
