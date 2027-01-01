@@ -10,6 +10,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 tint : source_color = vec3(1.0, 0.42, 0.1);
 uniform float energy = 1.2;
+uniform float hangs = 0.0;      // 1: it burns on something in the air, and comes to a point below too
 
 varying vec2 v_p;       // -1..1, 0..1
 varying flat float v_seed;
@@ -49,6 +50,7 @@ void fragment() {
 	float x = p.x + (roll * 0.85 + curl * 0.38) * smoothstep(0.0, 0.8, y);
 	// The body: full at the root, drawn in towards the top.
 	float wide = 0.80 * pow(clamp(1.0 - y, 0.0, 1.0), 0.75) * (0.82 + 0.18 * smoothstep(0.0, 0.16, y)) + 0.02;
+	wide *= mix(1.0, sqrt(smoothstep(-0.01, 0.26, y)), hangs);
 	float body = 1.0 - abs(x) / wide;
 	// Billows of burning gas climb through it. They split its top into licks that
 	// come to a point, and tear pieces off that burn out on their own.

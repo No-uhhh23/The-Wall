@@ -173,7 +173,14 @@ func _keep_post(delta: float) -> void:
 	_idle_look(delta)
 	if _errand < 0 and is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 12.0:
 		var you := _player.global_position - body.global_position
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(-you.x, -you.z), 1.0 - exp(-3.0 * delta))
+		_turn(atan2(-you.x, -you.z), 1.0 - exp(-3.0 * delta))
+
+
+## Whoever faces there already is left alone: every new turn moves all that hangs on a body, and its shape.
+func _turn(to: float, much: float) -> void:
+	var now := body.rotation.y
+	if absf(angle_difference(now, to)) > 0.004:
+		body.rotation.y = lerp_angle(now, to, much)
 
 
 ## Standing about: strangers face the nearest old stone, or the Wall. Come close
@@ -193,7 +200,7 @@ func _idle_look(delta: float) -> void:
 		return
 	var to := at - body.global_position
 	if Vector2(to.x, to.z).length() > 0.3:
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-2.5 * delta))
+		_turn(atan2(-to.x, -to.z), 1.0 - exp(-2.5 * delta))
 
 
 ## An errand on Market Row nobody else is on, or -1.
