@@ -131,7 +131,7 @@ const OWN := {
 	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
-	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -5.0, true],
+	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -6.2, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
 		["place_ash_shield", 46.0, -14.0, 2.6, 12.0, Vector2(0, 2), 0.03, 0.0, true],
 		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
@@ -152,10 +152,10 @@ const OWN := {
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 116.0, 10.0, 48.0, 0.0, Vector2.ZERO, 0.0, -5.5, true],
-		["wonder_onlooker0", 42.0, -3.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
-		["wonder_onlooker1", 45.0, 1.5, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
-		["wonder_onlooker3", 41.0, 5.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 130.0, 9.0, 60.0, -9.0, Vector2.ZERO, 0.0, -5.5, true],
+		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
+		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
+		["wonder_onlooker3", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
 		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(2, -5), 0.10, 0.0, true],
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
@@ -550,7 +550,7 @@ static func _material(what: String, region: String) -> Material:
 			var of: Array = {
 				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["form", 0.8], ["base", Color(0.60, 0.59, 0.55)], ["band", Color(0.30, 0.33, 0.27)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.95], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.85], ["weathered", 0.8], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 1.0], ["rock_size", Vector2(8.0, 2.4)], ["cracked", 0.7], ["weathered", 0.5]],
-				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.8], ["tint", 0.35], ["base", Color(0.70, 0.55, 0.40)], ["band", Color(0.47, 0.25, 0.16)], ["deep", Color(0.06, 0.022, 0.015)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.40], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.9], ["rock_size", Vector2(13.0, 3.4)], ["cracked", 0.5], ["weathered", 0.45]],
+				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.25], ["tint", 0.55], ["base", Color(0.62, 0.53, 0.43)], ["band", Color(0.40, 0.24, 0.17)], ["deep", Color(0.06, 0.022, 0.015)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.40], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.35], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.15], ["weathered", 0.45]],
 				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.25, 0.265, 0.155)], ["band", Color(0.115, 0.135, 0.08)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.6], ["tint", 0.3], ["rock_size", Vector2(9.0, 2.4)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0], ["wet_hide", 1.0]]}[what]
 			for k: Array in of:
 				skin.set_shader_parameter(k[0], k[1])
@@ -801,13 +801,13 @@ const STAGE := {
 
 ## The light of that air round its edge.
 const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.85, 0.30, 0.09), &"ashen_verge": Color(0.75, 0.22, 0.05),
-	&"sunscar_mesa": Color(0.70, 0.42, 0.20), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
+	&"sunscar_mesa": Color(0.16, 0.10, 0.06), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
 
 
 ## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
 const VEILS := {
 	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94]],
-	&"sunscar_mesa": [[1.3, 0.2, 0.25, Vector2(4.2, 0.62), Color(1.0, 0.56, 0.24), 0.80], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.155, 0.095, 0.135), 0.88]],
+	&"sunscar_mesa": [[0.95, -0.75, 0.42, Vector2(1.9, 0.85), Color(0.120, 0.070, 0.105), 0.90], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.155, 0.095, 0.135), 0.88]],
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [-0.25, -1.9, 0.45, Vector2(1.2, 0.7), Color(0.50, 0.62, 0.92), 0.55]],
 	&"stonehorn_rise": [[0.15, 2.3, 0.45, Vector2(1.5, 0.9), Color(0.40, 0.19, 0.20), 0.66]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
@@ -828,7 +828,7 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 			skin.set_shader_parameter("key", (it.basis.orthonormalized() * (Vector3(2.0, 1.9, 0.5) if spawn == &"old_root_grove" else Vector3(2.4 if spawn == &"frostpeak_ledge" else -2.4, 1.5, -1.1))).normalized())
 			if spawn == &"sunscar_mesa":      # the dunes have climbed his breast
 				var low_ := gen.height_at(it.origin.x, it.origin.z)
-				skin.set_shader_parameter("drifted", Vector3(low_ + 4.0, 6.0, 0.0))
+				skin.set_shader_parameter("drifted", Vector3(low_ - 2.0, 3.0, 0.0))
 				_dune(it, gen)
 			_by_hour.append([skin, 1.0, 0.45])
 	if STAGE.has(spawn):
@@ -878,8 +878,8 @@ const INNER := {
 		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(0.0, 0.25, -1.0), 1.0, Color(1.0, 0.80, 0.60), 0.08, true], [Vector3(-0.3, 0.5, 1.9), 1.7, Color(1.0, 0.74, 0.44), 0.42, false]],
-		[[Vector3(0.75, 0.25, -1.55), 1.3, Color(1.0, 0.66, 0.34), 9.0]], Color(1.0, 0.80, 0.56), 15.0],
+	"wonder_sand_lion": [[[Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
+		[[Vector3(0.75, 0.25, -1.55), 1.2, Color(1.0, 0.60, 0.30), 0.6]], Color(1.0, 0.80, 0.56), 15.0],
 }
 
 ## The gate's own light falls past the traveller onto the ground before them, which mostly lies in the gate's shadow.
@@ -2556,7 +2556,7 @@ func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
 			var e := out.length()
 			var fore := smoothstep(0.1, 0.9, out.x / maxf(e, 0.01))
 			var gone := maxf(e - 1.0, 0.0) * size * 0.6 / (lerpf(30.0, 11.0, fore) * (1.0 + 0.22 * sin(x * 0.11 + 1.0) + 0.14 * sin(x * 0.23 - z * 0.07)))
-			var high := (lerpf(8.5, 1.4, smoothstep(-0.3, 0.75, out.x)) + 1.1 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
+			var high := (lerpf(11.0, 1.0, smoothstep(-0.3, 0.75, out.x)) + 1.1 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
 			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
 			verts.append(q)
 			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
