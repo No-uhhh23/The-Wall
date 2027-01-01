@@ -100,7 +100,7 @@ void fragment() {
 				vec2 lie = vec2(p.x * 1.5 + NODE_POSITION_WORLD.x * 0.01 + TIME * 0.004, p.y * 6.0);
 				float streak = sn_noise(lie + sn_noise(lie * vec2(2.1, 0.7)) * 0.7) * 0.65 + sn_noise(lie * vec2(3.3, 2.4) + 9.0) * 0.35;
 				float high = smoothstep(0.62, -0.62, p.y + (streak - 0.5) * 0.34);
-				float still = smoothstep(0.0, 14.0, gap) * smoothstep(1.0, 0.70, abs(p.x)) * smoothstep(-1.0, -0.40, p.y) * smoothstep(1.0, 0.72, p.y);
+				float still = smoothstep(0.0, 14.0, gap) * smoothstep(1.0, 0.70, abs(p.x)) * smoothstep(-1.0, -0.20, p.y) * smoothstep(1.0, 0.72, p.y);
 				thick = mix(thick, still * (0.90 + 0.10 * streak), calm);
 				ALPHA = thick * smoke;
 				tint = mix(colour, above, high * calm);

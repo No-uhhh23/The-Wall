@@ -870,13 +870,13 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## The air each giant stands before: [how far behind it, how high, half its width and height (all in the giant's size), colour, how thick, and where the air is still: its colour high up, how still].
 const STAGE := {
-	&"frostpeak_ledge": [0.58, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
+	&"frostpeak_ledge": [0.66, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(4.2, 1.9), Color(0.50, 0.62, 0.76), 0.94, Color(0.045, 0.070, 0.140), 0.88],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
-	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.42, 0.66, 0.62), 0.95, Color(0.300, 0.165, 0.105), 0.55],      # a wall of blown sand
+	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.42, 0.66, 0.62), 0.95, Color(0.300, 0.165, 0.105), 0.80],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.84, 0.54), 1.0, Color(0.20, 0.42, 0.62), 1.0],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(1.0, 0.80, 0.46), 0.66, Color(0.15, 0.40, 0.66), 1.0],      # a storm behind him, and the last sun on his iron
 }
 
 
@@ -923,7 +923,7 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 			air.set_shader_parameter("above", how[5])
 			air.set_shader_parameter("calm", how[6])
 		air.render_priority = -1
-		_by_hour.append([air, 1.0, 0.10])
+		_by_hour.append([air, 1.55 if spawn == &"verdant_gate" else 1.0, 0.10])
 	for v: Array in VEILS.get(spawn, []):
 		var on := it.origin - (gen.arrivals[spawn][0] as Vector3)
 		on.y = 0.0
@@ -1418,7 +1418,7 @@ func _burning(pieces: Array) -> void:
 	for line: Array in [[[Vector3(-0.011, 1.067, 0.017), Vector3(0.017, 1.135, -0.005), Vector3(0.043, 1.161, -0.046), Vector3(0.092, 1.199, -0.052), Vector3(0.144, 1.228, -0.088), Vector3(0.191, 1.256, -0.092)], 0.16, 0.30],
 			[[Vector3(-0.353, 0.749, 0.164), Vector3(-0.379, 0.857, 0.182), Vector3(-0.349, 0.934, 0.210), Vector3(-0.258, 0.994, 0.203)], 0.14, 0.26],
 			[[Vector3(-0.372, 0.558, 0.191), Vector3(-0.459, 0.466, 0.247), Vector3(-0.501, 0.353, 0.315), Vector3(-0.542, 0.236, 0.337)], 0.16, 0.30],
-			[[Vector3(-0.484, 1.300, 0.044), Vector3(-0.499, 1.40, 0.046), Vector3(-0.511, 1.52, 0.050), Vector3(-0.523, 1.64, 0.054), Vector3(-0.535, 1.76, 0.060)], 0.30, 0.46, 0.66]]:
+			[[Vector3(-0.464, 1.300, 0.044), Vector3(-0.479, 1.40, 0.046), Vector3(-0.491, 1.52, 0.050), Vector3(-0.503, 1.64, 0.054), Vector3(-0.515, 1.76, 0.060)], 0.30, 0.46, 0.66]]:
 		var crest: Array = line[0]
 		for i in crest.size() * 2:
 			var f := fposmod(i * 0.618 + 0.2, 1.0)
@@ -1541,7 +1541,10 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 				break
 			var q := from + on * rng.randf_range(4.0, 110.0) + over * rng.randf_range(-70.0, 70.0)
 			var y := gen.drawn_height_at(q.x, q.y)
-			if y < -0.5 or y > 0.45 or Trails.near_trail(q.x, q.y, 2.0) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 9.0:
+			var low := y
+			for d: Vector2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+				low = minf(low, gen.drawn_height_at(q.x + d.x, q.y + d.y))
+			if y < -0.6 or y > 3.0 or low > 0.0 or Trails.near_trail(q.x, q.y, 2.0) or Vector2(q.x - _gate.x, q.y - _gate.z).length() < 9.0:
 				continue
 			var big := 0.35 + 1.5 * pow(rng.randf(), 2.5)
 			broken.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled_local(Vector3(big, big * 0.7, big)), Vector3(q.x, y, q.y)))
