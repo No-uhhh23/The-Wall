@@ -420,8 +420,12 @@ func _pace() -> int:
 		return 1
 	var d := cam.global_position.distance_to(global_position) / maxf(size, 1.0)
 	if sculpt and d > 6.0 and not sculpt.in_view():
-		return 4
-	return 1 if d < 28.0 else (2 if d < 55.0 else 4)
+		# Behind you and up to nothing: its skin is hardly moved then either (MobBody.follow).
+		# In a fight its blows still have to sound in time.
+		return 12 if action == &"" and d > 20.0 else 4
+	if d < 55.0:
+		return 1 if d < 28.0 else 2
+	return 4 if d < 95.0 else (6 if d < 160.0 else 8)      # a wolf out there is a dozen pixels tall
 
 
 func _advance_action(delta: float) -> void:

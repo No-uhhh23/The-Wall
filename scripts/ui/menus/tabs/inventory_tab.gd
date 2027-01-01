@@ -97,6 +97,7 @@ func _build_doll() -> Control:
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vp.process_mode = Node.PROCESS_MODE_DISABLED
 	vpc.add_child(vp)
 	vpc.texture = vp.get_texture()
 	_preview_view = vp
@@ -127,6 +128,8 @@ func _build_doll() -> Control:
 func _fit_preview() -> void:
 	var on := is_visible_in_tree()
 	_preview_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	# Nobody moves behind a shut bag: posing them (and their hair) cost every frame of play.
+	_preview_view.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	if on:
 		var px := (_preview_rect.size * get_viewport().get_screen_transform().get_scale()).ceil()
 		_preview_view.size = Vector2i(px.clamp(_preview_rect.size, Vector2(1408, 2528)))
