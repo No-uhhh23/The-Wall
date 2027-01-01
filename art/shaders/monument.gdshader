@@ -373,19 +373,7 @@ void fragment() {
 		float veins = 1.0 - smoothstep(0.0, 0.05, abs(sn_noise(vec2(q.x * 4.6 + bend * 1.6, q.y * 2.3 + 9.0)) - 0.5));
 		veins = max(veins * 0.9, 0.6 * (1.0 - smoothstep(0.0, 0.06, abs(sn_noise(vec2(q.x * 11.0 + bend * 3.0, q.y * 5.0 + bend * 2.0)) - 0.5))));
 		float beat = 0.35 + 0.40 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float drowned = 0.0;      // and those it swallowed hang there, against the light
-		for (int i = 0; i < 5; i++) {
-			float f = float(i);
-			vec2 at = (q.xy - vec2(-0.56 + 0.27 * f, -0.20 + 0.13 * sin(f * 2.4) + 0.02 * sin(TIME * 0.3 + f * 1.9))) * vec2(33.0, 26.0) / (3.4 + 0.8 * sin(f * 5.1));
-			at = mat2(vec2(cos(f * 1.7) * 0.25 + 0.97, sin(f * 2.9) * 0.3), vec2(-sin(f * 2.9) * 0.3, cos(f * 1.7) * 0.25 + 0.97)) * at;
-			float man = length(vec2(at.x * 1.15, at.y - 0.92)) - 0.17;      // head, body, an arm let go, the legs
-			man = min(man, length(vec2(at.x, at.y - clamp(at.y, 0.05, 0.60))) - 0.20);
-			vec2 arm = at - vec2(0.0, 0.55);
-			man = min(man, length(arm - vec2(0.52, -0.30) * clamp(dot(arm, vec2(0.52, -0.30)) / 0.36, 0.0, 1.0)) - 0.07);
-			man = min(man, length(vec2(abs(at.x) - 0.10 - 0.06 * clamp(-at.y, 0.0, 1.0), at.y - clamp(at.y, -0.95, 0.05))) - 0.09);
-			drowned = max(drowned, smoothstep(0.10, -0.06, man));
-		}
-		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.45 * veins) * (1.0 - 0.80 * drowned) * throat * swallowed * beat;
+		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.45 * veins) * throat * swallowed * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
 		EMISSION += mix(vec3(0.14, 0.42, 0.03), vec3(0.72, 0.95, 0.24), smoothstep(0.2, 0.8, through)) * through * 0.55;
 	}
