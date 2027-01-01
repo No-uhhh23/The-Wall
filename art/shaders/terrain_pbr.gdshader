@@ -750,6 +750,7 @@ void fragment() {
 			}
 		}
 		laid *= 1.0 - smoothstep(0.0, 0.3, glaze);      // no paving over the ice
+		laid *= 1.0 - wa.w * smoothstep(0.03, 0.09, 1.0 - up);      // in the desert the dune has covered it wherever it climbs
 		slabs_ = laid;
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
 			float much_ = wa.y > 0.5 ? 2.7 : wb.w > 0.5 ? 0.95 : 1.55;      // every people paved in its own way: cobbles in the Deepwood, great flags in the highlands
