@@ -30,7 +30,7 @@ static func guard() -> void:
 		if f.ends_with(".cache") and not f.ends_with(".editor.cache"):
 			var bad := whole(dir.path_join(f))
 			if bad != "":
-				print("[pipeline store] %s was %s when this start read it, so its programs are made again" % [f, bad])
+				print("[pipeline store] %s is %s; it is cut to size once the game ends" % [f, bad])
 	var ps := ("$p=%d; try { Wait-Process -Id $p -ErrorAction SilentlyContinue } catch {}; " % OS.get_process_id()) + \
 		("Get-ChildItem -LiteralPath '%s' -Filter *.cache | Where-Object { $_.Name -notlike '*.editor.cache' } | ForEach-Object { try { " % dir.replace("'", "''")) + \
 		"$s=[IO.File]::Open($_.FullName,'Open','ReadWrite','None'); $b=New-Object byte[] 8; " + \
