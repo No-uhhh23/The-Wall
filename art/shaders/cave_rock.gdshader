@@ -229,7 +229,7 @@ void fragment() {
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
 	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.28 + 0.88 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
 	col *= mix(1.0, 0.50 + 1.10 * shine, keeper * float(figure));
-	if (figure) col *= mix(0.30, 1.0, smoothstep(0.02, 0.17, out_of));      // dark gathers behind them: so their shape reads from afar
+	if (figure) col *= mix(0.30, 1.0, smoothstep(0.02, 0.17, out_of)) * mix(0.42, 1.0, smoothstep(0.38, 0.72, from_keeper.y + (mid.g - 0.5) * 0.2));      // dark gathers behind them: so their shape reads from afar
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
@@ -313,8 +313,8 @@ void fragment() {
 		// Cut deep: dark lips, and the light only at the bottom. Whole stretches are dead or have been knocked off.
 		float gone = smoothstep(0.66, 0.50, textureLod(noise_tex, vec2(way_ / 5.3 + own * 3.0, own), 1.0).b + (mid.g - 0.5) * 0.3);
 		float live = smoothstep(0.34, 0.66, textureLod(noise_tex, vec2(way_ / 7.0 + own, TIME * 0.006), 0.0).g) * (0.8 + 0.2 * sin(TIME * 0.7 + way_));
-		float worn_off = mix(0.25, 1.0, gone) * mix(0.16 * gone, 1.0, staves);
-		EMISSION *= 1.0 - 0.72 * smoothstep(0.04, 0.34, round_it.r) * mix(0.35, 1.0, gone);
+		float worn_off = mix(0.25, 1.0, gone) * staves;
+		EMISSION *= 1.0 - 0.72 * smoothstep(0.04, 0.34, round_it.r) * mix(0.35, 1.0, gone) * mix(0.25 * gone, 1.0, staves);
 		float ember = smoothstep(0.25, 1.0, m.r);
 		EMISSION += (vec3(1.0, 0.68, 0.34) * ember * (0.30 + 2.7 * live) + vec3(0.80, 0.46, 0.20) * round_it.r * (0.10 + 0.55 * live)) * worn_off * warded * (1.0 + 3.0 * smoothstep(3.5, 9.0, length(VERTEX)));      // (from afar the thin cuts would be lost)
 	}

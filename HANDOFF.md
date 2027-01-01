@@ -100,8 +100,13 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   four kinds, without and with the tablet; the formula for which stands where is in `gates.kind_of` and the shader, keep them alike). `BARE` (jambs
   without a keeper, also a bit mask in the shader) and `ROBBED` (only feet left). Changing a keeper or a niche = new bake and new pictures.
   Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
-- **The seal**: its outer runes are cut into the passage walls (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own`
-  turns them differently at each gate.
+- **The seal**: an inner arch stands out into every passage 1.5 m in (`STEP` in gates.py; `paced` counts its depth, so the picture isn't stretched on its
+  front). On that front the outer runes are cut (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own` turns them
+  differently at each gate. A second, plain arch stands 4.1 m in.
+- UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
+- Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
+  a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
 - FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
   combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
   Stones no longer lie on steep walls (`model.stones`).
