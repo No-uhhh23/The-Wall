@@ -91,7 +91,7 @@ def _splinters():
             off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
             q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
             made.append((a + off, q / np.linalg.norm(q), L * cut * r.uniform(.42, .9), th * r.uniform(.24, .46), th * flat * r.uniform(.25, .5), 1. if r.random() < .6 else r.uniform(.6, .85), r.uniform(-.4, .4)))
-    for j in range(4):
+    for j in range(2):
         side = 1 if j % 2 else -1
         y = r.uniform(0., 132.); h = float(hole_half(np.array([y]))[0])
         if y < 14. and h < 20.: continue
@@ -103,7 +103,7 @@ def _splinters():
     # Where a giant leaves the Wall the rock round it is cracked into slabs that lean the way it points.
     for a, b, th, flat, cut in SPIKES[:8]:
         a, b = np.array(a), np.array(b); ax = (b - a) / np.linalg.norm(b - a)
-        for j in range(6):
+        for j in range(2):
             up = np.array([0., 1. if j % 2 else -1., 0.])
             q = ax + up * r.uniform(.0, .32) + np.array([0., 0., r.uniform(.0, .2)]); q /= np.linalg.norm(q)
             L = r.uniform(22., 36.); w = r.uniform(5.6, 8.0)

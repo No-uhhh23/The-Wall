@@ -52,8 +52,8 @@ void fragment() {
 	float rim = 0.0;
 	if (bank > 0.0) {
 		float puff = smoothstep(0.30, 0.68, n);      // billows, with thin air between them
-		float top = mix(0.14, 1.0, clear) * mix(0.18, 0.97, puff);
-		a = smoothstep(top, top * 0.30, UV.y) * density * mix(0.45, 1.0, clear) * mix(0.62, 1.0, puff);
+		float top = mix(0.14, 1.0, clear) * mix(0.34, 0.97, puff);
+		a = smoothstep(top, top * 0.30, UV.y) * density * mix(0.45, 1.0, clear) * mix(0.80, 1.0, puff);
 		rim = smoothstep(0.35, 0.95, UV.y / max(top, 0.01)) * 0.9 + puff * 0.35 - 0.25;
 		ey = 1.0; clear = 1.0;
 	}

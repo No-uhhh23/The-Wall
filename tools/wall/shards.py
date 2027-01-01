@@ -161,7 +161,7 @@ def blocks(r, face):
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
             if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
-            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.11 + .88 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
+            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.20 + .79 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
     return out
 
 def tall(r, face):
@@ -235,15 +235,20 @@ def build(face):
             for i in range(1, len(parts)):
                 o, q, v, u, l, hw, ht, tip = parts[i]; aim = parts[0][0] + parts[0][1] * parts[0][4] * r.uniform(.92, 1.1) + (o - mid) * .12 - o
                 q = aim / np.linalg.norm(aim); v = v - q * (v @ q); v /= np.linalg.norm(v); w = np.cross(q, v); parts[i] = (o, q, v, w * np.sign(w @ u), min(l, L * cut * .84) * r.uniform(.62, 1.), hw * r.uniform(.8, 1.5), ht * r.uniform(.8, 1.3), tip * .5)
-            for j in range(16):
+            for j, far in enumerate((.20, .30, .40, .50, .60, .70)):      # out of the cliff in steps, each bed a little narrower and longer than the one it lies on
+                o, q, v, u = parts[0][:4]; wide = 1.95 - 1.45 * far; s = 1 if j % 2 else -1
+                at = o + v * s * th * r.uniform(.15, .5) * (1.1 - far) + u * fl * r.uniform(-.7, .25)
+                q = q + v * r.normal(0, .035) + u * r.normal(0, .03); q /= np.linalg.norm(q); w = v - q * (v @ q); w /= np.linalg.norm(w)
+                parts.append((at, q, w, np.cross(q, w), L * cut * far * 1.45, th * .62 * wide, th * r.uniform(.20, .30) * wide, 0., .62))
+            for j in range(9):
                 o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.5, 1.25)
                 at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
                 q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
                 parts.append((at + q * L * cut * r.uniform(.05, .36) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.28, .62), th * r.uniform(.24, .48), None))
-        for o, q, v, u, l, hw, ht, tip in parts:
+        for o, q, v, u, l, hw, ht, tip, *cutoff in parts:
             if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
             else:
-                f = shaft(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., {'giant': 7, 'row': 2}.get(kind, 3), 1. if kind != 'giant' or l > .9 * L * cut or r.random() < .35 else r.uniform(.55, .8))
+                f = shaft(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., {'giant': 7, 'row': 2}.get(kind, 3), cutoff[0] if cutoff else 1. if kind != 'giant' or l > .9 * L * cut or r.random() < .35 else r.uniform(.55, .8))
                 for _ in range(0 if f else 12):
                     f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., 1.35 if kind == 'giant' else 1.)
                     if f and max(c[:, 2].max() for _, c, _ in f) > .94 * l: break
@@ -261,7 +266,8 @@ def build(face):
                     if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
                     e = t - o; s = light if light >= 1 else max(light, .48) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
                     P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); S.append(list(np.broadcast_to(s, 3)))
-                    UV.append(np.stack([e @ v * .8 + e @ u * .6 + shift[0], e @ q + shift[1]], 1))
+                    b1 = np.cross(q, m); b1 = b1 / np.linalg.norm(b1) if np.linalg.norm(b1) > .25 else v; b2 = np.cross(m, b1)      # laid flat on every face: no streaks
+                    UV.append(np.stack([e @ b1 + shift[0], e @ b2 * np.sign(b2 @ q + 1e-9) + shift[1]], 1))
     print(count, 'slabs', len(P), 'triangles')
     return [np.concatenate(z).astype('f8') if np.ndim(z[0]) > 1 else np.array(z, 'f8').ravel() for z in (P, N, W, S, UV)], np.array(solid)
 
