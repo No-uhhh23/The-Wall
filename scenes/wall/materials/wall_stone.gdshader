@@ -46,7 +46,7 @@ void fragment() {
 		float near = 1.0 - smoothstep(18.0, 70.0, length(VERTEX));
 		const vec3 MEAN = vec3(0.227, 0.199, 0.181);
 		vec3 g = texture(scan_tex, vec3(UV / 27.0, 1.0)).rgb / MEAN;
-		vec3 e = mix(vec3(1.0), texture(scan_tex, vec3(UV / 7.3 + 0.37, 1.0)).rgb / MEAN, near);      // small breaks, for who stands before it
+		vec3 e = mix(vec3(1.0), texture(scan_tex, vec3(UV / 7.3 + 0.37, 1.0)).rgb / MEAN, mix(0.85, 1.0, near));      // small breaks: from afar they tell how big it all is
 		g = mix(vec3(1.0), g, 0.72); e = mix(vec3(1.0), e, 0.7);      // broad calm planes, not bark
 		float gl = dot(g, vec3(0.3, 0.5, 0.2)), el = dot(e, vec3(0.3, 0.5, 0.2));
 		float k = 0.92 * pow(gl, 1.25 - 0.25 * far) * mix(1.0, el, 0.75) * mix(0.72, 1.28, b.r) * mix(0.55, 1.0, b.g);
@@ -60,7 +60,7 @@ void fragment() {
 		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
 		// Shadows of the storm's clouds drift over the great face.
 		k *= mix(0.52, 1.06, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
-		k *= mix(1.55, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
+		k *= mix(2.0, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.
