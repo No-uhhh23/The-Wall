@@ -21,6 +21,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const HOLD := 3.0            # Vulkan on the PC: after 1.5 s still up to 0.67 s to wait, after 3 s nothing
 const APART := 0.5           # several new kinds at once are made one after the other
 const LONGEST := 8.0
+const SHOW_PER_FRAME := 300  # held things out of sight shown at most this many a frame, once ready
 const SETTLE := 1.0          # the last programs asked for have been begun: this long to be finished
 const MOST := 30.0           # whatever the queue says
 const NEAR := 25.0           # nearer than this it must not come late if you are looking
@@ -143,6 +144,7 @@ func _look() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if not _held.is_empty():
 		var still := []
+		var shown := 0
 		for h: Array in _held:
 			if not is_instance_valid(h[0]) or not h[0].is_inside_tree():
 				continue
@@ -154,8 +156,12 @@ func _look() -> void:
 			elif waits and (cam == null or not _in_sight(h[0], cam)):
 				h[2] = now
 				still.append(h)
+			elif shown >= SHOW_PER_FRAME and cam != null and not _in_sight(h[0], cam):
+				still.append(h)      # ready, but not all at once: 10,968 in one frame took 1.9 s on the PC (Jan 1)
 			else:
-				_showed += "%s (%s), " % [h[0].name, h[1][0].get_file()]
+				shown += 1
+				if shown <= 12:
+					_showed += "%s (%s), " % [h[0].name, h[1][0].get_file()]
 				RenderingServer.instance_set_visible(h[0].get_instance(), h[0].is_visible_in_tree())
 		_held = still
 	# Behind a loading screen thousands come at once: only note their kinds, a little each frame.
