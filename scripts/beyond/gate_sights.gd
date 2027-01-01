@@ -747,6 +747,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 	if OWN.has(spawn) and spawn != &"glasswind_steppe":
 		_gate_light(gen, spawn)
 	_stage(spawn, pieces, gen)
+	_pools(spawn, pieces, gen)
 	if OWN.has(spawn) and not pieces.is_empty():
 		_inner_light(pieces[0][0], pieces[0][1])
 	if spawn == &"glasswind_steppe":
@@ -899,6 +900,71 @@ const VEILS := {
 }
 
 
+## Still water or bare ice before each gate, in which the giant stands a second time: [how much of the level ground, how bright, ice?, its depth, what it shows where the mirror finds nothing].
+const POOLS := {
+	&"verdant_gate": [0.46, 0.95, 0.0, Color(0.16, 0.17, 0.12), Color(0.62, 0.60, 0.62)],
+	&"old_root_grove": [0.48, 0.95, 0.0, Color(0.13, 0.13, 0.07), Color(0.50, 0.50, 0.32)],
+	&"frostpeak_ledge": [0.62, 0.85, 1.0, Color(0.05, 0.12, 0.24), Color(0.20, 0.36, 0.56)],
+	&"stonehorn_rise": [0.48, 1.0, 0.0, Color(0.10, 0.10, 0.13), Color(0.24, 0.28, 0.42)],
+	&"sunscar_mesa": [0.52, 0.95, 0.0, Color(0.30, 0.16, 0.11), Color(0.80, 0.42, 0.24)],
+}
+
+
+## It follows the very triangles of the land, a finger above them.
+func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
+	if not POOLS.has(spawn) or pieces.is_empty():
+		return
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var it: Transform3D = pieces[0][1]
+	var to := Vector2(it.origin.x - gate.x, it.origin.z - gate.z).normalized()
+	var mid := Vector2(gate.x, gate.z) + to * 34.0
+	var wide := 50.0
+	var x0 := int((mid.x - wide + gen.HALF) / gen.SPACING)
+	var z0 := int((mid.y - wide + gen.NORTH) / gen.SPACING)
+	var n := int(2.0 * wide / gen.SPACING)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in n + 1:
+		for i in n + 1:
+			var x: float = (x0 + i) * gen.SPACING - gen.HALF
+			var z: float = (z0 + j) * gen.SPACING - gen.NORTH
+			var y := gen.drawn_height_at(x, z)
+			var rise := Vector2(gen.drawn_height_at(x + 2.0, z) - gen.drawn_height_at(x - 2.0, z), gen.drawn_height_at(x, z + 2.0) - gen.drawn_height_at(x, z - 2.0)).length() / 4.0
+			st.set_color(Color(1.0 - smoothstep(0.05, 0.22, rise), 1.0 - smoothstep(wide - 14.0, wide - 2.0, Vector2(x, z).distance_to(mid)), 0.0))
+			st.add_vertex(Vector3(x, y + 0.025, z))
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			for k in [a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]:
+				st.add_index(k)
+	var how: Array = POOLS[spawn]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/gate_pool.gdshader")
+	for k: Array in [["cover", how[0]], ["bright", how[1]], ["ice", how[2]], ["deep", how[3]], ["sky", how[4]], ["giant", Vector4(it.origin.x, it.origin.y, it.origin.z, it.basis.x.length())], ["first_step", Vector2(gate.x, gate.z) + to * 5.0 + to.orthogonal() * 1.6]]:
+		m.set_shader_parameter(k[0], k[1])
+	if STAGE.has(spawn):
+		var air: Array = STAGE[spawn]
+		var size := it.basis.x.length()
+		m.set_shader_parameter("bank_at", it.origin + Vector3(to.x, 0, to.y) * size * float(air[0]) + Vector3.UP * size * float(air[1]))
+		m.set_shader_parameter("bank_half", (air[2] as Vector2) * size)
+		m.set_shader_parameter("bank_low", air[3])
+		m.set_shader_parameter("bank_thick", air[4])
+		if air.size() > 5:
+			m.set_shader_parameter("bank_high", air[5])
+			m.set_shader_parameter("bank_calm", air[6])
+		if air.size() > 7:
+			m.set_shader_parameter("disc", air[7])
+	m.render_priority = -2
+	var pool := MeshInstance3D.new()
+	pool.name = "Pools"
+	pool.mesh = st.commit()
+	pool.material_override = m
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pool.visibility_range_end = 150.0
+	add_child(pool)
+	_by_hour.append([m, 1.0, 0.12])
+
+
 ## The one great light each giant stands in: [from where (its own axes, front -z), its shade, its bright side, and the air over its far parts: colour (linear) and how thick].
 const LIGHT := {
 	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.5), Vector3(0.10, 0.17, 0.36), Vector3(1.20, 1.30, 1.42), Vector4(0.020, 0.060, 0.170, 0.55)],
@@ -907,7 +973,7 @@ const LIGHT := {
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
 	&"sunscar_mesa": [Vector3(-2.6, 1.0, 0.55), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.45)],
-	&"verdant_gate": [Vector3(-2.4, 1.3, 0.2), Vector3(0.17, 0.20, 0.29), Vector3(1.50, 1.28, 0.95), Vector4(0.36, 0.26, 0.14, 0.38)],
+	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.15, 0.19, 0.30), Vector3(1.95, 1.60, 1.12), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
 
 
@@ -944,7 +1010,7 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		if how.size() > 7:
 			air.set_shader_parameter("disc", how[7])
 		air.render_priority = -1
-		_by_hour.append([air, 1.55 if spawn == &"verdant_gate" else 1.0, 0.10])
+		_by_hour.append([air, 1.05 if spawn == &"verdant_gate" else 1.0, 0.10])
 	for v: Array in VEILS.get(spawn, []):
 		var on := it.origin - (gen.arrivals[spawn][0] as Vector3)
 		on.y = 0.0
@@ -979,7 +1045,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.026, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.655, 0.330, -0.16), 0.11, Color(0.55, 0.85, 1.0), 0.8, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.655, 0.330, -0.16), 0.075, Color(0.45, 0.80, 1.0), 1.7, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.545, -0.72), 0.15, Color(1.0, 0.30, 0.06), 0.55, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -1263,7 +1329,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 static func _nail() -> ShaderMaterial:
 	if not _stones.has("nail"):
 		var old: ShaderMaterial = Monuments.iron_material().duplicate()
-		for k: Array in [["base", Color(0.17, 0.18, 0.20)], ["band", Color(0.17, 0.095, 0.055)], ["metal", 0.8], ["taper", 1.0], ["dust", Color(0.13, 0.19, 0.06)], ["dust_amount", 0.8], ["weathered", 1.0]]:
+		for k: Array in [["base", Color(0.23, 0.25, 0.29)], ["band", Color(0.125, 0.105, 0.095)], ["metal", 0.8], ["taper", 1.0], ["dust", Color(0.13, 0.19, 0.06)], ["dust_amount", 0.8], ["weathered", 1.0]]:
 			old.set_shader_parameter(k[0], k[1])
 		_stones["nail"] = old
 	return _stones["nail"]
