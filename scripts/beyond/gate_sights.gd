@@ -152,7 +152,7 @@ const OWN := {
 		["wonder_keep", 112.0, -67.3, 15.0, 40.0, Vector2(-3, -3), 0.0, -3.3, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 52.0, 3.0, Vector2.ZERO, 0.0, -23.0, true],
-		["wonder_dead_city", 520.0, -40.0, 130.0, 20.0, Vector2.ZERO, 0.0, -6.0, true],      # what they ran from
+		["wonder_dead_city", 304.0, -68.0, 95.0, 20.0, Vector2.ZERO, 0.0, -14.0, true],      # what they ran from: it still burns
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, -4.8, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
@@ -170,9 +170,11 @@ const OWN := {
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
 		["wonder_keep", 196.0, -104.0, 30.0, 140.0, Vector2(-3, 2), 0.0, -4.0, true],
 		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
-		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
+		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true],
+		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true],      # on the crest of the hill, above the village
+		["rim_colonnade", 94.0, -136.0, 1.5, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -2.0, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -2.1, true],
 		["wonder_dead_city", 620.0, 290.0, 140.0, -30.0, Vector2.ZERO, 0.0, -8.0, true],      # drowned in the sand, where the sun goes down
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
@@ -728,7 +730,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 	if spawn == &"mirefen_shallows":
 		_still_water(pieces, gen.arrivals[spawn][0])
 		_wake(pieces)
-		_village(pieces)
+		_village(pieces, gen, spawn)
 	if spawn == &"ashen_verge":
 		_burning(pieces)
 		_host(gen, spawn)
@@ -893,13 +895,14 @@ const RIM := {&"frostpeak_ledge": Color(0.13, 0.30, 0.52), &"mirefen_shallows": 
 
 ## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
 const VEILS := {
-	&"ashen_verge": [[0.55, -2.5, 1.5, Vector2(1.5, 2.3), Color(0.090, 0.036, 0.038), 0.84], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.100, 0.046, 0.050), 0.80], [0.58, 2.4, 0.30, Vector2(1.7, 0.75), Color(0.62, 0.150, 0.045), 0.72]],      # pillars of black smoke
+	&"ashen_verge": [[0.55, -3.3, 1.5, Vector2(1.5, 2.3), Color(0.090, 0.036, 0.038), 0.84], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.100, 0.046, 0.050), 0.80], [0.58, 2.4, 0.30, Vector2(1.7, 0.75), Color(0.62, 0.150, 0.045), 0.72]],      # pillars of black smoke
 	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86]],
 	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.220, 0.120, 0.085), 0.90]],
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
 	&"stonehorn_rise": [[0.80, 2.5, 1.75, Vector2(2.3, 1.15), Color(0.050, 0.060, 0.095), 0.88], [0.85, 2.0, 0.75, Vector2(1.9, 0.75), Color(0.20, 0.23, 0.31), 0.80]],      # a front of thunder comes over the hills
 	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.9, 1.6), Color(0.20, 0.15, 0.33), 0.66]],
+	&"verdant_gate": [[0.60, -1.55, 0.62, Vector2(1.5, 0.62), Color(0.60, 0.64, 0.78), 0.66]],      # cloud lies across the mountain at his feet
 }
 
 
@@ -1032,6 +1035,15 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		low.render_priority = -1
 		_by_hour.append([low, 0.85, 0.08])
 	if spawn == &"ashen_verge":
+		for p: Array in pieces:
+			if p[0] == "wonder_dead_city":      # the fire that took the city is behind it still: its towers stand black before it
+				var t: Transform3D = p[1]
+				var away := (t.origin - (gen.arrivals[spawn][0] as Vector3)) * Vector3(1, 0, 1)
+				var wide := t.basis.x.length()
+				var fire := _gleam(t.origin + away.normalized() * wide * 0.5 + Vector3.UP * wide * 0.42, wide * 1.5, Color(1.0, 0.33, 0.09), 1.0)
+				fire.render_priority = -1
+				(get_child(get_child_count() - 1) as MeshInstance3D).visibility_range_end = 900.0
+				_by_hour.append([fire, 0.95, 1.10])
 		(load("res://art/materials/water_lake.tres") as ShaderMaterial).set_shader_parameter("burnt", Vector3(it.origin.x, it.origin.z, 520.0))
 	if spawn == &"verdant_gate":      # lanterns climb him
 		var he := it * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO)
@@ -1414,7 +1426,7 @@ func _wake(pieces: Array) -> void:
 
 ## The marsh people took it for an island and built on it. They still live there: crooked huts on stilts, a light in
 ## every window, lanterns on poles along the path up its back.
-func _village(pieces: Array) -> void:
+func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_fen_toad":
 		return
 	var it: Transform3D = pieces[0][1]
@@ -1430,15 +1442,32 @@ func _village(pieces: Array) -> void:
 				st.add_vertex(at * ((side * Vector3(c.x, c.y, 1.0)) * half))
 	var homes: Array[Vector3] = [Vector3(-0.340, 0.503, -0.300), Vector3(-0.200, 0.559, -0.380), Vector3(-0.050, 0.644, -0.300), Vector3(0.220, 0.650, -0.280), Vector3(0.380, 0.612, -0.340), Vector3(0.020, 0.662, -0.120), Vector3(0.300, 0.677, -0.080), Vector3(-0.220, 0.682, -0.100), Vector3(0.140, 0.704, 0.060), Vector3(0.470, 0.583, -0.160)]
 	for i in homes.size():
+		homes[i] = it * homes[i] + Vector3.UP * 0.9
+	# Their kin live on the hill beside it, in sight of it: a stair of lit windows up to the crest [degrees from straight ahead, metres].
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
+	var on_back := homes.size()
+	for q: Vector2 in [Vector2(-47, 62), Vector2(-54, 74), Vector2(-45, 84), Vector2(-60, 92), Vector2(-50, 98), Vector2(-42, 108), Vector2(-56, 114), Vector2(-47, 122), Vector2(-39, 130), Vector2(-52, 138), Vector2(-44, 146)]:
+		var spot := gate + face * (Vector3(sin(deg_to_rad(q.x)), 0, -cos(deg_to_rad(q.x))) * q.y + Vector3(0, 0, -9))
+		spot.y = gen.height_at(spot.x, spot.z)
+		if spot.y > 0.3 and not Trails.near_trail(spot.x, spot.z, 5.0):
+			homes.append(spot + Vector3.UP * 1.9)
+	for i in homes.size():
 		var f := fposmod(i * 0.618, 1.0)
-		var big := 1.35 + 0.75 * f
-		var at := Transform3D(Basis(Vector3.UP, it.basis.get_euler().y + (f - 0.5) * 1.7) * Basis(Vector3.BACK, (f - 0.5) * 0.30) * Basis(Vector3.RIGHT, (fposmod(f * 3.3, 1.0) - 0.5) * 0.18), it * homes[i] + Vector3.UP * 0.9)
+		var big := 1.35 + 0.75 * f if i < on_back else 1.7 + 0.8 * f
+		var turn: float = it.basis.get_euler().y if i < on_back else atan2(gate.x - homes[i].x, gate.z - homes[i].z)
+		var at := Transform3D(Basis(Vector3.UP, turn + (f - 0.5) * 1.7) * Basis(Vector3.BACK, (f - 0.5) * 0.30) * Basis(Vector3.RIGHT, (fposmod(f * 3.3, 1.0) - 0.5) * 0.18), homes[i])
 		at.basis = at.basis.scaled_local(Vector3.ONE * big)
 		var plank := Color(0.034, 0.029, 0.023) * (0.7 + 0.7 * f)
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			box.call(wood, at * Transform3D(Basis(Vector3.BACK, c.x * 0.07), Vector3(c.x * 1.15, -0.9, c.y * 0.95)), Vector3(0.10, 1.5, 0.10), plank * 0.7)
 		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)), Vector3(1.7, 0.09, 1.5), plank * 0.9)
 		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0, 1.45, 0)), Vector3(1.15, 1.0, 0.95), plank)
+		if i >= on_back:      # one can walk up to these
+			var room := BoxMesh.new()
+			room.size = Vector3(3.2, 4.6, 2.8)
+			for q in room.get_faces():
+				_solid.append(at * (q + Vector3.UP * 0.9))
 		for s: float in [-1.0, 1.0]:      # the thatch, steep and low over the eaves, in two thick coats
 			box.call(wood, at * Transform3D(Basis(Vector3.BACK, -s * 0.95), Vector3(s * 0.80, 2.95, 0)), Vector3(1.55, 0.16, 1.35 + 0.25 * f), Color(0.062, 0.056, 0.030))
 			box.call(wood, at * Transform3D(Basis(Vector3.BACK, -s * 0.95), Vector3(s * 0.62, 3.28, 0)), Vector3(1.10, 0.12, 1.32), Color(0.040, 0.052, 0.018))
@@ -1448,7 +1477,9 @@ func _village(pieces: Array) -> void:
 			box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(-0.35, 1.55, z * 0.97)), Vector3(0.26, 0.34, 0.03), Color.WHITE)
 		box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(1.17, 1.55, 0.1)), Vector3(0.03, 0.34, 0.26), Color.WHITE)
 		if i > 0 and i % 2 == 0 or i == 1:      # a lantern by the path
-			var pole := Transform3D(Basis(Vector3.BACK, 0.12 * (f - 0.5)), it * (homes[i].lerp(homes[(i + 1) % homes.size()], 0.45)) + Vector3.UP * 1.2)
+			var pole := Transform3D(Basis(Vector3.BACK, 0.12 * (f - 0.5)), homes[i].lerp(homes[i + 1 if i + 1 < homes.size() and i + 1 != on_back else 0 if i < on_back else i - 1], 0.45) + Vector3.UP * 0.3)
+			if i >= on_back:
+				pole.origin.y = gen.height_at(pole.origin.x, pole.origin.z) + 1.9
 			box.call(wood, pole, Vector3(0.09, 2.6, 0.09), plank * 0.7)
 			box.call(glass, pole * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, 0)), Vector3(0.20, 0.28, 0.20), Color.WHITE)
 			_gleam(pole * Vector3(0, 2.8, 0), 6.0, Color(1.0, 0.60, 0.24), 0.50)
@@ -1775,6 +1806,18 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 		if p[0] == "place_horn_gate" and float(p[2]) > 20.0:
 			var far_: Vector3 = p[1].origin
 			_gleam(far_.lerp(king.origin, 0.25) + Vector3.UP * 60.0, 210.0, Color(0.72, 0.48, 0.52), 0.34, true)
+	# One can walk up to his feet: the steps and the stair (statues.py TIERS) as plain blocks, whatever the baked shape lost.
+	for t: Array in [[0.010, 0.88, 0.82], [-0.095, 1.06, 1.00], [-0.200, 1.26, 1.20], [-0.305, 1.37, 1.32], [-0.410, 1.47, 1.42], [-0.515, 1.57, 1.52], [-0.620, 1.67, 1.62]]:
+		var back := 0.86 + 0.10 * ((0.010 - float(t[0])) / 0.105)
+		var block := BoxMesh.new()
+		block.size = Vector3(float(t[1]) * 2.0, 0.30, float(t[2]) + back)
+		for q in block.get_faces():
+			_solid.append(king * (q + Vector3(0, float(t[0]) - 0.15, -(float(t[2]) - back) * 0.5)))
+	var stair_ := PrismMesh.new()      # (its slope rises toward him, 0.55 for every metre)
+	stair_.left_to_right = 1.0
+	stair_.size = Vector3(1.40, 0.77, 0.30)
+	for q in stair_.get_faces():
+		_solid.append(king * Vector3(0.48 + q.z, 0.014 - 0.385 + q.y, -1.50 + q.x))
 	# His beard is molten (monument.gdshader `molten`): it runs on over his lap, down between his knees and over the steps.
 	var pour := Curve3D.new()
 	for q: Vector3 in [Vector3(-0.085, 1.04, 0.0), Vector3(-0.06, 0.95, 0.05), Vector3(-0.055, 0.90, 0.33), Vector3(-0.04, 0.80, 0.47), Vector3(-0.02, 0.60, 0.535), Vector3(0.0, 0.40, 0.575), Vector3(0.0, 0.18, 0.565),

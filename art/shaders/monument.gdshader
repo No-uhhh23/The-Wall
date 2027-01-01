@@ -385,6 +385,8 @@ void fragment() {
 			// every stone is cut for itself (tools/sculpt/statues.py `masonry`): its own shade is in COLOR.r, and where that is all but nothing one looks between them
 			vec3 hewn = mix(vec3(0.050, 0.044, 0.043), vec3(0.185, 0.155, 0.132), smoothstep(0.25, 0.95, cav)) * (0.62 + 0.50 * mid + 0.30 * fine);
 			hewn = mix(hewn, hewn * vec3(1.25, 0.92, 0.72), smoothstep(0.52, 0.70, broad));
+			float pits = sn_noise(vec2(along, up_ + v_m.z * 0.7) * 95.0) * 0.55 + sn_noise(vec2(along, up_ - v_m.x * 0.7) * 41.0) * 0.45;
+			hewn *= 0.55 + 0.90 * smoothstep(0.22, 0.66, pits);      // the marks of the pick, and where frost has got in
 			hewn *= 1.0 - 0.5 * smoothstep(0.50, 0.75, sn_noise(vec2(along * 26.0, up_ * 3.0))) * wall_;      // rain has run down them
 			// the treads are trodden earth; the bank below is turf burnt brown, with stones washed out of it
 			vec3 turf = mix(vec3(0.045, 0.040, 0.022), vec3(0.125, 0.115, 0.050), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.11 + 3.0) * 0.6 + sn_noise(vec2(v_w.x * 1.1, v_w.z * 1.1 + v_w.y * 2.0)) * 0.4));
@@ -398,7 +400,9 @@ void fragment() {
 			SPECULAR = 0.15;
 			float deep_in = 1.0 - smoothstep(0.035, 0.07, COLOR.r);
 			ALBEDO *= 1.0 - 0.9 * deep_in;
-			hot = max(hot, deep_in * (0.10 + 0.24 * smoothstep(0.35, 0.75, sn_noise(vec2(along * 5.0 + 3.0, floor((up_ + 0.095) / 0.105) * 2.7)))) * (0.75 + 0.25 * sin(TIME * 0.9 + along * 9.0)));      // there is still fire under his throne
+			float in_tier = fract((up_ + 0.095) / 0.105 + 4.0);      // (0 at its foot, 1 under the next one)
+			float coals = sn_noise(vec2(along * 38.0 + 2.0 * sn_noise(vec2(along * 9.0, up_ * 20.0 - TIME * 0.20)), up_ * 30.0 - TIME * 0.30));
+			hot = max(hot, deep_in * pow(1.0 - in_tier, 1.6) * (0.16 + 0.75 * coals * coals) * (0.45 + 0.75 * smoothstep(0.30, 0.70, sn_noise(vec2(along * 5.0 + 3.0, floor((up_ + 0.095) / 0.105) * 2.7)))));      // there is still fire under his throne
 		}
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
