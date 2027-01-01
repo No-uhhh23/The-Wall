@@ -57,7 +57,7 @@ const AIR := {
 	B.VALE: {"mist": 0.015, "thin": 0.13, "banks": 0.85, "shade": Color(0.60, 0.88, 1.12), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.34, 0.60, 0.98), "cloud": 0.8},
 	B.DEEPWOOD: {"mist": 0.0095, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.34, 0.62, 0.62), "cloud": 0.6},
 	B.FROSTPEAKS: {"mist": 0.0065, "thin": 0.16, "banks": 0.9, "shade": Color(0.46, 0.80, 1.28), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.26, 0.50, 0.92), "cloud": 0.55, "veils": 0.8},
-	B.BADLANDS: {"mist": 0.0016, "thin": 0.09, "banks": 0.7, "shade": Color(0.60, 0.66, 1.05), "warm": Color(1.0, 0.76, 0.52), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.26, 0.60, 0.82), "cloud": 0.45},
+	B.BADLANDS: {"mist": 0.0016, "thin": 0.09, "banks": 0.7, "shade": Color(0.94, 0.74, 0.70), "warm": Color(1.0, 0.76, 0.52), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.26, 0.60, 0.82), "cloud": 0.45},
 	B.MIREFEN: {"mist": 0.010, "thin": 0.20, "banks": 0.75, "shade": Color(0.22, 0.62, 0.70), "warm": Color(0.74, 0.86, 0.70), "own": Color(0.02, 0.06, 0.05), "zenith": Color(0.05, 0.36, 0.50), "cloud": 0.75},
 	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.44, 0.46, 0.72), "warm": Color(0.92, 0.66, 0.60), "own": Color(0.03, 0.01, 0.02), "zenith": Color(0.34, 0.33, 0.44), "cloud": 0.5},
 	B.SHIMMER: {"mist": 0.006, "thin": 0.16, "banks": 0.95, "shade": Color(0.50, 0.80, 1.14), "warm": Color(1.0, 0.80, 0.60), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.50, 0.52, 0.92), "cloud": 0.55, "veils": 1.0},
@@ -260,11 +260,11 @@ func _sky_mat() -> ShaderMaterial:
 const DUSK := {
 	B.VALE: [Color(0.13, 0.30, 0.56), Color(1.0, 0.78, 0.50), Color(1.0, 0.84, 0.62)],
 	B.DEEPWOOD: [Color(0.05, 0.16, 0.18), Color(0.66, 0.60, 0.38), Color(0.66, 0.64, 0.46)],
-	B.FROSTPEAKS: [Color(0.06, 0.13, 0.38), Color(0.98, 0.66, 0.54), Color(0.86, 0.70, 0.74)],
-	B.BADLANDS: [Color(0.055, 0.060, 0.115), Color(0.56, 0.25, 0.17), Color(0.50, 0.27, 0.22)],
+	B.FROSTPEAKS: [Color(0.030, 0.085, 0.22), Color(0.36, 0.62, 0.86), Color(0.42, 0.60, 0.82)],
+	B.BADLANDS: [Color(0.15, 0.115, 0.115), Color(0.98, 0.58, 0.26), Color(0.90, 0.56, 0.32)],
 	B.MIREFEN: [Color(0.03, 0.13, 0.15), Color(0.52, 0.66, 0.48), Color(0.50, 0.64, 0.50)],
 	B.ASHEN: [Color(0.040, 0.060, 0.105), Color(0.50, 0.11, 0.05), Color(0.46, 0.13, 0.07)],
-	B.HIGHLANDS: [Color(0.07, 0.10, 0.24), Color(1.0, 0.50, 0.24), Color(0.96, 0.56, 0.34)],
+	B.HIGHLANDS: [Color(0.040, 0.065, 0.135), Color(0.26, 0.37, 0.54), Color(0.28, 0.37, 0.52)],
 }
 const DUSK_IS := 0.85
 

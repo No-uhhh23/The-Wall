@@ -332,7 +332,7 @@ def sleeper():
     rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .4), (8, .8), (18, 1.3)))
     # He has sunk into it: the turf stands at his sides, higher at his far side, and has crept between his legs and round his helmet.
     X = (lo[0] + np.arange(n[0]) * h)[:, None]; Z = (lo[1] + np.arange(n[1]) * h)[None]
-    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out)
+    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out) + 1.15 * ss(1.0, 4.6, X) * ss(13., 9., X) + .55 * ss(-.5, -1.8, Z) * ss(-3.5, -1., X)      # his legs are all but gone into it
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
@@ -487,7 +487,25 @@ def pillar_fallen():
     P, I = join(*parts); return done(P / 4., I)
 
 
-ALL = {"pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
+def crag():
+    """Every land: a ridge of weathered rock, four times as long as it is high, to break the smooth slopes round a giant.
+    ("Rocks" by rodrigogelmi.)"""
+    import fast_simplification
+    P, I = weld(*read(fetch("630c92c7ad7343a3b04b187f60965856"))); P = P - [*((P.min(0) + P.max(0)) / 2 * [1, 0, 1])]; P[:, 1] -= np.percentile(P[:, 1], 2); P = P / P[:, 1].max() * [1, 1.9, 1]; P = crisp(P / 2., I, .6) * 2.
+    P, I = tidy(P, I[(P[I][:, :, 1] > -.02).all(1)]); P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=26000)
+    return done(P.astype(float), I.astype(int))
+
+
+def keep():
+    """Every land: what is left of a tower house, its floors gone, its windows blown out.
+    (Lordscairnie, built about 1500, scanned by FUD-UJEP.)"""
+    import fast_simplification
+    P, I = weld(*read(fetch("5822b33e8e4f447eb136150ee0597f8a"))); P = P - [*((P.min(0) + P.max(0)) / 2 * [1, 0, 1])]; P = P / (P[:, 1].max() - P[:, 1].min()); P[:, 1] -= P[:, 1].max() - 1.
+    P, I = tidy(P, I[(P[I][:, :, 1] > .09).all(1)]); P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=26000)
+    return done(P.astype(float), I.astype(int))
+
+
+ALL = {"crag": (crag, 26000, 700), "keep": (keep, 26000, 700), "pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image

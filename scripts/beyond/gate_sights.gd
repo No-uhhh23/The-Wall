@@ -132,7 +132,12 @@ const OWN := {
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true],
 		["wonder_onlooker1", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
 		["wonder_onlooker3", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
-		["wonder_onlooker0", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true]],
+		["wonder_onlooker0", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true],
+		["wonder_keep", 118.0, -33.0, 17.0, 25.0, Vector2(-3, 1), 0.0, -3.7, true],
+		["wonder_crag", 112.0, -43.0, 13.0, 40.0, Vector2(-3, -3), 0.0, -2.9, true],
+		["wonder_crag", 150.0, -27.0, 15.0, 200.0, Vector2(-3, -1), 0.0, -3.3, true],
+		["wonder_crag", 118.0, 36.0, 12.0, 110.0, Vector2(-3, 1), 0.0, -2.6, true],
+		["wonder_crag", 160.0, 40.0, 17.0, 300.0, Vector2(-3, 1), 0.0, -3.7, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
 	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -6.2, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
@@ -141,7 +146,8 @@ const OWN := {
 		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.03, 0.0, true],
 		["wonder_split_oak", 66.0, -12.0, 4.6, 70.0, Vector2(62, 12), 0.03, 0.0, true],      # what it stepped on
 		["wonder_split_oak", 73.0, 21.0, 5.4, 200.0, Vector2(-70, 8), 0.03, 0.0, true],
-		["wonder_split_oak", 52.0, -24.0, 3.8, 320.0, Vector2(48, -20), 0.03, 0.0, true]],
+		["wonder_split_oak", 52.0, -24.0, 3.8, 320.0, Vector2(48, -20), 0.03, 0.0, true],
+		["wonder_keep", 112.0, -31.0, 15.0, 40.0, Vector2(-3, -3), 0.0, -3.3, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 52.0, 3.0, Vector2.ZERO, 0.0, -23.0, true],
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
@@ -151,12 +157,19 @@ const OWN := {
 		["place_ash_back", 35.0, -4.6, 1.7, 0.0, Vector2(0, 3), 0.05, 0.0],
 		["place_ash_staff", 40.0, -6.2, 1.7, -9.0, Vector2(5, 0), 0.05, 0.0],
 		["place_ash_ahead", 46.0, -4.4, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
-		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0]],
+		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
+		["wonder_keep", 104.0, -37.0, 17.0, -30.0, Vector2(-3, 1), 0.0, -3.7, true],
+		["wonder_crag", 90.0, -52.0, 14.0, 60.0, Vector2(-3, 1), 0.0, -3.1, true],
+		["wonder_crag", 140.0, -22.0, 13.0, 170.0, Vector2(-3, -3), 0.0, -2.9, true],
+		["wonder_crag", 150.0, 42.0, 15.0, 20.0, Vector2(-3, -1), 0.0, -3.3, true]],
 	# What everyone took for an island. It is not asleep.
 	&"mirefen_shallows": [["wonder_fen_toad", 134.0, -14.0, 71.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
 		["giant_hand", 62.0, -52.0, 9.0, 40.0, Vector2(8, -12), 0.18, 0.0, true],
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
-		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true]],
+		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
+		["wonder_keep", 102.0, -58.0, 17.0, 140.0, Vector2(-3, 2), 0.0, -3.7, true],
+		["wonder_crag", 135.0, -49.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
+		["wonder_crag", 112.0, -72.0, 14.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -5.5, true],
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
@@ -167,7 +180,10 @@ const OWN := {
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 52.9, -22.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
-		["wonder_link", 56.0, -21.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true]],
+		["wonder_link", 56.0, -21.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true],
+		["wonder_crag", 128.0, -34.0, 13.0, 30.0, Vector2(-3, 3), 0.0, -2.9, true],
+		["wonder_crag", 150.0, 40.0, 16.0, 190.0, Vector2(-3, -1), 0.0, -3.5, true],
+		["wonder_keep", 140.0, 30.0, 14.0, 70.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
 	&"frostpeak_ledge": [["wonder_frost_mammoth", 142.0, 6.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
 		["wonder_onlooker0", 25.0, -10.5, 1.9, 150.0, Vector2(8, 4), 0.06, 0.0, true],      # they came this far
@@ -175,7 +191,12 @@ const OWN := {
 		["wonder_onlooker1", 40.0, -14.0, 2.1, 170.0, Vector2(0, 7), 0.08, 0.0, true],
 		["wonder_onlooker3", 52.0, 13.0, 2.0, 185.0, Vector2(6, 0), 0.06, 0.0, true],
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
-		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true]],
+		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true],
+		["wonder_crag", 84.0, -38.0, 12.0, 30.0, Vector2(-3, -3), 0.0, -2.6, true],
+		["wonder_crag", 76.0, -52.0, 13.0, 160.0, Vector2(-3, 1), 0.0, -2.9, true],
+		["wonder_crag", 128.0, -27.0, 14.0, 240.0, Vector2(-3, 3), 0.0, -3.1, true],
+		["wonder_crag", 92.0, 34.0, 10.0, 100.0, Vector2(-3, 0), 0.0, -2.2, true],
+		["wonder_keep", 88.0, 45.0, 15.0, 200.0, Vector2(-3, 2), 0.0, -3.3, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
 		["place_horn_gate", 640.0, 165.0, 56.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
@@ -193,7 +214,11 @@ const OWN := {
 		["place_ash_carry", 66.0, -30.0, 3.0, 150.0, Vector2(3, 2), 0.04, 0.0, true],      # those who fed the fire
 		["place_ash_back", 71.0, -25.0, 3.2, 165.0, Vector2(0, 3), 0.04, 0.0, true],
 		["place_ash_trudge", 60.0, -33.0, 2.8, 140.0, Vector2(4, 0), 0.04, 0.0, true],
-		["place_ash_kneel", 78.0, -21.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true]],
+		["place_ash_kneel", 78.0, -21.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true],
+		["wonder_crag", 94.0, -66.0, 13.0, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
+		["wonder_keep", 112.0, -57.0, 18.0, -20.0, Vector2(-3, -3), 0.0, -4.0, true],
+		["wonder_crag", 122.0, 6.0, 13.0, 150.0, Vector2(-3, -1), 0.0, -2.9, true],
+		["wonder_crag", 100.0, 20.0, 11.0, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
 }
 
 ## Ahead, right, half its width: where the molten metal runs from the smith king's seat.
@@ -583,7 +608,7 @@ static func _material(what: String, region: String) -> Material:
 				court.set_shader_parameter(k[0], k[1])
 			_stones["court"] = court
 		return _stones["court"]
-	if region == "frost" and (what.begins_with("wonder_onlooker") or what.begins_with("rim_")):      # frozen where they stood
+	if region == "frost" and (what.begins_with("wonder_onlooker") or what.begins_with("rim_") or what in ["wonder_crag", "wonder_keep"]):      # frozen where they stood
 		if not _stones.has("frozen"):
 			var rime: ShaderMaterial = stone(region).duplicate()
 			for k: Array in [["base", Color(0.40, 0.47, 0.55)], ["band", Color(0.30, 0.38, 0.47)], ["deep", Color(0.05, 0.09, 0.15)], ["dust", Color(0.80, 0.86, 0.94)], ["dust_amount", 1.0], ["lichen", 0.0], ["buried", 0.8], ["cracked", 0.3], ["weathered", 0.5], ["bed_size", 5.0], ["rock", 0.6], ["rock_size", Vector2(18.0, 4.0)]]:
@@ -625,7 +650,7 @@ static func _material(what: String, region: String) -> Material:
 		return _stones["door"]
 	if region == "stonehorn" and what.begins_with("place_ash"):
 		return stone("ashen")
-	if region == "stonehorn" and what.begins_with("rim_"):      # dark slate beds
+	if region == "stonehorn" and (what.begins_with("rim_") or what in ["wonder_crag", "wonder_keep"]):      # dark slate beds
 		if not _stones.has("slate"):
 			var slate: ShaderMaterial = stone("stonehorn").duplicate()
 			for k: Array in [["base", Color(0.33, 0.33, 0.34)], ["band", Color(0.17, 0.18, 0.21)], ["dust", Color(0.27, 0.30, 0.19)], ["dust_amount", 0.45], ["bed_size", 3.6], ["cracked", 0.8], ["buried", 0.0], ["cliff", 1.0], ["form", 0.75], ["weathered", 0.6]]:
@@ -703,6 +728,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		_village(pieces)
 	if spawn == &"ashen_verge":
 		_burning(pieces)
+		_host(gen, spawn)
 	if spawn == &"sunscar_mesa":
 		_colonnade(pieces, gen, spawn)
 	if spawn == &"stonehorn_rise":
@@ -844,16 +870,16 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 const STAGE := {
 	&"frostpeak_ledge": [0.70, 1.15, Vector2(4.3, 3.2), Color(0.040, 0.078, 0.185), 1.0],
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
-	&"stonehorn_rise": [0.9, 1.05, Vector2(2.4, 1.6), Color(1.0, 0.46, 0.22), 0.84],
+	&"stonehorn_rise": [0.9, 1.05, Vector2(2.9, 1.9), Color(0.20, 0.28, 0.41), 0.90],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
-	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.155, 0.095, 0.135), 0.95],
+	&"sunscar_mesa": [0.60, 1.15, Vector2(3.9, 3.1), Color(0.300, 0.165, 0.105), 0.95],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
 	&"verdant_gate": [0.62, 1.00, Vector2(3.0, 1.9), Color(0.075, 0.090, 0.135), 0.95],      # a storm behind him, and the last sun on his iron
 }
 
 
 ## The light of that air round its edge.
-const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.85, 0.30, 0.09), &"ashen_verge": Color(0.75, 0.22, 0.05),
+const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.24, 0.34, 0.52), &"ashen_verge": Color(0.75, 0.22, 0.05),
 	&"sunscar_mesa": Color(0.16, 0.10, 0.06), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
 
 
@@ -861,9 +887,9 @@ const RIM := {&"frostpeak_ledge": Color(0.07, 0.14, 0.26), &"mirefen_shallows": 
 const VEILS := {
 	&"ashen_verge": [[0.55, -2.5, 1.5, Vector2(1.5, 2.3), Color(0.040, 0.036, 0.045), 0.95], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.045, 0.040, 0.050), 0.95]],      # pillars of black smoke
 	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86]],
-	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.120, 0.070, 0.105), 0.90], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.155, 0.095, 0.135), 0.88]],
+	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.220, 0.120, 0.085), 0.90], [-0.12, -0.95, 0.95, Vector2(2.3, 2.5), Color(0.300, 0.165, 0.105), 0.88]],
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
-	&"stonehorn_rise": [[0.35, 2.5, 0.95, Vector2(1.7, 1.7), Color(0.085, 0.040, 0.045), 0.93], [0.25, -1.75, 1.10, Vector2(1.35, 1.5), Color(0.075, 0.038, 0.042), 0.93]],
+	&"stonehorn_rise": [[0.35, 2.5, 0.95, Vector2(1.7, 1.7), Color(0.040, 0.055, 0.090), 0.93], [0.25, -1.75, 1.10, Vector2(1.35, 1.5), Color(0.036, 0.050, 0.085), 0.93]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
 	&"verdant_gate": [[0.10, -1.75, 0.72, Vector2(1.35, 0.95), Color(0.11, 0.13, 0.18), 0.92], [0.45, 1.9, 1.0, Vector2(1.5, 1.6), Color(0.10, 0.11, 0.16), 0.90]],
 	&"glasswind_steppe": [[0.35, 2.2, 1.25, Vector2(1.9, 1.6), Color(0.20, 0.15, 0.33), 0.66]],
@@ -1029,41 +1055,6 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		return
 	var he: Transform3D = pieces[0][1]
 	var size := he.basis.x.length()
-	var way := Curve3D.new()
-	for q: Vector3 in [Vector3(-0.05, 0.226, -0.17), Vector3(-0.05, 0.218, -0.215), Vector3(-0.05, 0.140, -0.258), Vector3(-0.05, 0.010, -0.285), Vector3(-0.05, -0.040, -0.33), Vector3(-0.055, -0.080, -0.40), Vector3(-0.06, -0.145, -0.50), Vector3(-0.07, -0.255, -0.60), Vector3(-0.08, -0.405, -0.70)]:
-		way.add_point(q)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var long := way.get_baked_length()
-	var n := 0
-	for sheet: Array in [[1.0, 0.1, 0.012], [0.62, 0.5, 0.020], [1.35, 0.8, 0.008]]:
-		for k in 41:
-			var f := k / 40.0
-			var mid := way.sample_baked(f * long) + Vector3.UP * 0.012      # on the turf, not under it
-			var on := (way.sample_baked(minf(f * long + 0.02, long)) - way.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
-			var wide := lerpf(0.012, 0.050, f) * float(sheet[0]) * (1.0 + 0.25 * sin(k * 0.7 + float(sheet[1]) * 9.0))
-			for s: float in [-1.0, 1.0]:
-				st.set_uv(Vector2(s * 0.5 + 0.5, f * 0.8))
-				st.set_uv2(Vector2(sheet[1], 0.0))
-				st.add_vertex(he * (mid + Vector3(s * wide, 0, 0) + Vector3.RIGHT.cross(on) * float(sheet[2])))
-			if k > 0:
-				for at: int in [n, n + 1, n + 2, n + 1, n + 3, n + 2]:
-					st.add_index(at)
-				n += 2
-		n += 2
-	var fall := MeshInstance3D.new()
-	fall.name = "Spring"
-	fall.mesh = st.commit()
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://art/shaders/light_fall.gdshader")
-	m.set_shader_parameter("colour", Color(0.95, 0.93, 0.98))
-	m.set_shader_parameter("strength", 1.0)
-	fall.material_override = m
-	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fall.visibility_range_end = SEEN
-	add_child(fall)
-	for q: Array in [[Vector3(-0.05, 0.0, -0.31), 0.08, 0.30], [Vector3(-0.08, -0.38, -0.72), 0.16, 0.30]]:      # spray where it lands
-		_gleam(he * (q[0] as Vector3), size * float(q[1]), Color(0.92, 0.92, 1.0), q[2], true)
 	# The fires of his wake, all along the foot of his hill.
 	var fires: Array[Array] = []
 	var gate: Vector3 = gen.arrivals[&"verdant_gate"][0]
@@ -1079,14 +1070,14 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		_gleam(q + Vector3.UP * 1.4, 5.5, Color(1.0, 0.50, 0.18), 0.34)
 	_fires(fires, "WakeFires", 5.0)
 	# Oaks have grown up on him while he slept: beside them you see how large he is.
-	var spots: Array[Vector3] = [Vector3(1.324, 0.063, 0.131), Vector3(-1.005, -0.290, -0.482), Vector3(1.148, 0.204, 0.157), Vector3(0.498, 0.225, 0.400), Vector3(1.338, 0.136, 0.350), Vector3(1.284, 0.183, 0.478), Vector3(0.377, 0.216, 0.448),
-			Vector3(1.176, 0.142, 0.748), Vector3(1.135, 0.121, 0.862), Vector3(-0.937, 0.186, 0.744), Vector3(0.972, 0.209, 0.688), Vector3(-1.181, 0.099, 0.693), Vector3(1.067, -0.163, -0.376), Vector3(-0.233, 0.301, 0.544),
-			Vector3(0.972, -0.420, -0.543), Vector3(0.972, 0.289, 0.371), Vector3(0.309, 0.190, 0.519), Vector3(1.176, 0.251, 0.359), Vector3(-0.978, 0.145, 0.821), Vector3(-1.276, 0.013, -0.039), Vector3(-0.422, 0.285, 0.477),
-			Vector3(1.446, -0.005, 0.176), Vector3(-0.558, 0.272, 0.364), Vector3(0.146, 0.231, 0.427), Vector3(-1.289, -0.229, -0.347), Vector3(-1.316, 0.071, 0.409), Vector3(-1.235, -0.367, -0.448), Vector3(-1.357, 0.065, 0.279),
-			Vector3(-0.964, 0.238, 0.424), Vector3(-1.032, 0.071, -0.184), Vector3(-1.452, -0.021, 0.673), Vector3(-1.099, 0.153, 0.610), Vector3(1.189, -0.014, -0.176), Vector3(1.257, 0.035, 0.040), Vector3(-1.181, 0.070, 0.780),
-			Vector3(1.392, -0.005, 0.888), Vector3(-0.043, 0.260, 0.458), Vector3(-1.276, 0.075, 0.511), Vector3(0.851, 0.255, 0.476), Vector3(-1.181, 0.126, 0.577), Vector3(1.040, -0.328, -0.480), Vector3(0.810, 0.273, 0.304),
-			Vector3(-0.030, 0.240, 0.364), Vector3(1.365, 0.105, 0.260), Vector3(-1.113, -0.220, -0.425), Vector3(-1.127, 0.018, -0.205), Vector3(0.742, 0.224, 0.519), Vector3(1.433, -0.244, -0.222), Vector3(-1.357, -0.131, -0.168),
-			Vector3(0.959, 0.183, 0.775), Vector3(1.230, 0.175, 0.615), Vector3(0.999, 0.068, -0.109)]
+	var spots: Array[Vector3] = [Vector3(1.324, 0.124, 0.131), Vector3(-1.005, -0.366, -0.482), Vector3(1.148, 0.320, 0.157), Vector3(0.498, 0.363, 0.400), Vector3(1.338, 0.184, 0.350), Vector3(1.284, 0.228, 0.478), Vector3(0.377, 0.328, 0.448),
+			Vector3(1.176, 0.212, 0.748), Vector3(1.135, 0.199, 0.862), Vector3(-0.937, 0.156, 0.744), Vector3(0.972, 0.338, 0.688), Vector3(-1.181, 0.079, 0.693), Vector3(1.067, -0.034, -0.376), Vector3(-0.233, 0.313, 0.544),
+			Vector3(0.972, -0.263, -0.543), Vector3(0.972, 0.426, 0.371), Vector3(0.309, 0.281, 0.519), Vector3(1.176, 0.336, 0.359), Vector3(-0.978, 0.117, 0.821), Vector3(-1.276, -0.079, -0.039), Vector3(-0.422, 0.273, 0.477),
+			Vector3(1.446, 0.053, 0.176), Vector3(-0.558, 0.260, 0.364), Vector3(0.146, 0.269, 0.427), Vector3(-1.289, -0.376, -0.347), Vector3(-1.316, 0.024, 0.409), Vector3(-1.235, -0.545, -0.448), Vector3(-1.357, -0.003, 0.279),
+			Vector3(-0.964, 0.219, 0.424), Vector3(-1.032, 0.001, -0.184), Vector3(-1.452, -0.059, 0.673), Vector3(-1.099, 0.133, 0.610), Vector3(1.189, 0.018, -0.176), Vector3(1.257, 0.051, 0.040), Vector3(-1.181, 0.049, 0.780),
+			Vector3(1.392, 0.029, 0.888), Vector3(-0.043, 0.298, 0.458), Vector3(-1.276, 0.043, 0.511), Vector3(0.851, 0.389, 0.476), Vector3(-1.181, 0.103, 0.577), Vector3(1.040, -0.178, -0.480), Vector3(0.810, 0.417, 0.304),
+			Vector3(-0.030, 0.282, 0.364), Vector3(1.365, 0.149, 0.260), Vector3(-1.113, -0.362, -0.425), Vector3(-1.127, -0.086, -0.205), Vector3(0.742, 0.363, 0.519), Vector3(1.433, -0.258, -0.222), Vector3(-1.357, -0.280, -0.168),
+			Vector3(0.959, 0.306, 0.775), Vector3(1.230, 0.224, 0.615), Vector3(0.999, 0.181, -0.109)]
 	var wood := PlantField.new()
 	wood.name = "OnHim"
 	wood.ground = func(x: float, z: float) -> float:
@@ -1197,7 +1188,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			nails.append(Transform3D(lean.scaled_local(Vector3.ONE * float([9.0, 12.0, 26.0, 10.0][i])), it * struck[i] + Vector3.DOWN * 3.0))
 	_lay(load(DIR % "giant_sword"), nails, _nail(), "Nails", SEEN)
 	# One shaft of sun comes through the storm, onto the sword he was laid to rest with.
-	_gleam(it * struck[2] + Vector3.UP * 60.0, 60.0, Color(1.0, 0.80, 0.50), 0.26)
+	_gleam(it * struck[2] + Vector3.UP * 52.0 + it.basis.x.normalized() * 2.5, 60.0, Color(1.0, 0.80, 0.50), 0.26)
 	((get_child(get_child_count() - 1) as MeshInstance3D).mesh as QuadMesh).size = Vector2(46.0, 190.0)
 	var heath := PlantField.new()
 	heath.name = "OnHisHill"
@@ -1418,6 +1409,26 @@ func _burning(pieces: Array) -> void:
 			var high := size * lerpf(line[1], line[2], f)
 			fires.append([foot, high, high * lerpf(0.30, 0.44, fposmod(f * 3.7, 1.0)) * (line[3] if line.size() > 3 else 1.0)])
 	_fires(fires, "Mane", size * 0.4)
+
+
+## The host that stood against the rider. They stand on the left-hand slope as the fire left them, and a few still glow.
+func _host(gen: BeyondWorldGen, spawn: StringName) -> void:
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
+	var kinds: Array[String] = ["place_ash_shield", "place_ash_staff", "place_ash_trudge", "place_ash_kneel"]
+	var ranks: Array[Array] = [[], [], [], []]
+	for i in 150:
+		var f := fposmod(i * 0.618, 1.0)
+		var g := fposmod(i * 0.381 + 0.3 * sin(i * 1.7), 1.0)
+		var at: Vector3 = gate + face * Vector3(lerpf(-34.0, -96.0, f) - 8.0 * g, 0, -lerpf(56.0, 150.0, g))
+		if Trails.near_trail(at.x, at.z, 3.0):
+			continue
+		at.y = gen.drawn_height_at(at.x, at.z) - 0.25
+		var to := face * Vector3(36.0, 0, -110.0) + gate - at
+		var turn := Basis(Vector3.UP, atan2(to.x, to.z) + 0.5 * sin(i * 2.3)) * Basis.from_euler(Vector3(0.10 * sin(i * 3.1), 0, 0.10 * sin(i * 4.7)))
+		ranks[[0, 1, 0, 2, 1, 3][i % 6]].append(Transform3D(turn.scaled_local(Vector3.ONE * lerpf(2.0, 3.0, fposmod(f * 7.3, 1.0))), at))
+	for k in kinds.size():
+		_lay(load(DIR % kinds[k]), ranks[k], _material(kinds[k], "ashen"), "Host", 360.0)
 
 
 ## Flames in one draw: [foot, height, half width].
@@ -2781,6 +2792,10 @@ func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
 			var gone := maxf(e - 1.0, 0.0) * size * 0.6 / (lerpf(30.0, 11.0, fore) * (1.0 + 0.22 * sin(x * 0.11 + 1.0) + 0.14 * sin(x * 0.23 - z * 0.07)))
 			var high := (lerpf(11.0, 1.0, smoothstep(-0.3, 0.75, out.x)) + 1.1 * sin(x * 0.16 + z * 0.05)) * pow(1.0 - clampf(gone, 0.0, 1.0), 1.7)
 			q.y = gen.drawn_height_at(q.x, q.z) + high - 0.5 * smoothstep(0.9, 1.05, gone)
+			# Before its breast the sand lies to the chin.
+			var off := Vector2((x - 0.13 * size) * 0.62, z + 1.02 * size)
+			var heap := on.origin.y + 0.21 * size + 0.8 * sin(x * 0.13 - z * 0.06) - 0.52 * (sqrt(off.length_squared() + 90.0) - 9.5)
+			q.y = maxf(q.y, heap) + 1.4 * exp(-absf(q.y - heap) * 0.5) * smoothstep(-14.0, 0.0, heap - q.y)
 			verts.append(q)
 			var s := clampi(roundi((q.z + BeyondWorldGen.NORTH) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SIZE + clampi(roundi((q.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
 			var c := Color8(gen.ground[s * 3], gen.ground[s * 3 + 1], gen.ground[s * 3 + 2])

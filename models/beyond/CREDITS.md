@@ -15,3 +15,5 @@ The statues themselves are old and free of rights; the scans are theirs, used un
 | wonder_sand_lion (face) | Meet Leo! (lion of the Thames embankment, Timothy Butler, about 1868) | JackMGlauser | CC BY 4.0 | https://sketchfab.com/3d-models/6cd6d09cc2d447cfa76b7329265a71bd |
 | wonder_fire_horse | Equestrian statue of Vercingetorix (Auguste Bartholdi, died 1904) | mosheca | CC BY 4.0 | https://sketchfab.com/3d-models/18ff0691cb15495787e81cafc6f06092 |
 | wonder_fen_toad | Model 11 - Fowler's Toad | DigitalLife3D | CC BY 4.0 | https://sketchfab.com/3d-models/268e8fe5175e49c38b632329337fd002 |
+| wonder_crag | Rocks | rodrigogelmi | CC BY 4.0 | https://sketchfab.com/3d-models/630c92c7ad7343a3b04b187f60965856 |
+| wonder_keep | Lordscairnie castle ruin (Fife, built about 1500) | FUD-UJEP | CC BY 4.0 | https://sketchfab.com/3d-models/5822b33e8e4f447eb136150ee0597f8a |
