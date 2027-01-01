@@ -1141,9 +1141,9 @@ func _last_fires(gen: BeyondWorldGen, spawn: StringName) -> void:
 			q += face * Vector3(signf(p.y) * 3.5, 0, 0)
 			q.y = gen.drawn_height_at(q.x, q.z)
 		for k in 3:
-			fires.append([q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.28, 1.9 - 0.35 * k, 0.9])
-		for k in 5:
-			logs.append(Transform3D(Basis(Vector3.UP, k * 1.25 + p.y) * Basis(Vector3.RIGHT, 1.10).scaled_local(Vector3(0.13, 1.3, 0.13)), q + Vector3.UP * 0.35))
+			fires.append([q + Vector3(cos(k * 2.1) * 0.28, 0.35, sin(k * 2.1) * 0.28), 1.9 - 0.35 * k, 0.9])
+		for k in 7:      # a low heap, the fire above it
+			logs.append(Transform3D(Basis(Vector3.UP, k * 0.9 + p.y) * Basis(Vector3.RIGHT, 1.42 + 0.10 * (k % 3)).scaled_local(Vector3(0.15, 1.5, 0.15)), q + Vector3.UP * (0.12 + 0.05 * k)))
 		_gleam(q + Vector3.UP * 0.9, 5.0, Color(1.0, 0.52, 0.20), 0.42)
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.56, 0.24)
