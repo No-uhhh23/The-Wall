@@ -1,4 +1,5 @@
-# What each part of the picture costs (tests/part_cost.gd), and drawing on a thread of its own or not, on a separate COPY of the game with a COPY of the user folder. Args: godot.exe, commit
+# What each part of the picture costs (tests/part_cost.gd) on a separate COPY of the game with a COPY of the user folder. Args: godot.exe, commit, and 'more' for the
+# second look only (finer questions, two runs)
 # Never writes in the real project or the real user folder. Stops only the Godot it started itself.
 $ErrorActionPreference = 'Stop'
 $godot = $args[0]; $commit = $args[1]
@@ -74,14 +75,16 @@ try {
   New-Item -ItemType Directory -Force $own | Out-Null
   Copy-Item (Join-Path $tmpUser 'settings.cfg') $own
   Set-Content -Path $ov -Encoding ascii -Value $app
-  $sep = @('--render-thread', 'separate')
   Go 'base_warm' 1500 ($part + '--' + '--base')         # fills the pipeline store, not counted
-  Go 'base_1' 900 ($part + '--' + '--base')
-  Go 'separate_1' 900 ($sep + $part + '--' + '--base')
-  Go 'base_2' 900 ($part + '--' + '--base')
-  Go 'separate_2' 900 ($sep + $part + '--' + '--base')
-  Go 'parts_town' 2400 ($part + '--' + '--only=town')
-  Go 'parts_beyond' 2400 ($part + '--' + '--only=beyond')
+  if ($args[2] -eq 'more') {
+    Go 'more_town' 2400 ($part + '--' + '--more' + '--only=town')
+    Go 'more_beyond' 2400 ($part + '--' + '--more' + '--only=beyond')
+  } else {
+    Go 'base_1' 900 ($part + '--' + '--base')
+    Go 'base_2' 900 ($part + '--' + '--base')
+    Go 'parts_town' 2400 ($part + '--' + '--only=town')
+    Go 'parts_beyond' 2400 ($part + '--' + '--only=beyond')
+  }
 } catch { Write-Output "ENDED EARLY: $_" } finally {
   $env:APPDATA = $oldApp
   if (Test-Path $ov) { Remove-Item $ov }                    # both made above, in the test folder only

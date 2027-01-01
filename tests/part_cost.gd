@@ -7,6 +7,7 @@ extends SceneTree
 ## frame / drawing on the processor / graphics card. Under 0.3 is noise.
 ## --count (cloud, no graphics card needed): draws and triangles of each part instead of times, in the picture and in
 ## the sun's shadow: xvfb-run -a godot --rendering-driver opengl3 --resolution 320x180 ... -- --count --only=town
+## --more: finer questions (kinds of shadows, SSAO steps, each layer of the HUD) instead of the parts of the place.
 ## --base: only the four directions at each spot, nothing switched off (to compare two ways of starting the game).
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
@@ -16,6 +17,7 @@ var only := ""
 var frames := 150
 var base := false
 var count := false
+var more := false
 var spot := -1
 var ctl: Node
 
@@ -28,6 +30,8 @@ func _initialize() -> void:
 			frames = int(a.substr(9))
 		elif a == "--base":
 			base = true
+		elif a == "--more":
+			more = true
 		elif a == "--count":
 			count = true
 		elif a.begins_with("--spot="):
@@ -118,6 +122,35 @@ func _things() -> Dictionary:
 		"painterly finish": func(on: bool) -> void: hide.call(root.get_camera_3d().find_children("*", "MeshInstance3D", true, false), on),
 		"camera attributes and effects": func(on: bool) -> void: put.call([root.get_camera_3d()], "compositor", null, on),
 	}
+	# second look (--more): finer questions, without the parts of the place
+	if more:
+		var people: Array = []
+		for b in _all("CharacterBody3D"):
+			people.append_array(b.find_children("*", "GeometryInstance3D", true, false).filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow == 1))
+		var eye := root.get_camera_3d().global_position
+		var meshes := _all("MeshInstance3D").filter(func(g: MeshInstance3D) -> bool: return g.cast_shadow == 1 and g.mesh != null)
+		var ssao := func(q: int, blur: int) -> void: RenderingServer.environment_set_ssao_quality(q as RenderingServer.EnvironmentSSAOQuality, true, 0.5, blur, 50.0, 300.0)
+		var q: int = clampi(int(GameSettings.get_value("ao_quality")), 0, 3)
+		out.merge({
+			"the land (no 3D at all)": func(on: bool) -> void: put.call([root], "disable_3d", true, on),
+			"SSAO very low": func(on: bool) -> void: ssao.call(q if on else 0, 2),
+			"SSAO 1 blur for 2": func(on: bool) -> void: ssao.call(q, 2 if on else 1),
+			"SSAO very low, 1 blur": func(on: bool) -> void: ssao.call(q if on else 0, 2 if on else 1),
+			"shadow splits blended": func(on: bool) -> void: put.call(suns, "directional_shadow_blend_splits", false, on),
+			"soft shadow filter": func(on: bool) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality") if on else RenderingServer.SHADOW_QUALITY_HARD),
+			"people's shadows": func(on: bool) -> void: put.call(people, "cast_shadow", 0, on),
+			"people's shadows past 30 m": func(on: bool) -> void: put.call(people.filter(func(g: Node3D) -> bool: return g.global_position.distance_to(eye) > 30.0), "cast_shadow", 0, on),
+			"shadows of single things under 2 m past 30 m": func(on: bool) -> void: put.call(meshes.filter(func(g: MeshInstance3D) -> bool: return g.global_position.distance_to(eye) > 30.0 and (g.global_transform * g.get_aabb()).size.length() < 2.0), "cast_shadow", 0, on),
+			"shadows of fields (MultiMesh)": func(on: bool) -> void: put.call(_all("MultiMeshInstance3D").filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow == 1), "cast_shadow", 0, on),
+			"shadows of buildings (Shadow nodes)": func(on: bool) -> void: put.call(_all("MeshInstance3D").filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow == 3), "visible", false, on),
+			"skeletons": func(on: bool) -> void: hide.call(_all("Skeleton3D"), on),
+			"animation players": func(on: bool) -> void: put.call(_all("AnimationMixer"), "active", false, on),
+			"physics at 60": func(on: bool) -> void: Engine.physics_ticks_per_second = 60 if on else 10,
+		})
+		for l in _all("CanvasLayer"):
+			if l.visible:
+				out["layer %s" % l.get_path()] = func(on: bool) -> void: hide.call([l], on)
+		return out
 	# the parts of the place, by name, numbers left out
 	var parts := {}
 	var homes: Array = [current_scene]
