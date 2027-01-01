@@ -890,15 +890,15 @@ void fragment() {
 			c = mix(c, vec3(0.92, 0.95, 1.0), steep_ * smoothstep(0.56, 0.70, flute.x) * 0.55);
 		}
 	}
-	if (wa.z > 0.05 && up < 0.80 && rim_beds == 0.0) {      // the frozen land's cliffs: dark ribs of slate, snow caught on their ledges, old blue ice down the clefts
-		float crag_ = wa.z * smoothstep(0.80, 0.62, up) * smoothstep(40.0, 90.0, dist);
+	if (wa.z > 0.05 && up < 0.90 && rim_beds == 0.0) {      // the frozen land's cliffs: dark ribs of slate, snow caught on their ledges, old blue ice down the clefts
+		float crag_ = smoothstep(0.45, 0.90, wa.z) * smoothstep(0.90, 0.74, up + (nb.r - 0.5) * 0.16) * smoothstep(40.0, 90.0, dist);
 		float side_ = smoothstep(0.35, 0.65, wn.x * wn.x / max(wn.x * wn.x + wn.z * wn.z, 1e-4));
 		float lean_ = p.y * 0.5 + (nb.g - 0.5) * 30.0;
 		vec2 rx = noise_wide(vec2(p.x * 1.5 + lean_ * 0.35, lean_ * 0.22)).rg * 0.60 + noise_wide(vec2(p.x * 5.0 + lean_, lean_ * 0.8) + 40.0).rg * 0.40;
 		vec2 rz = noise_wide(vec2(p.z * 1.5 - lean_ * 0.35, lean_ * 0.22) + 70.0).rg * 0.60 + noise_wide(vec2(p.z * 5.0 - lean_, lean_ * 0.8) + 15.0).rg * 0.40;
 		vec2 rib_ = mix(rx, rz, side_);
 		float shelf = noise4(vec2((p.x + p.z) * 0.8, p.y * 6.0 + rib_.x * 60.0), 420.0).g;
-		float caught = smoothstep(0.50, 0.60, shelf * 0.55 + (1.0 - rib_.x) * 0.45 + (up - 0.55) * 0.5);
+		float caught = smoothstep(0.50, 0.62, shelf * 0.55 + (1.0 - rib_.x) * 0.45 + (up - 0.66) * 0.45);
 		vec3 slate = mix(vec3(0.030, 0.042, 0.070), vec3(0.15, 0.175, 0.23), smoothstep(0.32, 0.66, rib_.x));
 		slate = mix(slate, vec3(0.10, 0.30, 0.46), smoothstep(0.58, 0.68, rib_.y) * 0.75);
 		c = mix(c, mix(slate, vec3(0.80, 0.86, 0.96), caught), crag_ * 0.92);

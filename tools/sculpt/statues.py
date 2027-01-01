@@ -7,6 +7,7 @@ Each comes from here: cut from its plinth, set two units tall like the other scu
 """
 import gzip, json, os, struct, sys, urllib.request
 import numpy as np
+from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 
 HOME = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/"
@@ -319,9 +320,11 @@ def sleeper():
     # Flat on his back, head at -x; the helmet turned to whoever comes, and a little larger than life.
     m = ss(1.400, 1.475, y); a = .28 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .16 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
     P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.095, 0, 0]) * m[:, None]
-    P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, 1.7) * 9.6
+    P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
-    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=190000); P = P.astype(float); I = I.astype(int)
+    full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=250000); P = P.astype(float); I = I.astype(int)
+    deep = deep[cKDTree(full).query(P)[1]]; man = len(P)
     # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
     h = .13; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
     here = np.zeros(n, bool); here[k[:, 0], k[:, 1]] = True; here = nd.binary_fill_holes(nd.binary_closing(here, iterations=5)); out = nd.distance_transform_edt(~here) * h
@@ -334,7 +337,7 @@ def sleeper():
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
     P, I = join((P, I), (Q, J)); a = .42; c, s_ = np.cos(a), np.sin(a)      # the hill leans toward whoever comes: one sees his face and his hands
     P = np.stack([P[:, 0], P[:, 1] * c - P[:, 2] * s_, P[:, 2] * c + P[:, 1] * s_], -1) / 9.6
-    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
+    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:man] = np.minimum(cav[:man], deep); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P, N, I, cav
 
 
@@ -393,7 +396,7 @@ def fallen_feathers():
     return done(*join(*out))
 
 
-ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 300000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
+ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image
