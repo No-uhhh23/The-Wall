@@ -7,6 +7,17 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
+
+The uneven spots (-462,-116) and (-558,99) of the lag walk cost nothing themselves: the walk comes from (-395,-1651), and the Unfallen's street was
+still going up 1,500 m behind it, for 17 s, in pieces of up to 130 ms.
+- `BeyondHouse.put_up()` (`scripts/beyond/beyond_house.gd`) is `TownBuilding.build()` with walls, furniture and doors drawn on a worker. Use it for any
+  house that goes up in play. The town keeps TownBuilding (its cache depends on that folder). Every mesh, solid shape and door swing came out the same.
+- `LootModels.ready_made(id)` and `PlantMesh.whole_ready(species, toon)` shape a treasure or a far tree on a worker the first time; then `build()`/`whole()` as usual.
+- Cloud, headless at 60 fps: frames over 25 ms 27 -> 2, worst 136 -> 42 ms, standing after 12.6 s instead of 17.4. Left: 35 ms for the wave's own
+  solid shape (`wave_shape.res`), 33 ms for one sleeper's clothes.
+
+
 ## Land's End and the west side mended (Dec 31, thread "Fix the outpost's other far end")
 
 Noah: check the outpost's other far end and fix anything that looks bad; a second agent as critic, nothing passes under 8.

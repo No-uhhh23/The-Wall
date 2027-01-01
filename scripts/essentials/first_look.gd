@@ -131,7 +131,7 @@ func _ask_queue(now: float) -> void:
 func _tell_long_frame() -> void:
 	var t := Time.get_ticks_msec()
 	if _showed != "" and t - _frame_from > 400 and not Pace.screen:
-		print("[first look] %d ms, the first frame with: %s" % [t - _frame_from, _showed.left(500)])
+		print("[first look] %d ms, the first frame with: %s" % [t - _frame_from, _showed if OS.is_stdout_verbose() else _showed.left(500)])
 	_frame_from = t
 	_showed = ""
 
