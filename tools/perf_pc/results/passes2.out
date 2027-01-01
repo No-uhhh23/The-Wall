@@ -1,0 +1,138 @@
+copy at 80fdc21f1adb4693abebb3b6ec3b9865806ad6eb
+== import: 24 s
+warm STOPPED: another Godot was opened
+== warm: 72 s
+== warm: 271 s
+PART town 0 (26, -133) facing 0: frame 10.2, drawing on the processor 3.2, card 8.3
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 10.4, drawing on the processor 3.1, card 9.9
+PART town 0 (26, -133) facing 90: frame 12.3, drawing on the processor 4.6, card 10.6
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 12.6, drawing on the processor 4.3, card 12.1
+PART town 0 (26, -133) facing 180: frame 14.7, drawing on the processor 5.5, card 9.9
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 14.6, drawing on the processor 5.4, card 10.9
+PART town 0 (26, -133) facing 270: frame 11.7, drawing on the processor 4.1, card 10.1
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 12.6, drawing on the processor 4.4, card 11.6
+PART town 1 (-16, -67) facing 0: frame 12.7, drawing on the processor 4.4, card 9.8
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 12.6, drawing on the processor 4.3, card 10.6
+PART town 1 (-16, -67) facing 90: frame 12.1, drawing on the processor 4.3, card 11.4
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.5, drawing on the processor 4.3, card 12.2
+PART town 1 (-16, -67) facing 180: frame 14.0, drawing on the processor 5.2, card 10.6
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 14.1, drawing on the processor 5.0, card 11.1
+PART town 1 (-16, -67) facing 270: frame 15.4, drawing on the processor 5.4, card 11.4
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 14.5, drawing on the processor 5.2, card 11.9
+PART town 2 (3, -100) facing 0: frame 11.9, drawing on the processor 3.9, card 8.1
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 11.5, drawing on the processor 3.9, card 8.7
+PART town 2 (3, -100) facing 90: frame 11.4, drawing on the processor 4.3, card 10.0
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 11.8, drawing on the processor 4.3, card 10.5
+PART town 2 (3, -100) facing 180: frame 14.5, drawing on the processor 5.4, card 8.9
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 14.9, drawing on the processor 5.4, card 8.9
+PART town 2 (3, -100) facing 270: frame 13.3, drawing on the processor 4.8, card 9.1
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 13.6, drawing on the processor 4.8, card 9.4
+PART beyond 0 (-339, -159) facing 0: frame 13.4, drawing on the processor 4.6, card 13.3
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 19.3, drawing on the processor 4.6, card 19.2
+PART beyond 0 (-339, -159) facing 90: frame 13.8, drawing on the processor 4.8, card 13.6
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 18.4, drawing on the processor 4.4, card 18.2
+PART beyond 0 (-339, -159) facing 180: frame 13.2, drawing on the processor 4.5, card 13.1
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 19.3, drawing on the processor 4.7, card 18.8
+PART beyond 0 (-339, -159) facing 270: frame 11.5, drawing on the processor 4.4, card 10.5
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 16.1, drawing on the processor 4.9, card 16.0
+PART beyond 1 (-431, -1065) facing 0: frame 11.1, drawing on the processor 4.5, card 6.5
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 10.4, drawing on the processor 3.8, card 9.3
+PART beyond 1 (-431, -1065) facing 90: frame 10.0, drawing on the processor 3.9, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 10.3, drawing on the processor 4.0, card 7.5
+PART beyond 1 (-431, -1065) facing 180: frame 11.0, drawing on the processor 4.6, card 7.4
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 11.3, drawing on the processor 4.4, card 9.9
+PART beyond 1 (-431, -1065) facing 270: frame 12.8, drawing on the processor 5.3, card 7.4
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 11.0, drawing on the processor 4.2, card 10.2
+PART beyond 2 (-395, -1651) facing 0: frame 13.3, drawing on the processor 3.8, card 7.5
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 13.9, drawing on the processor 3.6, card 12.2
+PART beyond 2 (-395, -1651) facing 90: frame 13.7, drawing on the processor 3.9, card 6.9
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 13.5, drawing on the processor 3.9, card 9.9
+PART beyond 2 (-395, -1651) facing 180: frame 12.8, drawing on the processor 5.1, card 7.2
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 13.5, drawing on the processor 5.4, card 9.5
+PART beyond 2 (-395, -1651) facing 270: frame 12.2, drawing on the processor 4.4, card 7.3
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 12.4, drawing on the processor 4.6, card 11.4
+PART beyond 3 (-558, 99) facing 0: frame 10.2, drawing on the processor 4.2, card 7.4
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 10.5, drawing on the processor 4.0, card 10.0
+PART beyond 3 (-558, 99) facing 90: frame 9.3, drawing on the processor 3.6, card 7.3
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 9.9, drawing on the processor 3.5, card 9.5
+PART beyond 3 (-558, 99) facing 180: frame 9.8, drawing on the processor 3.8, card 7.4
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 10.6, drawing on the processor 3.8, card 9.7
+PART beyond 3 (-558, 99) facing 270: frame 10.7, drawing on the processor 4.4, card 7.7
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 11.0, drawing on the processor 4.4, card 10.5
+PART done
+== inside: 422 s
+PART beyond 0 (-339, -159) facing 0: frame 13.3, drawing on the processor 4.2, card 13.2
+PART beyond 0 (-339, -159) facing 90: frame 13.6, drawing on the processor 4.1, card 13.5
+PART beyond 0 (-339, -159) facing 180: frame 13.3, drawing on the processor 4.3, card 13.0
+PART beyond 0 (-339, -159) facing 270: frame 10.9, drawing on the processor 4.1, card 10.3
+PART beyond 0 (-339, -159) facing 90, all on: frame 13.8, drawing on the processor 4.1, card 13.6 | 1814 draws, 6.9 M triangles
+PART beyond 0 (-339, -159) split: builders 0.2, scripts 2.8, physics 1.0, late 0.7, rest 9.3
+PART beyond 0 (-339, -159) | in Shingle                               saves   2.8 /   0.1 /   3.0
+PART beyond 0 (-339, -159) | shadow of Shingle                        saves   1.7 /   0.1 /   1.8
+PART beyond 0 (-339, -159) | in GlassGrass                            saves   0.6 /   0.1 /   0.6
+PART beyond 0 (-339, -159) | in Landing                               saves   0.5 /  -0.0 /   0.4
+PART beyond 0 (-339, -159) | in Druse                                 saves   0.4 /  -0.0 /   0.4
+PART beyond 0 (-339, -159) | in WonderFallenFeathers                  saves   0.3 /   0.0 /   0.2
+PART beyond 0 (-339, -159) | in @SpotLight3D@                         saves   0.2 /   0.1 /   0.2
+PART beyond 0 (-339, -159) | shadow of Druse                          saves   0.2 /   0.1 /   0.2
+PART beyond 0 (-339, -159) | shadow of RimButtress                    saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | shadow of WonderSkyStone                 saves   0.1 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | in @OmniLight3D@                         saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | in Graves                                saves   0.1 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | in Gleam                                 saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | shadow of RimColonnade                   saves   0.1 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | in WonderWeeper                          saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | in Tear                                  saves   0.1 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | shadow of WonderOnlooker                 saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | in Markers                               saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | in Beam                                  saves   0.0 /  -0.0 /   0.1
+PART beyond 0 (-339, -159) | in WonderSkyStone                        saves   0.1 /   0.1 /   0.1
+PART beyond 0 (-339, -159) | in Fall                                  saves   0.1 /  -0.1 /   0.0
+PART beyond 0 (-339, -159) | in WonderSplitOak                        saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | shadow of WonderWeeper                   saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | shadow of Stair                          saves   0.1 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | in WonderOnlooker                        saves   0.1 /   0.0 /   0.1
+PART beyond 0 (-339, -159) | in Procession                            saves   0.1 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | in Spine                                 saves   0.1 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | shadow of Lantern                        saves   0.0 /  -0.1 /   0.0
+PART beyond 0 (-339, -159) | in Way                                   saves  -0.0 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | in SwimmerSkull                          saves   0.0 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | in RimColonnade                          saves   0.0 /  -0.0 /   0.0
+PART beyond 0 (-339, -159) | shadow of Graves                         saves   0.0 /   0.1 /  -0.0
+PART beyond 0 (-339, -159) | shadow of Procession                     saves   0.0 /   0.1 /   0.0
+PART beyond 0 (-339, -159) | shadow of SwimmerSpine                   saves  -0.0 /   0.0 /   0.0
+PART beyond 0 (-339, -159) | shadow of PlaceMask                      saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Lantern                               saves  -0.1 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | in MarkerBody                            saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Arch                                  saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of WonderFallenFeathers           saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Lamps                                 saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of SwimmerRibs                    saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Solid                                 saves  -0.0 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | shadow of RimSisters                     saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in PlaceMask                             saves  -0.1 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of WonderSplitOak                 saves  -0.0 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Stair                                 saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of Arch                           saves  -0.1 /   0.1 /  -0.0
+PART beyond 0 (-339, -159) | in WonderDeadCity                        saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of RimFang                        saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Shafts                                saves  -0.0 /  -0.1 /  -0.0
+PART beyond 0 (-339, -159) | shadow of Landing                        saves  -0.0 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | shadow of FallenHead                     saves  -0.0 /  -0.1 /  -0.0
+PART beyond 0 (-339, -159) | in RimSisters                            saves  -0.1 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of Markers                        saves  -0.1 /  -0.1 /  -0.0
+PART beyond 0 (-339, -159) | shadow of WonderBrokenRing               saves  -0.0 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | in RimFang                               saves  -0.1 /   0.0 /  -0.0
+PART beyond 0 (-339, -159) | in Birds                                 saves  -0.0 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | shadow of GiantSword                     saves  -0.0 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | shadow of Spine                          saves  -0.0 /  -0.0 /  -0.0
+PART beyond 0 (-339, -159) | shadow of WonderDeadCity                 saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | in River                                 saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | in FallenHead                            saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | shadow of SwimmerSkull                   saves  -0.1 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | in SwimmerSpine                          saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | in WonderBrokenRing                      saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | in SwimmerRibs                           saves  -0.1 /  -0.0 /  -0.1
+PART beyond 0 (-339, -159) | in RimButtress                           saves  -0.1 /   0.0 /  -0.1
+PART beyond 0 (-339, -159) | in GiantSword                            saves  -0.1 /   0.0 /  -0.1
+PART done
