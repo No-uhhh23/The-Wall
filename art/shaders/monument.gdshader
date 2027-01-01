@@ -29,6 +29,7 @@ uniform float knoll : hint_range(0.0, 1.0) = 0.0;            // the sleeper: whe
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
+uniform float swallowed : hint_range(0.0, 1.0) = 1.0;        // 0: the hide alone (its lids)
 uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
@@ -36,6 +37,8 @@ uniform bool crown = false;       // the giant head's gilded crown and its gem (
 uniform float rock : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float tint : hint_range(0.0, 1.0) = 1.0;            // how much of the rock's blotches show; its relief always does
+uniform float eroded : hint_range(0.0, 1.0) = 0.0;          // sandstone the wind has cut: hard beds stand out, a shadow under each
 uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
 
 varying vec3 v_mn;
@@ -209,12 +212,22 @@ void fragment() {
 		if (seen > 0.0) {
 			small = mix(vec3(1.0), rock_at(v_o / rock_size.y + 0.77, dx / rock_size.y, dy / rock_size.y, b, 1.0, vec3(0.227, 0.199, 0.181), 0.8 * near * seen, lean), seen);
 		}
-		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * (1.0 - smooth_));
+		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * tint * (1.0 - smooth_));
 		lean *= rock * (1.0 - smooth_);
 	}
 	vec3 tb = pow(abs(normalize(v_mn)), vec3(4.0));
 	tb /= tb.x + tb.y + tb.z;
 	float ridge = 0.0;
+	if (eroded > 0.0) {
+		float bow = 1.0 - 0.55 * smoothstep(1.15, 1.35, v_m.y) * smoothstep(0.1, -0.3, v_m.z);      // the face has kept more of itself
+		float lay = v_w.y / 2.3 + (broad - 0.5) * 2.4 + (mid - 0.5) * 0.35;
+		float t_ = fract(lay);
+		float hard = sn_hash(vec2(floor(lay), 4.0));
+		float ledge = smoothstep(0.0, 0.16, t_) * (1.0 - 0.5 * smoothstep(0.72, 1.0, t_));
+		float thin = smoothstep(0.30, 0.62, sn_noise(vec2(v_w.y * 2.6 + (broad - 0.5) * 9.0, hard * 7.0)));
+		ridge = ledge * (0.35 + 0.65 * hard) * eroded * bow * (1.0 - abs(n.y) * 0.8);
+		c *= mix(1.0, (0.50 + 0.62 * ledge) * (0.80 + 0.34 * hard) * (0.88 + 0.20 * thin), eroded * bow * (1.0 - abs(n.y) * 0.7));
+	}
 	if (bark > 0.0) {
 		vec2 q = vec2((v_m.x + v_m.z * 0.8) * 30.0 + 2.6 * sn_noise(v_m.xy * 5.0 + v_m.z * 4.0), v_m.y * 4.5 + v_m.z * 2.0);
 		float furrow = sn_noise(q) * 0.65 + sn_noise(q * vec2(2.3, 1.6) + 5.0) * 0.35 * near + 0.17 * (1.0 - near);
@@ -239,7 +252,8 @@ void fragment() {
 		}
 		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
 		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
-		c = mix(c, vec3(0.62, 0.52, 0.27), smoothstep(0.45, 0.9, wart) * 0.65 * throat);
+		c = mix(c, vec3(0.50, 0.45, 0.26), smoothstep(0.40, 0.85, wart) * 0.75 * throat);
+		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
@@ -247,6 +261,7 @@ void fragment() {
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
+	d *= 1.0 - throat * smoothstep(0.0, -0.35, v_mn.y);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
 	if (bark > 0.0) {      // moss lies thick on whatever faces up and creeps down the sides in tongues
 		float creep = tri(vec3(v_m.x * 9.0, v_m.y * 3.2, v_m.z * 9.0), tb) * 0.55 + tri(v_m * 27.0, tb) * 0.25 + tri(v_m * 70.0, tb) * 0.16 - 0.08;
@@ -264,11 +279,13 @@ void fragment() {
 		c = mix(c, mix(vec3(0.07, 0.13, 0.03), vec3(0.19, 0.25, 0.06), sn_noise(v_w.xz * 0.5 + v_w.y * 0.3)), moss_ * 0.82 * man);
 		float grown = smoothstep(0.95, 0.985, COLOR.r) * knoll;
 		float mat_ = smoothstep(0.28, 0.62, n.y + (mid - 0.5) * 0.7 + (sn_noise(v_w.xz * 0.055) - 0.5) * 0.35);      // bare rock shows on the steep
-		vec3 sward = mix(vec3(0.10, 0.20, 0.035), vec3(0.24, 0.31, 0.07), smoothstep(0.30, 0.72, sn_noise(v_w.xz * 0.045 + 3.0) * 0.6 + sn_noise(v_w.xz * 0.21) * 0.4));
+		vec3 sward = mix(vec3(0.065, 0.135, 0.025), vec3(0.20, 0.25, 0.055), smoothstep(0.30, 0.72, sn_noise(v_w.xz * 0.045 + 3.0) * 0.5 + sn_noise(v_w.xz * 0.21) * 0.3 + sn_noise(v_w.xz * vec2(1.1, 0.5)) * 0.2));
+		sward *= 0.55 + 0.80 * smoothstep(0.25, 0.70, sn_noise(vec2(v_w.x * 1.9, v_w.y * 1.2 + v_w.z * 0.9)) * 0.6 + sn_noise(vec2(v_w.x * 4.6, v_w.y * 2.2 + v_w.z * 1.7)) * 0.4);      // tussocks
+		sward *= mix(0.50, 1.12, smoothstep(0.36, 0.62, sn_noise(v_w.xz * 0.014 + TIME * 0.012)));      // the shadows of clouds go over it
 		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
 		float drift = smoothstep(0.52, 0.72, sn_noise(v_w.xz * 0.05 + 17.0));      // flowers in drifts, thick and thin
-		float bloom = drift * smoothstep(0.60, 0.70, sn_noise(v_w.xz * 1.1 + 5.0));
-		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.6);
+		float bloom = drift * smoothstep(0.70, 0.78, sn_noise(v_w.xz * 1.7 + 5.0));
+		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.45);
 		c = mix(c, sward, grown * mat_);
 		d = mix(d, mat_, grown);
 	}
@@ -316,7 +333,7 @@ void fragment() {
 		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
 		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));
 		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * beat;
+		float through = sac * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * swallowed * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
 		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.42;
 	}

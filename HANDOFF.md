@@ -338,6 +338,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
 - Critic, round 30 (before those): first 8.8, Deepwood 8.4, Ashen 8.0, Stonehorn 7.9, vale 7.9, fen 7.8, Frostpeak 7.7, Sunscar 7.3. Pictures in /mnt/project-files/beyond_look/round30/.
 - Toad: eyes are spheres with `toad_eye.gdshader` (eyeballs thin away in the bake), its warts are painted (`throat` in `monument.gdshader`). Molten river: plates of crust, `strength` 1.8.
 - Clouds beyond take the evening's rose by day too (`wall_storm.gd`).
+- **Round 32 (Jan 1)**. Fresh critic, strict: first 8.2 / night 8.7, Deepwood 7.9, Stonehorn 7.6, Frostpeak 7.4, vale 7.2, Ashen 7.2, Mirefen 7.1, Sunscar 7.0.
+  - `monument.gdshader`: `tint` (the rock's paint apart from its relief), `eroded` (sandstone beds), `swallowed` (0: the toad's hide without its throat light). `_lids`: the toad's lids, skin meshes round each eye.
+  - `terrain_pbr.gdshader`: paving by land (`much_`, `log_`: cobbles, flags, sawn blocks, split logs), one sheet of ice by the way in Frostpeaks (SPECULAR 0.15, or the evening sky paints it pink), sand ripples near the eye.
+  - OWN's seventh number sinks a piece by 3 x its size: 0.17 buried the lion to the nose. Use the height offset instead.
+  - Pictures for judging at 1600x900: 1280x720 loses the sculpts' detail.
+  - **Trails bug**: `user://beyond_trails_v4.json/.mask` were keyed only by the places joined, so a computer kept old trails (and their painted mask) after a new bake. Now they carry the md5 of BAKED and the trails' own course.
+  - What the critic asks for next: the brightest air right behind each giant's whole outline, dark near ground, one light per giant that truly lights its surroundings; sharper, real things on the near ground; the hill under the sleeper is a smear.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
