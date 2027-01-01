@@ -1,0 +1,201 @@
+extends SceneTree
+## What each thing in the picture costs at the slowest spots of the lag walk: one is switched off at a time, and the
+## whole frame, the processor's share of drawing and the graphics card's time are read with and without it.
+##   godot --rendering-driver vulkan --windowed --resolution 1920x1080 --audio-driver Dummy --path . \
+##     --script res://tests/part_cost.gd [-- --only=town|beyond --frames=150 --base]
+## About 3 minutes a place on the PC. Prints PART lines: "saves" is what is gained with the thing off, in ms:
+## frame / drawing on the processor / graphics card. Under 0.3 is noise.
+## --base: only the four directions at each spot, nothing switched off (to compare two ways of starting the game).
+
+const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
+const BEYOND := [Vector2(-339, -159), Vector2(-431, -1065), Vector2(-395, -1651), Vector2(-558, 99)]
+
+var only := ""
+var frames := 150
+var base := false
+var ctl: Node
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+		elif a.begins_with("--frames="):
+			frames = int(a.substr(9))
+		elif a == "--base":
+			base = true
+	_run.call_deferred()
+
+
+func _loaded(from: Node) -> void:
+	var loading: Node = root.get_node("Loading")
+	await process_frame
+	while current_scene == from or loading.get("busy") or not (current_scene and current_scene.get("player")):
+		if loading.get("_waiting_key"):
+			var k := InputEventKey.new()
+			k.keycode = KEY_SPACE
+			k.pressed = true
+			root.push_input(k)
+		await process_frame
+
+
+## [whole frame, drawing on the processor, graphics card] in ms.
+func _mean(n: int) -> Vector3:
+	for i in 12:
+		await process_frame
+	var v := root.get_viewport_rid()
+	var sum := Vector3.ZERO
+	var t := Time.get_ticks_usec()
+	for i in n:
+		await process_frame
+		sum.y += RenderingServer.viewport_get_measured_render_time_cpu(v) + RenderingServer.get_frame_setup_time_cpu()
+		sum.z += RenderingServer.viewport_get_measured_render_time_gpu(v)
+	sum.x = (Time.get_ticks_usec() - t) / 1000.0
+	return sum / n
+
+
+func _all(kind: String) -> Array:
+	return root.find_children("*", kind, true, false)
+
+
+## name -> Callable(false) to switch it off, Callable(true) to put it back
+func _things() -> Dictionary:
+	var env: Environment = root.get_camera_3d().environment if root.get_camera_3d().environment else root.world_3d.environment
+	var suns := _all("DirectionalLight3D").filter(func(l: DirectionalLight3D) -> bool: return l.shadow_enabled and l.is_visible_in_tree())
+	var was := {}
+	var hide := func(list: Array, on: bool) -> void:
+		for n in list:
+			if is_instance_valid(n):
+				if not on:
+					was[n] = n.visible
+					n.visible = false
+				elif was.has(n):
+					n.visible = was[n]
+	var put := func(list: Array, what: String, off: Variant, on: bool) -> void:
+		for n in list:
+			if is_instance_valid(n):
+				var key := [n, what]
+				if not on:
+					was[key] = n.get(what)
+					n.set(what, off)
+				elif was.has(key):
+					n.set(what, was[key])
+	var out := {
+		"whole game paused": func(on: bool) -> void: paused = not on,
+		"sun shadows": func(on: bool) -> void: put.call(suns, "shadow_enabled", false, on),
+		"sun shadows, 2 splits for 4": func(on: bool) -> void: put.call(suns, "directional_shadow_mode", DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, on),
+		"sun shadows, half the reach": func(on: bool) -> void: put.call(suns, "directional_shadow_max_distance", suns[0].directional_shadow_max_distance * 0.5 if suns else 100.0, on),
+		"sun shadow map 2048 for 4096": func(on: bool) -> void: RenderingServer.directional_shadow_atlas_set_size(4096 if on else 2048, true),
+		"SSAO": func(on: bool) -> void: put.call([env], "ssao_enabled", false, on),
+		"glow": func(on: bool) -> void: put.call([env], "glow_enabled", false, on),
+		"fog": func(on: bool) -> void: put.call([env], "fog_enabled", false, on),
+		"sky": func(on: bool) -> void: put.call([env], "background_mode", Environment.BG_COLOR, on),
+		"5/6 of the lines (900 for 1080)": func(on: bool) -> void: put.call([root], "scaling_3d_scale", root.scaling_3d_scale * 5.0 / 6.0, on),
+		"FSR 2 (plain stretch)": func(on: bool) -> void: put.call([root], "scaling_3d_mode", Viewport.SCALING_3D_MODE_BILINEAR, on),
+		"finer models (LOD threshold x2)": func(on: bool) -> void: put.call([root], "mesh_lod_threshold", root.mesh_lod_threshold * 2.0, on),
+		"lamps and spots": func(on: bool) -> void: hide.call(_all("OmniLight3D") + _all("SpotLight3D"), on),
+		"lamps' shadows": func(on: bool) -> void: put.call(_all("OmniLight3D") + _all("SpotLight3D"), "shadow_enabled", false, on),
+		"particles": func(on: bool) -> void: hide.call(_all("GPUParticles3D") + _all("CPUParticles3D"), on),
+		"HUD": func(on: bool) -> void: hide.call(_all("CanvasLayer"), on),
+		"people and creatures": func(on: bool) -> void: hide.call(_all("CharacterBody3D").filter(func(b: Node) -> bool: return b != current_scene.get("player")), on),
+		"small pictures in pictures": func(on: bool) -> void: put.call(_all("SubViewport"), "render_target_update_mode", SubViewport.UPDATE_DISABLED, on),
+		"painterly finish": func(on: bool) -> void: hide.call(root.get_camera_3d().find_children("*", "MeshInstance3D", true, false), on),
+		"camera attributes and effects": func(on: bool) -> void: put.call([root.get_camera_3d()], "compositor", null, on),
+	}
+	# the parts of the place, by name, numbers left out
+	var parts := {}
+	var homes: Array = [current_scene]
+	for p in ["Outpost", "Outpost/Town", "Scatter"]:
+		if current_scene.get_node_or_null(p):
+			homes.append(current_scene.get_node(p))
+	for h: Node in homes:
+		for c in h.get_children():
+			if not c is Node3D or c is Light3D or c == current_scene.get("player") or not c.visible or c in homes:
+				continue
+			var nm := ""
+			for ch in String(c.name).trim_prefix("@"):
+				if (ch >= "0" and ch <= "9") or ch == "@" or ch == "-":
+					break
+				nm += ch
+			if c is GeometryInstance3D or not c.find_children("*", "GeometryInstance3D", true, false).is_empty():
+				(parts.get_or_add("%s/%s" % [h.name, nm.trim_suffix("_")], []) as Array).append(c)
+	for nm: String in parts:
+		out["part " + nm] = func(on: bool) -> void: hide.call(parts[nm], on)
+	return out
+
+
+func _spot(label: String, at: Vector2) -> void:
+	var pl: Node3D = current_scene.player
+	pl.global_position = Vector3(at.x, pl.global_position.y + 40.0, at.y)
+	ctl = pl.get_node_or_null("PlayerController")
+	await create_timer(12.0).timeout      # what goes up near the player stands by then
+	var worst := Vector3.ZERO
+	var yaw := 0
+	for y in [0, 90, 180, 270]:
+		if ctl:
+			ctl._yaw = deg_to_rad(y)
+		await create_timer(1.5).timeout
+		var m: Vector3 = await _mean(frames / 2)
+		print("PART %s facing %d: frame %.1f, drawing on the processor %.1f, card %.1f" % [label, y, m.x, m.y, m.z])
+		if m.x > worst.x:
+			worst = m
+			yaw = y
+	if base:
+		return
+	if ctl:
+		ctl._yaw = deg_to_rad(yaw)
+	await create_timer(1.5).timeout
+	# DayNight sets the sun and the air every frame: they are held still while things are switched.
+	var held := []
+	for n in root.find_children("*", "", true, false):
+		var s: Script = n.get_script()
+		if s and s.resource_path.get_file() in ["day_night.gd", "beyond_atmosphere.gd"] and n.is_processing():
+			n.set_process(false)
+			held.append(n)
+	var things := _things()
+	var on: Vector3 = await _mean(frames)
+	print("PART %s facing %d, all on: frame %.1f, drawing on the processor %.1f, card %.1f | %d draws, %.1f M triangles" % [label, yaw, on.x, on.y, on.z,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+	var got := []
+	for nm: String in things:
+		var n := frames / 4 if nm.begins_with("part ") else frames
+		(things[nm] as Callable).call(false)
+		var off: Vector3 = await _mean(n)
+		(things[nm] as Callable).call(true)
+		var back: Vector3 = await _mean(n)
+		got.append([nm, (on + back) * 0.5 - off])
+		on = back
+	got.sort_custom(func(a: Array, b: Array) -> bool: return maxf(a[1].x, a[1].z) > maxf(b[1].x, b[1].z))
+	for g: Array in got:
+		if absf(g[1].x) > 0.25 or absf(g[1].z) > 0.15 or not String(g[0]).begins_with("part "):
+			print("PART %s | %-40s saves %5.1f / %5.1f / %5.1f" % [label, g[0], g[1].x, g[1].y, g[1].z])
+	for n: Node in held:
+		n.set_process(true)
+
+
+func _run() -> void:
+	OS.low_processor_usage_mode = false
+	OS.low_processor_usage_mode_sleep_usec = 0
+	SaveGame.intro_done = true
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	if only != "beyond":
+		var was := current_scene
+		change_scene_to_file(BeyondTravel.OUTPOST_SCENE)
+		await _loaded(was)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		await create_timer(20.0).timeout
+		for i in TOWN.size():
+			await _spot("town %d (%d, %d)" % [i, TOWN[i].x, TOWN[i].y], TOWN[i])
+	if only != "town":
+		var was := current_scene
+		BeyondTravel.enter(self, &"verdant_gate")
+		await _loaded(was)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		await create_timer(20.0).timeout
+		for i in BEYOND.size():
+			await _spot("beyond %d (%d, %d)" % [i, BEYOND[i].x, BEYOND[i].y], BEYOND[i])
+	print("PART done")
+	OS.kill(OS.get_process_id())

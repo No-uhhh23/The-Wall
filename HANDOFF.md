@@ -7,6 +7,24 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Towards 90 fps in town and beyond (Jan 1)
+Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
+- Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
+  435 m away works out its lamps and sights every 16th frame (`gate_sights.gd`). Cloud, beyond: 3.4-4.3 -> 3.1-3.5 ms.
+- To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
+  times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
+
+## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
+
+The uneven spots (-462,-116) and (-558,99) of the lag walk cost nothing themselves: the walk comes from (-395,-1651), and the Unfallen's street was
+still going up 1,500 m behind it, for 17 s, in pieces of up to 130 ms.
+- `BeyondHouse.put_up()` (`scripts/beyond/beyond_house.gd`) is `TownBuilding.build()` with walls, furniture and doors drawn on a worker. Use it for any
+  house that goes up in play. The town keeps TownBuilding (its cache depends on that folder). Every mesh, solid shape and door swing came out the same.
+- `LootModels.ready_made(id)` and `PlantMesh.whole_ready(species, toon)` shape a treasure or a far tree on a worker the first time; then `build()`/`whole()` as usual.
+- Cloud, headless at 60 fps: frames over 25 ms 27 -> 2, worst 136 -> 42 ms, standing after 12.6 s instead of 17.4. Left: 35 ms for the wave's own
+  solid shape (`wave_shape.res`), 33 ms for one sleeper's clothes.
+
+
 ## Land's End and the west side mended (Dec 31, thread "Fix the outpost's other far end")
 
 Noah: check the outpost's other far end and fix anything that looks bad; a second agent as critic, nothing passes under 8.
@@ -3006,8 +3024,12 @@ How it fits together:
 - `mob_projectile.gd`, `mob_fx.gd`: shots (fire, ice, web, bile, prism,
   seed pod, bolt) and effects.
 - `mob_spawner.gd` (`MobSpawner`): one line in `beyond.gd`
-  (`MobSpawner.attach(self)`). Streams packs into 150 m cells around the
-  player (max 46 alive), never within 70 m of a way-back shaft or 60 m of a
+  (`MobSpawner.attach(self)`). Streams packs into 100 m cells within
+  215 m of the player, emptied past 275 m (max 54 alive; near and many rather
+  than far and wide, since Jan 1), two thirds of them 16-38 m beside the trail
+  where one crosses the cell, 42 m apart. `tests/mob_density_test.gd` (headless,
+  90 s) walks 16 km of trails and counts: a pack every 14 s of running (was 32).
+  Never within 70 m of a way-back shaft or 60 m of a
   landmark. Levels rise from 1 by the Wall to 6 in the far north. Bosses spawn
   at their lairs within 330 m and return 15 min after a kill. Castles fill
   with their garrison within 240 m (archers on walls and gate towers,

@@ -6,6 +6,9 @@ extends SceneTree
 ##   On the PC: godot --rendering-driver vulkan --windowed --resolution 1920x1080 --audio-driver Dummy \
 ##     --path . --script res://tests/lag_walk.gd [-- --only=town|beyond --hold=2.5]
 ## --guard: leave a physics step out while every worker thread is busy (Jolt waits for them).
+## --no-brow: hide the turf over the cliff's brink (reach.gd), to see if its first draw is the 1.8 s stop.
+## --load-only: end once the town stands and the curtain is gone (for hangs while loading).
+## --clean-quit: end as when the game is closed (the engine then saves its pipeline store).
 ## Run it twice in a row: the second run shows what is left once the pipeline store is warm.
 
 const TOWN := [Vector2(26, -133), Vector2(2, 35), Vector2(-16, -67), Vector2(-58, -104), Vector2(3, -100),
@@ -55,7 +58,7 @@ func _wait_loaded(from: Node) -> void:
 	while current_scene == from and Time.get_ticks_msec() < 900000:
 		await process_frame
 	var t := Time.get_ticks_msec()
-	while (loading.get("busy") or not (current_scene and current_scene.get("player"))) and Time.get_ticks_msec() - t < 900000:
+	while (loading.get("busy") or loading.get("_curtain") != null or not (current_scene and current_scene.get("player"))) and Time.get_ticks_msec() - t < 900000:
 		if loading.get("_waiting_key"):
 			var k := InputEventKey.new()
 			k.keycode = KEY_SPACE
@@ -108,13 +111,23 @@ func _stats(ms: Array[float]) -> String:
 
 func _run() -> void:
 	SaveGame.intro_done = true
+	if "--no-brow" in OS.get_cmdline_user_args():
+		node_added.connect(func(n: Node) -> void:
+			if n is MeshInstance3D and String(n.name).ends_with("_brow"):
+				(func() -> void: if is_instance_valid(n): n.visible = false).call_deferred())
 	if "--guard" in OS.get_cmdline_user_args():
 		physics_frame.connect(_guard)
 	print("LAG start, pipelines made while drawing so far %d" % _pipes())
 	if only != "beyond":
 		var was := current_scene
-		change_scene_to_file(BeyondTravel.OUTPOST_SCENE)
+		# Through the real loading screen, as in play (FirstLook treats it differently).
+		load("res://scripts/ui/loading/loading_screen.gd").go(self, BeyondTravel.OUTPOST_SCENE, {})
 		await _wait_loaded(was)
+		if "--load-only" in OS.get_cmdline_user_args():
+			await create_timer(2.0).timeout
+			print("LAG load only: through after %.1f s" % (Time.get_ticks_msec() / 1000.0))
+			quit()
+			return
 		await create_timer(8.0).timeout
 		for i in TOWN.size():
 			await _spot("town %d" % i, TOWN[i])
@@ -127,4 +140,7 @@ func _run() -> void:
 			await _spot("beyond %d" % i, BEYOND[i])
 	print("LAG all spots: %s, pipelines made while drawing in all %d, cull threads from %s, physics steps left out %d" % [
 		_stats(_all), _pipes(), ProjectSettings.get_setting("rendering/limits/spatial_indexer/threaded_cull_minimum_instances"), _left])
-	OS.kill(OS.get_process_id())
+	if "--clean-quit" in OS.get_cmdline_user_args():
+		quit()   # lets the engine save the pipeline store, as when Noah closes the game
+	else:
+		OS.kill(OS.get_process_id())
