@@ -510,9 +510,15 @@ func _rockfall(side: float, k: int) -> void:
 	var clear := func(p: Vector2, r: float) -> bool:      # nothing may hang over the brink, or lie on the road or in a place
 		return ReachPlaces.clears(p, r) or ReachShape.off_road(p.x, p.y) < r + 3.0 or minf(ReachShape.edge(p.x), ReachShape.edge(p.x + side * r)) - p.y < r + 1.5
 	var fallen := Rockfall.sites(minf(side * a0, side * a1), maxf(side * a0, side * a1), 4100 + k + (50 if side > 0.0 else 0), clear)
+	var by := []
 	for f: Array in fallen:      # at the narrow ends a rock as big as a house leaves no land
 		var at: Vector2 = f[0]
 		f[1] = float(f[1]) * lerpf(1.0, [0.06, 0.62, 0.2, 0.32][absi(int(at.x / 9.0)) % 4], smoothstep(1900.0, 2080.0, absf(at.x)))
+		if at.x < -2060.0 and at.x > -2072.0:      # two of them came down together, and then a long stretch with none
+			by = [Vector2(at.x - 13.8, at.y + 1.2), float(f[1]) * 0.7]
+			f[1] *= 0.3
+	if not by.is_empty():
+		fallen.append(by)
 	var heaps := Rockfall.cones(fallen, clear)
 	if _grit == null:
 		_grit = ShaderMaterial.new()

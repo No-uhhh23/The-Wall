@@ -13,7 +13,7 @@ const FONT := "res://scenes/ui/fonts/Cinzel-Bold.ttf"
 const LOOKS := {
 	"stone": {"depth": 0.07, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.1, 0.085, 0.075), "inlay": Color(0.95, 0.72, 0.36), "amount": 0.93, "glow": 0.55},
 	"slab": {"depth": 0.035, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.36, 0.34, 0.31), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
-	"slab_old": {"depth": 0.05, "floor": Color(0.20, 0.175, 0.15), "wall": Color(0.56, 0.53, 0.47), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
+	"slab_old": {"depth": 0.05, "floor": Color(0.13, 0.115, 0.10), "wall": Color(0.22, 0.20, 0.175), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
 	# signs: cut deep with sloping sides, and the bottom of every letter limed
 	# pale, whole and even (Noah: the wood is worn, the words never are)
 	"wood": {"depth": 0.023, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.27, 0.17, 0.1), "inlay": Color(0.97, 0.88, 0.66), "amount": 1.0, "glow": 0.8},

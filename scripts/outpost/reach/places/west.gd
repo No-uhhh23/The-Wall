@@ -657,11 +657,12 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 			continue
 		for n in r.randi_range(1, 4):
 			var on := p + Vector2(r.randfn(0, 0.9), r.randfn(0, 0.9))
-			var g := r.randf_range(0.3, 1.25) if n == 0 else r.randf_range(0.2, 0.6)
+			var g := r.randf_range(0.25, 0.55) if n == 0 else r.randf_range(0.12, 0.3)      # low ones: an evening sun drew long wedges behind the tall
 			Stones.block(tm, Kit.on(h, on.x, on.y, g * 0.08), Vector3(g * 1.3, g * 0.65, g), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 5, 0.2)
 		for n in r.randi_range(5, 13):
 			var on := p + Vector2(r.randfn(0, 1.1), r.randfn(0, 1.1))
-			tm.herb(["bush", "tussock", "dock", "tussock", "spikes", "plume"][r.randi() % 6], Kit.on(h, on.x, on.y, -0.02), r.randf_range(0.8, 2.1), r.randf() * TAU, Color(0.72, 0.64, 0.42))
+			var kind: String = ["bush", "tussock", "dock", "tussock", "spikes", "plume"][r.randi() % 6]
+			tm.herb(kind, Kit.on(h, on.x, on.y, -0.02), r.randf_range(0.8, 2.1) * (0.42 if kind == "bush" else 1.0), r.randf() * TAU, Color(0.72, 0.64, 0.42))
 	# the way in: two leaning uprights, a lintel longer than a cart, three steps up into the dark, and a door that is not quite shut
 	var foot := c + Vector2(0, 18.6 * south)
 	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 2.1), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
