@@ -5425,7 +5425,9 @@ react to the trot and the wind.
 - Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
 - Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
   `frame_post_draw`: after `process_frame` + `force_draw` the mount is drawn a step behind its rider and everything looks torn.
-- Jan 1: at a gallop cloaks stream with swells running down them and coat tails fly (`fast`, `stream`, `tail` in ride_cloth.gd). At a trot a cloak feels only 0.6 of the mount's push (`_cape_pull`), or it jumps at every bump; the vertical speed on a hill counts a quarter as wind. backs.res holds a second, bridged back (`_drape` in tools/bake_riding.gd) that cloth lies on, so it doesn't catch at bedrolls. Critics, pictures in project files riding/critic11 to 13: 6.5, 7, 7.2 (stricter panels than the 7.6 before). Left: the cragback's rider sits stiff, coats change shape little.
+- Jan 1: at a gallop cloaks stream with swells running down them and coat tails fly (`fast`, `stream`, `tail` in ride_cloth.gd). At a trot a cloak feels only 0.6 of the mount's push (`_cape_pull`), or it jumps at every bump; the vertical speed on a hill counts a quarter as wind. backs.res holds a second, bridged back (`_drape` in tools/bake_riding.gd) that cloth lies on, so it doesn't catch at bedrolls. Critics, pictures in project files riding/critic11 to 13: 6.5, 7, 7.2 (stricter panels than the 7.6 before). Two more rounds later that day: 7 and 6.5, with notes that contradict each other; still pictures have no more to say, judge it in play.
+- `RiderMotion.heave` is the stride for loose cloth: skirts and coats rise with each bound. `quiet` keeps riders stiller and lower on quick-footed mounts.
+- `scripts/mounts/hoof_shade.gd`: a decal under each pressing foot, placed after the legs have moved (priority 60).
 
 ## What clothes are made of (Dec 30)
 

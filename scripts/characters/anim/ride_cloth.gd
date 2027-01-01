@@ -607,7 +607,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 	var touched := PackedByteArray()
 	touched.resize(n)
 	var over := OVER + 0.02 * fast
-	var least := lerpf(0.55, 0.68, fast)      # the air keeps it spread
+	var least := lerpf(0.74, 0.70, fast)      # the air keeps it spread
 	for turn in TURNS:
 		for i in range(first, n):
 			var p := cape[i]
@@ -633,7 +633,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 			if i % W < W - 2:               # and it is too stiff to fold up like a fan
 				d = cape[i + 2] - p
 				l = d.length()
-				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.72, 0.82, fast)
+				want = (_cape_along[i] + _cape_along[i + 1]) * tall * lerpf(0.86, 0.84, fast)
 				if l < want:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix

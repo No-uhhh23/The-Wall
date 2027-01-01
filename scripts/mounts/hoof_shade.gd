@@ -7,10 +7,15 @@ const SEEN := 45.0             # metres from the camera
 static var _spot: GradientTexture2D
 
 var _spots: Array[Decal] = []
+var _rig: MountRig
+var _ground: RefCounted
+var _weight := 0.0
+var _due := false              # a flag, not set_process: that would only count from the next picture
 
 
 func _init() -> void:
 	top_level = true
+	process_priority = 60
 	if not _spot:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
@@ -37,8 +42,25 @@ func _init() -> void:
 		_spots.append(d)
 
 
-## `soles` in the world; `ground` a spot of the ground near each; `up` across it; `weight` 0: in the air.
-func press(soles: Array[Vector3], ground: PackedVector3Array, up: Vector3, size: float, weight: float) -> void:
+## Once a picture, from MountGround. `weight` 0: in the air.
+func press(rig: MountRig, ground: RefCounted, weight: float) -> void:
+	_rig = rig
+	_ground = ground
+	_weight = weight
+	_due = true
+
+
+## After the legs have taken their step (process_priority), or the spots would run ahead of the feet.
+func _process(_delta: float) -> void:
+	if not _due or not is_instance_valid(_rig):
+		return
+	_due = false
+	var soles := _rig.soles()
+	var near: Array = _ground.spots()
+	var ground: PackedVector3Array = near[0]
+	var up: Vector3 = near[1]
+	var size := _rig.size
+	var weight := _weight
 	for i in 4:
 		var d := _spots[i]
 		var dark := 0.0

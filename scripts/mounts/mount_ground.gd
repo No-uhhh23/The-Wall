@@ -117,7 +117,12 @@ func step(mount: Mount, weight: float, rise: float, seat: float, delta: float) -
 	if not is_instance_valid(_shade):
 		_shade = preload("res://scripts/mounts/hoof_shade.gd").new()
 		mount.add_child(_shade)
-	_shade.press(rig.soles(), _spots, _up, rig.size, weight)
+	_shade.press(rig, self, weight)
+
+
+## For HoofShade: the ground near each foot, and up.
+func spots() -> Array:
+	return [_spots, _up]
 
 
 ## How much higher the ground is where foot `i` is in its stride than the plane the animal lies on, metres along its own
