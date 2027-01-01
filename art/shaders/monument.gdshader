@@ -311,7 +311,7 @@ void fragment() {
 		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
 		float drift = smoothstep(0.52, 0.72, sn_noise(v_w.xz * 0.05 + 17.0));      // flowers in drifts, thick and thin
 		float bloom = drift * smoothstep(0.70, 0.78, sn_noise(v_w.xz * 1.7 + 5.0));
-		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.45);
+		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.18);
 		c = mix(c, sward, grown * mat_);
 		d = mix(d, mat_, grown);
 	}

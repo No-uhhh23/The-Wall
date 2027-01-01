@@ -357,7 +357,7 @@ def sand_lion(turn=1.05):
     V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
     maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
     dark = ss(.125, .105, abs(V[:, 0])) * ss(-.24, -.215, V[:, 1]) * ss(-.03, -.06, V[:, 1]) * ss(.20, .16, V[:, 2])
-    V[:, 2] -= .24 * maw
+    V[:, 2] -= .12 * maw
     spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
     V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
     c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88

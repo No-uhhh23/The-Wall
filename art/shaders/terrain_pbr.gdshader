@@ -173,7 +173,7 @@ Surf ground_one(int layer, Lay lay, vec3 wn, float k, float kf, float detail, fl
 	s.albedo = vec3(0.0); s.height = 0.0; s.n = wn; s.rough = 0.85;
 	vec4 t;
 	if (far < 1.0) {
-		vec4 a = tex_free(fl, lay.xz / ground_tile, lay.dx / ground_tile, lay.dy / ground_tile, k + fl * 3.0, TAU, detail > 0.0, t);
+		vec4 a = tex_free(fl, lay.xz / ground_tile, lay.dx / ground_tile * 0.6, lay.dy / ground_tile * 0.6, k + fl * 3.0, TAU, detail > 0.0, t);
 		s.albedo = a.rgb; s.height = a.a;
 		if (detail > 0.0) {
 			vec3 tn = unpack_n(t, normal_strength);
@@ -907,6 +907,22 @@ void fragment() {
 		float old_ash = wb.y * smoothstep(1600.0, 1900.0, p.x);
 		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, old_ash, 0.0, 0.0), vec4(0.0), 0.0, dist);
 		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
+	}
+
+	// Within a few steps of the eye one photo over metres of ground is a smear: grains, twigs and cracks the size of a finger come back.
+	float close_ = (1.0 - smoothstep(8.0, 26.0, dist)) * (1.0 - wet) * (1.0 - glaze) * smoothstep(0.62, 0.80, up);
+	if (close_ > 0.01 && rim_beds == 0.0) {
+		int fine_ = max(wa.z, snow) > 0.5 ? L_SNOW : wb.y > 0.5 ? L_BASALT : wa.w > 0.5 ? L_BADLAND : wb.x > 0.5 ? L_MUD : slabs_ > 0.5 ? L_ROCK : wa.y > 0.5 ? L_FOREST : L_DIRT;
+		const mat2 ASKEW = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79));
+		vec2 q_ = ASKEW * p.xz / 0.95 + (nm.rg - 0.5) * 0.8;
+		vec2 qx = ASKEW * dpx.xz / 0.95 * 0.7;
+		vec2 qy = ASKEW * dpy.xz / 0.95 * 0.7;
+		vec4 f_ = textureGrad(albedo_height, vec3(q_, float(fine_)), qx, qy);
+		float mean_ = max(dot(photo_mean(fine_), vec3(0.3, 0.6, 0.1)), 0.01);
+		float bite = fine_ == L_SNOW ? 0.35 : 0.85;
+		c *= mix(1.0, clamp(mix(dot(f_.rgb, vec3(0.3, 0.6, 0.1)) / mean_, 0.35 + 1.3 * f_.a, 0.45), 0.35, 1.75), close_ * bite);
+		vec2 g_ = (textureGrad(normal_rough, vec3(q_, float(fine_)), qx, qy).rg - 0.5) * vec2(1.0, -1.0) * ASKEW;
+		result.n = normalize(result.n + vec3(g_.x, 0.0, g_.y) * 1.5 * close_ * bite);
 	}
 
 	// In the shade everything was lit alike from all round and the ground went flat. The open sky lies to the

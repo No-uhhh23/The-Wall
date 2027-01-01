@@ -11,6 +11,8 @@ uniform bool mist = false;      // spray, rolling up from where water strikes
 uniform float rays = 0.0;       // breaks the round glow into long rays that turn slowly
 uniform bool ring = false;      // a veil stretched in a round frame
 uniform float smoke = 0.0;      // a bank of air behind a giant, thick enough to hide what lies there: the giant stands clear before it
+uniform float calm = 0.0;       // the bank is still air, not smoke: light low over the land, going over into `above` higher up, with long thin streaks of mist
+uniform vec3 above : source_color = vec3(0.0);
 uniform float hour = 1.0;       // how much light is on it
 uniform float hides = 0.0;      // by night the ring is a moon of its own: no stars shine through it
 uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
@@ -79,6 +81,7 @@ void fragment() {
 			}
 		}
 	}
+	vec3 tint = colour;
 	if (smoke > 0.0) {
 		vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
 		float gap = VERTEX.z - there.z / there.w;
@@ -91,14 +94,26 @@ void fragment() {
 			float heap = billow(drift);      // heaped up in heads, dark in the folds between
 			float roll = sn_noise(q * 1.25 + sn_noise(q * 2.3) * 0.8 + vec2(TIME * 0.012, 0.0)) * 0.55 + sn_noise(q * 3.9 + vec2(TIME * 0.02, -TIME * 0.006)) * 0.30 + sn_noise(q * 9.0 - TIME * 0.02) * 0.15;
 			roll = mix(roll, 0.15 + 1.1 * heap, 0.45);      // its edge is heaped too
-			thick *= smoothstep(0.0, 0.62, round_ + (roll - 0.5) * 1.15);
+			thick *= smoothstep(-0.06, 0.92, round_ * 1.20 + (roll - 0.5) * 0.95);      // it thins out into the sky, without an edge
 			ALPHA = thick * smoke;
-			if (thick > 0.0) {
+			if (calm > 0.0) {
+				vec2 lie = vec2(p.x * 1.5 + NODE_POSITION_WORLD.x * 0.01 + TIME * 0.004, p.y * 6.0);
+				float streak = sn_noise(lie + sn_noise(lie * vec2(2.1, 0.7)) * 0.7) * 0.65 + sn_noise(lie * vec2(3.3, 2.4) + 9.0) * 0.35;
+				float high = smoothstep(0.62, -0.62, p.y + (streak - 0.5) * 0.34);
+				float still = smoothstep(0.0, 14.0, gap) * smoothstep(1.0, 0.45, abs(p.x)) * smoothstep(-1.0, -0.15, p.y) * smoothstep(1.0, 0.72, p.y);
+				thick = mix(thick, still * (0.90 + 0.10 * streak), calm);
+				ALPHA = thick * smoke;
+				tint = mix(colour, above, high * calm);
+				a = mix(0.0, ALPHA * (0.86 + 0.28 * streak) * hour / max(strength, 0.001), calm);
+			}
+			if (thick > 0.0 && calm < 1.0) {
 				float lit = (heap - billow(drift + vec2(0.07, -0.10))) * 1.6 + (heap - 0.34) * 0.5;
 				float bulk = mix(5.0, 0.75, smoothstep(0.10, 0.45, max(colour.r, colour.b)));      // a dark storm shows its towers by their lit shoulders alone
-				a = ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
+				a += (1.0 - calm) * ALPHA * clamp(0.66 + 0.62 * roll + bulk * lit, 0.25, 4.0) * hour / max(strength, 0.001);
 			}
 		}
 	}
-	ALBEDO = mix(colour, vec3(1.0, 0.84, 0.62), hides * 0.6) * a * strength;
+	// A bank lit by fire from below glows at its heart alone: further out it is black smoke with red in it.
+	float embers = smoke > 0.0 && colour.r > 0.8 && colour.b < 0.3 ? smoothstep(0.20, 0.95, length(vec2(p.x, (p.y - 0.45) * 0.8))) : 0.0;
+	ALBEDO = mix(mix(tint, vec3(1.0, 0.84, 0.62), hides * 0.6), vec3(0.085, 0.022, 0.020), embers) * a * strength;
 }
