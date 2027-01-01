@@ -634,6 +634,10 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 					var fix := d * ((want - l) / maxf(l, 1e-4) * 0.3)
 					p -= fix
 					cape[i + 2] += fix
+			if i % W == 0 or i % W == W - 1:   # nor does its edge fold over and show the lining
+				var way := 1 if i % W == 0 else -1
+				var flat := cape[i + way] * 2.0 - cape[i + way * 2]
+				p += (flat - p) * 0.25
 			var above := cape[i - W * 2]
 			d = p - above
 			l = d.length()

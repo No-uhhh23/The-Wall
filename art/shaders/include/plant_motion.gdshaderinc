@@ -123,7 +123,8 @@ vec3 plant_move(vec3 w, vec3 origin, float size, float phase, float sway, float 
 			if (dist < r) {
 				float dy = p.y - push[i].y;
 				float f = (1.0 - dist / r) * give * (1.0 - smoothstep(r + 0.8, r + 2.0, dy)) * smoothstep(-2.0, -0.6, dy);
-				p.xz += away / max(dist, 0.05) * f * r * 0.7;
+				// (softer near the middle, or a leaf with a corner on either side is torn into a big flat shard)
+				p.xz += away / max(dist, r * 0.5) * f * r * 0.7;
 				p.y -= f * h * 0.55 * push_ground;
 			}
 		}
