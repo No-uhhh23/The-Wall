@@ -1596,6 +1596,8 @@ Measure with a renderer: tests/kept_looks_test.gd.
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
   shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
   now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
+  Seen once more on Jan 1, same signal 11 on a worker, this time in `beyond_world_gen.gd` `_biome_height` (from `_generate_row`) on the
+  way through the first gate of a full playtest, with two other Godots running beside it. The same commit passed alone right after.
 
 ## The rim of the world: the land round the two squares (Dec 23, thread "Give the world natural borders")
 Noah's canon: the whole world stands on the tip of one huge mountain, so it is a rough circle, ends in cliffs and cloud, and has **no sea round it**; most of its
