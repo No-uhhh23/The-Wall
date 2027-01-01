@@ -26,6 +26,8 @@ var beyond := false
 var _ground: ColorRect
 var _mat: ShaderMaterial
 var _over: Control
+var _rim: Control            # what never turns: drawn once, not with every step
+var _rim_seen := []
 var _gates: Array = []       # [{kind, pos}]
 var _shafts: Array = []      # the outpost's list
 var _arrivals := {}          # beyond: where each gate really stands
@@ -80,6 +82,11 @@ func _ready() -> void:
 	_ground.material = _mat
 	_ground.visible = false
 	add_child(_ground)
+	_rim = Control.new()
+	_rim.set_anchors_preset(PRESET_FULL_RECT)
+	_rim.mouse_filter = MOUSE_FILTER_IGNORE
+	_rim.draw.connect(_draw_rim)
+	add_child(_rim)
 	_over = Control.new()
 	_over.set_anchors_preset(PRESET_FULL_RECT)
 	_over.mouse_filter = MOUSE_FILTER_IGNORE
@@ -206,6 +213,9 @@ func refresh(delta: float) -> void:
 		_radius = move_toward(_radius, want, delta * 20.0)
 	var turn := deg_to_rad(-hud.heading())
 	_danger = not beyond and not Combat.in_safe_zone(hud.player)
+	if _rim_seen != [_danger, _ground.visible]:
+		_rim_seen = [_danger, _ground.visible]
+		_rim.queue_redraw()
 	var now := [p.snapped(Vector2(0.05, 0.05)), snappedf(turn, 0.002), _radius, _danger]
 	if now == _seen:
 		return   # standing still: nothing to redraw
@@ -221,6 +231,24 @@ func to_map(offset: Vector2, turn: float) -> Vector2:
 	return offset.rotated(turn) * (SIZE * 0.5 / _radius)
 
 
+func _draw_rim() -> void:
+	var c := Vector2(SIZE, SIZE) * 0.5
+	var r := SIZE * 0.5
+	var gold: Color = UiTheme.C.gold
+	var dark := Color(0.05, 0.04, 0.07, 0.92)
+	if not _ground.visible:
+		_rim.draw_circle(c, r, Color(dark, 0.6))
+	_rim.draw_arc(c, r, 0, TAU, 96, dark, 5.0, true)
+	var rim_col: Color = UiTheme.C.crimson_bright if _danger else gold
+	_rim.draw_arc(c, r, 0, TAU, 96, rim_col, 3.2 if _danger else 1.6, true)
+	_rim.draw_arc(c, r - 3.5, 0, TAU, 96, Color(rim_col, 0.3), 1.0, true)
+	if _danger:      # and teeth all round it, for who can't tell the red
+		for i in 24:
+			var d := Vector2.from_angle(TAU * i / 24.0)
+			var n := d.orthogonal() * 3.6
+			_rim.draw_colored_polygon(PackedVector2Array([c + d * (r - 1.0) + n, c + d * (r - 8.0), c + d * (r - 1.0) - n]), rim_col)
+
+
 func _draw_over() -> void:
 	if hud == null or hud.player == null or not is_instance_valid(hud.player):
 		return
@@ -228,17 +256,6 @@ func _draw_over() -> void:
 	var r := SIZE * 0.5
 	var gold: Color = UiTheme.C.gold
 	var dark := Color(0.05, 0.04, 0.07, 0.92)
-	if not _ground.visible:
-		_over.draw_circle(c, r, Color(dark, 0.6))
-	_over.draw_arc(c, r, 0, TAU, 96, dark, 5.0, true)
-	var rim_col: Color = UiTheme.C.crimson_bright if _danger else gold
-	_over.draw_arc(c, r, 0, TAU, 96, rim_col, 3.2 if _danger else 1.6, true)
-	_over.draw_arc(c, r - 3.5, 0, TAU, 96, Color(rim_col, 0.3), 1.0, true)
-	if _danger:      # and teeth all round it, for who can't tell the red
-		for i in 24:
-			var d := Vector2.from_angle(TAU * i / 24.0)
-			var n := d.orthogonal() * 3.6
-			_over.draw_colored_polygon(PackedVector2Array([c + d * (r - 1.0) + n, c + d * (r - 8.0), c + d * (r - 1.0) - n]), rim_col)
 	var turn := deg_to_rad(-hud.heading())
 	for i in 4:
 		var d := Vector2(0, -1).rotated(turn + i * PI * 0.5)

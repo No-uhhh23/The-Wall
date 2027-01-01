@@ -8,6 +8,8 @@ extends SceneTree
 ## --count (cloud, no graphics card needed): draws and triangles of each part instead of times, in the picture and in
 ## the sun's shadow: xvfb-run -a godot --rendering-driver opengl3 --resolution 320x180 ... -- --count --only=town
 ## --more: finer questions (kinds of shadows, SSAO steps, each layer of the HUD) instead of the parts of the place.
+## --passes: where the time goes inside the renderer, pass by pass, nothing switched off. Start Godot with --gpu-profile
+## and have debug/settings/profiler/max_timestamp_query_elements=4096 in the copy's override.cfg.
 ## --base: only the four directions at each spot, each with FirstPass and without, and a picture of both in user://shots.
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
@@ -18,6 +20,7 @@ var frames := 150
 var base := false
 var count := false
 var more := false
+var passes := false
 var spot := -1
 var ctl: Node
 
@@ -32,6 +35,8 @@ func _initialize() -> void:
 			base = true
 		elif a == "--more":
 			more = true
+		elif a == "--passes":
+			passes = true
 		elif a == "--count":
 			count = true
 		elif a.begins_with("--spot="):
@@ -218,6 +223,37 @@ func _count_spot(label: String) -> void:
 			print("COUNT   %-44s %5d %6d k | %5d %6d k" % g)
 
 
+## Mean ms of every pass of the renderer over n frames: [graphics card, processor], dearest first.
+func _passes(label: String, n: int) -> void:
+	var rd := RenderingServer.get_rendering_device()
+	var sum := {}
+	var seen := -1
+	var got := 0
+	for i in n:
+		await process_frame
+		if int(rd.get_captured_timestamps_frame()) == seen:
+			continue
+		seen = rd.get_captured_timestamps_frame()
+		got += 1
+		var up: Array[String] = []
+		for k in rd.get_captured_timestamps_count() - 1:
+			var nm := rd.get_captured_timestamp_name(k)
+			if nm.begins_with("> "):
+				up.append(nm.substr(2))
+				nm = "(start)"
+			elif nm.begins_with("< "):
+				up.pop_back()
+				nm = "(after %s)" % nm.substr(2)
+			var key := "%s: %s" % [up[-1] if not up.is_empty() else "", nm.get_slice("_4", 0)]
+			var e: Array = sum.get_or_add(key, [0.0, 0.0])
+			e[0] += (rd.get_captured_timestamp_gpu_time(k + 1) - rd.get_captured_timestamp_gpu_time(k)) / 1e6
+			e[1] += (rd.get_captured_timestamp_cpu_time(k + 1) - rd.get_captured_timestamp_cpu_time(k)) / 1e3
+	var keys := sum.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return sum[a][0] + sum[a][1] > sum[b][0] + sum[b][1])
+	for k: String in keys.slice(0, 26):
+		print("PASS %s | %-64s card %5.2f  processor %5.2f" % [label, k, sum[k][0] / got, sum[k][1] / got])
+
+
 func _shoot(nm: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -247,6 +283,9 @@ func _spot(label: String, at: Vector2) -> void:
 		if m.x > worst.x:
 			worst = m
 			yaw = y
+		if passes:
+			print("PART %s split: %s" % [label, await _split(frames / 2)])
+			await _passes("%s facing %d" % [label.get_slice(" (", 0), y], frames)
 		if base and FirstPass._shown:
 			await _shoot("%s_%d_once" % [label.get_slice(" (", 0).replace(" ", "_"), y])
 			RenderingServer.global_shader_parameter_set("first_pass", load("res://art/textures/turf/none.png"))
@@ -254,7 +293,7 @@ func _spot(label: String, at: Vector2) -> void:
 			print("PART %s facing %d, surfaces worked out twice: frame %.1f, drawing on the processor %.1f, card %.1f" % [label, y, twice.x, twice.y, twice.z])
 			await _shoot("%s_%d_twice" % [label.get_slice(" (", 0).replace(" ", "_"), y])
 			RenderingServer.global_shader_parameter_set("first_pass", FirstPass._shown)
-	if base:
+	if base or passes:
 		return
 	if ctl:
 		ctl._yaw = deg_to_rad(yaw)

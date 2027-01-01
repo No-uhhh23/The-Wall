@@ -112,12 +112,42 @@ func _run() -> void:
 				if l.begins_with("shader="):
 					var path := l.substr(7)
 					(load(path) as Shader).code = FileAccess.get_file_as_string(path)
+				elif l.begins_with("hide=") or l.begins_with("show="):      # every node of that name
+					for g in root.find_children(l.substr(5), "Node3D", true, false):
+						(g as Node3D).visible = l.begins_with("show=")
+				elif l.begins_with("ray="):      # what lies under this point (0..1, 0..1) of the last picture, nearest first
+					_ray(l.substr(4).split_floats(","))
+				elif l == "foot":      # the Wall's carved pieces, baked anew meanwhile
+					for g in root.find_children("*", "MeshInstance3D", true, false):
+						var p: String = (g as MeshInstance3D).mesh.resource_path if (g as MeshInstance3D).mesh else ""
+						if p.begins_with("res://scripts/wall/foot/"):
+							(g as MeshInstance3D).mesh = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE)
 				elif l.begins_with("cast="):
 					_cast(l.substr(5).split_floats(","))
 				else:
 					await _shoot(l, dn, wall, vista)
 			FileAccess.open(serve + "/done", FileAccess.WRITE).store_string("ok")
 	OS.kill(OS.get_process_id())
+
+
+func _ray(n: PackedFloat64Array) -> void:
+	var cam := root.get_camera_3d()
+	var at := Vector2(root.size) * Vector2(n[0], n[1])
+	var o := cam.project_ray_origin(at)
+	var d := cam.project_ray_normal(at)
+	var hits: Array = []
+	for g in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := g as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree() or not (mi.global_transform * mi.mesh.get_aabb()).grow(0.5).intersects_segment(o, o + d * 900.0):
+			continue
+		var tm := mi.mesh.generate_triangle_mesh()
+		var inv := mi.global_transform.affine_inverse()
+		var hit := tm.intersect_ray(inv * o, inv.basis * d) if tm else {}
+		if not hit.is_empty():
+			hits.append([snappedf(o.distance_to(mi.global_transform * (hit.position as Vector3)), 0.1), mi.get_path(), mi.mesh.resource_path])
+	hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for h: Array in hits.slice(0, 7):
+		print("RAY ", n, " ", h)
 
 
 func _cast(n: PackedFloat64Array) -> void:

@@ -12,6 +12,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float iron : hint_range(0.0, 1.0) = 0.0;
 // The splinters round the fissure: stone split along its grain, which runs along UV.y (tools/wall/shards.py).
 uniform float split : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D slate_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;      // tools/wall/slate_tex.py
 #include "res://art/shaders/include/wall_look.gdshaderinc"
 #define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -37,23 +38,37 @@ void fragment() {
 	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
 	v_paint = r.paint;
 	if (split > 0.0) {
-		// Long straight cracks, broken crosswise into blocks: every block a little lighter or darker than the next.
-		vec4 w = texture(noise_tex, UV * vec2(0.031, 0.006));
-		float px = max(fwidth(UV.x), fwidth(UV.y)) + 0.001;
-		float u = UV.x * 0.42 + w.r * 0.45, col = floor(u), h0 = fract(sin(col * 4.71) * 917.3);
-		float v = UV.y * 0.085 + fract(sin(col * 12.99) * 437.5) * 7.0 + fract(u) * (h0 - 0.5) * 0.5, row = floor(v);
-		vec2 h = fract(sin(vec2(col * 3.17 + row * 7.31, col * 5.73 - row * 2.19)) * 4375.85);
-		float side = min(fract(u), 1.0 - fract(u)) / 0.42, over = min(fract(v), 1.0 - fract(v)) / 0.085;
-		float wide = 0.02 + 0.10 * w.b * w.b;      // metres
-		float line = min(side + step(0.62, h.x) * 9.0, over + step(0.55, h.y) * 9.0);
-		float k = mix(0.36, 1.0, smoothstep(wide, wide + max(0.10, px * 1.5), line));
-		k = mix(k, 0.93, smoothstep(0.6, 2.0, px)) * mix(0.80, 1.18, h.y);
+		// Flat chipped facets and open cracks, once small for who stands before it and once great for who looks from the town.
+		float far = smoothstep(50.0, 170.0, length(VERTEX));
+		vec4 a = texture(slate_tex, UV / 15.0), b = texture(slate_tex, UV.yx / vec2(61.0, 47.0) + 0.31);
+		vec4 t = mix(a, b, 0.14 + 0.6 * far);
+		float near = 1.0 - smoothstep(18.0, 70.0, length(VERTEX));
+		vec4 e = texture(slate_tex, UV.yx / 4.7 + 0.13);      // small breaks, for who stands before it
+		t.r += (e.r - 0.5) * 0.55 * near;
+		float k = mix(0.42, 1.58, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
+		// Ochre where the stone broke lately, dark and wet where water comes down.
+		vec3 hue = mix(vec3(0.90, 0.97, 1.03), vec3(1.28, 1.04, 0.74), smoothstep(0.50, 0.72, b.r));
+		hue *= mix(1.0, 0.50, smoothstep(0.54, 0.70, texture(noise_tex, vec2(v_world_pos.x * 0.017, v_world_pos.y * 0.0016)).r));
+		r.albedo *= mix(vec3(1.0), hue, split);
+		r.emission *= mix(vec3(1.0), hue, split);
+		// It mostly lies in the Wall's own shade: the sky's light from the upper left picks out its planes.
+		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
+		// Shadows of the storm's clouds drift over the great face.
+		k *= mix(0.52, 1.06, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
+		k *= mix(1.55, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
+		// The facets' tilt, along the slab's own directions.
+		vec3 px = dFdx(v_world_pos), py = dFdy(v_world_pos);
+		vec2 ux = dFdx(UV), uy = dFdy(UV);
+		vec3 across = cross(py, flat_n) * ux.x + cross(flat_n, px) * uy.x, along = cross(py, flat_n) * ux.y + cross(flat_n, px) * uy.y;
+		float s = inversesqrt(max(max(dot(across, across), dot(along, along)), 1e-12)) * sign(dot(cross(px, py), flat_n));
+		vec2 tilt = (a.ba - 0.5) * (1.0 - 0.7 * far) + (b.ab - 0.5) * 0.7 + (e.ab - 0.5) * 0.6 * near;
+		r.normal = normalize(mix(r.normal, flat_n, 0.55 * split) + (across * tilt.x - along * tilt.y) * s * 1.7 * split);
 	}
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
 	float seen = mix(1.0, smoothstep(0.003, 0.012, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
-	float eyes = mix(1.0, mix(11.0, 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
+	float eyes = mix(1.0, mix(mix(11.0, 3.5, split), 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
 	seen *= eyes;
 	ALBEDO = r.albedo * seen;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);

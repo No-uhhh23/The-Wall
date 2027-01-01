@@ -73,6 +73,7 @@ const NO_REEDS := [B.ASHEN, B.FROSTPEAKS, B.SALTMIRROR, B.SHORE]
 var scene: Node3D
 var gen: BeyondWorldGen
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const SIGHTS := preload("res://scripts/beyond/gate_sights.gd")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 
 var clearings: Array = []     # [Vector2 centre, radius, short grass' own radius (optional), landmark that keeps only its own footprint bare (optional)]
@@ -426,6 +427,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			return
 	if item != Item.PEBBLE and item != Item.GRASS and TRAILS.near_trail(x, z, 1.2 + rng.randf() * 0.7):
 		return   # worn bare; the edge stays ragged
+	if item != Item.PEBBLE and rng.randf() < SIGHTS.spoils(x, z):
+		return   # burned by what sits there
 	if item != Item.REEDS and y < 0.4:
 		return
 	if b == B.SHORE and item != Item.PEBBLE and rng.randf() > smoothstep(5.5, 10.0, y):
