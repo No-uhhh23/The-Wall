@@ -904,9 +904,10 @@ const VEILS := {
 const POOLS := {
 	&"verdant_gate": [0.46, 0.95, 0.0, Color(0.16, 0.17, 0.12), Color(0.62, 0.60, 0.62)],
 	&"old_root_grove": [0.48, 0.95, 0.0, Color(0.13, 0.13, 0.07), Color(0.50, 0.50, 0.32)],
-	&"frostpeak_ledge": [0.62, 0.85, 1.0, Color(0.05, 0.12, 0.24), Color(0.20, 0.36, 0.56)],
+	&"frostpeak_ledge": [0.60, 0.72, 1.0, Color(0.05, 0.12, 0.24), Color(0.20, 0.36, 0.56)],
 	&"stonehorn_rise": [0.48, 1.0, 0.0, Color(0.10, 0.10, 0.13), Color(0.24, 0.28, 0.42)],
-	&"sunscar_mesa": [0.52, 0.95, 0.0, Color(0.30, 0.16, 0.11), Color(0.80, 0.42, 0.24)],
+	&"sunscar_mesa": [0.47, 0.95, 0.0, Color(0.30, 0.16, 0.11), Color(0.80, 0.42, 0.24)],
+	&"ashen_verge": [0.50, 0.75, 1.0, Color(0.02, 0.015, 0.02), Color(0.42, 0.12, 0.06)],      # black glass
 }
 
 
@@ -917,6 +918,7 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var it: Transform3D = pieces[0][1]
 	var to := Vector2(it.origin.x - gate.x, it.origin.z - gate.z).normalized()
+	var ahead := Basis(Vector3.UP, float(gen.arrivals[spawn][1])) * Vector3.FORWARD
 	var mid := Vector2(gate.x, gate.z) + to * 34.0
 	var wide := 50.0
 	var x0 := int((mid.x - wide + gen.HALF) / gen.SPACING)
@@ -930,7 +932,7 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 			var z: float = (z0 + j) * gen.SPACING - gen.NORTH
 			var y := gen.drawn_height_at(x, z)
 			var rise := Vector2(gen.drawn_height_at(x + 2.0, z) - gen.drawn_height_at(x - 2.0, z), gen.drawn_height_at(x, z + 2.0) - gen.drawn_height_at(x, z - 2.0)).length() / 4.0
-			st.set_color(Color(1.0 - smoothstep(0.05, 0.22, rise), 1.0 - smoothstep(wide - 14.0, wide - 2.0, Vector2(x, z).distance_to(mid)), 0.0))
+			st.set_color(Color(1.0 - smoothstep(0.02, 0.17, rise), 1.0 - smoothstep(wide - 14.0, wide - 2.0, Vector2(x, z).distance_to(mid)), 0.0))
 			st.add_vertex(Vector3(x, y + 0.025, z))
 	for j in n:
 		for i in n:
@@ -940,7 +942,7 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 	var how: Array = POOLS[spawn]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/gate_pool.gdshader")
-	for k: Array in [["cover", how[0]], ["bright", how[1]], ["ice", how[2]], ["deep", how[3]], ["sky", how[4]], ["giant", Vector4(it.origin.x, it.origin.y, it.origin.z, it.basis.x.length())], ["first_step", Vector2(gate.x, gate.z) + to * 5.0 + to.orthogonal() * 1.6]]:
+	for k: Array in [["cover", how[0]], ["bright", how[1]], ["ice", how[2]], ["deep", how[3]], ["sky", how[4]], ["giant", Vector4(it.origin.x, it.origin.y, it.origin.z, it.basis.x.length())], ["first_step", Vector2(gate.x, gate.z) + Vector2(ahead.x, ahead.z) * 12.3], ["further_on", Vector2(gate.x, gate.z).lerp(Vector2(it.origin.x, it.origin.z), 0.31) + to * 5.0]]:
 		m.set_shader_parameter(k[0], k[1])
 	if STAGE.has(spawn):
 		var air: Array = STAGE[spawn]
@@ -954,6 +956,8 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 			m.set_shader_parameter("bank_calm", air[6])
 		if air.size() > 7:
 			m.set_shader_parameter("disc", air[7])
+	if spawn == &"stonehorn_rise":      # his beard, and the metal that runs from it
+		m.set_shader_parameter("pour", Vector4(-0.05, 0.035, -0.45, 1.55))
 	m.render_priority = -2
 	var pool := MeshInstance3D.new()
 	pool.name = "Pools"
@@ -2522,6 +2526,13 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":
 		var o: Vector3 = pieces[0][1].origin
 		signs.set_shader_parameter("she", Vector4(o.x, o.y, o.z, (pieces[0][1] as Transform3D).basis.x.length()))
+		var rain := ShaderMaterial.new()      # she stands a second time in the rain between the flags
+		rain.shader = preload("res://art/shaders/sign_mirror.gdshader")
+		rain.render_priority = -2
+		rain.set_shader_parameter("giant", Vector4(o.x, o.y, o.z, 1.0))
+		rain.set_shader_parameter("sky", Color(0.46, 0.34, 0.60))
+		signs.next_pass = rain
+		_by_hour.append([rain, 1.0, 0.10])
 	landing.material_override = signs
 	_signs = signs
 	landing.transform = stair.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 3.4))
