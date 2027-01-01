@@ -47,9 +47,9 @@ void fragment() {
 		const vec3 MEAN = vec3(0.227, 0.199, 0.181);
 		vec3 g = texture(scan_tex, vec3(UV / 27.0, 1.0)).rgb / MEAN;
 		vec3 e = mix(vec3(1.0), texture(scan_tex, vec3(UV / 7.3 + 0.37, 1.0)).rgb / MEAN, mix(0.85, 1.0, near));      // small breaks: from afar they tell how big it all is
-		g = mix(vec3(1.0), g, 0.72); e = mix(vec3(1.0), e, 0.7);      // broad calm planes, not bark
+		g = mix(vec3(1.0), g, 0.58); e = mix(vec3(1.0), e, 0.7);      // broad calm planes, not bark
 		float gl = dot(g, vec3(0.3, 0.5, 0.2)), el = dot(e, vec3(0.3, 0.5, 0.2));
-		float k = 0.92 * pow(gl, 1.25 - 0.25 * far) * mix(1.0, el, 0.75) * mix(0.72, 1.28, b.r) * mix(0.55, 1.0, b.g);
+		float k = 0.92 * pow(gl, 1.25 - 0.25 * far) * mix(1.0, el, 0.75) * mix(0.86, 1.14, b.r) * mix(0.55, 1.0, b.g);
 		// Every pillar is cracked across into smaller blocks, each a shade of its own: they give the great face its size.
 		// (No brickwork: beds of every height, cracks that wander, and many that never opened.)
 		vec2 cu = UV + (b.ab - 0.5) * 9.0 + vec2(1.6 * sin(UV.y * 0.31), 2.2 * sin(UV.x * 0.23 + UV.y * 0.05));
@@ -69,10 +69,10 @@ void fragment() {
 		r.albedo *= mix(vec3(1.0), hue, split);
 		r.emission *= mix(vec3(1.0), hue, split);
 		// It mostly lies in the Wall's own shade: the sky's light from the upper left picks out its planes.
-		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
+		k *= 0.50 + 1.05 * smoothstep(-0.4, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
 		// Shadows of the storm's clouds drift over the great face.
-		k *= mix(0.52, 1.06, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
-		k *= mix(2.0, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
+		k *= mix(0.74, 1.04, smoothstep(0.38, 0.60, texture(noise_tex, v_world_pos.xy * vec2(0.00085, 0.0011) + vec2(TIME * 0.0011, 0.0)).g));
+		k *= mix(2.6, 1.0, smoothstep(55.0, 130.0, length(VERTEX)));      // close by one's eyes grow used to the shade
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.
@@ -96,7 +96,7 @@ void fragment() {
 	SPECULAR = r.specular * min(seen, 1.0);
 	r.fog.a *= mix(0.0, 1.0, smoothstep(0.004, 0.05, max(COLOR.r, COLOR.b)));      // haze would draw the dark pale, and the way in as a slit in it
 	// The higher up, the more air and storm lies before it: that is how tall it is.
-	r.fog.a = max(r.fog.a, 0.74 * split * smoothstep(100.0, 520.0, v_local.y) * smoothstep(90.0, 260.0, length(VERTEX)));
+	r.fog.a = max(r.fog.a, 0.84 * split * smoothstep(70.0, 400.0, v_local.y) * smoothstep(90.0, 260.0, length(VERTEX)));
 	FOG = r.fog;
 }      // FIRST_PASS
 }
