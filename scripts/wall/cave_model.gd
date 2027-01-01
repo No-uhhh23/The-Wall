@@ -32,7 +32,8 @@ var _deep_on := true
 var _people: CavePeopleLight
 
 
-func build(body: StaticBody3D) -> void:
+## spawns: where each gate leads, in the order of the gates.
+func build(body: StaticBody3D, spawns: Array) -> void:
 	var got := [null, null]
 	await Pace.on_worker(func() -> void:
 		got[0] = load(DIR + "cave.scn")
@@ -60,7 +61,8 @@ func build(body: StaticBody3D) -> void:
 		mi.material_override = {"rock": rock, "gate": gate}.get(mi.get_meta("surf"), things)
 		mi.layers = CAVE_LAYER
 		if mi.get_meta("surf") == "gate":
-			pass
+			var door := mi.name.get_slice("_", 1).to_int()
+			mi.set_instance_shader_parameter("warded", 0.0 if door < spawns.size() and GateLocks.is_open(spawns[door]) else 1.0)
 		elif mi.get_meta("surf") != "rock":
 			mi.visibility_range_end = 95.0
 		elif mi.get_aabb().end.z > MOUTH_Z:      # daylight reaches these, and they keep it off the floor behind them

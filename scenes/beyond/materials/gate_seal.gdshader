@@ -11,6 +11,12 @@ uniform float aspect = 0.66;   // width / height of the quad
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
+float patchy(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
 void fragment() {
 	vec2 p = vec2((UV.x - 0.5) * aspect, 1.0 - UV.y);   // x in width units of height, y up from the floor
 	float r = aspect * 0.5;
@@ -31,6 +37,7 @@ void fragment() {
 	float rim = smoothstep(-0.06, 0.0, d) * 0.9;
 	// Dissolve from the edges inward as strength falls.
 	float n = hash(floor(p * 40.0)) * 0.8 + (1.0 - edge) * 0.2;
+	float hot = 0.0;
 	float a = (veil + runes * 0.7 + rim) * step(n, strength) * strength;
 	if (worn > 0.5) {      // scratched runes, half worn off, that breathe slowly in a little haze
 		vec2 q = (p - vec2(0.0, 0.485)) / 0.29;      // 1.75 m round, clear of the uneven walls
@@ -41,9 +48,16 @@ void fragment() {
 		vec2 m = texture(old_ward, (r0 < 0.61 ? back : spin) * vec2(0.5, -0.5) + 0.5).rg * step(r0, 1.0);
 		float near = smoothstep(0.8, 3.0, length(VERTEX));      // no wall of light in your face
 		float breath = 0.75 + 0.25 * sin(TIME * 0.7 + p.y * 9.0) * sin(TIME * 0.43 + p.x * 11.0);
-		a = (m.r * 0.85 + m.g * 0.24) * breath * near + 0.022 * smoothstep(1.1, 0.2, r0);
+		// Each stave has its own life left in it: one still burns, the next is nearly out, and the strokes are broken.
+		vec2 at = (r0 < 0.61 ? back : spin);
+		float life = patchy(at * 3.1 + 7.0) * 1.5 - 0.25 + 0.35 * sin(TIME * 0.5 + atan(at.y, at.x) * 5.0) * patchy(at * 5.0);
+		float torn = smoothstep(0.22, 0.55, patchy(at * 26.0) + life * 0.35);
+		life = clamp(life, 0.26, 1.15);
+		float mist = patchy(q * 1.7 + vec2(TIME * 0.05, -TIME * 0.11)) * patchy(q * 3.9 - vec2(TIME * 0.08, TIME * 0.06));
+		a = (m.r * torn * 0.95 * life + m.g * 0.42 * life * life) * breath * near + 0.10 * mist * smoothstep(1.15, 0.2, r0) * near;
+		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
 	}
-	ALBEDO = tint.rgb * a * 1.6;
+	ALBEDO = mix(tint.rgb, vec3(1.0, 0.86, 0.62), hot * 0.6) * a * (1.6 + hot * 0.9);
 	ALPHA = clamp(a, 0.0, 1.0);
 }

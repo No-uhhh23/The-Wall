@@ -28,5 +28,7 @@ void fragment() {
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.7;
-	EMISSION = col * baked(n, n, way) + own;
+	vec3 lit = baked(n, n, way);
+	lit /= 1.0 + 0.40 * max(lit.r, max(lit.g, lit.b));      // right beside a flame wax and pebbles were white cut-outs
+	EMISSION = col * lit + own;
 }

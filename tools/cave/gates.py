@@ -83,6 +83,34 @@ def picks(shape, ppm, seed, wrap=False):
     return -h
 
 
+def strokes(shape, ppm, L, wrap=False):
+    """Cuts of a chisel, each (x, y, angle, length, width, depth) in metres but the angle: steep on one side, running out at the end."""
+    h = np.zeros(shape, np.float32)
+    for x, y, a, ln, w, d in L:
+        x, y, ln, w = x * ppm, y * ppm, ln * ppm, w * ppm; m = int(ln / 2 + w * 2) + 2; yy, xx = np.mgrid[-m:m + 1, -m:m + 1]; u = (xx * math.cos(a) + yy * math.sin(a)) / (ln / 2); v = (-xx * math.sin(a) + yy * math.cos(a)) / w - .18 * u * u
+        t = np.clip((1 - np.abs(u)) * np.where(u < 0, 6, 1.6), 0, 1); g = (d * t * np.clip(np.where(v < 0, 1 + v / .45, 1 - v), 0, 1)).astype(np.float32); iy, ix = int(y) + yy, int(x) + xx
+        if wrap: np.maximum.at(h, (iy % shape[0], ix % shape[1]), g)
+        else: ok = (iy >= 0) & (iy < shape[0]) & (ix >= 0) & (ix < shape[1]); np.maximum.at(h, (iy[ok], ix[ok]), g[ok])
+    return -h
+
+
+def dressed(r):
+    """How a mason went round the arch: courses of slanting cuts side by side, now one way, now the other. Metres, in the picture."""
+    L = []; way = math.pi * HW; total = 2 * (SPRING + .4) + way
+    for e0, e1, gap, d in ((.42, .80, .078, .009), (.80, 1.20, .082, .009), (1.20, 1.56, .078, .009), (1.98, 2.45, .11, .016), (2.40, 2.95, .13, .019)):
+        t = 0.; lean = r.choice([-1, 1]) * r.uniform(.45, .75); run = 0
+        while t < total * (1 + (e0 + e1) / 2 / HW * .62):
+            k = t / (1 + (e0 + e1) / 2 / HW * .62); t += gap * r.uniform(.75, 1.35); run -= 1
+            if run < 0: run = int(r.integers(7, 22)); lean = math.copysign(r.uniform(.4, .8), -lean); skip = r.random() < .2
+            if skip: continue
+            e = HW + (e0 + e1) / 2 + r.normal() * .03
+            if k < SPRING + .4: x, y, a = -e, k - .4, 0.
+            elif k > SPRING + .4 + way: x, y, a = e, total - k - .4, 0.
+            else: q = math.pi - (k - SPRING - .4) / HW; x, y, a = math.cos(q) * e, SPRING + math.sin(q) * e, -q
+            L.append((x + WIDE / 2, HIGH + LOW - y, a + lean + r.normal() * .09, (e1 - e0) * r.uniform(.9, 1.35), gap * r.uniform(.5, .72), d * r.uniform(.5, 1.3)))
+    return L
+
+
 def cracks(shape, ppm, seed, n):
     """Long splits that wander down the face and branch: their depth."""
     r = np.random.default_rng(seed); im = Image.new('L', shape[::-1]); d = ImageDraw.Draw(im)
@@ -126,7 +154,9 @@ def height(door, i, S=2):
     """The fine relief of one gate in metres, and where dirt lies. Top row = top."""
     W, H = PX * S, PY * S; ppm = W / WIDE; x = (np.arange(W) + .5) / ppm - WIDE / 2; y = HIGH + LOW - (np.arange(H) + .5) / ppm; X, Y = np.meshgrid(x, y); sh = (H, W); s = 1000 + i * 37
     e = np.where(Y < SPRING, np.abs(X), np.hypot(X, Y - SPRING)) - HW; worked = np.clip((2.35 + .35 * noise(sh, 1.1 * ppm, s) - e) / .35, 0, 1) * (e > -1)
-    worn = np.clip(.55 + .75 * noise(sh, 1.3 * ppm, s + 1), 0, 1); h = picks(sh, ppm, s + 2) * worked * (1.05 - worn) * (1.25 + 1.6 * ((e > 0) & (e < 1.8)))      # the band was dressed with a point chisel
+    worn = np.clip(.55 + .75 * noise(sh, 1.3 * ppm, s + 1), 0, 1); h = strokes(sh, ppm, dressed(np.random.default_rng(s + 2))) * np.clip(2.3 - 2.2 * worn, .25, 1.7)      # dressed with the chisel, worn since
+    wav = e + .022 * noise(sh, .8 * ppm, s + 20) + .008 * noise(sh, .2 * ppm, s + 21)
+    for j, (c, w_, d_) in enumerate(((.335, .020, .024), (1.60, .022, .026), (1.93, .018, .018))): h = np.minimum(h, -d_ * np.clip(1 - np.abs(wav - c) / w_, 0, 1) ** .8 * np.clip(.75 + 1.5 * noise(sh, .7 * ppm, s + 22 + j, 3), 0, 1))      # the lines that frame the name, cut with a narrow chisel, gone here and there
     h += .009 * noise(sh, .22 * ppm, s + 3, 5) + .010 * np.minimum(noise(sh, .10 * ppm, s + 4, 3) + .15, 0) * worn      # grain, and pits the ages ate into it
     name = door['title'].removeprefix('The ').upper(); side = [-1, 1][(i * 7 // 3) % 2]
     a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .20); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .06, .36)
@@ -160,7 +190,14 @@ def paint(doors, only=None):
 
 def one(q):
     if q is None:      # the passages: only the pick, 4 by 3.5 metres that tile
-        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 2.2 + (n - .5) * .5; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .3; return q      # (as slopes only: dark, they were a rash of dashes)
+        S = 1; ppm = PX / 4.; r = np.random.default_rng(5); L = []
+        for c in range(8):      # courses round the way, half a metre each: the miner stood and swung, then took a step
+            lean = [-1, 1][c % 2] * r.uniform(.35, .7); y = 0.
+            while y < 3.5:
+                if r.random() < .07: lean = -lean; y += .08
+                if r.random() > .10: L.append(((c + .5) * .5 + r.normal() * .03, y, lean + r.normal() * .08, r.uniform(.42, .66), r.uniform(.050, .080), r.uniform(.012, .028)))
+                y += r.uniform(.085, .16)
+        h = strokes((PY, PX), ppm, L, True) * np.clip(.75 + 9 * (nd.gaussian_filter(np.random.default_rng(6).random((PY, PX)), 30, mode='wrap') - .5) * 3, .15, 1); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.25 + (n - .5) * .4; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .65; return q      # (half as dark as the face's: a little dirt lies in them)
     return encode(*height(*q))
 
 
@@ -196,34 +233,46 @@ ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 _vn = np.vectorize(F.vn, otypes=[float]); vn = lambda x, y, z, s=91: _vn(x, y, z, s); fbm = np.vectorize(F.fbm, otypes=[float])
 
 
+def bent(i, w):
+    """How far the way has turned aside, w deep: nobody at the gate sees its end."""
+    return [-1, 1][(i * 5 // 2) % 2] * 3.5 * ss(-3.6, -9.8, w)
+
+
+WAY = np.linspace(-DEEP - 1, 0, 400); LONG = np.r_[0, np.cumsum(np.hypot(np.diff(WAY), np.diff(3.5 * ss(-3.6, -9.8, WAY))))]; LONG -= LONG[-1]
+paced = lambda w: np.where(w < 0, np.interp(w, WAY, LONG), w)      # w along the way as one walks it, round the bend: so the stone isn't drawn out there
+
+
 def sheet(i, door, A, loose=False):
     """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into."""
     o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
-    world = lambda u, v, w: at + u[..., None] * side + v[..., None] * [0, 1, 0] + w[..., None] * o
+    own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.30, .60), own.uniform(-.045, .045), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
+    def world(u, v, w): t = ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / 3.4, 0, 1); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
     # across: from the left foot over the head to the right foot
     legs = np.linspace(-1., SPRING, 34)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(33, -HW), np.cos(th) * HW, np.full(33, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(33, -1.), np.cos(th), np.full(33, 1.)]; ny = np.r_[np.zeros(33), np.sin(th), np.zeros(33)]
     ci = np.unique(np.r_[np.arange(0, len(cx), step), len(cx) - 1]); cx, cy, nx, ny = cx[ci], cy[ci], nx[ci], ny[ci]
     # outward: up the passage, round the edge, over the face
-    deep = -np.r_[np.linspace(DEEP, 2.2, 18), np.linspace(1.9, .3, 9)]; face = np.r_[np.arange(.30, 1.75, .06), np.arange(1.80, 2.6, .12), np.linspace(2.7, 4.6, 10)]; arc = np.linspace(0, math.pi / 2, 5)
-    if loose: deep = deep[::3]; face = face[::4]; arc = arc[::2]
+    deep = -np.r_[np.linspace(DEEP, 2.2, 18), np.linspace(1.9, .3, 9)]; face = np.r_[np.arange(.30, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
+    if loose: deep = deep[::3]; face = face[::4]; arc = arc[::3]
     e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
     E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
     chip = np.clip(vn(U * 1.7 + k, V * 1.7, k + 5) * 2.6 - .35, 0, 1) * np.where(V < SPRING - .3, ss(.2, .8, V), .38)      # pieces knocked off the edge, fist to head size
-    R = .20 + .26 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5 + .52 * chip; E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
+    R = .20 + .26 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5 + .52 * chip + .07 * vn(U * 3.6 + k, V * 3.6, k + 2.) * np.where(V < SPRING + 9, 1, 0); R = np.maximum(R, .10); E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
     # nothing here was ever true: the way leans, narrows and swells
     wob = .15 * vn(U * .45 + k, V * .45, W * .25) + .05 * vn(U * 1.3, V * 1.3 + k, W * .7); dug = ss(-.2, -1.2, W); hew = dug * (.13 * vn(U * .8, V * .8 + k, W * .75) + .10 * np.abs(vn(U * 1.7 + k, V * 1.7, W * 1.5)) + .22 * ss(-2., -9., W) * vn(U * .5, V * .5, W * .4 + k))
-    out = E + wob - hew * 1.1 + .06 * dug; bend = [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., W)
+    out = E + wob - hew * 1.1 + .06 * dug - .75 * ss(-4.5, -9., W); bend = bent(i, W)
     u, v = U + NX * out + bend, V + NY * out
     # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
-    r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = np.clip(1.25 * vn(U * .55 + k, V * .55, 3. + k) + .45, 0, 1); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
-    H = .15 * roll(.20, .09) * (1 - gone * .75) + .19 * roll(1.76, .10) * (1 - gone * .9) - .09 * ss(.27, .36, r) * ss(1.68, 1.57, r) - .10 * roll(1.97, .07) * (1 - gone * .6)
+    r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = ss(.16, .42, vn(U * .7 + NX * r * .7 + k, V * .7 + NY * r * .7, 3. + k)); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
+    ragged = .06 * vn(U * 2.6 + NX * r * 2.6 + k, V * 2.6 + NY * r * 2.6, 21.) + .03 * vn(U * 7 + NX * r * 7, V * 7 + NY * r * 7 + k, 22.); up_ = V + NY * r; rr = r + ragged
+    H = .17 * ss(.40, .31, rr) * (1 - gone * .75) + hood * ss(1.56, 1.645, rr) * ss(2.24, 2.07, rr) * (1 - np.clip(gone * 1.15, 0, .92)) * (.78 + .34 * np.maximum(NY, 0)) - .12 * ss(.30, .40, rr) * ss(1.68, 1.57, rr)      # a worn inner edge, the band for the name sunk behind it, and a heavy hood standing out over both
+    H = H + .24 * ss(.95, .80, up_ + ragged * 1.5 + .18 * vn(U * .8 + k, r * .8, 23.)) * ss(.2, .36, r) * ss(2.55, 2.38, rr) * (1 - .8 * ss(.1, .5, vn(U * 1.1 + k, r * 1.3, 24.)))      # on feet of thicker stone, what is left of them
     H = H - np.minimum(bite * .8, .22) * np.where((r > .36) & (r < 1.56) & (V + NY * r > SPRING), .22, 1.) + .13 * vn(u * .33 + k, v * .33, 1.) + .05 * vn(u * 1.1 + k, v * 1.1, 2.) - .05 * (v - 3) * .3
     # and at each gate other pieces of the outer roll have broken away (never of the name)
     lost = np.random.default_rng(700 + i); at_ = np.arctan2(NX, NY)
     for _ in range(int(lost.integers(2, 5))):
         ang, wide_, far_ = lost.uniform(-1.9, 1.9), lost.uniform(.16, .40), lost.uniform(1.75, 2.15); d_ = np.hypot(np.where(V < SPRING, np.sign(U) * (math.pi / 2 + (SPRING - V) / 4.), at_) - ang, (r - far_) / 1.5) / wide_
         H = H - lost.uniform(.16, .30) * ss(1.08, .86, d_ + .30 * fbm(u * 1.5 + k, v * 1.5, 13., 7, 3)) * ss(1.38, 1.52, r)
-    H = H - .22 * ss(2.5, 1.95, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
+    H = H - sunk * ss(2.75, 2.3, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
     if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(2.3, 3.3, r), H)
     W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.9; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
     smooth = world(u, v, W)
@@ -235,21 +284,43 @@ def sheet(i, door, A, loose=False):
     if (f[mid] @ o).mean() < 0: T = T[:, [0, 2, 1]]; f = -f
     N = np.zeros_like(sm); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     way = np.r_[0, np.cumsum(np.hypot(np.diff(cx), np.diff(cy)))]; way = np.broadcast_to(way, u.shape); tun = K < 1
-    uv = np.stack([np.where(tun, W / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3.5, (HIGH + LOW - v) / HIGH), np.where(tun, 99, i), ss(-2.4, -9.5, W)], -1).reshape(-1, 4)
+    uv = np.stack([np.where(tun, paced(W) / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3.5, (HIGH + LOW - v) / HIGH), np.where(tun, len(SIGNS), i), ss(-8.6, -11.0, W)], -1).reshape(-1, 4)
     worked = np.where(K == 2, ss(2.6, 1.7, r + .5 * vn(u * .8 + k, v * .8, 6.)), 1.).ravel()
     if loose: return P, T
-    # the passage's own floor, trodden hollow; it runs out under the ground before the gate
-    fw = np.r_[np.linspace(-DEEP, -4, 16), np.linspace(-3.7, 1.0, 19)]; fu = np.linspace(-1, 1, 33); FU, FW = np.meshgrid(fu * (HW + .45), fw); FU = FU + [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., FW); q = world(FU, np.zeros_like(FU), FW); y = np.array([F.ground(x, z, -5., A[0], A[8], A[7], A[3]) for x, z in q.reshape(-1, 3)[:, [0, 2]]]).reshape(FU.shape)
-    q[..., 1] = y + .05 + .50 * np.abs(fu) ** 3.5 * (1 + .8 * vn(FU * .2 + k, FW * .9, 11.)) * ss(-1.1, -2.4, FW) + .10 * np.abs(fu) ** 2.5 * ss(-.6, -1.6, FW) - .5 * ss(-1.7, -.7, FW) * ss(.78, 1., np.abs(fu)) + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .02 * vn(FU * 3 + k, FW * 3, 8.) - .22 * ss(-.4, .9, FW); idx = np.arange(q[..., 0].size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
+    # the passage's own floor, trodden hollow, soil banked against the walls; it runs out under the ground before the gate
+    from scipy.spatial import cKDTree
+    ground = np.vectorize(lambda x, z: F.ground(x, z, -5., A[0], A[8], A[7], A[3]), otypes=[float]); fw = np.r_[np.linspace(-DEEP, -4, 18), np.linspace(-3.75, 1.1, 27)]; fu = np.linspace(-1, 1, 47); fu = np.sign(fu) * np.abs(fu) ** .8; FU, FW = np.meshgrid(fu * (HW + .5), fw); FU = FU + bent(i, FW)
+    q = world(FU, np.zeros_like(FU), FW); y = ground(q[..., 0], q[..., 2]); q[..., 1] = y; flat = q.reshape(-1, 3); near = np.flatnonzero((v.ravel() < 1.6) & (np.arange(n * m) >= m)); tree = cKDTree(P[near])
+    far_, hit = tree.query(flat + [0, .15, 0]); far_ = np.hypot(*(flat - P[near][hit])[:, [0, 2]].T); wall_ = P[near][hit] - at; clear = np.abs(wall_ @ side - bent(i, wall_ @ o)) > np.abs(FU - bent(i, FW)).ravel()
+    gap = np.clip(far_ * (clear | (FW.ravel() > 0)), 0, 3).reshape(FU.shape); lie = vn(FU * 1.1 + k, FW * .8, 11.); bank = (.34 + .26 * lie) * np.clip(1 - gap / (.75 + .35 * vn(FU + k, FW * 1.3, 12.)), 0, 1) ** 1.7 * ss(.55, -.5, FW) * np.where(FW > -.6, ss(1., .85, np.abs(fu)), 1.)
+    q[..., 1] = y + .05 + bank + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .025 * vn(FU * 3 + k, FW * 3, 8.) - .24 * ss(-.4, .9, FW); idx = np.arange(FU.size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; lay = q[..., 1].copy(); q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
+    # how far it is to the other surface (wall to ground, ground to wall): rides on the picture's number, 2.5 m = .4
+    low_ = np.flatnonzero(v.ravel() < 3.); pl = P[low_]; up = ground(pl[:, 0] + o[0] * .25 * (K.ravel()[low_] == 2), pl[:, 2] + o[2] * .25 * (K.ravel()[low_] == 2)); d2, at2 = cKDTree(q[:, [0, 2]]).query(pl[:, [0, 2]]); up = np.where(d2 < .5, np.maximum(up, lay.ravel()[at2]), up); lift = np.ones(n * m); lift[low_] = np.clip((pl[:, 1] - up) / 2.5, 0, 1); uv[:, 2] += lift * .4
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
-    uv2 = np.stack([FW / 4., FU / 3.5, np.full(FU.shape, 99.), ss(-2.4, -9.5, FW)], -1).reshape(-1, 4)
+    uv2 = np.stack([paced(FW) / 4., FU / 3.5, len(SIGNS) + np.clip(gap / 2.5, 0, 1) * .4, ss(-8.6, -11.0, FW)], -1).reshape(-1, 4)
     return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)]      # (2: floor)
 
 
-if __name__ == '__main__':
+def _one_sheet(q): A = _one_sheet.A = getattr(_one_sheet, 'A', None) or layout.arrays(*F.load('/tmp/cave')); return sheet(*q[:2], A, q[2])
+
+
+def sheets(here):
+    """Every gate, fine and coarse, four at a time in a run of its own (Blender can't be split)."""
+    import subprocess, pickle
+    return pickle.loads(subprocess.run([sys.executable, __file__, 'sheets', *[str(i) for i, _ in here]], check=True, stdout=subprocess.PIPE).stdout)
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['sheets']:
+    import pickle; from concurrent.futures import ProcessPoolExecutor; import layout
+    D = json.load(open('/tmp/cave/plan.json'))['doors']; n = [int(a) for a in sys.argv[2:]]
+    with ProcessPoolExecutor(4) as ex: L = list(ex.map(_one_sheet, [(i, D[i], c) for c in (False, True) for i in n]))
+    sys.stdout.buffer.write(pickle.dumps((L[:len(n)], L[len(n):])))
+elif __name__ == '__main__':
     doors = json.load(open('/tmp/cave/plan.json'))['doors']
     if len(sys.argv) > 1:      # one or more alone, lit from the side, to look at
+        if sys.argv[1] == 'way':      # only the passages' picture, into the sheet that is there
+            f = ROOT + '/art/cave/gates.webp'; Image.MAX_IMAGE_PIXELS = None; im = np.array(Image.open(f).convert('RGBA')); im[PY * 6:, PX * 2:] = one(None); Image.fromarray(im, 'RGBA').save(f, quality=93, method=4, exact=True, use_sharp_yuv=True); sys.exit()
         for a in sys.argv[1:]:
             q = one((doors[int(a)], int(a))) / 255.; nx, ny = q[..., 0] * 2 - 1, q[..., 1] * 2 - 1; nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1)); l = np.clip(nx * -.45 + ny * -.5 + nz * .74, 0, 1) * np.clip(.3 + q[..., 2] * 1.4, 0, 1) * (1 - .35 * q[..., 3]); Image.fromarray((l * 230).astype(np.uint8)).save(f'/tmp/cave/gate_{a}.png')
     else: paint(doors); ward()

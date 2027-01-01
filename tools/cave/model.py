@@ -148,16 +148,19 @@ class Things:
         for i, d in enumerate(doors):
             q, o = np.array(d['p'], float), np.array(d['out'], float); side = np.array([o[2], 0, -o[0]]); first = [-1, 1][i % 2]
             for sx in (first, -first)[:1 if i % 3 == 2 else 2] + (first * 2,):      # (the last in the passage: it has depth, and its floor and walls show)
-                deep = abs(sx) > 1; c = q + (side * sx * .5 * r.uniform(1.5, 1.7) - o * r.uniform(3.4, 4.4) if deep else side * sx * r.uniform(3.2, 3.7) + o * r.uniform(1.0, 1.3)); tops = []
+                deep = abs(sx) > 1; c = q + (side * sx * .5 * r.uniform(1.5, 1.7) - o * r.uniform(3.4, 4.4) if deep else side * sx * r.uniform(3.2, 3.7) + o * r.uniform(.70, .95)); tops = []
                 if not s.inside(c[0], c[2]): continue
                 for _ in range(int(r.integers(5, 10))):
                     x, z = c[0] + r.normal() * .22, c[2] + r.normal() * .22; y = s.ground([(x, z)])[0]
                     if np.isnan(y): continue
                     h, w = .05 + .24 * r.random() ** 1.6, r.uniform(.028, .05); b = r.normal(size=2) * .012; n = 9; f = np.array([x, y - .03, z])
                     P, T = lathe([(f, w * 2.4), (f + [0, .035, 0], w * 1.7), (f + [b[0], .07, b[1]], w * 1.12), (f + [b[0], h * .7, b[1]], w), (f + [b[0], h, b[1]], w * 1.04), (f + [b[0], h - .012, b[1]], w * .55), (f + [b[0], h - .02, b[1]], 1e-4)], n)
-                    P += np.repeat(r.normal(size=(1, n, 3)), 7, 0).reshape(-1, 3) * w * .10; lit = r.random() < .6 or not tops; s.parts.append(Part(P, T, layer=2, tint=np.array([.62, .52, .38]) * r.uniform(.75, 1.), emit=np.repeat([0, .0, .0, .01, .035, .06, .06], n) * lit))
+                    P += np.repeat(r.normal(size=(1, n, 3)), 7, 0).reshape(-1, 3) * w * .10; lit = r.random() < .6 or not tops; s.parts.append(Part(P, T, layer=2, tint=np.array([.62, .52, .38]) * r.uniform(.42, .62), emit=np.repeat([0, .0, .0, .01, .05, .10, .10], n) * lit))
                     if lit: t = f + [b[0], h + .022, b[1]]; tops.append(t); P, T = BALLS[1]; s.parts.append(Part(P * [.008, .026, .008] + t, T, layer=7, tint=(1., .66, .28), emit=1.))
-                if tops: m = np.mean(tops, 0); s.lamps.append(dict(kind='lamp', p=(m + o * .25 + [0, .30, 0]).tolist(), c=(1., .62, .30), e=300. if deep else 520., r=.12)); s.flames.append(m.tolist())
+                if tops: m = np.mean(tops, 0); s.lamps.append(dict(kind='lamp', p=(m + o * .15 + [0, .30, 0]).tolist(), c=(1., .62, .30), e=300. if deep else 520., r=.12)); s.flames.append(m.tolist())
+            # one more burns where the passage bends away, low behind the corner: so the way goes on, and isn't a black wall
+            bend = [-1, 1][(i * 5 // 2) % 2]; c = q - o * 8.0 + side * bend * 3.0; y = s.ground([(c[0], c[2])])[0]
+            if s.inside(c[0], c[2]) and not np.isnan(y): s.lamps.append(dict(kind='lamp', p=[c[0], y + .9, c[2]], c=(1., .58, .26), e=150., r=.16))
 
     def rubble(s, doors):
         """What has come off the gates in all that time: chips and lumps heaped against their feet, thinning out to the way."""
@@ -166,14 +169,20 @@ class Things:
             q, o = np.array(d['p'], float), np.array(d['out'], float); side = np.array([o[2], 0, -o[0]])
             for sx in (-1, 1):
                 heaps = r.uniform(2.35, 4.3, 3)
-                for k in range(68):
+                for k in range(104):
                     if k < 34: u, w, z0 = heaps[k % 3] + r.normal() * .38, .25 + abs(r.normal()) * .50, min(.05 + .05 * r.random() ** -.55, .40)
-                    else: u, w, z0 = 2.18 - abs(r.normal()) * .22, -r.uniform(.2, 7.), min(.03 + .035 * r.random() ** -.6, .22)      # along the foot of the passage
+                    else: u, w, z0 = 2.24 - abs(r.normal()) * .30, -abs(r.uniform(-.2, 1) * 6.5), min(.035 + .040 * r.random() ** -.6, .30)      # along the foot of the passage
                     x, _, z = q + side * sx * u + o * w
                     if not s.inside(x, z): continue
                     y = s.ground([(x, z)])[0]
                     if np.isnan(y) or y > q[1] + 1.2: continue
-                    P, T = boulder(r, z0, 2 if z0 > .16 else 1); s.parts.append(Part(P + [x, y + z0 * .10, z], T, flow=.0, wet=.1 + .2 * r.random()))
+                    P, T = boulder(r, z0, 2 if z0 > .16 else 1); s.parts.append(Part(P + [x, y - z0 * .16, z], T, flow=.0, wet=.15 + .3 * r.random()))
+                for _ in range(int(r.integers(2, 5))):      # blocks of the arch itself, long since down and half in the ground
+                    u, w, z0 = r.uniform(2.75, 4.5), r.uniform(.35, .95), r.uniform(.26, .50); x, _, z = q + side * sx * u + o * w
+                    if not s.inside(x, z): continue
+                    y = s.ground([(x, z)])[0]
+                    if np.isnan(y) or y > q[1] + 1.2: continue
+                    P, T = boulder(r, z0, 3 if len(BALLS) > 3 else 2); P = P + [x, y - z0 * .22, z]; s.parts.append(Part(P, T, flow=.0, wet=.2 + .2 * r.random())); s.solid.append((P, T))
 
     def wire(s, a, b, r): P, T = tube([a, (np.array(a) + b) / 2, b], r, 5); s.parts.append(Part(P, T, layer=7))
 
