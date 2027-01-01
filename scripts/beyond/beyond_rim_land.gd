@@ -70,6 +70,8 @@ func setup(terrain: BeyondTerrain) -> void:
 		n.name = part.capitalize()
 		add_child(n)
 		await n.setup(self)
+		if part in ["shores", "regions"]:
+			preload("res://scripts/essentials/near_only.gd").watch(n)
 		if part == "crater":
 			crater = n
 		await Pace.rest("rim: " + part)

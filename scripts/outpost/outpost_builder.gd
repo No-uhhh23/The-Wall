@@ -377,6 +377,7 @@ func _build_town() -> void:
 	town.name = "Town"
 	add_child(town)
 	await town.build(_shaft_xs())
+	preload("res://scripts/essentials/near_only.gd").watch(town)
 	reach.town_height = town.ground.height
 
 

@@ -153,6 +153,7 @@ func follow(eye: Vector3) -> void:
 	for key in _near:
 		if not want.has(key):
 			(_near[key] as MultiMeshInstance3D).multimesh.visible_instance_count = 0
+			(_near[key] as MultiMeshInstance3D).visible = false      # (empty, it was still looked through in every frame)
 	for key: String in want:
 		var ids: PackedInt32Array = want[key]
 		if not _near.has(key):
@@ -172,6 +173,7 @@ func follow(eye: Vector3) -> void:
 			if mm.use_custom_data:
 				mm.set_instance_custom_data(n, _slope(ids[n]))
 		mm.visible_instance_count = ids.size()
+		(_near[key] as MultiMeshInstance3D).visible = true
 
 
 func _slope(i: int) -> Color:
