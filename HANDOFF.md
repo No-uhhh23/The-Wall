@@ -97,9 +97,13 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - The splinters are no voxels any more: `tools/wall/shards.py` cuts every one from flat slabs with planes (scipy), `carve_foot.py <dir> shards maw` paints them,
   `pack_foot.gd -- <dir> shards` writes `foot/shard_0/1.res` (20 s in all; UV = metres across and along). `split` in wall_stone.gdshader draws the cracks and blocks.
 - `bank` in the storm sheets' shader: one unbroken bank along the foot (`MawBank0..2`), low at the way in (`keep_clear`). `tp_sombre` (turf_paint): duller grass up there.
-- Critic (blind, against the painting): 5, 6, 6, 6, 6. Another way of making the rock did not move the score, so stopped as agreed. What holds it back: the hole
-  is flat black and wide where the painting has a narrow ragged cleft with dim green rock in it (the cave's old narrow mouth must not show there); the wall beside
-  it is soft, not crisp upright slabs (cutting the columns by planes as shards.py does would be the way); the last steps before it have smooth heaps, not broken rock.
+- Since Jan 1 (Noah: on until a 9): `shards.py` also cuts the wall beside the hole (`blocks`, upright pillars, and dim blocks lining the hole) and `tall()` cuts the pillars over the
+  whole Wall up to 750 m (`foot/tall_0/1.res`, `carve_foot.py <dir> tall high`); `loose()` makes six broken chunks (`foot/chunk_*.res`) which `Rockfall.strew` lays on the last steps.
+  Detail comes from `art/textures/wall_slate.png` (`slate_tex.py`). `stone()` in `carve_foot.py` is the one place for the stone's colours. `MawGlow` (cave_dressing.gd,
+  maw_glow.gdshader): the cold light far in, gone within 22 m. The pale slits beside the cave's mouth were the rim of the "Lower" face (wall_shape.gd, factor .02 behind the maw).
+- To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
+- After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
+- Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
