@@ -323,7 +323,7 @@ def sleeper():
     P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
     full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
-    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=250000); P = P.astype(float); I = I.astype(int)
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=120000); P = P.astype(float); I = I.astype(int)
     deep = deep[cKDTree(full).query(P)[1]]; man = len(P)
     # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
     h = .13; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)

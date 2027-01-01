@@ -977,7 +977,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	var he: Transform3D = pieces[0][1]
 	var size := he.basis.x.length()
 	var way := Curve3D.new()
-	for q: Vector3 in [Vector3(-0.05, 0.268, -0.16), Vector3(-0.05, 0.252, -0.215), Vector3(-0.05, 0.150, -0.262), Vector3(-0.05, 0.010, -0.285), Vector3(-0.05, -0.040, -0.33), Vector3(-0.055, -0.080, -0.40), Vector3(-0.06, -0.145, -0.50), Vector3(-0.07, -0.255, -0.60), Vector3(-0.08, -0.405, -0.70)]:
+	for q: Vector3 in [Vector3(-0.05, 0.226, -0.17), Vector3(-0.05, 0.218, -0.215), Vector3(-0.05, 0.140, -0.258), Vector3(-0.05, 0.010, -0.285), Vector3(-0.05, -0.040, -0.33), Vector3(-0.055, -0.080, -0.40), Vector3(-0.06, -0.145, -0.50), Vector3(-0.07, -0.255, -0.60), Vector3(-0.08, -0.405, -0.70)]:
 		way.add_point(q)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1253,7 +1253,6 @@ func _village(pieces: Array) -> void:
 		for z: float in [-1.0, 1.0]:
 			box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(-0.35, 1.55, z * 0.97)), Vector3(0.26, 0.34, 0.03), Color.WHITE)
 		box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(1.17, 1.55, 0.1)), Vector3(0.03, 0.34, 0.26), Color.WHITE)
-		_gleam(at * Vector3(0, 1.6, 0), 4.0 * big, Color(1.0, 0.60, 0.24), 0.13)
 		if i > 0 and i % 2 == 0 or i == 1:      # a lantern by the path
 			var pole := Transform3D(Basis(Vector3.BACK, 0.12 * (f - 0.5)), it * (homes[i].lerp(homes[(i + 1) % homes.size()], 0.45)) + Vector3.UP * 1.2)
 			box.call(wood, pole, Vector3(0.09, 2.6, 0.09), plank * 0.7)

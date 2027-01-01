@@ -24,7 +24,7 @@ const MOODS := {
 		"sun": Color(1.0, 0.90, 0.72), "sun_energy": 1.6, "ambient": 0.64, "fx": {"pollen": 0.6}},
 	B.DEEPWOOD: {"fog": Color(0.15, 0.30, 0.36), "density": 0.0016, "horizon": Color(0.66, 0.74, 0.56),
 		"sun": Color(1.00, 0.92, 0.66), "sun_energy": 1.35, "ambient": 0.64, "fx": {"fireflies": 0.7, "pollen": 0.3}},
-	B.FROSTPEAKS: {"fog": Color(0.52, 0.70, 0.96), "density": 0.0012, "horizon": Color(1.00, 0.86, 0.78),
+	B.FROSTPEAKS: {"fog": Color(0.52, 0.70, 0.96), "density": 0.0006, "horizon": Color(1.00, 0.86, 0.78),
 		"sun": Color(0.80, 0.93, 1.16), "sun_energy": 1.7, "ambient": 0.55, "fx": {"snow": 1.0}},
 	B.BADLANDS: {"fog": Color(0.66, 0.60, 0.74), "density": 0.0010, "horizon": Color(0.95, 0.84, 0.74),
 		"sun": Color(1.00, 0.84, 0.62), "sun_energy": 1.75, "ambient": 0.60, "fx": {"dust": 0.8}},
