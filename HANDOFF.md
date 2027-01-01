@@ -7,6 +7,13 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Towards 90 fps in town and beyond (Jan 1)
+Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
+- Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
+  435 m away works out its lamps and sights every 16th frame (`gate_sights.gd`). Cloud, beyond: 3.4-4.3 -> 3.1-3.5 ms.
+- To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
+  times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
+
 ## The frozen wave goes up without holding the game up (Jan 1, thread "Make the land beyond run smoothly")
 
 The uneven spots (-462,-116) and (-558,99) of the lag walk cost nothing themselves: the walk comes from (-395,-1651), and the Unfallen's street was

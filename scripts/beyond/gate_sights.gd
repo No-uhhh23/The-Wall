@@ -2716,6 +2716,18 @@ var _windows: ShaderMaterial
 var _birds: MultiMeshInstance3D
 
 func _process(delta: float) -> void:
+	if _birds:
+		_birds.rotate_y(delta * 0.22)
+	if _skull:      # once round in four minutes
+		_way += delta * 0.026
+		var eye := get_viewport().get_camera_3d()
+		if eye and eye.global_position.distance_to(_swims) < 700.0:
+			_writhe()
+	# From far off only the hour changes them, and slowly: a few times a second is plenty for the twenty gates.
+	var near := get_viewport().get_camera_3d()
+	if near and (Engine.get_process_frames() + get_index()) % 16 != 0 \
+			and Vector2(near.global_position.x - _gate.x, near.global_position.z - _gate.z).length() > VISION + 200.0:
+		return
 	if not _paved.is_empty():
 		var cam := get_viewport().get_camera_3d()
 		if cam and Vector2(cam.global_position.x - _gate.x, cam.global_position.z - _gate.z).length() < 260.0:
@@ -2748,10 +2760,3 @@ func _process(delta: float) -> void:
 		_moon.set_shader_parameter("hides", 0.9 * here * WorldTime.night_amount(WorldTime.hour()))
 	if _halo:
 		_halo.set_shader_parameter("strength", lerpf(0.9, 0.75, WorldTime.night_amount(WorldTime.hour())))
-	if _birds:
-		_birds.rotate_y(delta * 0.22)
-	if _skull:      # once round in four minutes
-		_way += delta * 0.026
-		var eye := get_viewport().get_camera_3d()
-		if eye and eye.global_position.distance_to(_swims) < 700.0:
-			_writhe()

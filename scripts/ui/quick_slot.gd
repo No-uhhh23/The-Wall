@@ -123,8 +123,19 @@ func refresh(delta: float) -> void:
 		_shown = id
 		_glyph.item = PlayerData.item(id) if id != &"" else {}
 	_glyph.modulate.a = 1.0 if id != &"" and PlayerData.count_of(id) > 0 else 0.35
-	queue_redraw()
-	_front.queue_redraw()
+	# Drawn afresh when something changed or the wait runs; else ten times a second is plenty.
+	_redraw -= delta
+	var now := [id, PlayerData.count_of(id), _tell > 0.0, size]
+	var sip := body.get_node_or_null("Sip") as Sip if is_instance_valid(body) else null
+	if _redraw <= 0.0 or now != _last or (sip and sip.wait_left() > 0.0):
+		_redraw = 0.1
+		_last = now
+		queue_redraw()
+		_front.queue_redraw()
+
+
+var _redraw := 0.0
+var _last := []
 
 
 func _text(on: Control, f: Font, at: Vector2, t: String, px: int, col: Color) -> void:
