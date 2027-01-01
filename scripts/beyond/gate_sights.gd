@@ -2199,7 +2199,10 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			var tall := rng.randf_range(0.7, 1.4) * (0.75 + thick) * (1.7 if far and (a > 84.0 or absf(r - 9.0) > 30.0) else 1.15 if far else 1.0)
 			if tall < 0.3:
 				continue
-			var key := Vector2i(int(far and (a > 84.0 or absf(r - 9.0) > 30.0)), 0 if r < 0.0 else 1)
+			var wide: bool = far and (a > 84.0 or absf(r - 9.0) > 30.0)
+			# In squares, so that what is behind you isn't worked out: 10 to 12 m near the stair, 45 m further off.
+			var side := 45.0 if far else 12.0
+			var key := Vector3i(int(wide), int(floor(a / side)), int(floor(r / side)) + (100 if far else 0))
 			if not lots.has(key):
 				lots[key] = []
 			lots[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.15, tall, tall * 1.15)), q)),
@@ -2208,7 +2211,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 		return
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/glass_grass.gdshader")
-	for key: Vector2i in lots:
+	for key: Vector3i in lots:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -2222,6 +2225,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 		sea.multimesh = mm
 		sea.material_override = m
 		sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sea.extra_cull_margin = 1.0      # it sways
 		sea.visibility_range_end = 260.0
 		add_child(sea, true)
 		await get_tree().process_frame
