@@ -1374,7 +1374,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	soft.distance_fade_begin = 300.0
 	soft.distance_fade_length = 80.0
 	add_child(soft)
-	_by_hour.append([soft, 34.0, 6.0])
+	_by_hour.append([soft, 17.0, 5.0])
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
 		_gleam(she * Vector3(0.0465 + s * 0.036, 1.676, -0.402), size * 0.030, COLOUR, 1.1)
 		var tear := MeshInstance3D.new()

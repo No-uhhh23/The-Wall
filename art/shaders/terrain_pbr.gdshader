@@ -720,7 +720,7 @@ void fragment() {
 				vec2 ahead_ = normalize(old_way[min(way_count - 1, 1)] - old_way[0]);
 				vec2 on_ = way_;
 				if (way_.x < 0.01) on_ = vec2(dot(p.xz - old_way[0], ahead_), ahead_.x * (p.z - old_way[0].y) - ahead_.y * (p.x - old_way[0].x));      // before its first stone it runs straight on
-				float u = (on_.x + (nm.b - 0.5) * 1.2 + (nf.b - 0.5) * 0.10) / mix(1.05, 0.40, log_);
+				float u = (on_.x + mix((nm.b - 0.5) * 1.2 + (nf.b - 0.5) * 0.10, (nm.b - 0.5) * 0.22 + (nf.b - 0.5) * 0.03, step(0.5, wb.x))) / mix(1.05, 0.40, log_);
 				float row_ = floor(u);
 				float shift_ = fract(sin(row_ * 91.7) * 437.5);
 				float v_ = on_.y / mix(1.7, 30.0, log_) + shift_ * (1.0 - log_) + 0.5 * log_ + (nf.r - 0.5) * 0.05 * (1.0 - log_);
@@ -731,12 +731,12 @@ void fragment() {
 				to1 = -ahead_ * (fract(u) - 0.5) * 2.0;
 				lie_ = ahead_;
 			}
-			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5) * laid;
+			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5 * (1.0 - log_)) * laid;
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
 			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
 			if (log_ > 0.5) {      // grey wood gone dark with wet, its grain along the log
 				float grain_ = noise4(vec2(dot(p.xz, vec2(-lie_.y, lie_.x)) * 0.35, dot(p.xz, lie_) * 5.0 + who.x * 40.0), 1.3).g;
-				slab = mix(vec3(0.075, 0.058, 0.040), vec3(0.24, 0.205, 0.155), smoothstep(0.25, 0.75, grain_)) * (0.65 + 0.6 * who.y);
+				slab = mix(vec3(0.095, 0.075, 0.053), vec3(0.20, 0.17, 0.125), smoothstep(0.25, 0.75, grain_)) * (0.55 + 0.7 * who.y) * (0.45 + 0.75 * smoothstep(0.05, 0.42, rim_));      // round: dark where it turns under
 			}
 			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, mix(vec3(0.07, 0.095, 0.05), vec3(0.030, 0.026, 0.028), wb.y), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
 			float near_ = 1.0 - smoothstep(9.0, 26.0, dist);
