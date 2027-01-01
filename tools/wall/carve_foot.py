@@ -295,9 +295,10 @@ def shards():
         v = np.where(v < 0, d, -9.).max(-1)
         return np.where(np.abs(x) > 148., np.maximum(out(x, y) + at(S, x, y), at(F, x, y)), v)
     (P, N, W, L, UV), solid = sh.build(front)
-    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6), (-90.3, 32.4, 1.8, 2.6, 3.4)):                # a gap between blocks that one could drop into and not leave (way_out_test)
+    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6), (-91.4, 33.4, 1.8, 3.8, 4.0), (26., 10.2, .2, 1.1, 1.7)):                # a gap between blocks that one could drop into and not leave (way_out_test)
         q = np.array([[cx + a * hx, cy + b * hy, cd + e * hx] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)])
         solid = np.concatenate([solid, q[np.array([[2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])]])
+        for h in np.arange(cy - hy, cy + hy, .9): solid = np.concatenate([solid, [[[cx - hx, h, cd - hx], [cx + hx, h, cd - hx], [cx + hx, h, cd + hx]], [[cx - hx, h, cd - hx], [cx + hx, h, cd + hx], [cx - hx, h, cd + hx]]]])      # nobody fits in it from below either
     g = 1.7; x, y, d = np.meshgrid(np.arange(-154, 154, g), np.arange(-12, 240, g), np.arange(-6, 62, g), indexing='ij')
     occ = (great(x, y, d) < 0).astype('f4')
     # the slabs themselves, by points strewn inside them
