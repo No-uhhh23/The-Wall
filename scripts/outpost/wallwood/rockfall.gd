@@ -63,6 +63,74 @@ static func shapes() -> Dictionary:
 	return _set
 
 
+## Before the fissure it is the split stone of the great splinters themselves, flat and sharp (tools/wall/shards.py, loose()).
+const SPLIT := 125.0
+
+static func broken() -> Array[ArrayMesh]:
+	if not _set.has("split"):
+		var mat := TheWall.split_material(400.0)
+		var out: Array[ArrayMesh] = []
+		for k in 6:
+			var m := (load("res://scripts/wall/foot/chunk_%d.res" % k) as ArrayMesh).duplicate() as ArrayMesh
+			m.surface_set_material(0, mat)
+			out.append(m)
+		_set["split"] = out
+	return _set["split"]
+
+
+## Broken blocks all over the heaps beside the opening, great ones low down, so that one climbs between rocks and not past hills of grit.
+static func strew(parent: Node3D, list: Array, seed_value: int, height: Callable, keep_clear: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var body := StaticBody3D.new()
+	body.name = "StrewnBody"
+	parent.add_child(body)
+	var set := broken()
+	var lots: Array = []
+	for k in set.size() * 2:
+		lots.append([])
+	for c: Vector3 in list:
+		if absf(c.x) > SPLIT:
+			continue
+		for k in int(c.z * c.z * 0.5):
+			var p := Vector2(c.x + rng.randf_range(-1.15, 1.15) * c.z, c.y + rng.randf_range(-0.1, 1.05) * c.z)
+			var h := heap(list, p.x, p.y)
+			var s := lerpf(0.5, 2.6, pow(rng.randf(), 2.2))
+			if (h < 0.05 and rng.randf() < 0.6) or keep_clear.call(p, s * 1.3):
+				continue
+			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.4), rng.randf() * TAU, rng.randfn(0, 0.4))) * Basis.from_scale(Vector3(1.15, 0.85, 1.0) * s)
+			var at := Vector3(p.x, float(height.call(p.x, p.y)) + h - 0.15 * s, p.y)
+			var kind := rng.randi() % set.size()
+			(lots[kind + (set.size() if p.x > 0.0 else 0)] as Array).append(Transform3D(b, at))
+			if s > 0.9:
+				var hull := ConvexPolygonShape3D.new()
+				var pts := PackedVector3Array()
+				for v: Vector3 in set[kind].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					if not pts.has(b * v):
+						pts.append(b * v)
+				hull.points = pts
+				var cs := CollisionShape3D.new()
+				cs.shape = hull
+				cs.position = at
+				body.add_child(cs)
+		await Pace.rest("rockfall: strew")
+	for k in lots.size():
+		if (lots[k] as Array).is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = set[k % set.size()]
+		mm.instance_count = lots[k].size()
+		for i in lots[k].size():
+			mm.set_instance_transform(i, lots[k][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Strewn%d" % k
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 330.0
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (it lies in the maw's own shade)
+		parent.add_child(mmi)
+
+
 ## The same, once they have been cut (shapes() has been waited for).
 static func known() -> Dictionary:
 	return _set
@@ -179,7 +247,7 @@ static func cover(parent: Node3D, list: Array, seed_value: int, height: Callable
 ## keep_clear, as for sites(): the stones that rolled out also stay off what it names.
 static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, keep_clear := Callable()) -> void:
 	var set: Dictionary = await shapes()
-	var great: Array[ArrayMesh] = set.great
+	var split := broken()
 	var small: Array[ArrayMesh] = set.small
 	var root := Node3D.new()
 	root.name = "Rockfall"
@@ -194,7 +262,8 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, 
 		var c: Vector2 = s[0]
 		var size: float = s[1]
 		var lots := {}
-		var mid := great[1 + 2 * (rng.randi() % 4)]      # one shape of each size in a heap, turned every way: few things to draw
+		var great: Array[ArrayMesh] = split if absf(c.x) < SPLIT else set.great as Array[ArrayMesh]
+		var mid := great[(1 + 2 * (rng.randi() % 4)) % great.size()]      # one shape of each size in a heap, turned every way: few things to draw
 		var knee := small[rng.randi() % small.size()]
 		var fist := small[rng.randi() % small.size()]
 		var slab := great[rng.randi() % great.size()]

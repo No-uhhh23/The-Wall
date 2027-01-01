@@ -25,27 +25,30 @@ def plane(n, through):
     n = np.array(n, float); n /= np.linalg.norm(n)
     return [*n, -float(n @ np.array(through, float))]
 
-def slab(r, L, hw, ht, tip, back):
+def slab(r, L, hw, ht, tip, back, rough=1.):
     """One slab in its own space: x across, y through, z along to the point. Faces with a mark: 0 split face, 1 worn edge."""
-    k = ht * r.uniform(.15, .4)
+    k = ht * r.uniform(.04, .14)
     p = [plane([L, 0, hw - tip], [hw, 0, 0]), plane([-L, 0, hw + tip], [-hw, 0, 0]),
          plane([r.normal(0, .05), 1, (ht - k) / L], [0, ht, 0]), plane([r.normal(0, .05), -1, (ht - k) / L], [0, -ht, 0]),
-         plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.9, .9), 1], [tip, 0, L * .985])]
+         plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.9, .9), 1], [tip, 0, L * .995])]
     # one flank breaks back in a second plane, as stone does
     s = r.choice([-1, 1]); z = r.uniform(.45, .75) * L
     p.append(plane([s * L * .6, 0, hw], [s * (hw + (s * tip - hw) * z / L) * .93, 0, z]))
-    for _ in range(r.integers(3, 6)):                              # chips knocked off its edges, here and there
+    for _ in range(int(r.integers(3, 6) * rough)):                 # chips knocked off its edges, here and there
         z = r.uniform(.02, .9) * L; f = z / L; s, t = r.choice([-1, 1]), r.choice([-1, 1])
         at = np.array([s * (hw + (s * tip - hw) * f), t * (ht + (k - ht) * f), z])
-        deep = min(hw, ht * 2) * r.uniform(.10, .30) * (1 - .6 * f)
+        deep = min(hw, ht * 2) * r.uniform(.10, .30) * (1 - .6 * f) * rough ** .5
         n = np.array([s * r.uniform(.5, 1), t * r.uniform(.5, 1), r.uniform(-.55, .55)]); n /= np.linalg.norm(n)
         p.append(plane(n, at - n * deep))
     mid = np.array([tip * .12, 0, L * .12])
     if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): mid = np.array([0, 0, -back * .5])
     if any(np.dot(q[:3], mid) + q[3] > -.02 for q in p): return []
+    return worn(r, p, mid, np.clip(.055 * hw, .12, .42))
+
+def worn(r, p, mid, b):
     first = block(p, mid)
     # every hard edge is worn a hand's width: that line of light is what makes it read as stone
-    more = []; b = np.clip(.055 * hw, .12, .42)
+    more = []
     for i in range(len(first)):
         for j in range(i):
             n1, r1 = first[i]; n2, r2 = first[j]
@@ -82,37 +85,174 @@ def sheaf(r, a, ax, L, th, fl, turn, n):
         q = ax + v * (r.normal(0, .035) - side * th / L * .55) + u * (r.normal(0, .025) - lay * fl / L * .4); q /= np.linalg.norm(q)
         w = v - q * (v @ q); w /= np.linalg.norm(w)
         hw = th * r.uniform(.26, .52)
-        out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.20, .36), hw * r.uniform(-.7, .7)))
+        out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.26, .48), hw * r.uniform(-.7, .7)))
     return out
 
-def build():
+def chunk(r, w, h, back, lean, rough=1.):
+    """One upright block of the Wall, x across, y up, z out to its front (at 0): flat broken faces, corners knocked off."""
+    j = lambda s: r.normal(0, s)
+    p = [plane([lean[0] + j(.05), lean[1] + j(.05), 1], [0, 0, 0]), plane([0, 0, -1], [0, 0, -back]),
+         plane([1, j(.05), j(.06)], [w, 0, 0]), plane([-1, j(.05), j(.06)], [-w, 0, 0]),
+         plane([j(.10), 1, j(.14)], [0, h, 0]), plane([j(.10), -1, j(.14)], [0, -h, 0])]
+    # its front broke in two or three planes, never one
+    s = r.choice([-1, 1]); p.append(plane([s * r.uniform(.2, .8), j(.08), 1], [s * w * r.uniform(.45, .85), 0, 0]))
+    s = r.choice([-1, 1]); p.append(plane([j(.10), s * r.uniform(.2, .7), 1], [0, s * (h - w * r.uniform(.2, .6)), 0]))
+    for _ in range(r.integers(3, 6)):
+        s, t = r.choice([-1, 1]), r.choice([-1, 1]); n = np.array([s * r.uniform(.2, 1), t * r.uniform(.1, 1), r.uniform(.3, 1)]); n /= np.linalg.norm(n)
+        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36) * rough))
+    return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
+
+def ledges(r, out, x, y, d, w, h, s, big, most=3):
+    """What is left of the sheets that split off a pillar's front: broken plates, a step prouder than it."""
+    for _ in range(int(r.integers(0, most))):
+        a, b = w * r.uniform(.16, .36), min(h * r.uniform(.10, .34), w * 1.1)
+        u, v = r.uniform(-1, 1) * (w / 2 - a * .8), r.uniform(-1, 1) * (h / 2 - b)
+        out.append((np.array([x + u, y + v, d + s[0] * u + s[1] * v + r.uniform(.5, 1.9) * big]), a, b, 3.5 * big, -np.array(s[:2]) + r.normal(0, .06, 2), 2.))
+
+def blocks(r, face):
+    """The Wall beside the opening as great upright blocks, stacked in columns, and behind the splinters the dim steps of the
+    hole's own sides. face(x, y): how far the carved rock stands out. Gives (origin, half w, half h, thickness, lean, light)."""
+    out = []; x = -366.
+    while x < 366.:
+        w = r.uniform(11., 25.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
+        own = r.uniform(-2.5, 4.5); turn = r.normal(0, .10)      # tall pillars, each its own depth, with deep cracks between
+        while y < (232. if abs(xc) < 150. else 120.):
+            h = w * r.uniform(1.1, 3.6); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+            half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+            low = float(np.max(maw.hole_half(np.array([yc - h / 2, yc, yc + h / 2]))))
+            if abs(xx - mid) - w / 2 < low - 1.5 and low > -3.: continue
+            if float(maw.cleft(np.array(xx), np.array(yc))) < w * .5 + 5.: continue
+            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
+            ok = f > -3.
+            if ok.mean() < .7 or 140. < abs(xx) + w / 2 < 160. and r.random() < .3: continue
+            if r.random() < .55 * maw.ss(330., 372., abs(xx)): continue      # further off the plain Wall takes over, block by block
+            A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
+            s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
+            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.5, 1.3)
+            out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
+            ledges(r, out, xx, yc, d, w, h, s, 1.)
+    # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
+    x = -68.
+    while x < 68.:
+        w = r.uniform(4.5, 9.5); xc = x + w / 2; x += w * .96; y = -6. - r.uniform(0, 8)
+        while y < 150.:
+            h = w * r.uniform(1.2, 3.2); yc = y + h / 2; y += h * .97
+            half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
+            if abs(xc - mid) > half + 10.: continue
+            gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
+            if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
+            d = np.percentile(f, 66) + r.uniform(.3, 2.6)
+            out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.11 + .88 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
+    return out
+
+def tall(r, face):
+    """The great face over the foot: the same pillars, three times as big, up to where the storm begins."""
+    out = []; x = -600.
+    while x < 600.:
+        w = r.uniform(20., 50.); xc = x + w / 2; x += w * .975; y = (226. if abs(xc) < 150. else 112.) - r.uniform(0, 40)
+        own = r.uniform(-5., 7.); turn = r.normal(0, .09)
+        while y < 750.:
+            h = w * r.uniform(1.2, 4.2); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
+            if r.random() < maw.ss(520., 760., yc) * .9: continue
+            gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 7) * h); f = face(xx + gx, yc + gy)
+            A = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], 1); s = np.linalg.lstsq(A, f.ravel(), rcond=None)[0]
+            s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
+            d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64) + own + r.uniform(-1., 3.)
+            out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
+            ledges(r, out, xx, yc, d, w, h, s, 2.2)
+    return out
+
+def build_tall(face):
+    r = np.random.default_rng(77); P, N, W, UV = [], [], [], []
+    for o, w, h, back, lean, _ in tall(np.random.default_rng(31), face):
+        shift = r.uniform(0, 90, 2)
+        for m, c, wn in chunk(r, w, h, back, lean):
+            if m[2] < -.9: continue
+            c = c + o
+            for t in fine(c, 90.):
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                e = (t - o) * .42; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3)
+                UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
+    return np.concatenate(P), np.concatenate(N), np.array(W).ravel(), np.concatenate(UV)
+
+def build(face):
     """All slabs: arrays pos, normal, worn, light, along (metres across and along), triangles' slab; and the plain hulls."""
     r = np.random.default_rng(4031)
     P, N, W, S, UV, solid = [], [], [], [], [], []
     count = 0
+    for o, w, h, back, lean, light in blocks(np.random.default_rng(907), face):
+        f = chunk(r, w, h, back, lean, 1. if light > 1 else 2.0); count += 1
+        if light < 1:      # inside they hang and stand crooked
+            g = r.normal(0, .10); g = np.array([[np.cos(g), -np.sin(g), 0], [np.sin(g), np.cos(g), 0], [0, 0, 1.]])
+            f = [(g @ m, c @ g.T, wn) for m, c, wn in f]
+        shift = r.uniform(0, 90, 2)
+        for m, c, wn in f:
+            if m[2] < -.9: continue
+            c = c + o
+            if ((np.abs(c[:, 0]) < 13.) & (c[:, 1] < 14.)).any(): print('in the way', o)
+            tri = [c[[0, i, i + 1]] for i in range(1, len(c) - 1)]
+            if c[:, 1].min() < 30.: solid += tri
+            for t in fine(c, 26.):
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                e = t - o; across = e[:, 0] if abs(m[0]) < .75 else e[:, 2]
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3); S.append([light] * 3)
+                UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
+    print(count, 'blocks', len(P), 'triangles')
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
+        r = np.random.default_rng(5200 + k)                       # each its own chance: a change to one leaves the others as they are
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 20, 'sheaf': 0, 'root': 3, 'small': 3, 'tooth': 4, 'row': 5}[kind]
+        n = {'giant': 12, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
-        if kind == 'small': th, fl = th * 1.15, fl * 1.5
-        for o, q, v, u, l, hw, ht, tip in sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n):
-            f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26.)
+        if kind == 'small': th, fl = th * 1.15, fl * 1.9
+        if kind == 'giant': L *= 1.17; cut = max(cut, .92); th *= 1.32; fl *= 1.2
+        parts = sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n)
+        if kind == 'giant':      # heavy: wedges as thick as they are wide, and round its root the broken ends of the beds it was torn from
+            mid = parts[0][0]      # what split off it lies proud of it, step on step
+            parts = [(o + u * ((o - mid) @ u) * .4 + v * ((o - mid) @ v) * .1, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
+            for j in range(11):
+                o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.55, 1.15)
+                at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
+                q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
+                parts.append((at + q * L * cut * r.uniform(.03, .27) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.24, .46), th * r.uniform(.18, .34), None))
+        for o, q, v, u, l, hw, ht, tip in parts:
+            if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
+            else:
+                for _ in range(12):      # never one whose point was knocked off
+                    f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., 1.35 if kind == 'giant' else 1.)
+                    if f and max(c[:, 2].max() for _, c, _ in f) > .94 * l: break
             if not f: continue
             R = np.stack([v, u, q], 1)
             ring = [(R @ m, o + c @ R.T, w, c) for m, c, w in f]
             allp = np.concatenate([x[1] for x in ring])
             if ((np.abs(allp[:, 0]) < 11.) & (allp[:, 1] < 13.)).any(): continue      # the way in stays open
             count += 1
-            most = 4.5 if kind in ('giant', 'tooth') else 7.
+            most = 10. if kind in ('giant', 'tooth') else 14.
             shift = r.uniform(0, 90, 2)
             for m, c, w, loc in ring:
                 for t in ([c[[0, i, i + 1]] for i in range(1, len(c) - 1)] if c[:, 1].min() < 30. else []): solid.append(t)
                 for t in fine(c, most):
                     if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
-                    e = t - o; s = light if light >= 1 else light * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .24, 1.)      # those behind come out of the dark, they do not hang in it
+                    e = t - o; s = light if light >= 1 else max(light, .32) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
                     P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); S.append(list(np.broadcast_to(s, 3)))
                     UV.append(np.stack([e @ v * .8 + e @ u * .6 + shift[0], e @ q + shift[1]], 1))
     print(count, 'slabs', len(P), 'triangles')
     return [np.concatenate(z).astype('f8') if np.ndim(z[0]) > 1 else np.array(z, 'f8').ravel() for z in (P, N, W, S, UV)], np.array(solid)
+
+def loose(k):
+    """One broken block that lies about (half a size of 1): corners, flat normals, worn, uv. Rockfall strews them before the opening."""
+    r = np.random.default_rng(600 + k); P, N, W, UV = [], [], [], []
+    for j in range(2 if k % 2 else 1):
+        f = chunk(r, r.uniform(.8, 1.1) * (1 - .35 * j), r.uniform(.55, 1.2) * (1 - .3 * j), r.uniform(1.2, 1.9), r.normal(0, .25, 2))
+        turn = np.linalg.qr(np.eye(3) + r.normal(0, .35 * j, (3, 3)))[0]; off = np.array([.8 * j, -.3 * j, .75])
+        if np.linalg.det(turn) < 0: turn[0] *= -1
+        for m, c, w in f:
+            m = turn @ m; c = c @ turn.T + off
+            for i in range(1, len(c) - 1):
+                t = c[[0, i, i + 1]]
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                a = np.argsort(-np.abs(m))[1:]; a.sort()
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); UV.append(t[:, a] * 1.9 + 11. * k)
+    return np.concatenate(P), np.concatenate(N), np.array(W).ravel(), np.concatenate(UV)
