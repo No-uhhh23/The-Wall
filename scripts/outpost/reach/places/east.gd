@@ -386,7 +386,7 @@ static func finish_shipyard(root: Node3D, reach: Reach) -> void:
 		root.add_child(TownFx.smoke(Vector3(on.x, ReachShape.ground(on.x, on.y) + 1.2, on.y)))
 	var c := ReachPlaces.at("shipyard")
 	var gate := Vector2(c.x - 15.0, ReachShape.road(c.x - 15.0) + 5.0)
-	Carving.place(Carving.post(root, Vector3(gate.x, ReachShape.ground(gate.x, gate.y) - 0.05, gate.y), 150.0, "The Last Shipyard"), "The Last Shipyard", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(gate.x, ReachShape.ground(gate.x, gate.y) - 0.05, gate.y), 150.0, "The Last Shipyard", 0.0, true), "The Last Shipyard", Vector3(c.x, 0, c.y))
 	for q: Vector2 in [Vector2(-9.6, 14.5), Vector2(0, -8.0), Vector2(14.0, -8.0)]:
 		TownFx.light(root, Vector3(c.x + q.x, ReachShape.ground(c.x, c.y) + 2.6, c.y + q.y), Color(1, 0.68, 0.38), 1.5, 13.0)
 	for q: Vector3 in [Vector3(-15.0, 5.0, 15.0), Vector3(-14.0, 5.0, -9.0), Vector3(15.0, 5.0, 14.0)]:      # what the bright grass and the Wall throw back at her sides
@@ -645,7 +645,7 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 		sunlit(n)
 		reach.sway(n, 0.07 + 0.02 * (k % 3), 0.35 + 0.06 * k)
 	var s := Vector2(c.x - 13.0, ReachShape.road(c.x - 13.0) + 4.5)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Kite Meadow"), "Kite Meadow", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Kite Meadow", 0.0, true), "Kite Meadow", Vector3(c.x, 0, c.y))
 
 
 ## Thin new cloth in the wind: the sun comes through it, and no weather has bleached it yet.
@@ -789,7 +789,7 @@ static func draw_wreck_b(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wrec
 static func finish_wreck_a(root: Node3D, _reach: Reach) -> void:
 	var c := ReachPlaces.at("wreck_a")
 	var s := Vector2(c.x - 14.0, ReachShape.road(c.x - 14.0) + 4.6)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Wreck Orchard"), "Wreck Orchard", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Wreck Orchard", 0.0, true), "Wreck Orchard", Vector3(c.x, 0, c.y))
 
 
 # ---------------------------------------------------------------- the cloth mills
@@ -923,7 +923,7 @@ static func finish_mill_a(root: Node3D, reach: Reach) -> void:
 	_sails(root, reach, 0)
 	var c := ReachPlaces.at("mill_a")
 	var s := Vector2(c.x - 14.0, ReachShape.road(c.x - 14.0) + 4.6)
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "The Cloth Mills"), "The Cloth Mills", Vector3(c.x + 75.0, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "The Cloth Mills", 0.0, true), "The Cloth Mills", Vector3(c.x + 75.0, 0, c.y))
 static func finish_mill_b(root: Node3D, reach: Reach) -> void: _sails(root, reach, 1)
 static func finish_mill_c(root: Node3D, reach: Reach) -> void: _sails(root, reach, 2)
 
@@ -1164,4 +1164,4 @@ static func finish_beacon(root: Node3D, reach: Reach) -> void:
 	turn.add_child(spot)
 	reach.anim.spin(turn, Vector3(0, 0.07, 0))
 	var s := Vector2(c.x - 12.5, c.y + 3.2)      # beside the end of the road
-	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon"), "The Far Beacon", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon", 0.0, true), "The Far Beacon", Vector3(c.x, 0, c.y))

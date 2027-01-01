@@ -126,10 +126,12 @@ void fragment() {
 	float side = 0.0;
 	float rut = 0.0;
 	float soft = 0.0;
+	float blob = 0.0;
+	float lane_side = 1.0;
 	float tuft = 0.0;
 	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
 	if (earth_here) {
-		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.42 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
+		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
 		earth_here = max(lane_dirt * (1.0 - near_e), step(-0.075, into) * near_e) > 0.0;
 	}
 	if (earth_here) {
@@ -139,7 +141,9 @@ void fragment() {
 		if (lane.g > 0.0) {
 			float off = (lane.r - 0.5) * 8.0 + (sn_noise(xz * 0.31 + 17.0) - 0.5) * 0.9 + (sn_noise(xz * 1.3 + 3.0) - 0.5) * 0.16;
 			soft = smoothstep(0.30, 0.62, sn_fbm(xz * 0.13 + 57.0));
-			rut = (1.0 - smoothstep(0.05, 0.34, abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
+			lane_side = off < 0.0 ? -1.0 : 1.0;
+			blob = smoothstep(0.36, 0.66, sn_noise(xz * 0.47 + 5.0 + 23.0 * step(0.0, off)) * 0.75 + sn_noise(xz * 1.7 + 41.0) * 0.25);      // here it has run together, there it is dry
+			rut = (1.0 - smoothstep(0.05, mix(0.28, 0.62, blob), abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
 			crown = (1.0 - smoothstep(0.18, 0.48, abs(off))) * lane.g;
 			side = smoothstep(1.15, 1.75, abs(off)) * lane.g;
 			// the crown greens over where the lane is quiet
@@ -197,15 +201,15 @@ void fragment() {
 		if (dirt > 0.01) {
 			// chips of stone, washed out of the wheel tracks and thrown to the sides
 			if (close > 0.01) {
-				float where_k = smoothstep(0.42, 0.66, sn_fbm(xz * 0.8 + 11.0)) * 0.5 + 0.35 * crown + 0.55 * side;
+				float where_k = smoothstep(0.46, 0.68, sn_fbm(xz * 0.8 + 11.0)) * (0.35 + 0.35 * crown + 0.6 * side);      // in drifts, bare earth between them
 				if (where_k > 0.0) {
 					vec3 k1 = voronoi(xz / 0.062 + sn_noise(xz * 3.0));
 					vec3 k2 = voronoi(xz / 0.19 + 5.0);
 					float s1 = (1.0 - smoothstep(0.24, 0.42, k1.x)) * step(1.0 - 0.75 * where_k, fract(k1.z * 7.7));
 					float s2 = (1.0 - smoothstep(0.20, 0.36 , k2.x + 0.12 * fract(k2.z * 5.0))) * step(1.0 - 0.28 * where_k, fract(k2.z * 13.1));
-					vec3 kc = mix(dirt_color.rgb * 0.72, vec3(0.42, 0.395, 0.35), 0.35 + 0.5 * fract(k1.z * 3.3));
+					vec3 kc = mix(dirt_color.rgb * 0.62, vec3(0.33, 0.30, 0.255), 0.35 + 0.5 * fract(k1.z * 3.3));
 					dc = mix(dc, kc * (1.05 - k1.x * 0.8), s1 * close * 0.75);
-					dc = mix(dc, mix(vec3(0.27, 0.255, 0.23), vec3(0.43, 0.40, 0.35), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7), s2 * close * 0.85);
+					dc = mix(dc, mix(vec3(0.20, 0.175, 0.145), vec3(0.335, 0.30, 0.25), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7), s2 * close * 0.85);
 					stones = mix(stones, 0.55, s1 * close);
 					stones = mix(stones, 0.95, s2 * close);
 				}
@@ -219,14 +223,19 @@ void fragment() {
 			float low = smoothstep(0.60, 0.68, sn_fbm(xz * vec2(0.17, 0.21) + 91.0) + 0.10 * (n2 - 0.5) + 0.05 * rut);
 			float wetness = rut * low;
 			dc = mix(dc, dc * vec3(0.62, 0.59, 0.57), smoothstep(0.02, 0.6, wetness));
-			pool = smoothstep(0.56, 0.74, wetness + (dents - 0.5) * 0.34) * dirt;
+			float shore = wetness * mix(0.25, 1.12, blob) + (dents - 0.5) * 0.50 + (crumb - 0.5) * 0.22 + (sn_noise(xz * 0.83 + 13.0) - 0.5) * 0.85;      // broken up, never a strip
+			// never both ruts at once: a matched pair of puddles looks laid out
+			shore -= 0.55 * smoothstep(0.02, -0.06, (sn_noise(xz * 0.10 + 7.0) - 0.5) * lane_side);
+			float level = smoothstep(0.988, 0.997, normalize(v_world_normal).y);      // water does not stand on a slope
+			dc = mix(dc, dc * vec3(0.62, 0.585, 0.56), smoothstep(0.15, 0.80, shore) * level);      // mud round it
+			pool = smoothstep(0.64, 1.16, shore) * 0.88 * dirt * level;
 		}
 		dc = mix(dc, c, creep);
 		float lip = (1.0 - smoothstep(0.02, 0.15, into)) * near_e;      // in the shade of the turf, and full of roots
-		dc *= 1.0 - 0.42 * lip;
+		dc *= 1.0 - 0.26 * lip;
 		c = mix(c, dc, dirt);
 		hgt = mix(hgt, stones, dirt);
-		c = mix(c, vec3(0.135, 0.108, 0.074), pool);
+		c = mix(c, vec3(0.092, 0.072, 0.048), pool);
 		hgt = mix(hgt, 0.0, pool);
 	}
 
@@ -314,6 +323,6 @@ void fragment() {
 	float fade = 1.0 - smoothstep(10.0, 40.0, length(VERTEX));
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * bump_strength * 0.03 * fade, det));
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool * 0.92));
-	ROUGHNESS = mix(1.0, 0.14, pool);
-	SPECULAR = 0.34 * pool;
+	ROUGHNESS = mix(1.0, 0.13, pool);
+	SPECULAR = 0.35 * pool;
 }

@@ -13,6 +13,7 @@ const FONT := "res://scenes/ui/fonts/Cinzel-Bold.ttf"
 const LOOKS := {
 	"stone": {"depth": 0.07, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.1, 0.085, 0.075), "inlay": Color(0.95, 0.72, 0.36), "amount": 0.93, "glow": 0.55},
 	"slab": {"depth": 0.035, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.36, 0.34, 0.31), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
+	"slab_old": {"depth": 0.05, "floor": Color(0.13, 0.115, 0.10), "wall": Color(0.22, 0.20, 0.175), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
 	# signs: cut deep with sloping sides, and the bottom of every letter limed
 	# pale, whole and even (Noah: the wood is worn, the words never are)
 	"wood": {"depth": 0.023, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.27, 0.17, 0.1), "inlay": Color(0.97, 0.88, 0.66), "amount": 1.0, "glow": 0.8},
@@ -444,11 +445,11 @@ static func _plank(tm: TownMesh, size: Vector3, surface: String, text: String) -
 		tm.box(Vector3.ZERO, size, surface, Vector3.ZERO, false)
 
 
-static func _words(root: Node3D, size: Vector3, text: String, both: bool, look: String, reach: float) -> void:
+static func _words(root: Node3D, size: Vector3, text: String, both: bool, look: String, reach: float, tint := Color(0, 0, 0, 0)) -> void:
 	var room := room_on(Vector2(size.x, size.y))
 	for side in (2 if both else 1):
 		var b := Basis(Vector3.UP, PI * side)
-		cut(root, Transform3D(b, b * Vector3(0, 0, size.z * 0.5 + 0.002)), text, room, look, reach)
+		cut(root, Transform3D(b, b * Vector3(0, 0, size.z * 0.5 + 0.002)), text, room, look, reach, tint)
 
 
 ## The room for words on a slab() this big.
@@ -543,7 +544,8 @@ static func slab(tm: TownMesh, xf: Transform3D, size: Vector3, surface: String, 
 
 ## A board held between two legs, so both its faces can be read whole, standing
 ## on the ground at `at`, facing yaw (degrees).
-static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0.0) -> Node3D:
+## old: out on the open land, where nobody has painted it for years: grey split wood, legs that lean.
+static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0.0, old := false) -> Node3D:
 	var longest := 0
 	for l in text.split("\n"):
 		longest = maxi(longest, l.length())
@@ -554,6 +556,25 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
 	parent.add_child(root)
 	var tm := TownMesh.new()
+	if old:
+		var J: GDScript = load("res://scripts/outpost/town/joinery.gd")
+		var n := absi(hash(text)) % 1000
+		var lean := (n % 7 - 3) * 0.011
+		root.transform.basis = root.transform.basis * Basis(Vector3.BACK, lean)
+		tm.weather()
+		for sx: float in [-1.0, 1.0]:
+			var x := sx * (w * 0.5 + 0.02)
+			J.beam(tm, Vector3(x + sx * 0.06, -0.5, 0.02 * sx), Vector3(x, 1.98 + h * 0.4 + 0.12 * ((n / 7) % 3) * (0.5 + sx * 0.5), -0.115), 0.17, 0.15, "timber_old", n + int(sx), {"arris": 0.03})
+			for y: float in [1.55 - h * 0.28, 1.55 + h * 0.28]:      # the pegs that hold it
+				tm.tube([Vector3(x - sx * 0.05, y, -0.1), Vector3(x - sx * 0.05, y, 0.075)], [0.02, 0.024], "timber_old", 7)
+			tm.add_shape(TownMesh.box_shape(Vector3(0.16, 2.4, 0.16)), Transform3D(Basis(), Vector3(x, 0.9, -0.05)), "timber")
+		slab(tm, Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(w + 0.24, h, 0.085), "timber", n)
+		tm.commit(root, "Legs")
+		var on := Node3D.new()
+		on.position.y = 1.55
+		root.add_child(on)
+		_words(on, Vector3(w + 0.1, h, 0.085), text, true, "wood", REACH, Color(0.70, 0.62, 0.47))
+		return root
 	for sx: float in [-1.0, 1.0]:
 		tm.box(Vector3(sx * (w * 0.5 + 0.045), 0.75, 0), Vector3(0.13, 2.3, 0.13), "timber", Vector3(0, 0, sx * 0.6), true)
 	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.38, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
@@ -564,14 +585,14 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 
 
 ## A low standing stone with the words in both faces.
-static func stone(parent: Node, at: Vector3, yaw: float, text: String) -> Node3D:
+static func stone(parent: Node, at: Vector3, yaw: float, text: String, old := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "NameStone"
-	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.03), at)
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.075 if old else 0.03), at)
 	parent.add_child(root)
 	var tm := TownMesh.new()
 	var shape := TownMesh.new()
-	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape)
+	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape, old)
 	tm.commit(root, "Foot")
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(3.1, 1.9, 0.5)
@@ -579,7 +600,7 @@ static func stone(parent: Node, at: Vector3, yaw: float, text: String) -> Node3D
 	shape.commit(root, "Slab")
 	for side in 2:
 		var b := Basis(Vector3.UP, PI * side)
-		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.45, 1.0), "slab", 60.0)
+		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.02, 1.1) if old else Vector2(2.45, 1.0), "slab_old" if old else "slab", 60.0)
 	return root
 
 
