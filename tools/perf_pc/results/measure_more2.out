@@ -66,3 +66,136 @@ PART beyond 0 (-339, -159) | layer /root/Beyond/StoryBeyond/@CanvasLayer@376 sav
 PART beyond 0 (-339, -159) | soft shadow filter                       saves  -2.6 /  -0.8 /  -2.5
 PART done
 [main watch] NO FRAME for 20 s. Last piece: 'chest: shape', loading screen false, worker jobs 0
+== town1: 422 s
+PART town 1 (-16, -67) facing 0: frame 13.7, drawing on the processor 4.4, card 9.6
+PART town 1 (-16, -67) facing 90: frame 13.3, drawing on the processor 4.5, card 11.2
+PART town 1 (-16, -67) facing 180: frame 15.6, drawing on the processor 5.2, card 10.7
+PART town 1 (-16, -67) facing 270: frame 16.6, drawing on the processor 5.6, card 11.1
+PART town 1 (-16, -67) facing 270, all on: frame 16.3, drawing on the processor 5.4, card 11.3 | 2452 draws, 10.9 M triangles
+PART town 1 (-16, -67) split: builders 0.2, scripts 4.2, physics 1.9, late 1.8, rest 8.4
+PART town 1 (-16, -67) | the land (no 3D at all)                  saves   7.8 /   4.4 /  11.4
+PART town 1 (-16, -67) | whole game paused                        saves   4.8 /   0.3 /  -0.3
+PART town 1 (-16, -67) | SSAO                                     saves   0.2 /   0.1 /   2.3
+PART town 1 (-16, -67) | people and creatures                     saves   2.0 /   0.8 /   0.4
+PART town 1 (-16, -67) | sun shadows                              saves   1.6 /   1.0 /   2.0
+PART town 1 (-16, -67) | physics at 60                            saves   1.9 /   0.1 /   0.1
+PART town 1 (-16, -67) | 5/6 of the lines (900 for 1080)          saves  -0.1 /  -0.1 /   1.4
+PART town 1 (-16, -67) | layer /root/Main/EssentialsHud           saves   0.9 /   0.1 /  -0.1
+PART town 1 (-16, -67) | skeletons                                saves   0.9 /   0.7 /   0.0
+PART town 1 (-16, -67) | HUD                                      saves   0.9 /   0.1 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/WallbonesTable/Wallbones saves   0.7 /   0.2 /  -0.0
+PART town 1 (-16, -67) | finer models (LOD threshold x2)          saves   0.4 /   0.0 /   0.7
+PART town 1 (-16, -67) | sun shadows, half the reach              saves   0.6 /   0.4 /  -2.9
+PART town 1 (-16, -67) | sun shadow map 2048 for 4096             saves  -0.1 /   0.1 /   0.5
+PART town 1 (-16, -67) | shadows of fields (MultiMesh)            saves   0.4 /   0.1 /   0.5
+PART town 1 (-16, -67) | shadows of buildings (Shadow nodes)      saves   0.5 /   0.2 /   0.3
+PART town 1 (-16, -67) | shadow splits blended                    saves   0.5 /   0.2 /   0.2
+PART town 1 (-16, -67) | lamps and spots                          saves   0.2 /   0.4 /   0.4
+PART town 1 (-16, -67) | sun shadows, 2 splits for 4              saves   0.4 /   0.3 /  -0.5
+PART town 1 (-16, -67) | SSAO 1 blur for 2                        saves  -0.0 /  -0.0 /   0.3
+PART town 1 (-16, -67) | glow                                     saves   0.1 /  -0.0 /   0.3
+PART town 1 (-16, -67) | small pictures in pictures               saves  -0.1 /  -0.1 /   0.3
+PART town 1 (-16, -67) | layer /root/Essentials/Notices           saves   0.2 /  -0.0 /   0.1
+PART town 1 (-16, -67) | layer /root/Main/RuneStation             saves   0.0 /  -0.0 /   0.2
+PART town 1 (-16, -67) | layer /root/Main/GuardStation            saves   0.2 /   0.0 /  -0.0
+PART town 1 (-16, -67) | SSAO very low, 1 blur                    saves  -0.1 /  -0.0 /   0.2
+PART town 1 (-16, -67) | shadows of single things under 2 m past 30 m saves   0.2 /   0.0 /   0.2
+PART town 1 (-16, -67) | sky                                      saves  -0.9 /  -0.5 /   0.2
+PART town 1 (-16, -67) | layer /root/Main/QuestCorner             saves   0.2 /  -0.0 /   0.1
+PART town 1 (-16, -67) | animation players                        saves  -1.3 /  -0.6 /   0.2
+PART town 1 (-16, -67) | layer /root/Main/OutpostHosts/@CanvasLayer@8093 saves  -0.2 /  -0.1 /   0.2
+PART town 1 (-16, -67) | layer /root/Main/AnvilStation            saves   0.2 /   0.0 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/SideQuestScene/@CanvasLayer@9275 saves   0.1 /  -0.0 /  -0.1
+PART town 1 (-16, -67) | FSR 2 (plain stretch)                    saves  -0.1 /  -0.0 /   0.1
+PART town 1 (-16, -67) | particles                                saves   0.1 /  -0.0 /   0.1
+PART town 1 (-16, -67) | fog                                      saves  -0.0 /  -0.0 /   0.1
+PART town 1 (-16, -67) | painterly finish                         saves   0.1 /   0.0 /  -0.1
+PART town 1 (-16, -67) | layer /root/Essentials/KeysAndAccessibility saves   0.1 /   0.1 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/GameMenu                saves   0.1 /   0.0 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/HUD                     saves  -0.0 /  -0.0 /   0.1
+PART town 1 (-16, -67) | layer /root/Main/Player/SkillCaster/SkillBar saves  -0.1 /  -0.1 /   0.1
+PART town 1 (-16, -67) | people's shadows past 30 m               saves  -0.2 /  -0.1 /   0.1
+PART town 1 (-16, -67) | layer /root/Loading                      saves   0.1 /   0.0 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/SeamStation             saves  -0.2 /  -0.0 /   0.1
+PART town 1 (-16, -67) | lamps' shadows                           saves   0.0 /  -0.1 /   0.1
+PART town 1 (-16, -67) | layer /root/Essentials/LootFeed          saves   0.1 /   0.0 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/LowHealth               saves   0.1 /   0.1 /  -0.3
+PART town 1 (-16, -67) | layer /root/Main/Player/PlayerCombatInput/CombatHud/DeathWords saves  -0.1 /  -0.1 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/OutpostMerchants/ShopMenu saves  -0.3 /  -0.1 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/SideQuestScene/@CanvasLayer@9338 saves  -0.2 /  -0.0 /   0.0
+PART town 1 (-16, -67) | layer /root/Main/StashMenu               saves  -0.3 /  -0.2 /   0.0
+PART town 1 (-16, -67) | people's shadows                         saves  -0.1 /   0.1 /   0.0
+PART town 1 (-16, -67) | layer /root/Secrets/@CanvasLayer@316     saves  -0.0 /  -0.0 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/OutpostHosts/@CanvasLayer@8078 saves  -0.0 /   0.0 /  -0.0
+PART town 1 (-16, -67) | SSAO very low                            saves  -0.0 /  -0.0 /  -0.1
+PART town 1 (-16, -67) | layer /root/Main/DayNight/ClockHud       saves  -0.3 /  -0.1 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/RangeStation            saves  -0.2 /   0.1 /  -0.0
+PART town 1 (-16, -67) | layer /root/Main/SongbookMenu            saves  -0.3 /  -0.1 /  -0.1
+PART town 1 (-16, -67) | layer /root/Main/Player/PlayerCombatInput/CombatHud saves  -0.4 /  -0.2 /  -0.1
+PART town 1 (-16, -67) | layer /root/Main/SongbookMenu/@CanvasLayer@9916 saves  -0.2 /  -0.1 /  -0.1
+PART town 1 (-16, -67) | soft shadow filter                       saves  -6.3 /  -1.1 /  -0.2
+PART done
+== beyond1: 347 s
+PART beyond 1 (-431, -1065) facing 0: frame 11.5, drawing on the processor 3.6, card 6.4
+PART beyond 1 (-431, -1065) facing 90: frame 11.8, drawing on the processor 3.6, card 5.6
+PART beyond 1 (-431, -1065) facing 180: frame 12.7, drawing on the processor 4.1, card 7.2
+PART beyond 1 (-431, -1065) facing 270: frame 12.5, drawing on the processor 4.1, card 7.3
+PART beyond 1 (-431, -1065) facing 180, all on: frame 13.6, drawing on the processor 4.2, card 7.2 | 1918 draws, 4.2 M triangles
+PART beyond 1 (-431, -1065) split: builders 0.2, scripts 3.8, physics 1.3, late 1.5, rest 6.7
+PART beyond 1 (-431, -1065) | the land (no 3D at all)                  saves   6.3 /   3.4 /   7.1
+PART beyond 1 (-431, -1065) | whole game paused                        saves   5.3 /   0.9 /  -0.0
+PART beyond 1 (-431, -1065) | physics at 60                            saves   1.1 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | sun shadows                              saves   1.0 /   0.6 /   0.8
+PART beyond 1 (-431, -1065) | sun shadows, 2 splits for 4              saves   0.8 /   0.4 /   0.2
+PART beyond 1 (-431, -1065) | layer /root/Beyond/EssentialsHud         saves   0.7 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | HUD                                      saves   0.6 /   0.1 /   0.0
+PART beyond 1 (-431, -1065) | SSAO                                     saves   0.3 /   0.1 /   0.6
+PART beyond 1 (-431, -1065) | particles                                saves   0.5 /   0.1 /   0.0
+PART beyond 1 (-431, -1065) | FSR 2 (plain stretch)                    saves   0.5 /   0.2 /   0.0
+PART beyond 1 (-431, -1065) | lamps and spots                          saves   0.4 /   0.4 /   0.0
+PART beyond 1 (-431, -1065) | sun shadows, half the reach              saves   0.4 /   0.3 /   0.1
+PART beyond 1 (-431, -1065) | people and creatures                     saves   0.4 /   0.2 /   0.1
+PART beyond 1 (-431, -1065) | skeletons                                saves   0.4 /   0.2 /   0.1
+PART beyond 1 (-431, -1065) | soft shadow filter                       saves  -3.4 /  -1.3 /   0.4
+PART beyond 1 (-431, -1065) | glow                                     saves   0.1 /   0.0 /   0.3
+PART beyond 1 (-431, -1065) | shadows of fields (MultiMesh)            saves   0.3 /   0.2 /   0.2
+PART beyond 1 (-431, -1065) | finer models (LOD threshold x2)          saves  -0.1 /  -0.0 /   0.3
+PART beyond 1 (-431, -1065) | layer /root/Beyond/@CanvasLayer@10029    saves   0.2 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | people's shadows past 30 m               saves   0.2 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/Player/SkillCaster/SkillBar saves   0.2 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/QuestCorner           saves   0.2 /   0.1 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Secrets/@CanvasLayer@316     saves   0.2 /   0.0 /  -0.0
+PART beyond 1 (-431, -1065) | people's shadows                         saves   0.2 /   0.1 /   0.1
+PART beyond 1 (-431, -1065) | fog                                      saves   0.1 /   0.0 /   0.1
+PART beyond 1 (-431, -1065) | sun shadow map 2048 for 4096             saves  -0.2 /  -0.1 /   0.1
+PART beyond 1 (-431, -1065) | layer /root/Beyond/SideQuestScene/@CanvasLayer@12213 saves   0.1 /   0.0 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/SongbookMenu/@CanvasLayer@12317 saves   0.1 /   0.0 /   0.1
+PART beyond 1 (-431, -1065) | layer /root/Essentials/LootFeed          saves   0.1 /   0.0 /  -0.1
+PART beyond 1 (-431, -1065) | SSAO very low                            saves  -0.0 /  -0.0 /   0.1
+PART beyond 1 (-431, -1065) | sky                                      saves  -0.0 /   0.0 /   0.1
+PART beyond 1 (-431, -1065) | layer /root/Beyond/HUD                   saves  -0.2 /  -0.1 /   0.1
+PART beyond 1 (-431, -1065) | layer /root/Beyond/SideQuestScene/@CanvasLayer@12208 saves   0.1 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | SSAO very low, 1 blur                    saves   0.1 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | shadow splits blended                    saves   0.1 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | painterly finish                         saves   0.0 /  -0.0 /   0.1
+PART beyond 1 (-431, -1065) | layer /root/Beyond/Player/PlayerCombatInput/CombatHud/DeathWords saves   0.1 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/StoryBeyond/@CanvasLayer@377 saves  -0.0 /   0.0 /   0.1
+PART beyond 1 (-431, -1065) | SSAO 1 blur for 2                        saves   0.0 /   0.0 /  -0.0
+PART beyond 1 (-431, -1065) | small pictures in pictures               saves   0.0 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/SongbookMenu          saves   0.0 /   0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/StoryBeyond/@CanvasLayer@376 saves  -0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Loading                      saves  -0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/SideQuestScene/Towns/@CanvasLayer@12227 saves   0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/LowHealth             saves  -0.1 /  -0.1 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/FallenNotes/@CanvasLayer@12300 saves  -0.1 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/GameMenu              saves  -0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | lamps' shadows                           saves   0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | animation players                        saves  -0.1 /  -0.1 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Essentials/KeysAndAccessibility saves  -0.0 /  -0.0 /   0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/DayNight/ClockHud     saves  -0.1 /  -0.0 /  -0.0
+PART beyond 1 (-431, -1065) | shadows of buildings (Shadow nodes)      saves  -0.1 /   0.0 /  -0.0
+PART beyond 1 (-431, -1065) | shadows of single things under 2 m past 30 m saves  -0.1 /  -0.0 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Essentials/Notices           saves  -0.0 /   0.0 /  -0.0
+PART beyond 1 (-431, -1065) | layer /root/Beyond/Player/PlayerCombatInput/CombatHud saves  -0.1 /  -0.0 /  -0.1
+PART beyond 1 (-431, -1065) | 5/6 of the lines (900 for 1080)          saves  -0.2 /   0.0 /  -0.2
+PART done
