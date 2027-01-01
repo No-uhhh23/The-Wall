@@ -245,11 +245,13 @@ void fragment() {
 	// The land across the lake stands in it upside down, drawn out by the waves.
 	float hit = 0.0;
 	vec3 mirror_col = vec3(0.0);
-	if (mirror > 0.0 && FRONT_FACING && fres > 0.035) {
+	float glass = max(mirror, still * 0.9);      // the fen before its gate lies as still as a mirror
+	fres = mix(fres, max(fres, 0.10 + 0.60 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5)), still);
+	if (glass > 0.0 && FRONT_FACING && fres > 0.035) {
 		vec3 calm = normalize(vec3(-slope.x * 0.45, 1.0, -slope.y * 0.45));
 		vec3 ray = reflect(-VIEW, normalize((VIEW_MATRIX * vec4(calm, 0.0)).xyz));
 		vec3 m = mirrored(VERTEX, ray, depth_tex, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-		hit = m.z * mirror * (1.0 - foam);
+		hit = m.z * glass * (1.0 - foam);
 		mirror_col = textureLod(screen_tex, m.xy, 1.0).rgb;
 	}
 	vec3 transmitted = below * trans;

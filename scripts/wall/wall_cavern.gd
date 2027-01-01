@@ -74,7 +74,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array) -> void:
 	var model := CaveModel.new()
 	model.name = "Model"
 	add_child(model)
-	await model.build(_body)
+	await model.build(_body, spawns)
 	CaveDressing.dress(self)
 	await Pace.rest("cavern: dressing")
 	for k in mini(spawns.size(), _door_spots.size()):

@@ -70,13 +70,14 @@ func _backs() -> void:
 					var w := r * Cloth.ANGLES + k
 					rad[w] = maxf(rad[w], d)
 		rad = _behind(_mend(rad))
+		var drape := _drape(rad)
 		var layer := ids.size()
 		for r in Cloth.SLICES:
 			for k in Cloth.ANGLES:
-				strip.set_pixel(k, layer * Cloth.SLICES + r, Color(rad[r * Cloth.ANGLES + k], 0, 0))
+				strip.set_pixel(k, layer * Cloth.SLICES + r, Color(drape[r * Cloth.ANGLES + k], 0, 0))
 		ids.append(m.id)
 		var irons := _irons(load("res://models/mounts/tack_%s.res" % String(look.beast)) if look.kind == "beast" else load(String(look.model)) if look.has("model") else null, home, size)
-		out[m.id] = {"stirrup": irons, "layer": layer, "mid": mid, "seat": at, "rad": rad}
+		out[m.id] = {"stirrup": irons, "layer": layer, "mid": mid, "seat": at, "rad": rad, "drape": drape}
 		print("%-10s stirrup %s" % [m.id, irons])
 		print("%-10s saddle %.2f above its pivot; back there %.2f, half width behind %.2f" % [m.id, at.y, rad[int(Cloth.AHEAD / Cloth.LONG * (Cloth.SLICES - 1)) * Cloth.ANGLES],
 			rad[int((Cloth.AHEAD + 0.6) / Cloth.LONG * (Cloth.SLICES - 1)) * Cloth.ANGLES + Cloth.ANGLES / 4]])
@@ -205,6 +206,28 @@ func _mend(rad: PackedFloat32Array) -> PackedFloat32Array:
 				out[r * A + k] = n[n.size() / 2]
 			else:                                # above: no edge of the saddle may come through
 				out[r * A + k] = maxf(rad[r * A + k], n[-1])
+	return out
+
+
+## The shape cloth takes over it: it bridges small steps (a bedroll, a buckle, shaggy wool) instead of following each.
+func _drape(rad: PackedFloat32Array) -> PackedFloat32Array:
+	const A := Cloth.ANGLES
+	var out := rad.duplicate()
+	for turn in 3:
+		var was := out.duplicate()
+		for r in Cloth.SLICES:
+			for k in A:
+				var here := was[r * A + k]
+				if here <= 0.0:
+					continue
+				var sum := 0.0
+				var most := 0.0
+				for n: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+					var x := was[clampi(r + n.x, 0, Cloth.SLICES - 1) * A + posmod(k + n.y, A)]
+					x = x if x > 0.0 else here
+					sum += x
+					most = maxf(most, x)
+				out[r * A + k] = maxf(most, here) if turn == 0 else here * 0.4 + sum * 0.15
 	return out
 
 

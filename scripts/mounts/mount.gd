@@ -318,19 +318,19 @@ func ground_y(x: float, z: float, from := -INF) -> float:
 		# A floor laid over the land (an arch's court, a bridge) counts.
 		var land: float = gen.height_at(x, z)
 		if is_inside_tree():
-			var on := _floor_hit(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
+			var on := floor_hit(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
 			if on and (on.normal as Vector3).y > 0.75:
 				return on.position.y
 		return land
 	if is_inside_tree():
-		var hit := _floor_hit(Vector3(x, 500, z), Vector3(x, -500, z))
+		var hit := floor_hit(Vector3(x, 500, z), Vector3(x, -500, z))
 		if hit:
 			return hit.position.y
 	return global_position.y
 
 
 ## What lies below, past everybody who stands or lies there: a mount whose rider dies would else climb onto them.
-func _floor_hit(from: Vector3, to: Vector3, mask := 0xFFFFFFFF) -> Dictionary:
+func floor_hit(from: Vector3, to: Vector3, mask := 0xFFFFFFFF) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
 	var past: Array[RID] = []
 	if _body:
@@ -723,7 +723,7 @@ func _on_its_own(delta: float) -> void:
 
 ## The height of what lies under a place, up to `room` metres above or below it: NAN for nothing, or a wall.
 func floor_under(p: Vector3, room: float) -> float:
-	var hit := _floor_hit(p + Vector3.UP * room, p - Vector3.UP * room)
+	var hit := floor_hit(p + Vector3.UP * room, p - Vector3.UP * room)
 	return NAN if hit.is_empty() or (hit.normal as Vector3).y < 0.35 else (hit.position as Vector3).y
 
 
