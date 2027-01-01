@@ -297,6 +297,18 @@ def seam(face, stones):
                 g = r.normal(0, .22); v, u = v * np.cos(g) + u * np.sin(g), u * np.cos(g) - v * np.sin(g); ht = T * r.uniform(.34, .55)
                 o = np.array([x, y, max(lo, hi, deep(x, y)) * .6 + .4 * min(lo, hi)]) - q * l * .2 + u * (r.uniform(.2, 1.6) - ht * .8)
                 out.append((1., o, q, l, [(o, q, v, u, l, T, ht, T * r.uniform(-.6, .6), 1. if r.random() < .4 else r.uniform(.66, .9))]))
+    # And on into the cave: smaller and more worn with every step, over its edge, so that no line shows where the one rock ends.
+    for s in (-1, 1):
+        for j in range(46):
+            y = -3. + 74. * ((j + r.uniform(0., 1.)) / 46.) ** 1.15; into = r.uniform(0., 1.); T = r.uniform(1.5, 2.6) + 2.0 * into
+            x = float(maw.cave_mid(np.array(y))) + s * (float(maw.cave_half(np.array(y))) + 1.2 + T * .5 + 9. * into)
+            a = r.normal(0, .2) + .16 * s; q = np.array([-np.sin(a) * 1., np.cos(a), r.uniform(-.22, .05)]); q = q * r.choice([1, 1, -1]); q /= np.linalg.norm(q)
+            v = np.cross(q, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, q); u *= np.sign(u[2]); g = r.normal(0, .5) - s * .5; v, u = v * np.cos(g) + u * np.sin(g), u * np.cos(g) - v * np.sin(g)
+            z = float(face(np.array([x]), np.array([y]))[0])
+            if z < -3.5: continue      # no rock there to lie on
+            T *= .8; l = T * r.uniform(3., 5.2); o = np.array([x, y, z - T * .25]) - q * l * .35
+            out.append((.49, o, q, l,      # (black from afar: build(), wall_stone)
+                [(o, q, v, u, l, T, T * r.uniform(.45, .65), T * r.uniform(-.6, .6), r.uniform(.8, 1.))]))
     return out
 
 def build(face):
@@ -374,7 +386,7 @@ def build(face):
                 for t in ([c[[0, i, i + 1]] for i in range(1, len(c) - 1)] if c[:, 1].min() < 30. else []): solid.append(t)
                 for t in fine(c, most):
                     if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
-                    e = t - o; s = light if light >= 1 else max(light, .48) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
+                    e = t - o; s = light if light >= 1 else .05 if light == .49 else max(light, .48) * np.clip((t - np.array(a)) @ np.array(ax) / L * 1.3 - .08, .6, 1.)      # those behind come out of the dark, they do not hang in it
                     P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([w] * 3); S.append(list(np.broadcast_to(s, 3)))
                     b1 = np.cross(q, m); b1 = b1 / np.linalg.norm(b1) if np.linalg.norm(b1) > .25 else v; b2 = np.cross(m, b1)      # laid flat on every face: no streaks
                     UV.append(np.stack([e @ b1 + shift[0], e @ b2 * np.sign(b2 @ q + 1e-9) + shift[1]], 1))
