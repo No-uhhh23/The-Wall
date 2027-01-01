@@ -433,6 +433,7 @@ void fragment() {
 	float smoulder = 0.0;
 	float way_fire = 0.0;
 	float slabs_ = 0.0;
+	float charred = 0.0;
 	if (wb.y > 0.05 && rockiness < 0.99) {
 		// The Ashen lands: the crust has split, and it still burns down there.
 		float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.16), abs(nm.b - 0.47 + (nf.g - 0.5) * 0.18) + 0.006);
@@ -684,7 +685,7 @@ void fragment() {
 				}
 				split = min(split, (sqrt(a2) - sqrt(a1)) * (s == 0 ? 1.0 : 1.6));
 			}
-			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
+			float vein = smoothstep(0.012 + 0.045 * nm.r * nm.r, 0.0, split) * smoothstep(0.46, 0.70, nf.r + (nm.g - 0.5) * 0.9);
 			vec3 deep = mix(vec3(0.012, 0.060, 0.11), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
 			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.70 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
 			float close_ = 1.0 - smoothstep(9.0, 26.0, dist);
@@ -835,7 +836,8 @@ void fragment() {
 			vec4 d3 = noise4(p.zx + 19.0, 0.115);
 			float split_ = smoothstep(0.0085, 0.002, abs(d3.g - 0.5 + (d1.g - 0.5) * 0.05)) * smoothstep(0.50, 0.60, d3.b) * (1.0 - smoothstep(45.0, 110.0, dist));
 			way_fire = max(way_fire, split_ * deed_ * smoothstep(0.98, 0.60, far_) * 0.8);
-			result.n = normalize(result.n + vec3(d1.g - 0.5, 0.0, d1.a - 0.5) * 0.7 * deed_);
+			charred = deed_;
+			result.n = normalize(result.n + vec3(d1.g - 0.5, 0.0, d1.a - 0.5) * 0.35 * deed_);
 		} else {      // trodden: the turf torn to mud, and the pits of its feet, a pool in the deepest
 			float torn = deed_ * smoothstep(0.42, 0.62, nm.r * 0.5 + d1.r * 0.5 + 0.10 * (1.0 - far_));
 			result.albedo = mix(result.albedo, vec3(0.055, 0.040, 0.026) * (0.7 + 0.6 * d2.r), torn * 0.85);
@@ -947,16 +949,18 @@ void fragment() {
 	wet = max(wet, glaze * 0.92);      // the old ice shows the sky
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
 	SPECULAR = mix(mix(0.04, 0.6, wet), 0.15, glaze);      // (the evening's orange may lie on the ice, never cover its blue)
+	ROUGHNESS = mix(ROUGHNESS, 1.0, charred);      // soot gives no sun back: a low one drew rows of red dots on it
+	SPECULAR *= 1.0 - charred;
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
-	EMISSION += c * vec3(0.30, 0.95, 1.25) * glaze * mix(0.42, 0.08, night_amount);      // light goes into the ice and comes out blue
+	EMISSION += c * vec3(0.30, 0.95, 1.25) * glaze * mix(0.22, 0.08, night_amount);      // light goes into the ice and comes out blue
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, way_fire)) * way_fire * 2.4 * (1.0 - rockiness);
 	ALBEDO *= 1.0 - 0.6 * way_fire;
 	if (giant_deed.w > 2.5) {      // the cold fire in its ribs lies on the snow and goes down into the ice
 		vec3 to_heart = vec3(giant_deed.x, giant_step.x, giant_deed.y) - p;
 		float near_ = 1.0 - smoothstep(0.0, giant_deed.z, length(to_heart));
-		EMISSION += (c * 0.8 + 0.06) * vec3(0.10, 0.52, 1.35) * near_ * near_ * (0.35 + 0.65 * max(dot(wn, normalize(to_heart)), 0.0)) * mix(1.5, 0.9, night_amount);
+		EMISSION += (c * 0.8 + 0.06) * vec3(0.10, 0.52, 1.35) * near_ * near_ * (0.35 + 0.65 * max(dot(wn, normalize(to_heart)), 0.0)) * mix(3.4, 1.6, night_amount);
 	}
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
