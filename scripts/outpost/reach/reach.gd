@@ -488,8 +488,13 @@ func _strew(side: float, k: int) -> void:
 	body.name = "Boulders"
 	for q in 4:
 		var mine: Array = list.filter(func(e: Array) -> bool: return e[0] == q).map(func(e: Array) -> Transform3D: return e[1])
-		if not mine.is_empty():
-			_many(self, _crags[q][0], mine, 900.0).material_override = _crag_look
+		# The stones one steps over are the same rocks a tenth as large: in a group of their own, which is told so
+		# (lod_bias), or each of two hundred is drawn with every triangle of a crag.
+		for some: Array in [mine.filter(func(t: Transform3D) -> bool: return t.basis.y.length() < 0.2), mine.filter(func(t: Transform3D) -> bool: return t.basis.y.length() >= 0.2)]:
+			if not some.is_empty():
+				var mmi := _many(self, _crags[q][0], some, 900.0)
+				mmi.material_override = _crag_look
+				mmi.lod_bias = clampf(some.map(func(t: Transform3D) -> float: return t.basis.y.length()).max(), 0.01, 1.0)
 		for t: Transform3D in mine:
 			var cs := CollisionShape3D.new()
 			if t.basis.y.length() < 0.12:

@@ -33,8 +33,9 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 8
+const TERRAIN_VERSION := 9
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
+const CUT_SHADER := preload("res://scenes/vista/materials/vista_terrain_cut.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
 const CRYSTAL_SHADER := preload("res://scenes/vista/materials/vista_crystal.gdshader")
@@ -120,7 +121,7 @@ func _ready() -> void:
 		await Pace.on_worker(func() -> void: got[0] = load(cached), "vista: terrain read")
 		if not is_inside_tree():
 			return
-		var mesh := got[0] as ArrayMesh
+		var mesh := got[0] as MeshLibrary
 		if mesh:
 			_finish_terrain(mesh)
 			return
@@ -137,9 +138,13 @@ func _process(delta: float) -> void:
 	if _task != -1 and PaceJobs.task_done(_task):
 		PaceJobs.task_wait(_task)
 		_task = -1
-		var mesh := ArrayMesh.new()
+		var mesh := MeshLibrary.new()
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays, [], {}, flags)
+		for k in _arrays.size():
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays[k], [], {}, flags)
+			mesh.create_item(k)
+			mesh.set_item_mesh(k, am)
 		_arrays = []
 		if use_cache:
 			ResourceSaver.save(mesh, _cache_path())
@@ -387,16 +392,73 @@ func _build_terrain_arrays() -> void:
 			st.add_index(a); st.add_index(b); st.add_index(c)
 			st.add_index(b); st.add_index(d); st.add_index(c)
 	st.generate_normals()
-	_arrays = st.commit_to_arrays()
+	_arrays = _in_parts(st.commit_to_arrays())
 
 
-func _finish_terrain(mesh: ArrayMesh) -> void:
-	_terrain = MeshInstance3D.new()
-	_terrain.name = "Terrain"
-	_terrain.mesh = mesh
-	_terrain.material_override = _material(TERRAIN_SHADER, _terrain_params())
-	_terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_terrain)
+## The land in the pieces of PART: what VistaFront's finer land will cover is a piece of its own that goes then, and
+## what lies behind the cliff is not looked at by someone looking out. In one piece all of it was drawn whichever
+## way one looked, and the covered half was drawn to be thrown away dot by dot (1 ms on Noah's card).
+enum Part { NEAR, LEFT, RIGHT, SEAM, COVERED }
+
+func _in_parts(whole: Array) -> Array:
+	var v: PackedVector3Array = whole[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = whole[Mesh.ARRAY_INDEX]
+	var lists: Array = []
+	for k in Part.size():
+		lists.append(PackedInt32Array())
+	for t in range(0, idx.size(), 3):
+		var inside := 0
+		var mid := Vector3.ZERO
+		for c in 3:
+			var q := v[idx[t + c]]
+			mid += q / 3.0
+			inside += int(Vector2(q.x, q.z).length() > Front.CUT.x and absf(rad_to_deg(atan2(q.x, q.z))) < Front.CUT.y)
+		var part := Part.COVERED if inside == 3 else Part.SEAM if inside > 0 \
+			else Part.NEAR if Vector2(mid.x, mid.z).length() < Front.CUT.x else Part.LEFT if mid.x < 0.0 else Part.RIGHT
+		for c in 3:
+			lists[part].append(idx[t + c])
+	return lists.map(func(l: PackedInt32Array) -> Array: return _only(whole, l))
+
+
+## The corners `idx` speaks of, and no others.
+static func _only(whole: Array, idx: PackedInt32Array) -> Array:
+	var place := {}
+	var old := PackedInt32Array()
+	var new_idx := PackedInt32Array()
+	new_idx.resize(idx.size())
+	for i in idx.size():
+		if not place.has(idx[i]):
+			place[idx[i]] = old.size()
+			old.append(idx[i])
+		new_idx[i] = place[idx[i]]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var n := (whole[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	for k in Mesh.ARRAY_MAX:
+		if whole[k] == null or k == Mesh.ARRAY_INDEX:
+			continue
+		var per: int = whole[k].size() / n      # (own data and tangents: four numbers a corner)
+		var some: Variant = whole[k].duplicate()
+		some.resize(old.size() * per)
+		for i in old.size():
+			for c in per:
+				some[i * per + c] = whole[k][old[i] * per + c]
+		out[k] = some
+	out[Mesh.ARRAY_INDEX] = new_idx
+	return out
+
+
+func _finish_terrain(mesh: MeshLibrary) -> void:
+	var look := _material(TERRAIN_SHADER, _terrain_params())
+	for k in Part.size():
+		var mi := MeshInstance3D.new()
+		mi.name = "Terrain" if k == Part.NEAR else "Terrain" + String(Part.keys()[k]).capitalize()
+		mi.mesh = mesh.get_item_mesh(k)
+		mi.material_override = look
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		if k == Part.NEAR:
+			_terrain = mi
 	await Pace.rest("vista: terrain")
 	_build_crystals()
 	await Pace.rest("vista: crystals")
@@ -418,9 +480,13 @@ func _finish_terrain(mesh: ArrayMesh) -> void:
 
 ## VistaFront covers the land beyond `at` (metres, degrees) now.
 func cut_front(at: Vector2) -> void:
-	var m := _terrain.material_override as ShaderMaterial
+	get_node("TerrainCovered").visible = false
+	var m := _terrain.material_override.duplicate() as ShaderMaterial
+	m.shader = CUT_SHADER
 	m.set_shader_parameter("cut_origin", Vector2(global_position.x, global_position.z))
 	m.set_shader_parameter("cut", at)
+	_materials.append(m)
+	(get_node("TerrainSeam") as MeshInstance3D).material_override = m
 
 
 ## Someone looks through a spyglass: trees, far sights and finer clouds, and
