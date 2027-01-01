@@ -124,7 +124,9 @@ void vertex() {
 	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	// Dark at the root, where the field shades itself; pale and warm at the tip.
 	vec3 c = v_col * mix(0.62, 1.42, v_t) * (1.0 + 0.14 * smoothstep(-0.12, 0.12, v_s) - 0.07);
 	c = mix(c, c * vec3(1.1, 1.06, 0.8), v_t * v_t);
@@ -140,4 +142,5 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.85, v_wet);
 		SPECULAR = mix(SPECULAR, 0.12, v_wet);
 	}
+}      // FIRST_PASS
 }

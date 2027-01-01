@@ -17,7 +17,9 @@ void vertex() {
 	VERTEX += to / d * max(d - 150.0, 0.0) * 0.022;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float dist = length(VERTEX);
 	vec3 n = normalize(v_n);
 	float detail = 1.0 - smoothstep(60.0, 120.0, dist);
@@ -48,4 +50,5 @@ void fragment() {
 	ROUGHNESS = mix(clamp(r.rough, 0.55, 1.0), 0.45, hot);
 	SPECULAR = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.n, 0.0)).xyz);
+}      // FIRST_PASS
 }

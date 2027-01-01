@@ -49,7 +49,9 @@ void vertex() {
 	v_wet = COLOR.r;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 m = texture(mask_tex, UV).rgb;
 	vec3 on = texture(normal_tex, UV).xyz * 2.0 - 1.0;
 	vec3 wn = normalize(MODEL_NORMAL_MATRIX * on);
@@ -128,6 +130,7 @@ void fragment() {
 		up *= 1.0 - outer;
 		EMISSION += ALBEDO * vec3(0.42, 0.86, 0.92) * glow * up * exp(-max(d.y, 0.0) * 0.75) * exp(-length(d.xz) * 0.16) * (0.35 + 0.65 * m.r);
 	}
+}      // FIRST_PASS
 }
 
 // The game's soft two-tone light (include/toon_lighting), with light sinking into

@@ -96,7 +96,9 @@ vec3 rock_at(vec3 p, vec3 dx, vec3 dy, vec3 b, float layer, vec3 mean, float dee
 	return clamp(c / (max(b.x + b.y + b.z, 0.01) * mean), vec3(0.22), vec3(2.0));
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float metal_ = knoll > 0.0 ? metal * (1.0 - step(0.95, COLOR.r)) : metal;      // (the hill a man in iron lies on is not iron)
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
@@ -477,4 +479,5 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
+}      // FIRST_PASS
 }

@@ -14,7 +14,9 @@ void vertex() {
 	v_n = NORMAL;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 a = abs(v_n);
 	// across the cloth and down it, whichever way it hangs
 	vec2 q = a.x > a.z ? vec2(v_p.z, v_p.y) : vec2(v_p.x, v_p.y);
@@ -40,4 +42,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	vec3 n = normalize(NORMAL);
 	NORMAL = normalize(n + vec3((mid.r - 0.5) * 0.35, (mid.b - 0.5) * 0.25, 0.0));
+}      // FIRST_PASS
 }

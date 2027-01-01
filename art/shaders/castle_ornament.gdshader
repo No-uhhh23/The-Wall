@@ -279,7 +279,9 @@ vec3 average() {
 	return mix(col_b.rgb, col_a.rgb, 0.6);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float aa = max(length(dFdx(UV)), length(dFdy(UV)));
 	float small = min(unit.x, unit.y);
 	float far = smoothstep(small * 0.22, small * 0.75, aa);
@@ -326,4 +328,5 @@ void fragment() {
 			EMISSION += mix(c * 1.8, vec3(0.9), 0.4) * lamp * lamp * lamp_power * dusk * breathe * mix(glow, 0.75, far);
 		}
 	}
+}      // FIRST_PASS
 }

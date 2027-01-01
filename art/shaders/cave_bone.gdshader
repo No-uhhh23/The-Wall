@@ -27,7 +27,9 @@ vec3 skin(vec2 uv) {
 	return vec3(grain * 0.5 + fine * 0.35 - split * 1.1 - pit * 0.7, split, pit);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 s = skin(UV);
 	vec3 n = normalize(v_n);
 	vec4 big = texture(noise_tex, v_p.xy / 7.0 + v_p.z / 9.0);
@@ -53,4 +55,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
+}      // FIRST_PASS
 }

@@ -29,7 +29,9 @@ void vertex() {
 	POSITION = clip;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec2 p = UV * size;
 	float side = min(p.x, size.x - p.x);
@@ -54,4 +56,5 @@ void fragment() {
 	ROUGHNESS = mix(0.92, 0.5, g_on);
 	SPECULAR = mix(0.12, 0.5, g_on);
 	NORMAL = bump_normal(NORMAL, VERTEX, g_on * 0.0012, 1.0);
+}      // FIRST_PASS
 }

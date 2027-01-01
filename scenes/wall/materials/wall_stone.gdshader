@@ -26,7 +26,9 @@ void vertex() {
 	v_local = VERTEX;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 flat_n = normalize(v_world_normal);
 	if (iron > 0.0) {
 		vec3 outward = vec3(-face_dir.y, 0.0, face_dir.x);
@@ -62,4 +64,5 @@ void fragment() {
 	SPECULAR = r.specular * min(seen, 1.0);
 	r.fog.a *= mix(0.0, 1.0, smoothstep(0.004, 0.05, max(COLOR.r, COLOR.b)));      // haze would draw the dark pale, and the way in as a slit in it
 	FOG = r.fog;
+}      // FIRST_PASS
 }

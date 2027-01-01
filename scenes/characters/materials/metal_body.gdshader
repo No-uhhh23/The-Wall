@@ -16,7 +16,9 @@ void vertex() {
 	body_pos = CUSTOM0.xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	v_paint = 0.5;
 	vec3 p = body_pos;
 	float brushed = noise3(vec3(p.x * 3.0, p.y * 260.0, p.z * 3.0));
@@ -34,4 +36,5 @@ void fragment() {
 	METALLIC = 0.45;
 	ROUGHNESS = 0.1 + brushed * 0.1 + big * 0.05 + seam * 0.35;
 	SPECULAR = 0.6;
+}      // FIRST_PASS
 }

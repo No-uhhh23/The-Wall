@@ -8,7 +8,9 @@ render_mode cull_disabled;
 const vec2 SEAT[8] = {vec2(-0.90, -0.24), vec2(-0.24, -0.30), vec2(0.42, -0.26), vec2(1.02, -0.22), vec2(-0.92, 0.42), vec2(-0.26, 0.36), vec2(0.36, 0.44), vec2(1.00, 0.40)};
 const vec3 WASH[8] = {vec3(0.30, 0.36, 0.14), vec3(0.62, 0.43, 0.18), vec3(0.23, 0.32, 0.27), vec3(0.55, 0.24, 0.12), vec3(0.24, 0.27, 0.36), vec3(0.56, 0.56, 0.52), vec3(0.44, 0.33, 0.42), vec3(0.32, 0.12, 0.10)};
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 p = UV;
 	vec2 q = p + (vec2(sn_fbm(p * 3.1), sn_fbm(p * 3.1 + 20.0)) - 0.5) * 0.42 + (vec2(sn_noise(p * 17.0), sn_noise(p * 17.0 + 9.0)) - 0.5) * 0.035;
 	float d0 = 9.0;
@@ -34,4 +36,5 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
+}      // FIRST_PASS
 }

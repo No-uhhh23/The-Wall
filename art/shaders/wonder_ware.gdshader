@@ -25,7 +25,9 @@ float tri(vec3 p, vec3 w) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz + 7.0) * w.y + sn_noise(p.xy + 13.0) * w.z;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float open = mix(0.78, COLOR.r, baked);
 	vec3 w = v_n * v_n;
 	float g1 = tri(v_o * grain, w);
@@ -42,4 +44,5 @@ void fragment() {
 	ROUGHNESS = clamp(1.0 - gloss + (g - 0.5) * 0.35, 0.12, 1.0);
 	SPECULAR = 0.4;
 	AO = mix(0.45, 1.0, open);
+}      // FIRST_PASS
 }

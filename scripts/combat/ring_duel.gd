@@ -58,6 +58,7 @@ static func begin(challenger: Node3D, target: Node3D, reclaim: bool) -> bool:
 		return false
 	if is_instance_valid(_now):      # the last one is still on their way home
 		_now._clear_up()
+		_now.free()                 # from outside: nothing can free itself from its own function
 	var d := RingDuel.new()
 	d.name = "RingDuel"
 	d.you = me
@@ -264,7 +265,6 @@ func _clear_up() -> void:
 	if is_instance_valid(foe) and not Combat.is_dead(foe) and not crowd.strolls(foe) and not foe.has_node("GuideBrain"):
 		_send_home()
 	crowd.free()
-	free()
 
 
 func _send_home() -> void:

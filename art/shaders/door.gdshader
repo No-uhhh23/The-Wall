@@ -60,7 +60,9 @@ vec3 tilt(vec3 n, vec3 pos, vec2 uv, vec2 slope) {
 	return normalize(abs(det) * n - g);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
 	float kind = COLOR.a;
 	bool wood = kind > 0.9;
@@ -176,4 +178,5 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = 0.25;
+}      // FIRST_PASS
 }

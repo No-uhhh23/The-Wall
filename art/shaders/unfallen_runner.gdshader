@@ -20,7 +20,9 @@ void vertex() {
 	v_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 n = normalize(v_normal);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - v_world);
 	float thread = texture(noise_tex, vec2(v_at.z * 0.55 + v_at.x * 0.4, v_at.y * 0.13)).r;
@@ -38,4 +40,5 @@ void fragment() {
 	EMISSION = lit;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+}      // FIRST_PASS
 }

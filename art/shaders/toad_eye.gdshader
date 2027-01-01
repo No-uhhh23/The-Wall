@@ -9,7 +9,9 @@ void vertex() {
 	v_d = normalize(VERTEX);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 d = normalize(v_d);
 	float slow = sn_noise(vec2(TIME * 0.11, 3.0));
 	vec2 e = d.xy - vec2(0.10 * (slow - 0.5), -0.13);
@@ -34,4 +36,5 @@ void fragment() {
 	EMISSION += vec3(1.0, 0.95, 0.82) * smoothstep(0.075, 0.045, length((d.xy - vec2(-0.24, 0.0)) * vec2(1.0, 1.5))) * (1.0 - lid) * 0.9;      // wet
 	ROUGHNESS = mix(mix(0.10, 0.45, slot), 0.85, lid);
 	SPECULAR = mix(0.6, 0.12, max(lid, slot));
+}      // FIRST_PASS
 }

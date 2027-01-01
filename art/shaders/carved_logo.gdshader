@@ -33,7 +33,9 @@ void vertex() {
 	ay = (MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	if (COLOR.r > 0.5) {
 		float a = atan(p.y, p.x);
 		float b = noise(vec2(a * 22.0, p.z * 30.0));
@@ -55,4 +57,5 @@ void fragment() {
 		AO = 1.0 - cut * 0.6;
 	}
 	SPECULAR = 0.25;
+}      // FIRST_PASS
 }

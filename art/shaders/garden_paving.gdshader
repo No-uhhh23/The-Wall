@@ -19,7 +19,9 @@ void vertex() {
 	v_world = VERTEX;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 m = texture(mask_tex, UV).rgb;
 	vec3 wn = normalize(MODEL_NORMAL_MATRIX * (texture(normal_tex, UV).xyz * 2.0 - 1.0));
 	vec3 p = v_world;
@@ -71,6 +73,7 @@ void fragment() {
 	SPECULAR = 0.4;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = c * vec3(0.30, 0.75, 0.82) * glow * 0.10 * smoothstep(5.0, 2.8, r);
+}      // FIRST_PASS
 }
 
 void light() {

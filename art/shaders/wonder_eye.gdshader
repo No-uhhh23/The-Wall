@@ -10,7 +10,9 @@ varying vec3 v_p;
 
 void vertex() { v_p = VERTEX; }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 p = normalize(v_p);
 	vec3 g = normalize(gaze);
 	vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), g));
@@ -42,4 +44,5 @@ void fragment() {
 	ROUGHNESS = mix(0.22, 0.10, iris * front);
 	SPECULAR = 0.55;
 	EMISSION = (ic * iris * front * (1.0 - slit) * vec3(1.5, 1.0, 0.7) + c * (1.0 - iris * front) * 0.06) * shine;
+}      // FIRST_PASS
 }

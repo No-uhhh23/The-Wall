@@ -11,6 +11,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
   435 m away works out its lamps and sights every 16th frame (`gate_sights.gd`). Cloud, beyond: 3.4-4.3 -> 3.1-3.5 ms.
+- PC, Jan 1 (`/mnt/project-files/perf/jan1_part_cost/`): town 11-18 ms, held up by the processor; beyond 12-19 ms, held up
+  by the graphics card. SSAO cost 4.4-5.8 ms beyond: it needs every normal, so Godot runs each opaque surface's whole
+  fragment shader twice. `FirstPass` (`scripts/essentials/first_pass.gd`, `art/shaders/include/first_pass.gdshaderinc`)
+  skips all of it the first time. A NEW OPAQUE SHADER of more than a few lines should use it too: wrap the body of
+  `fragment()` as the include says. Not for shaders with discard, ALPHA or DEPTH.
+- Ruled out: `--render-thread separate` (Godot 4.8 hangs in the town: two of its own locks wait for each other).
 - To measure: `tests/part_cost.gd` switches one thing off at a time at the 7 slowest spots (`--base`: only the frame
   times); PC runner `tools/perf_pc/part_cost.ps1`, which also tries `--render-thread separate`.
 

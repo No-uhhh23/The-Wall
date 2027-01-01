@@ -48,7 +48,9 @@ void vertex() {
 	VERTEX.y += (0.004 * sin(TIME * 2.0 + UV.x * 7.0) + b * 0.035) * smoothstep(1.0, 0.8, r) * (0.4 + bubbling);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float r = length(v_p);
 	float a = atan(v_p.y, v_p.x);
 	float t = TIME;
@@ -72,4 +74,5 @@ void fragment() {
 	c *= 0.45 + 1.15 * glow;
 	c += vec3(1.0, 0.8, 0.55) * f * 0.25 + (color + 0.4) * flash * 2.5;
 	ALBEDO = c;
+}      // FIRST_PASS
 }
