@@ -136,6 +136,21 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	var x0 := cave.fx
 	for k in 16:
 		rng.randf()      # (once drawn for the ribs: what follows stands where it always did)
+	# From the town it is black in there: at a slant one saw the sky through the cave's crack, whose far rooms are not drawn from so far off.
+	var back := MeshInstance3D.new()
+	back.name = "MawBack"
+	var bq := QuadMesh.new()
+	bq.size = Vector2(64, 100)
+	back.mesh = bq
+	back.position = Vector3(x0, 38.0, fz - 5.0)
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color.BLACK
+	dark.disable_fog = true
+	back.material_override = dark
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	back.visibility_range_begin = 78.0      # gone for who walks up to it
+	root.add_child(back)
 	# Deep in the maw the dark is not quite dark: a cold breath of light behind the last steps of rock, gone for who walks up to it.
 	var glow := MeshInstance3D.new()
 	glow.name = "MawGlow"

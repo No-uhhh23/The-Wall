@@ -19,6 +19,7 @@ extends Node3D
 ## tunnel runs to -z. Beyond._make_way_back turns it to face the spawn.
 
 ## How much bigger than the gates in the Wall.
+const FarLater := preload("res://scripts/beyond/far_later.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const GATE_SCALE := 1.25
 const MOUTH_WIDTH := 8.0
@@ -309,6 +310,7 @@ func _commit_crag(mat: Material) -> void:
 		sm.vertex_color_use_as_albedo = true
 		mi.material_override = sm
 	add_child(mi)
+	FarLater.add(mi, [arrays])
 	await Pace.rest("way back: crag mesh")
 
 

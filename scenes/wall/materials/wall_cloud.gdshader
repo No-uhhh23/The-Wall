@@ -49,9 +49,12 @@ void fragment() {
 	float ex = smoothstep(0.0, edge_fade, UV.x) * smoothstep(0.0, edge_fade, 1.0 - UV.x);
 	float ey = smoothstep(0.0, edge_fade, UV.y) * smoothstep(0.0, edge_fade, 1.0 - UV.y);
 	float clear = mix(clear_left, 1.0, smoothstep(keep_clear.z, keep_clear.w, length(v_world.xz - keep_clear.xy)));
+	float rim = 0.0;
 	if (bank > 0.0) {
-		float top = mix(0.17, 1.0, clear) * mix(0.30, 1.25, n);
-		a = smoothstep(top, top * 0.25, UV.y) * density * mix(0.45, 1.0, clear);
+		float puff = smoothstep(0.30, 0.68, n);      // billows, with thin air between them
+		float top = mix(0.14, 1.0, clear) * mix(0.60, 0.94, puff);
+		a = smoothstep(top, top * 0.30, UV.y) * density * mix(0.45, 1.0, clear) * mix(0.80, 1.0, puff);
+		rim = smoothstep(0.35, 0.95, UV.y / max(top, 0.01)) * 0.9 + puff * 0.35 - 0.25;
 		ey = 1.0; clear = 1.0;
 	}
 	a *= ex * ey;
@@ -60,7 +63,7 @@ void fragment() {
 	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	a *= smoothstep(0.0, soft, VERTEX.z - back.z / back.w);
 	a *= clear;
-	vec3 c = mix(cloud_color.rgb, lit_color.rgb, smoothstep(0.5, 0.9, n));
+	vec3 c = mix(cloud_color.rgb, lit_color.rgb, bank > 0.0 ? clamp(rim, 0.0, 1.0) : smoothstep(0.5, 0.9, n));      // a bank is bright along its tops, grey in its depths
 	float fl = flash * exp(-pow(length(v_world - flash_pos) / flash_radius, 2.0));
 	ALBEDO = c + flash_color.rgb * fl * 1.6;
 	ALPHA = clamp(a, 0.0, 1.0);

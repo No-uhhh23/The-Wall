@@ -42,7 +42,9 @@ vec3 bark_bumps(vec2 xy, vec2 ux, vec2 uy, vec3 px, vec3 py) {
 	return far > 0.0 ? (tx * xy.x - ty * xy.y) * inversesqrt(far) : vec3(0.0);
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec2 uv = vec2(UV.x, -UV.y / tile) + vec2(v_info.z * 3.0, v_info.z * 7.0);
 	vec2 uv_t = vec2(v_trunk.x, -v_trunk.y / tile) + vec2(v_info.z * 3.0, v_info.z * 7.0);
 	vec2 dx = dFdx(uv_t);
@@ -89,4 +91,5 @@ void fragment() {
 #else
 	SPECULAR = 0.3;
 #endif
+}      // FIRST_PASS
 }

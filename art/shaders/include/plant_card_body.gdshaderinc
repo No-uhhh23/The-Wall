@@ -78,6 +78,8 @@ vec3 accent_color(float i) {
 	return vec3(0.40, 0.17, 0.33);                      // heather
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
+// (Its first run still cuts the holes; only the bark of the far trees has more to skip.)
 void fragment() {
 	vec3 card = cross(dFdx(v_at), dFdy(v_at));
 	vec4 t = vec4(0.6, 0.0, 0.8, 1.0);
@@ -114,7 +116,9 @@ void fragment() {
 	float a = t.a;
 #ifdef PLANT_WHOLE
 	float mossy = 0.0;
-	if (bark) {
+	if (bark && FIRST_PASS) {
+		ROUGHNESS = 1.0;
+	} else if (bark) {
 		ALBEDO = bark_color(rind, UV, info, COLOR.rgb, normalize(v_out), 0.0, mossy);
 		EMISSION = vec3(0.0);
 		AO = v_shade.x * mix(0.6, 1.0, rind.a);
