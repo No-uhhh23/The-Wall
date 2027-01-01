@@ -51,7 +51,7 @@ def shaft(r, L, hw, ht, tip, back, chips=6):
         p = [plane([0, 0, -1], [0, 0, -back]), plane([r.uniform(-.5, .5), r.uniform(-.6, .6), 1], [tip, 0, L * .995])]
         for axis, half, end in ((0, hw, tip), (1, ht, 0.)):
             for s in (-1, 1):
-                z = r.uniform(.35, .7); w = half + (s * end - half) * z + half * r.uniform(.04, .26); n = [0, 0, (half * 1.02 - w) / (z * L)]; n[axis] = s
+                z = r.uniform(.3, .78); w = half + (s * end - half) * z + half * r.uniform(.05, .40); n = [0, 0, (half * 1.02 - w) / (z * L)]; n[axis] = s
                 at = [0, 0, 0.]; at[axis] = s * half * 1.02; p.append(plane(n, at))
                 n = [0, 0, (w - s * end - .02 * half) / ((1 - z) * L)]; n[axis] = s; at = [0, 0, L]; at[axis] = end + s * .02 * half; p.append(plane(n, at))
         for _ in range(chips):
@@ -159,7 +159,7 @@ def blocks(r, face):
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
             if abs(xc - mid) > half + 10.: continue
             gx, gy = np.meshgrid(np.linspace(-.45, .45, 5) * w, np.linspace(-.45, .45, 7) * h); f = face(xc + gx, yc + gy)
-            if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 13.5 and yc - h / 2 < 15.: continue
+            if (f < 1.5).mean() > .34 or abs(xc) - w / 2 < 14.5 and yc - h / 2 < 46.: continue
             d = np.percentile(f, 66) + r.uniform(.3, 2.6)
             out.append((np.array([xc, yc, d]), w * .58, h * .56, 11., np.array([-np.sign(xc - mid) * r.uniform(.1, .6), r.uniform(-.25, .25)]), (.11 + .88 * float(maw.ss(3., 30., d)) ** 1.25) * (.62 + .38 * float(maw.ss(.5, 1.25, abs(xc - mid) / max(half, 12.))))))
     return out
@@ -234,12 +234,12 @@ def build(face):
             parts = [(o + u * ((o - mid) @ u) * .4 + v * ((o - mid) @ v) * .1, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
             for i in range(1, len(parts)):
                 o, q, v, u, l, hw, ht, tip = parts[i]; aim = parts[0][0] + parts[0][1] * parts[0][4] * r.uniform(.92, 1.1) + (o - mid) * .12 - o
-                q = aim / np.linalg.norm(aim); v = v - q * (v @ q); v /= np.linalg.norm(v); w = np.cross(q, v); parts[i] = (o, q, v, w * np.sign(w @ u), min(l, L * cut * .84), hw, ht, tip * .5)
-            for j in range(11):
-                o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.55, 1.15)
+                q = aim / np.linalg.norm(aim); v = v - q * (v @ q); v /= np.linalg.norm(v); w = np.cross(q, v); parts[i] = (o, q, v, w * np.sign(w @ u), min(l, L * cut * .84) * r.uniform(.62, 1.), hw * r.uniform(.8, 1.5), ht * r.uniform(.8, 1.3), tip * .5)
+            for j in range(16):
+                o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.5, 1.25)
                 at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
                 q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
-                parts.append((at + q * L * cut * r.uniform(.03, .27) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.24, .46), th * r.uniform(.18, .34), None))
+                parts.append((at + q * L * cut * r.uniform(.05, .36) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.28, .62), th * r.uniform(.24, .48), None))
         for o, q, v, u, l, hw, ht, tip in parts:
             if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
             else:

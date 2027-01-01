@@ -239,8 +239,8 @@ def tile(k):
         c = c * dim[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
         c = c * (1 + black[:, None] * np.array([-.30, .22, .30]))      # what one sees of the dark is cold
         near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
-        spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light
-        c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + (spike * (.05 + .95 * ss(8., 38., y)))[:, None] * np.array([1.15, 1.0, .72]))
+        # (the splinters and the blocks are cut stone now, shards.py: what is left here lies behind them)
+        c = c * (1 - .70 * near)[:, None]
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * (1 - .6 * black) * (1 - .8 * throat)
         # Between the blocks that line the hole (shards.py): the same dim stone, darker, and black only where they end.
@@ -252,6 +252,10 @@ def tile(k):
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)
     c = c * (1 - .47 * tone[:, None]) * (1 + tone[:, None] * np.array([-.05, .06, -.10])) * (1 + rust[:, None] * np.array([.42, .20, -.20]))
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
+    if not WING:      # only seen in the clefts between the pillars: dark and cool there
+        cover = (1 - ss(520., 600., np.abs(x))) * (1 - ss(560., 700., y)) if HIGH else 1 - ss(330., 372., np.abs(x))
+        if MAW: cover = cover * ss(4., 12., side)
+        c = c * (1 - .66 * cover)[:, None] * (1 + cover[:, None] * np.array([-.10, 0., .12]))
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:
         np.array([len(pos), len(tri)], 'i4').tofile(h)
@@ -262,8 +266,8 @@ def stone(c, x, y):
     """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
     tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
     rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
-    far = (1 - .34 * ss(110., 260., np.abs(x)) * (1 - ss(380., 600., np.abs(x))))[:, None]      # the eye belongs to the hole
-    return c * far * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.34, .17, -.18]))
+    far = (1 - .46 * ss(100., 250., np.abs(x)) * (1 - ss(380., 600., np.abs(x))))[:, None]      # the eye belongs to the hole
+    return c * far * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.24, .12, -.12]))
 
 def tall():
     import shards as sh
