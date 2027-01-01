@@ -371,11 +371,13 @@ void fragment() {
 	if (throat > 0.0) {
 		vec3 q = (v_m - vec3(0.12, -0.08, -0.42)) / vec3(0.46, 0.36, 0.44);      // deep in its open mouth, whatever it swallowed still shines
 		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
-		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));
-		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * swallowed * beat;
+		float bend = sn_noise(q.xy * 3.1 + 5.0);
+		float veins = 1.0 - smoothstep(0.0, 0.05, abs(sn_noise(vec2(q.x * 4.6 + bend * 1.6, q.y * 2.3 + 9.0)) - 0.5));
+		veins = max(veins * 0.9, 0.6 * (1.0 - smoothstep(0.0, 0.06, abs(sn_noise(vec2(q.x * 11.0 + bend * 3.0, q.y * 5.0 + bend * 2.0)) - 0.5))));
+		float beat = 0.35 + 0.40 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
+		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.45 * veins) * throat * swallowed * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
-		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.42;
+		EMISSION += mix(vec3(0.14, 0.42, 0.03), vec3(0.72, 0.95, 0.24), smoothstep(0.2, 0.8, through)) * through * 0.55;
 	}
 	float seam = 0.0;
 	if (embers > 0.0) {

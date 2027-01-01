@@ -13,5 +13,5 @@ The statues themselves are old and free of rights; the scans are theirs, used un
 | wonder_sleeper | The Parade Armour of King Erik XIV of Sweden (1562) | TheRoyalArmoury (Livrustkammaren) | CC BY 4.0 | https://sketchfab.com/3d-models/bd189bba7d9e4924b12826a6d68200d9 |
 | wonder_sand_lion | Löwe von Asparn (Anton Dominik Fernkorn, 1858) | www.noe-3d.at | CC0 | https://sketchfab.com/3d-models/57a57a99ce1f4e45adee5ae37a91f51b |
 | wonder_sand_lion (face) | Meet Leo! (lion of the Thames embankment, Timothy Butler, about 1868) | JackMGlauser | CC BY 4.0 | https://sketchfab.com/3d-models/6cd6d09cc2d447cfa76b7329265a71bd |
-| wonder_fire_horse | Rossbändiger | www.noe-3d.at | CC BY 4.0 | https://sketchfab.com/3d-models/dd74015d1eec43d0a01ada66a8e2ff87 |
+| wonder_fire_horse | Equestrian statue of Vercingetorix (Auguste Bartholdi, died 1904) | mosheca | CC BY 4.0 | https://sketchfab.com/3d-models/18ff0691cb15495787e81cafc6f06092 |
 | wonder_fen_toad | Model 11 - Fowler's Toad | DigitalLife3D | CC BY 4.0 | https://sketchfab.com/3d-models/268e8fe5175e49c38b632329337fd002 |

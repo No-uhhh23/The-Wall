@@ -278,14 +278,14 @@ void fragment() {
 	METALLIC = 0.0;
 	// (0.28 reflects at most two thirds even at a glance: wide water far off stayed dark under a bright sky)
 	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres) * smoothstep(300.0, 1500.0, view_dist), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
-	float black = 0.0;
+	float black = 0.0;      // (its green and blue begin below nothing: the haze over it adds them back, and it looked pink)
 	if (burnt.z > 0.0) {
 		black = (1.0 - smoothstep(burnt.z * 0.75, burnt.z, distance(p.xz, burnt.xy)));
 		float n1 = vnoise_d(p.xz * 0.045 + vec2(t * 0.010, 0.0)).x;
 		float n2 = vnoise_d(p.xz * 0.16 + n1 * 3.0 - vec2(0.0, t * 0.02)).x;
-		float seam = smoothstep(0.055, 0.0, abs(n2 - 0.5)) * smoothstep(0.42, 0.66, n1) * smoothstep(0.0, 6.0, depth);
+		float seam = smoothstep(0.080, 0.0, abs(n2 - 0.5)) * smoothstep(0.30, 0.56, n1) * smoothstep(0.0, 6.0, depth);
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.010, 0.014), black * 0.95);
-		EMISSION = mix(EMISSION, mix(vec3(0.045, 0.006, 0.003) + vec3(0.24, 0.022, 0.0) * smoothstep(0.35, 0.70, n1) * (0.4 + 0.9 * n2), vec3(1.0, 0.27, 0.03) * 3.2, seam), black);
+		EMISSION = mix(EMISSION, mix(vec3(0.02, -0.085, -0.095) + vec3(0.75, 0.085, 0.012) * smoothstep(0.30, 0.68, n1) * (0.3 + 1.0 * n2), vec3(1.0, 0.30, 0.04) * 4.0, seam), black);
 		SPECULAR *= 1.0 - black;      // no sky in it: at a glance it would be all sky
 		ROUGHNESS = mix(ROUGHNESS, 0.9, black);
 	}
