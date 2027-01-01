@@ -133,13 +133,13 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
 		["wonder_onlooker3", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
 		["wonder_onlooker0", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true],
-		["wonder_crag", 112.0, -43.0, 9.0, 40.0, Vector2(-2, 1), 0.0, -1.6, true],      # the rock he lies on comes out of the turf
-		["wonder_crag", 146.0, -27.0, 11.0, 200.0, Vector2(-3, 0), 0.0, -2.0, true],
+		["wonder_crag", 112.0, -43.0, 12.2, 40.0, Vector2(-2, 1), 0.0, -1.6, true],      # the rock he lies on comes out of the turf
+		["wonder_crag", 146.0, -27.0, 14.9, 200.0, Vector2(-3, 0), 0.0, -2.0, true],
 		["wonder_keep", 118.0, -76.6, 17.0, 25.0, Vector2(-3, 1), 0.0, -3.7, true],
-		["wonder_crag", 112.0, -104.4, 13.0, 40.0, Vector2(-3, -3), 0.0, -2.9, true],
-		["wonder_crag", 150.0, -76.4, 15.0, 200.0, Vector2(-3, -1), 0.0, -3.3, true],
-		["wonder_crag", 118.0, 85.7, 12.0, 110.0, Vector2(-3, 1), 0.0, -2.6, true],
-		["wonder_crag", 160.0, 134.3, 17.0, 300.0, Vector2(-3, 1), 0.0, -3.7, true]],
+		["wonder_crag", 112.0, -104.4, 17.6, 40.0, Vector2(-3, -3), 0.0, -2.9, true],
+		["wonder_crag", 150.0, -76.4, 20.2, 200.0, Vector2(-3, -1), 0.0, -3.3, true],
+		["wonder_crag", 118.0, 85.7, 16.2, 110.0, Vector2(-3, 1), 0.0, -2.6, true],
+		["wonder_crag", 160.0, 134.3, 23.0, 300.0, Vector2(-3, 1), 0.0, -3.7, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
 	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -28.0, Vector2.ZERO, 0.0, -6.2, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
@@ -161,16 +161,16 @@ const OWN := {
 		["place_ash_ahead", 46.0, -4.4, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
 		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
 		["wonder_keep", 104.0, -78.4, 17.0, -30.0, Vector2(-3, 1), 0.0, -3.7, true],
-		["wonder_crag", 92.0, -80.0, 14.0, 60.0, Vector2(-3, 1), 0.0, -3.1, true],
-		["wonder_crag", 140.0, -56.6, 13.0, 170.0, Vector2(-3, -3), 0.0, -2.9, true]],
+		["wonder_crag", 92.0, -80.0, 18.9, 60.0, Vector2(-3, 1), 0.0, -3.1, true],
+		["wonder_crag", 140.0, -56.6, 17.6, 170.0, Vector2(-3, -3), 0.0, -2.9, true]],
 	# What everyone took for an island. It is not asleep.
 	&"mirefen_shallows": [["wonder_fen_toad", 134.0, -14.0, 71.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
 		["giant_hand", 62.0, -52.0, 9.0, 40.0, Vector2(8, -12), 0.18, 0.0, true],
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
-		["wonder_keep", 104.0, -66.0, 17.0, 140.0, Vector2(-3, 2), 0.0, -3.7, true],
-		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
-		["wonder_crag", 96.0, -84.0, 14.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
+		["wonder_keep", 196.0, -104.0, 30.0, 140.0, Vector2(-3, 2), 0.0, -4.0, true],
+		["wonder_crag", 138.0, -92.0, 17.6, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
+		["wonder_crag", 96.0, -84.0, 18.9, 250.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -5.5, true],
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
@@ -182,8 +182,8 @@ const OWN := {
 		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 52.9, -22.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
 		["wonder_link", 56.0, -21.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true],
-		["wonder_crag", 128.0, -86.3, 13.0, 30.0, Vector2(-3, 3), 0.0, -2.9, true],
-		["wonder_crag", 150.0, 125.9, 16.0, 190.0, Vector2(-3, -1), 0.0, -3.5, true],
+		["wonder_crag", 128.0, -86.3, 17.6, 30.0, Vector2(-3, 3), 0.0, -2.9, true],
+		["wonder_crag", 150.0, 125.9, 21.6, 190.0, Vector2(-3, -1), 0.0, -3.5, true],
 		["wonder_keep", 140.0, 80.8, 14.0, 70.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
 	&"frostpeak_ledge": [["wonder_frost_mammoth", 142.0, 6.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
@@ -193,10 +193,10 @@ const OWN := {
 		["wonder_onlooker3", 52.0, 13.0, 2.0, 185.0, Vector2(6, 0), 0.06, 0.0, true],
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true],
-		["wonder_crag", 100.0, -56.0, 12.0, 30.0, Vector2(-3, -3), 0.0, -2.6, true],
-		["wonder_crag", 78.0, -72.0, 13.0, 160.0, Vector2(-3, 1), 0.0, -2.9, true],
-		["wonder_crag", 128.0, -65.2, 14.0, 240.0, Vector2(-3, 3), 0.0, -3.1, true],
-		["wonder_crag", 92.0, 62.1, 10.0, 100.0, Vector2(-3, 0), 0.0, -2.2, true],
+		["wonder_crag", 100.0, -56.0, 16.2, 30.0, Vector2(-3, -3), 0.0, -2.6, true],
+		["wonder_crag", 78.0, -72.0, 17.6, 160.0, Vector2(-3, 1), 0.0, -2.9, true],
+		["wonder_crag", 128.0, -65.2, 18.9, 240.0, Vector2(-3, 3), 0.0, -3.1, true],
+		["wonder_crag", 92.0, 62.1, 13.5, 100.0, Vector2(-3, 0), 0.0, -2.2, true],
 		["wonder_keep", 88.0, 88.0, 15.0, 200.0, Vector2(-3, 2), 0.0, -3.3, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
 		["place_horn_gate", 640.0, 165.0, 56.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
@@ -216,10 +216,10 @@ const OWN := {
 		["place_ash_back", 71.0, -25.0, 3.2, 165.0, Vector2(0, 3), 0.04, 0.0, true],
 		["place_ash_trudge", 60.0, -33.0, 2.8, 140.0, Vector2(4, 0), 0.04, 0.0, true],
 		["place_ash_kneel", 78.0, -21.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true],
-		["wonder_crag", 94.0, -88.0, 13.0, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
+		["wonder_crag", 94.0, -88.0, 17.6, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
 		["wonder_keep", 118.0, -92.0, 18.0, -20.0, Vector2(-3, -3), 0.0, -4.0, true],
-		["wonder_crag", 122.0, 12.8, 13.0, 150.0, Vector2(-3, -1), 0.0, -2.9, true],
-		["wonder_crag", 108.0, 62.0, 11.0, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
+		["wonder_crag", 122.0, 12.8, 17.6, 150.0, Vector2(-3, -1), 0.0, -2.9, true],
+		["wonder_crag", 108.0, 62.0, 14.9, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
 }
 
 ## Ahead, right, half its width: where the molten metal runs from the smith king's seat.
@@ -297,6 +297,11 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 			continue
 		var want: Vector3 = out[0][1].origin + face * Vector3(float(p[2]), 0, -float(p[1])) if p.size() > 9 else at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
 		var spot := Vector3(want.x, at.y if absf(float(p[7])) > 2.0 else gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, size, out[0][1].origin if not out.is_empty() else Vector3.INF)
+		if p[0] in ["wonder_crag", "wonder_keep"]:      # as deep as the lowest ground at its edge, or its foundations show on the downhill side
+			var low := spot.y
+			for k in 8:
+				low = minf(low, gen.height_at(spot.x + cos(k * TAU / 8.0) * size * 1.9, spot.z + sin(k * TAU / 8.0) * size * 1.9))
+			spot.y = maxf(low + 0.25 * size, spot.y - 1.15 * size)
 		for smaller in 3:      # no room between the trails: a smaller one still fits
 			if spot.is_finite():
 				break
@@ -1417,7 +1422,7 @@ func _burning(pieces: Array) -> void:
 func _sun_in_leaves(gen: BeyondWorldGen, spawn: StringName) -> void:
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
-	for q: Array in [[31.0, -9.0, 4.5, 0.20], [44.0, 12.5, 6.0, 0.22], [58.0, -21.0, 7.5, 0.20], [63.0, 27.0, 7.0, 0.16], [38.0, -24.0, 4.0, 0.16], [27.0, 15.5, 3.2, 0.15]]:
+	for q: Array in [[31.0, -9.0, 4.5, 0.13], [44.0, 12.5, 6.0, 0.15], [58.0, -21.0, 7.5, 0.12], [63.0, 27.0, 7.0, 0.11], [38.0, -24.0, 4.0, 0.10], [27.0, 15.5, 3.2, 0.10]]:
 		var at := gate + face * Vector3(q[1], 0, -float(q[0]))
 		at.y = gen.drawn_height_at(at.x, at.z) + 17.0
 		_by_hour.append([_gleam(at, 30.0, Color(1.0, 0.90, 0.56), q[3], true), float(q[3]), 0.02])

@@ -259,7 +259,7 @@ func _sky_mat() -> ShaderMaterial:
 ## With the sun low every land has an evening of its own: [overhead, at the horizon, the haze before it].
 const DUSK := {
 	B.VALE: [Color(0.13, 0.30, 0.56), Color(1.0, 0.78, 0.50), Color(1.0, 0.84, 0.62)],
-	B.DEEPWOOD: [Color(0.05, 0.16, 0.18), Color(0.66, 0.60, 0.38), Color(0.66, 0.64, 0.46)],
+	B.DEEPWOOD: [Color(0.030, 0.130, 0.155), Color(0.50, 0.62, 0.44), Color(0.44, 0.60, 0.50)],
 	B.FROSTPEAKS: [Color(0.030, 0.085, 0.22), Color(0.36, 0.62, 0.86), Color(0.42, 0.60, 0.82)],
 	B.BADLANDS: [Color(0.15, 0.115, 0.115), Color(0.98, 0.58, 0.26), Color(0.90, 0.56, 0.32)],
 	B.MIREFEN: [Color(0.03, 0.13, 0.15), Color(0.52, 0.66, 0.48), Color(0.50, 0.64, 0.50)],
