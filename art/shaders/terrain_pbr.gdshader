@@ -990,7 +990,7 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, mix(vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))), ALBEDO, 0.55) * vec3(0.46, 0.52, 0.42), here_);
 		vec4 dip = texture(noise_tex, p.xz / 17.0 + 0.37);
 		float deep = dip.r * 0.60 + dip.b * 0.30 + (1.0 - result.height) * 0.14 - mix(0.60, 0.545, smoothstep(14.0, 3.0, abs(way_.y)));
-		float lies = smoothstep(0.970, 0.992, min(up, wn.y)) * here_;
+		float lies = smoothstep(0.990, 0.998, min(up, wn.y)) * here_;
 		float pool = smoothstep(0.002, 0.014, deep) * lies;
 		ALBEDO *= 1.0 - 0.55 * smoothstep(-0.07, 0.002, deep) * lies;
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.017, 0.010), pool * 0.92);

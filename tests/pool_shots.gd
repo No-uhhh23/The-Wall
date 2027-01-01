@@ -24,7 +24,7 @@ func _initialize() -> void:
 	world.add_child(body)
 	var cave := CaveModel.new()
 	world.add_child(cave)
-	await cave.build(body)
+	await cave.build(body, [])
 	var water: Node3D = preload("res://scripts/water/water_world.gd").attach(world, [cave])
 	print("pools ", water.pools)
 	water.event.connect(func(k: StringName, _b: Node3D, _at: Vector3, s: float) -> void: print("  ", k, " %.2f" % s))

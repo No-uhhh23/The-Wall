@@ -70,7 +70,7 @@ def main(spp=24, area=None, draft=False):
     th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.candles(p['doors']); th.rubble(p['doors']); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
     T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
-    here = [(i, d) for i, d in enumerate(p['doors']) if th.inside(d['p'][0], d['p'][2])]; S = [gates.sheet(i, d, A) for i, d in here]; S = [(P, N_, np.where((np.einsum('ij,ij->i', np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]]), N_[T_[:, 0]]) < 0).mean() > .5, T_[:, ::-1].T, T_.T).T, uv, wk) for P, N_, T_, uv, wk in S]; say('gates', sum(len(x[2]) for x in S)); nr = len(V)
+    here = [(i, d) for i, d in enumerate(p['doors']) if th.inside(d['p'][0], d['p'][2])]; S, coarse = gates.sheets(here); S = [(P, N_, np.where((np.einsum('ij,ij->i', np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]]), N_[T_[:, 0]]) < 0).mean() > .5, T_[:, ::-1].T, T_.T).T, uv, wk) for P, N_, T_, uv, wk in S]; say('gates', sum(len(x[2]) for x in S)); nr = len(V)
     V = np.vstack([V] + [x[0] for x in S]); N = np.vstack([N] + [x[1] for x in S])      # (dressed with the rock, then taken out again)
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
     W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
@@ -84,7 +84,7 @@ def main(spp=24, area=None, draft=False):
     sheets = []
     for (i, d), (P, N_, T_, uv, wk) in zip(here, S):
         x = model.Part(P, T_, N_); x.W = W[nr:nr + len(P)]; nr += len(P); x.W[:, 1] = np.where(wk > 1.5, 1., x.W[:, 1] * (wk < .5)); x.W[:, 2] = np.where(wk > 1.5, 1., np.maximum(wk, x.W[:, 2]));      # (on a gate: how much the stone is worked)
-        x.uv = uv; x.uv[uv[:, 2] == 99, 2] = len(p['doors']); x.door = i; sheets.append(x)
+        x.uv = uv; x.door = i; sheets.append(x)
     n = len(V) - sum(len(x[0]) for x in S); V, N, W = V[:n], N[:n], W[:n]
     rock = [model.Part(V, T, N)]; rock[0].W = W; rocky = rock + [x for x in th.parts if x.layer is None]; loose = [x for x in th.parts if x.layer is not None]
     say('dressed'); G = {}
@@ -111,7 +111,7 @@ def main(spp=24, area=None, draft=False):
     D = np.zeros_like(P)
     for l in L:
         v = np.array(l['p']) - P; d2 = (v * v).sum(1) + .3; u = v / np.sqrt(d2)[:, None]; D += u * (l['e'] / d2 * np.clip((u * Nn).sum(1) + .1, 0, 1))[:, None]
-    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); th.solid += [gates.sheet(i, d, A, True) for i, d in here]; solid(boxes, A, th)
+    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); th.solid += coarse; solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
     json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, fungi=th.fungi, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
     for i, q in enumerate([] if draft else pools): pano(q['p'], A, obs, f'{OUT}/pool_{i}.png')

@@ -75,7 +75,7 @@ Noah: check the outpost's other far end and fix anything that looks bad; a secon
 Noah: the 16 gates stuck out: they should blend in, be older and dirtier, not brightly coloured, not flat, look carved out
 of the stone, with the name of the land they lead to engraved. And four more: Everfall, Saltmirror, Nightfold, Wreckers' Shore.
 
-- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 35,000 triangles): passage, worn edge, name band, and out until
+- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 48,000 triangles close by, with levels of detail): passage, worn edge, name band, and out until
   it sinks under the cave's rock. Same shader (`cave_rock.gdshader`, `#define GATE`), same baked light. `field.py` leaves a niche for
   it. `CarvedDoorway` only holds the place and the measures now; no node, light or material of its own.
 - **Letters, sign, pick marks, cracks, dirt** are in `art/cave/gates.webp` (one picture a gate, the last one tiles in the passages; RG slope,
@@ -84,8 +84,24 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
 - **Round a gate only the plain broken stone** (ROCK) is laid, tinted like what was there: the grain of PALE and FLOW looked like bark (`hard` in the
   shader; how far out: `build.py main`). Each gate has its own broken rim (`gates.sheet`), soot over the candles and damp runs (`gates.height`).
-- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8, then 7.5 after the streaks were gone. Named every time and still open: the floor of the passages meets the
-  wall in a clean line (it is a sheet of its own; it wants modelled soil and rubble along the foot), no readable chisel work in the arch, and black behind the ward.
+- **Jan 1, second pass.** Two keepers stand in niches in the jambs of every gate (`gates._keeper`, a small distance field looked at from
+  the front, so they have real faces and folds): hooded, crowned, antlered or helmed; one holds the land's sign on a tablet. Their
+  features are in the picture, only their soft mass is in the points. The hood of the arch stands out 0.4 m in steps, chunks gone,
+  keystones on two of three, a third fallen at every fourth gate; heads from flat to pointed, some lean (`world` in `sheet`).
+- **The passage turns aside** 3.5 m (`bent`), with a lamp round the corner (`model.candles`), so nobody sees its end; never quite black there
+  (`dusk`). Its pictures run along the way as one walks it (`paced`), and the shader lays rock by those, not from the side (it smeared).
+- **Floor and wall**: the floor is banked up against the walls; UV2.x carries, behind the picture's number, how far it is to the other surface
+  (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
+- **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
+  the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
+- **Third pass, Jan 1.** The guardians have pictures of their own, `art/cave/keepers.webp` (`gates.py keepers`, 8 layers: four kinds, without and with
+  the tablet): the shader lays them over the niche (the formula for which one stands where is in both `gates.keepers` and the shader, keep them
+  alike); alpha of gates.webp there = how whole the figure is. Four niches are robbed, only feet left. Four kinds of hood (`form` in
+  `sheet`: round, gable, square block, thin brow). The ward's outer runes run up one wall and down the other (`gate_seal`, `on_band`), only
+  the inner wheel turns. FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a
+  slant the grain goes, else it looks combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`).
+  The band behind the name is smoother and paler (`name_band`).
+  Blind critic, seven rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5, 7.5 (fronts up to 8, close views 6 to 7). It keeps asking for sculpted, undercut statues and more difference between the gates.
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
@@ -404,6 +420,7 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **Round 42 (Jan 1), the giant a second time at one's feet.** `_pools()` and `POOLS` in `gate_sights.gd` lay a thin sheet over the land's own triangles before a gate; `gate_pool.gdshader` opens it where noise and level ground say so, for certain at the traveller's feet and a third of the way on. The mirror itself is `include/gate_mirror.gdshaderinc`: one look at the picture and one at its depth (no second drawing, no SSR). See-through things are not in that picture: the bank behind the giant (`STAGE`, its `disc` too) and the king's metal (`pour`) are worked out again in the shader, flames and gleams are missing. The first landing's rain uses it as the next pass of its flags (`sign_mirror`), the fen's water through `still` in `water_pbr`. The knight's harness (laps, gilt borders, rivets) is in `monument.gdshader` under `knoll > 0`; the ash rider's sword is one tall fire behind a black blade (`_burning`).
 - **Round 41 (Jan 1), one great light for each giant.** `LIGHT` in `gate_sights.gd`: where the light comes from in the giant's own axes, its shade, its bright side, and the land's air (`haze` in `monument.gdshader`) that lies over its far parts and its foot. Keep the shade cool and the rim (`RIM`) on one side only. `STAGE` may have an 8th entry, `disc`: a low sun in the still air (where on the sheet, how large, how wide the sheet is for its height). The sleeper lies flat as on a tomb, visor up, feet up; his oaks find their own height on the sculpt. The king's steps (own height under 0.01) are stone blocks, not iron. Sparks fade out within 4.5 m of the eye.
 - **Round 40 (Jan 1), the ground and what stands on it.** `terrain_pbr`: a second, finger-sized layer of the ground's own photo within 26 m of the eye (`close_`), sharper mip choice in `ground_one`, 16x anisotropy in project.godot. `gate_sights.gd`: `_undergrowth` (`UNDERGROWTH`: clumps of ferns, heather, young trees beside the way) and `_ruins` (`RUINS`: columned halls with rubble, joined into 3 draws). `sight_glow`: a bank with `calm` and `above` (6th and 7th entry of `STAGE`) is still air, light low over the land, instead of smoke. `_sun_in_leaves` is gone again.
 - **Round 39 (Jan 1), the middle distance.** `wonder_crag` and `wonder_keep` (free scans, `crag()`/`keep()` in tools/sculpt/statues.py) stand at both sides of seven giants; in `GateSights.OWN` the second and third numbers are metres ahead and metres to the right, not degrees. Both go down well below the ground, so they can stand on slopes. Every land got a colour of its own for the evening (`DUSK` in beyond_atmosphere.gd, `STAGE`/`VEILS` in gate_sights.gd): a sandstorm behind the lion, cold slate behind the smith king so that lava is the only warmth, clean blue for the frost. New: `_host` (burned army), `_sun_in_leaves` (forest), a heap of sand under the lion's paws in `_dune`, `hangs` in flame.gdshader for fires on something in the air. The knight's feet are cut off under the turf on purpose and his waterfall is gone.
