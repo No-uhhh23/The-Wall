@@ -109,6 +109,11 @@ func _paint(name: String) -> void:
 		if c.x * side > 0.0:
 			for q in 22 if n == "shipyard" else 5:
 				stamp.call(c + Vector2.from_angle(q * (2.39996 if n == "shipyard" else 1.3)) * (5.2 * sqrt(q + 0.5) if n == "shipyard" else 2.4), 3.4 + 2.0 * (q % 3) if n == "shipyard" else 1.8, 0.62)
+	for k in 5:      # the barrows have slid and been grazed bare in places
+		var c := ReachPlaces.at("barrow_%d" % k)
+		if c.x * side > 0.0:
+			for o: Vector3 in [Vector3(9, 3, 1.6), Vector3(7.5, 5.5, 1.2), Vector3(-4, -7, 1.5), Vector3(-9.5, 2, 1.1), Vector3(-8.5, 4.0, 1.5), Vector3(2, 1.5, 1.2)]:
+				stamp.call(c + Vector2(o.x, o.y).rotated(k * 1.9), o.z, 0.55)
 	for n: String in ["wagon_w0", "wagon_w1", "wagon_w2"]:      # a camp has trodden the grass flat round its fire, and before the steps
 		var c := ReachPlaces.at(n)
 		if c.x * side > 0.0:

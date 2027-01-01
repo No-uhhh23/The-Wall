@@ -636,6 +636,8 @@ static func lift(mesh: ArrayMesh) -> void:
 				var own := m.duplicate() as ShaderMaterial
 				own.set_shader_parameter("shadow_tint", Color(0.66, 0.60, 0.53))
 				own.set_shader_parameter("shadow_fill", 0.52)
+				if key == "boulder":      # (another shader: no shade of its own to warm)
+					own.set_shader_parameter("own_color", Color(0.60, 0.535, 0.45))
 				_open_mats[m] = own
 	for i in mesh.get_surface_count():
 		var own: ShaderMaterial = _open_mats.get(mesh.surface_get_material(i))

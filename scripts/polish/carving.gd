@@ -584,14 +584,14 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 
 
 ## A low standing stone with the words in both faces.
-static func stone(parent: Node, at: Vector3, yaw: float, text: String) -> Node3D:
+static func stone(parent: Node, at: Vector3, yaw: float, text: String, old := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "NameStone"
-	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.03), at)
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.075 if old else 0.03), at)
 	parent.add_child(root)
 	var tm := TownMesh.new()
 	var shape := TownMesh.new()
-	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape)
+	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape, old)
 	tm.commit(root, "Foot")
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(3.1, 1.9, 0.5)
