@@ -183,14 +183,17 @@ void sky() {
 		vec3 light = vec3(0.0);
 		vec2 way = d.xz / (h + 0.16);
 		const vec2 AHEAD = vec2(-0.77, -0.64);      // the greatest of them hangs over the vale before the first gate
+		// low in the sky the layers lie further apart than they are thick and showed as stripes: there each is as thick as the gap
+		float thick = max(0.085, abs(dot(way, AHEAD)) * 0.075);
+		float frail = max(0.035, length(way) * 0.048);
 		for (int i = 0; i < 24; i++) {
 			float k = (float(i) + 0.5) / 24.0;
 			vec2 q = way * (1.0 + k * 0.75);
 			vec2 bent = q + (vec2(sky_noise(q * 1.1 + 3.0), sky_noise(q * 1.1 + 17.0)) - 0.5) * 1.1;
 			float side = dot(q, vec2(-AHEAD.y, AHEAD.x));
 			float swing = sin(side * 1.35 + 0.6 + TIME * 0.011) * 0.42 + (sky_noise(vec2(side * 2.1 + TIME * 0.013, 5.0)) - 0.5) * 0.85 + (sky_noise(vec2(side * 6.0, 9.0)) - 0.5) * 0.16;
-			float great = smoothstep(0.085, 0.0, abs(dot(q, AHEAD) - 2.15 - swing));
-			float lone = smoothstep(0.035, 0.0, abs(sky_noise(bent * vec2(0.8, 0.6) + 31.0 + TIME * 0.004) - 0.5)) * smoothstep(0.55, 0.72, sky_noise(way * 0.5 + 7.3)) * 0.6;
+			float great = smoothstep(thick, 0.0, abs(dot(q, AHEAD) - 2.15 - swing)) * (0.085 / thick);
+			float lone = smoothstep(frail, 0.0, abs(sky_noise(bent * vec2(0.8, 0.6) + 31.0 + TIME * 0.004) - 0.5)) * smoothstep(0.55, 0.72, sky_noise(way * 0.5 + 7.3)) * 0.6 * (0.035 / frail);
 			float rays = 0.35 + 0.9 * sky_noise(vec2(side * 17.0 + TIME * 0.05, 1.0));
 			vec3 hue = mix(vec3(0.20, 1.0, 0.70), vec3(0.62, 0.30, 1.0), smoothstep(0.05, 0.65, k));
 			light += hue * max(great, lone) * rays * exp(-k * 2.3) * smoothstep(0.0, 0.10, k);
