@@ -138,6 +138,11 @@ def _rows():
                 made.append((a, q, L, th, th * r.uniform(.5, .75), cut, r.uniform(-.3, .3))); light.append(shine)
                 if r.random() < .6:                               # a slab split off it
                     made.append((a + np.array([0., r.choice([-1, 1]) * th * .9, -1.5]), q + np.array([0., r.normal(0, .08), 0.]), L * r.uniform(.5, .8), th * .6, th * .4, 1., r.uniform(-.4, .4))); light.append(shine * .85)
+    # The arch ends above in hanging splinters, not in the flat undersides of blocks.
+    for j in range(13):
+        s = -1 if j % 2 else 1; y = 92. + 4.1 * j + r.uniform(-2., 2.); h = max(float(hole_half(np.array([y]))[0]), 2.); m = float(hole_mid(np.array([y]))[0])
+        q = np.array([-s * r.uniform(.12, .4), -1., r.uniform(.05, .3)]); q /= np.linalg.norm(q); L = r.uniform(17., 30.)
+        made.append((np.array([m + s * h * r.uniform(.45, .95), y + 9., r.uniform(12., 24.)]), q, L, L * .17, L * .11, 1., r.uniform(-.4, .4))); light.append(.5)
     return made, light
 SPLINTERS = _splinters()
 FIRST = len(SPLINTERS)
