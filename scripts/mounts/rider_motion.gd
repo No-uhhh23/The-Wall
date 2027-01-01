@@ -16,6 +16,7 @@ const SPRING := 190.0
 const DAMP := 15.0
 
 var rise := 0.0                    # metres the hips are off the saddle, by riding and by being thrown
+var heave := 0.0                   # -1..1, what a stride does to loose cloth: up with the bound, down after it
 var fold := 0.0                    # radians the trunk is bent forward
 var squash := 0.0                  # 0..1, pressed into the saddle
 var beat := 0.0                    # tests: how far the hips have gone up from where they sit still, metres
@@ -59,7 +60,8 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_trot = lerpf(_trot, rig._trot * (1.0 - rig._gallop) * moving, ease)
 	_walk = lerpf(_walk, (1.0 - rig._trot) * (1.0 - rig._gallop) * moving, ease)
 	_air = lerpf(_air, clampf(rig.fly, 0.0, 1.0) * clampf(rig._speed / 12.0, 0.0, 1.0), ease)
-	var quiet := clampf(2.7 / maxf(rig.pace, 0.1), 0.65, 1.0)
+	# the quicker its stride, the stiller and the lower they sit over it
+	var quiet := clampf(pow(2.7 / maxf(rig.pace, 0.1), 2.0), 0.45, 1.0)
 
 	# Thrown and caught. The saddle in the world, the ground under it included.
 	var here := rig.global_position + seat.origin
@@ -95,10 +97,11 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	beat = seat.origin.y + rise
 	_swing = sin(phase)
 	_beat_at = phase
+	heave = cos(phase - 0.20 * TAU) * (_run + 0.6 * _trot * absf(cos(phase))) * quiet
 	_side = sin(phase) * (1.9 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.54 - 0.34 * cos(phase - 0.10 * TAU) * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
+	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.54 + 0.35 * (1.0 - quiet) - 0.34 * cos(phase - 0.10 * TAU) * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.10 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.34 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 
