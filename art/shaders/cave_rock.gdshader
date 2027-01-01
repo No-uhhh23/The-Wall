@@ -190,9 +190,13 @@ void fragment() {
 	float near = between ? 2.5 : max(v_more.x - which, 0.0) * 6.25;      // metres from wall to ground, or from ground to wall
 	vec4 cut = texture(carving, vec3(UV, which));
 	if (between || (!within && (abs(UV.x - 0.5) > 0.495 || UV.y < 0.005 || UV.y > 0.995))) cut = vec4(0.5, 0.5, 0.5, 0.4);      // (and past the picture's rim)
+	// On the flanks of what stands out of the face the picture would be drawn out into stripes: there is only the rock.
+	float flank = within ? 0.0 : smoothstep(0.9, 1.7, max(log2(length(dx * uy.y - dy * ux.y) / 10.24 / area + 1e-6), log2(length(dx * uy.x - dy * ux.x) / 8.96 / area + 1e-6)));
+	vec2 from_keeper = vec2(abs(abs(UV.x - 0.5) * 10.24 - 3.28), 8.56 - UV.y * 8.96);
+	flank *= max(smoothstep(0.52, 0.60, from_keeper.x), step(3.5, from_keeper.y));
+	cut = mix(cut, vec4(0.5, 0.5, 0.5, 0.5), flank);
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
 	// The keepers in the jambs were rubbed smooth: the rough of the rock must not hide their faces.
-	vec2 from_keeper = vec2(abs(abs(UV.x - 0.5) * 10.24 - 3.28), 8.56 - UV.y * 8.96);
 	float keeper = within || between ? 0.0 : smoothstep(0.56, 0.48, from_keeper.x) * smoothstep(0.30, 0.45, from_keeper.y) * smoothstep(3.50, 3.30, from_keeper.y) * (1.0 - fl);
 	s.bump *= 1.0 - 0.6 * keeper;
 	// Their faces are finer than the baked light: lit here from a candle low on one side, as a carver would look at them.
@@ -215,7 +219,7 @@ void fragment() {
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
 		vec4 grain = texture(relief, vec3(UV * (within ? vec2(4.0, 3.5) : vec2(10.24, 8.96)) / 1.1, ROCK));
-		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - 0.7 * keeper) * (1.0 - pulled * float(within));
+		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - 0.7 * keeper) * (1.0 - (within ? pulled : flank));
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
@@ -276,7 +280,7 @@ void fragment() {
 	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, dusk) * (1.0 - smoothstep(0.25, 1.0, dusk));      // candle light that has gone from wall to wall: the last of the rock one makes out
 	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, dusk);      // dusk, not a hole
 	// The ward hangs 1.6 m in: its worn runes light the stone there, faintly.
-	EMISSION += col * vec3(0.80, 0.56, 0.32) * (0.95 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
+	EMISSION += col * vec3(0.80, 0.56, 0.32) * (1.7 * warded * gloom * (within ? exp(-abs(UV.x * 4.0 + 1.6) * 1.0) : 0.0)) * mix(0.4, 1.0, s.cav);
 	FOG.a *= gloom;
 #endif
 #ifdef MOUTH

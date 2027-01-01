@@ -168,7 +168,7 @@ def _keeper(x, y, z, kind, tablet, ph):
     s = 1. if x > 0 else -1.; X = abs(x); staff = kind == 2 and not tablet
     # the robe: narrow at the belt, wide at the hem, its folds running down from the belt and breaking over the feet
     t = min(max(y / 1.55, 0.), 1.); wx = .41 - .13 * t + (.05 * (y - 1.55) / .5 if y > 1.55 else 0.); wz = .25 - .05 * t; a = math.atan2(x, z + .02); low = min(max((1.62 - y) / .5, 0.), 1.)
-    fold = abs(math.sin(a * 4.2 + .35 * math.sin(y * 2.3 + ph) + ph)) ** .6; d = (math.sqrt((x / wx) ** 2 + (z / wz) ** 2) - 1) * .2 + .050 * (1 - fold) * low + .010 * math.sin(a * 17 + ph * 3) * low; d = max(d, y - 2.1, -y)
+    turn_ = a * 3.6 + .9 * math.sin(a * 1.7 + ph * 2) + .55 * math.sin(y * 1.9 + ph + a) + ph; fold = abs(math.sin(turn_)) ** .5; fold = 1 - (1 - fold) * (.45 + .55 * math.sin(turn_ * .5 + ph) ** 2); d = (math.sqrt((x / wx) ** 2 + (z / wz) ** 2) - 1) * .2 + .075 * (1 - fold) * low + .006 * math.sin(a * 11 + 3 * math.sin(y * 2.1) + ph * 3) * low; d = max(d, y - 2.1, -y)
     d = _near(d, _egg(x, y, z, 0, 1.86, .06, .30, .30, .20), .08); belt = math.sqrt((x / .285) ** 2 + (z / .205) ** 2) - 1; d = min(d, max(belt * .2 - .012, abs(y - 1.58) - .035))
     d = _near(d, _limb(X, y, z, 0, 2.06, .05, .27, 2.02, .04, .13, .12), .08); d = min(d, _egg(X, y, z, .13, .05, .24, .075, .06, .12))
     # sleeves, with the cuff hanging, and hands
@@ -179,9 +179,9 @@ def _keeper(x, y, z, kind, tablet, ph):
     arm = _limb(X, y, z, .34, 2.0, .05, .41, 1.60, .10, .105, .09); arm = _near(arm, _limb(X, y, z, .41, 1.60, .10, hx + .07 * (hx < .2), hy, hz - .06, .085, .085), .05); cuff = _limb(X, y, z, hx * .5 + .17, hy - .03, hz - .09, hx * .5 + .20, hy - (.10 if tablet else .30), hz - .12, .075, .035); arm = _near(arm, cuff, .06) + .007 * math.sin(y * 38 + X * 25)
     d = _less(d, arm - .022, .01) if arm > 0 else d; d = min(d, arm)      # (a groove round the arm: it lies on the robe)
     # the head, larger than life as the old masons liked it: a face one can read from below
-    d0 = d; BIG = 1.30; x = x / BIG; X = X / BIG; y = 2.33 + (y - 2.33) / BIG; z = .03 + (z - .03) / BIG; d = 1e3; c = 2.53; hd = _egg(x, y, z, 0, c, .10, .135, .195, .155); hd = _near(hd, _egg(X, y, z, .070, c - .035, .195, .050, .055, .045), .04); hd = _near(hd, _egg(x, y, z, 0, c - .145, .205, .052, .045, .050), .05)
-    hd = _near(hd, _limb(X, y, z, 0, c + .062, .252, .095, c + .050, .205, .022, .020), .03); hd = _less(hd, _egg(X, y, z, .056, c + .018, .262, .036, .024, .040), .02); hd = min(hd, _egg(X, y, z, .056, c + .014, .215, .026, .016, .020)); hd = _near(hd, _limb(x, y, z, 0, c + .05, .250, 0, c - .045, .292, .014, .025), .02)
-    hd = _less(hd, _limb(X, y, z, 0, c - .100, .262, .040, c - .106, .240, .006, .004), .012); hd = _near(hd, _limb(x, y, z, 0, 2.05, .05, 0, 2.4, .08, .08, .07), .05)
+    d0 = d; BIG = 1.30; x = x / BIG; X = X / BIG; y = 2.33 + (y - 2.33) / BIG; z = .03 + (z - .03) / BIG; d = 1e3; c = 2.53; hd = _egg(x, y, z, 0, c, .10, .135, .195, .155); hd = _near(hd, _egg(X, y, z, .070, c - .035, .195, .050, .055, .045), .020); hd = _near(hd, _egg(x, y, z, 0, c - .145, .205, .052, .045, .050), .025)
+    hd = _near(hd, _limb(X, y, z, 0, c + .062, .252, .095, c + .050, .205, .024, .020), .012); hd = _less(hd, _egg(X, y, z, .056, c + .018, .262, .038, .027, .044), .008); hd = min(hd, _egg(X, y, z, .056, c + .014, .215, .026, .016, .020)); hd = _near(hd, _limb(x, y, z, 0, c + .05, .250, 0, c - .045, .300, .014, .028), .010)
+    hd = _less(hd, _limb(X, y, z, 0, c - .100, .262, .040, c - .106, .240, .008, .005), .006); hd = _near(hd, _limb(x, y, z, 0, 2.05, .05, 0, 2.4, .08, .08, .07), .05)
     if kind in (1, 3) and not (kind == 3 and tablet): b = _limb(x, y, z, 0, c - .13, .20, 0, c - .44, .235, .088, .030) + .010 * math.sin(x * 130 + 3 * math.sin(y * 14)); hd = _near(hd, b, .03)
     d = hd
     if kind == 0:
@@ -232,8 +232,8 @@ def keepers(X, Y, i, ppm, side, s):
         f = nd.gaussian_filter(f, .005 * ppm); f = f * (1 - .15 * np.clip(old, 0, 1)) - .02 * flake * (f > .02)
         cut_ = None
         if (i, sx) == (11, 1): cut_ = 2.30 + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y > cut_, np.where((np.abs(x + .02) < .10) & (y < cut_ + .10 + .08 * noise(x.shape, .12 * ppm, s + 56 + sx)), .10 + .03 * noise(x.shape, .10 * ppm, s + 55 + sx), 0), f)      # one has lost the head
-        elif r.random() < .3: cut_ = r.uniform(.35, .8) + .5 * x + .10 * noise(x.shape, .35 * ppm, s + 52 + sx); f = np.where(y < cut_, np.minimum(f, .05 + .02 * noise(x.shape, .12 * ppm, s + 55 + sx)), f)      # one the legs
-        if cut_ is not None: whole *= (y < cut_ - .01) if cut_.mean() > 1.5 else (y > cut_ + .01)
+        elif (i, sx) in ((2, -1), (6, 1), (12, -1), (19, 1)): cut_ = .62 + .25 * x + .07 * noise(x.shape, .30 * ppm, s + 52 + sx); f = np.where(y > cut_, .012 * np.clip(noise(x.shape, .2 * ppm, s + 55 + sx), 0, 1), f)      # of these only the feet are left: someone carried the rest away
+        if cut_ is not None: whole *= (y < cut_ - .01)
         K[b] = nd.gaussian_filter(whole, .006 * ppm); edge = .56 + .025 * noise(x.shape, .35 * ppm, s + 58 + sx); q = np.where(y < 2.60, np.abs(x), np.hypot(x, y - 2.60)); n = np.clip((edge - q) / .035, 0, 1) * np.clip((y + .08) / .05, 0, 1)
         H[b] = np.maximum(f, 0) * n - .13 * n - .03 * n * (f < .01); M[b] = n
     return H, M, K
@@ -288,10 +288,10 @@ def one(q):
                 if r.random() > .10: L.append(((c + .5) * .5 + r.normal() * .03, y, lean + r.normal() * .08, r.uniform(.42, .66), r.uniform(.050, .080), r.uniform(.012, .028)))
                 y += r.uniform(.085, .16)
         from scipy.spatial import cKDTree      # and where the adze bit: shallow scoops side by side, each with its own tilt
-        C = r.random((330, 2)) * [3.5, 4.]; t3 = np.array([[a, b] for a in (-3.5, 0, 3.5) for b in (-4., 0, 4.)]); CC = (C[None] + t3[:, None]).reshape(-1, 2); Yp, Xp = np.meshgrid((np.arange(PY) + .5) / PY * 3.5, (np.arange(PX) + .5) / PX * 4., indexing='ij'); bend_ = lambda sd: (nd.gaussian_filter(np.random.default_rng(sd).random((PY, PX)), 9, mode='wrap') - .5) * 1.1
-        pt = np.stack([Yp + bend_(11), Xp + bend_(12)], -1).reshape(-1, 2); dd, who = cKDTree(CC * [1, .62]).query(pt * [1, .62]); tilt = r.normal(size=(330, 2)) * [.055, .045]; lift_ = r.normal(size=330) * .003; off = pt - CC[who]; who = who % 330
-        scoop = (1.1 * dd ** 2 + lift_[who] + (off * tilt[who]).sum(1)).reshape(PY, PX); scoop = nd.gaussian_filter(scoop, 2.2, mode='wrap')
-        h = scoop + .5 * strokes((PY, PX), ppm, L, True) * np.clip(.75 + 9 * (nd.gaussian_filter(np.random.default_rng(6).random((PY, PX)), 30, mode='wrap') - .5) * 3, .15, 1); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.25 + (n - .5) * .4; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .40; return q      # (half as dark as the face's: a little dirt lies in them)
+        C = r.random((170, 2)) * [3.5, 4.]; t3 = np.array([[a, b] for a in (-3.5, 0, 3.5) for b in (-4., 0, 4.)]); CC = (C[None] + t3[:, None]).reshape(-1, 2); Yp, Xp = np.meshgrid((np.arange(PY) + .5) / PY * 3.5, (np.arange(PX) + .5) / PX * 4., indexing='ij'); bend_ = lambda sd: (nd.gaussian_filter(np.random.default_rng(sd).random((PY, PX)), 9, mode='wrap') - .5) * 1.1
+        pt = np.stack([Yp + bend_(11), Xp + bend_(12)], -1).reshape(-1, 2); dd, who = cKDTree(CC * [1, .8]).query(pt * [1, .8]); tilt = r.normal(size=(170, 2)) * [.085, .075]; lift_ = r.normal(size=170) * .005; off = pt - CC[who]; who = who % 170
+        scoop = (1.1 * dd ** 2 + lift_[who] + (off * tilt[who]).sum(1)).reshape(PY, PX); scoop = nd.gaussian_filter(scoop, 1.4, mode='wrap')
+        h = scoop + .10 * strokes((PY, PX), ppm, L, True) * np.clip(.75 + 9 * (nd.gaussian_filter(np.random.default_rng(6).random((PY, PX)), 30, mode='wrap') - .5) * 3, .15, 1); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.25 + (n - .5) * .4; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .40; return q      # (half as dark as the face's: a little dirt lies in them)
     return encode(*height(*q))
 
 
@@ -300,7 +300,8 @@ def statues():
     W_, H_, S = 384, 1088, 2; ppm = 320 * S; x = ((np.arange(W_ * S) + .5) / ppm - .6)[None].repeat(H_ * S, 0); y = (3.25 - (np.arange(H_ * S) + .5) / ppm)[:, None].repeat(W_ * S, 1); L = []
     for tablet in (False, True):
         for kind in range(4):
-            r = 60 + kind + 4 * tablet; f = keeper(x, y, kind, tablet, kind * 1.7 + tablet); on = f > .01; f = nd.gaussian_filter(.8 * f, .004 * ppm) + on * (.0035 * noise(x.shape, .07 * ppm, r, 5) - .010 * np.clip(noise(x.shape, .05 * ppm, r + 20, 3) - .45, 0, 1)); q = encode(f, 0., on.astype(float), ppm, S)
+            r = 60 + kind + 4 * tablet; f = keeper(x, y, kind, tablet, kind * 1.7 + tablet); on = f > .01; q_ = np.random.default_rng(r + 40); C = q_.random((1500, 2)) * [1.2, 3.4] + [-.6, -.15]; pt = np.stack([x + .012 * noise(x.shape, .05 * ppm, r + 50, 2), y + .012 * noise(x.shape, .05 * ppm, r + 51, 2)], -1).reshape(-1, 2); from scipy.spatial import cKDTree; _, who = cKDTree(C * [1, .7]).query(pt * [1, .7]); facet = ((pt - C[who]) * (q_.normal(size=(1500, 2)) * .16)[who]).sum(1).reshape(x.shape) + (q_.normal(size=1500) * .0022)[who].reshape(x.shape)      # struck with a flat chisel: small planes, each its own way
+            f = nd.gaussian_filter(.8 * f + .6 * facet * on, .0025 * ppm) + on * (.0035 * noise(x.shape, .07 * ppm, r, 5) - .010 * np.clip(noise(x.shape, .05 * ppm, r + 20, 3) - .45, 0, 1)); q = encode(f, 0., on.astype(float), ppm, S)
             low = nd.gaussian_filter(f, .030 * ppm); hol = np.clip(.55 + (f - low) * 14 + (f - nd.gaussian_filter(f, .010 * ppm)) * 22, 0, 1).reshape(H_, S, W_, S).mean((1, 3)); q[..., 2] = (hol * 255).astype(np.uint8); L.append(q)
     Image.fromarray(np.vstack([np.hstack(L[:4]), np.hstack(L[4:])]), 'RGBA').save(ROOT + '/art/cave/keepers.webp', quality=92, method=4, exact=True, use_sharp_yuv=True)
 
