@@ -109,6 +109,10 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
 - UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
 - Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
   a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- **Paused here, Jan 1 22:50 UTC (on the branch claude/project-thread-e2dbyb, not merged)**: worn steps behind the seal (`steps`, `rise` in `sheet`), the
+  edge beside a niche kept whole (`whole_`), wax and flames (`cave_things`). Model baked and packed, pictures look right. Still to do: the steps are
+  too dark to read (more light in there, from `dusk` in cave_rock or the lamp at the bend in `model.candles`), critic round 14 and blind pairs against
+  main, then tools/playtest.sh, cave_walk_test, gate_locks_test, shader test with `cave_`, merge. After that: faces and hands of the guardians.
 - Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
 - FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
   combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
