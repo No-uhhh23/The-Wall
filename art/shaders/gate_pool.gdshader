@@ -24,8 +24,8 @@ void fragment() {
 	float lies = sn_fbm(q * 0.15 + 3.0) * 0.72 + sn_noise(q * 0.62 + 11.0) * 0.20 + sn_noise(q * 2.6) * 0.08;
 	lies += 0.22 * max(exp(-dot(q - first_step, q - first_step) / 15.0), exp(-dot(q - further_on, q - further_on) / 24.0));
 	float level = lies - (1.0 - COLOR.r) * (0.15 + 0.9 * sn_noise(q * 0.45 + 50.0)) - (1.0 - COLOR.g) * 0.5 - (1.0 - cover);
-	float wet = smoothstep(0.0, 0.016, level);
-	float damp = smoothstep(-0.055, 0.0, level) * (1.0 - ice);
+	float wet = smoothstep(0.0, mix(0.045, 0.016, ice), level + 0.016 * (sn_noise(q * 7.0) - 0.5));
+	float damp = smoothstep(-0.085, 0.0, level) * (1.0 - ice);
 	ALPHA = 0.0;
 	ALBEDO = deep * 0.25;
 	if (damp + wet > 0.0) {
