@@ -53,6 +53,7 @@ func build(body: StaticBody3D, spawns: Array) -> void:
 	var gate := rock.duplicate() as ShaderMaterial
 	gate.shader = with_define(rock.shader, "GATE")
 	gate.set_shader_parameter("carving", preload("res://art/cave/gates.webp"))
+	gate.set_shader_parameter("keepers", preload("res://art/cave/keepers.webp"))
 	_mats = [rock, mouth, gate, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))

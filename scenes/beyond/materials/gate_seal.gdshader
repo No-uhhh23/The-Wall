@@ -55,7 +55,7 @@ void fragment() {
 		life = clamp(life, 0.34, 1.15);
 		float mist = patchy(q * 1.7 + vec2(TIME * 0.05, -TIME * 0.11)) * patchy(q * 3.9 - vec2(TIME * 0.08, TIME * 0.06));
 		m.r = smoothstep(0.02 + 0.34 * patchy(at * 34.0 + 3.0), 1.0, m.r + m.g * 0.25);      // thick here, a hair there
-		a = (m.r * torn * 0.95 * life + m.g * 0.42 * life * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
+		a = (m.r * torn * 0.95 * life + m.g * 0.62 * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
 	}
