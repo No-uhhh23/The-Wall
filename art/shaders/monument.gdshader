@@ -29,6 +29,7 @@ uniform float knoll : hint_range(0.0, 1.0) = 0.0;            // the sleeper: whe
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
+uniform float swallowed : hint_range(0.0, 1.0) = 1.0;        // 0: the hide alone (its lids)
 uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
@@ -332,7 +333,7 @@ void fragment() {
 		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
 		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));
 		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * beat;
+		float through = sac * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * swallowed * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
 		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.42;
 	}

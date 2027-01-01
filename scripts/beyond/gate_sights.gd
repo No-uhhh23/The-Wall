@@ -164,7 +164,7 @@ const OWN := {
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
-		["place_horn_gate", 640.0, 150.0, 70.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
+		["place_horn_gate", 640.0, 165.0, 56.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
 		["rim_buttress", 222.0, -62.0, 2.3, -64.0, Vector2(-2, 3), 0.0, 26.0, true],
 		["rim_sisters", 170.0, 138.0, 1.6, 60.0, Vector2(-4, 5), 0.0, 30.0, true],
@@ -979,7 +979,7 @@ func _wake(pieces: Array) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/toad_eye.gdshader")
 	var skin: ShaderMaterial = _material("wonder_fen_toad", "mire").duplicate()
-	for k: Array in [["buried", 0.0], ["dust_amount", 0.25]]:
+	for k: Array in [["buried", 0.0], ["dust_amount", 0.25], ["swallowed", 0.0]]:
 		skin.set_shader_parameter(k[0], k[1])
 	for q: Array in [[Vector3(-0.030, 0.378, -0.880), 0.22], [Vector3(0.362, 0.390, -0.870), -0.22]]:
 		var eye := MeshInstance3D.new()
@@ -1367,14 +1367,14 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	var soft := OmniLight3D.new()      # the half of her face that the low sun leaves black
 	soft.light_color = Color(1.0, 0.80, 0.66)
 	soft.position = she * Vector3(0.36, 1.66, -0.72)
-	soft.omni_range = she.basis.x.length() * 0.62
+	soft.omni_range = she.basis.x.length() * 0.72
 	soft.omni_attenuation = 0.7
 	soft.light_specular = 0.1
 	soft.distance_fade_enabled = true
 	soft.distance_fade_begin = 300.0
 	soft.distance_fade_length = 80.0
 	add_child(soft)
-	_by_hour.append([soft, 5.0, 1.5])
+	_by_hour.append([soft, 34.0, 6.0])
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
 		_gleam(she * Vector3(0.0465 + s * 0.036, 1.676, -0.402), size * 0.030, COLOUR, 1.1)
 		var tear := MeshInstance3D.new()

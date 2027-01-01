@@ -612,7 +612,7 @@ void fragment() {
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
 		// Frostpeaks: the wind has cut the snow into long low ridges, sharp on one side.
-		float drift_ = wa.z * snow * smoothstep(0.88, 0.97, up) * (1.0 - smoothstep(40.0, 150.0, dist));
+		float drift_ = wa.z * snow * smoothstep(0.955, 0.99, up) * (1.0 - smoothstep(40.0, 150.0, dist));
 		if (drift_ > 0.01) {
 			const vec2 lay = vec2(0.80, 0.60);
 			float ph = dot(p.xz, lay) * 1.7 + nb.r * 13.0 + nm.r * 6.0 + nf.r * 0.9;
@@ -627,7 +627,7 @@ void fragment() {
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
 		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
 		swept_ += 0.13 * smoothstep(7.5, 3.0, abs(way_.y + (nm.b - 0.5) * 5.0)) * smoothstep(4.0, 12.0, way_.x) * smoothstep(74.0, 58.0, way_.x);
-		swept_ -= 0.10 * smoothstep(7.0, 26.0, abs(way_.y + (nm.r - 0.5) * 9.0));      // one sheet about the way, and little of it elsewhere
+		swept_ -= 0.30 * smoothstep(7.0, 22.0, abs(way_.y + (nm.r - 0.5) * 9.0));      // one sheet about the way, and little of it elsewhere
 		ice *= smoothstep(0.955, 0.985, up);
 		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.50, 0.555, swept_) * 0.85);      // the snow's lip stands bright over it
 		float under_lip = smoothstep(0.590, 0.562, swept_);
@@ -647,7 +647,7 @@ void fragment() {
 				split = min(split, (sqrt(a2) - sqrt(a1)) * (s == 0 ? 1.0 : 1.6));
 			}
 			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
-			vec3 deep = mix(vec3(0.018, 0.085, 0.15), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
+			vec3 deep = mix(vec3(0.012, 0.060, 0.11), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
 			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.70 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
 			if (abs(way_.y) < 9.0) {      // deep in it lies something as long as the way itself, whole, ribs and all
 				float a_ = way_.x;
@@ -714,24 +714,28 @@ void fragment() {
 			}
 			float rim_ = sqrt(d2) - sqrt(d1);
 			float log_ = 0.0;
+			vec2 lie_ = vec2(1.0, 0.0);
 			if (abs(way_.y) < 12.0 && max(wb.x, wa.w) > 0.5) {      // sawn blocks laid in courses in the badlands; in the fen a road of split logs
 				log_ = step(0.5, wb.x);
-				float u = (way_.x + (nm.b - 0.5) * 1.2 + (nf.b - 0.5) * 0.10) / mix(1.05, 0.40, log_);
+				vec2 ahead_ = normalize(old_way[min(way_count - 1, 1)] - old_way[0]);
+				vec2 on_ = way_;
+				if (way_.x < 0.01) on_ = vec2(dot(p.xz - old_way[0], ahead_), ahead_.x * (p.z - old_way[0].y) - ahead_.y * (p.x - old_way[0].x));      // before its first stone it runs straight on
+				float u = (on_.x + (nm.b - 0.5) * 1.2 + (nf.b - 0.5) * 0.10) / mix(1.05, 0.40, log_);
 				float row_ = floor(u);
 				float shift_ = fract(sin(row_ * 91.7) * 437.5);
-				float v_ = way_.y / mix(1.7, 30.0, log_) + shift_ * (1.0 - log_) + 0.5 * log_ + (nf.r - 0.5) * 0.05 * (1.0 - log_);
+				float v_ = on_.y / mix(1.7, 30.0, log_) + shift_ * (1.0 - log_) + 0.5 * log_ + (nf.r - 0.5) * 0.05 * (1.0 - log_);
 				who = fract(sin(vec2(row_ * 12.9 + floor(v_) * 78.2, row_ * 39.3 + floor(v_) * 11.1)) * 4375.5);
 				vec2 in_ = vec2(0.5 - abs(fract(u) - 0.5), (0.5 - abs(fract(v_) - 0.5)) * 1.6);
-				float end_ = 1.7 + 0.9 * who.x - abs(way_.y + (who.y - 0.5) * 0.8);      // no two logs as long
+				float end_ = 1.7 + 0.9 * who.x - abs(on_.y + (who.y - 0.5) * 0.8);      // no two logs as long
 				rim_ = mix(min(in_.x, in_.y) * 1.3, min(in_.x * 1.1, end_), log_);
-				vec2 ahead_ = normalize(old_way[min(way_count - 1, 1)] - old_way[0]);
 				to1 = -ahead_ * (fract(u) - 0.5) * 2.0;
+				lie_ = ahead_;
 			}
 			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5) * laid;
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
 			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
 			if (log_ > 0.5) {      // grey wood gone dark with wet, its grain along the log
-				float grain_ = noise4(vec2(way_.y * 0.35, way_.x * 5.0 + who.x * 40.0), 1.3).g;
+				float grain_ = noise4(vec2(dot(p.xz, vec2(-lie_.y, lie_.x)) * 0.35, dot(p.xz, lie_) * 5.0 + who.x * 40.0), 1.3).g;
 				slab = mix(vec3(0.075, 0.058, 0.040), vec3(0.24, 0.205, 0.155), smoothstep(0.25, 0.75, grain_)) * (0.65 + 0.6 * who.y);
 			}
 			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, mix(vec3(0.07, 0.095, 0.05), vec3(0.030, 0.026, 0.028), wb.y), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
