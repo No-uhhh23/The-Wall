@@ -5,6 +5,8 @@ extends SceneTree
 ##     --script res://tests/part_cost.gd [-- --only=town|beyond --frames=150 --base]
 ## About 3 minutes a place on the PC. Prints PART lines: "saves" is what is gained with the thing off, in ms:
 ## frame / drawing on the processor / graphics card. Under 0.3 is noise.
+## --count (cloud, no graphics card needed): draws and triangles of each part instead of times, in the picture and in
+## the sun's shadow: xvfb-run -a godot --rendering-driver opengl3 --resolution 320x180 ... -- --count --only=town
 ## --base: only the four directions at each spot, nothing switched off (to compare two ways of starting the game).
 
 const TOWN := [Vector2(26, -133), Vector2(-16, -67), Vector2(3, -100)]
@@ -13,6 +15,8 @@ const BEYOND := [Vector2(-339, -159), Vector2(-431, -1065), Vector2(-395, -1651)
 var only := ""
 var frames := 150
 var base := false
+var count := false
+var spot := -1
 var ctl: Node
 
 
@@ -24,6 +28,10 @@ func _initialize() -> void:
 			frames = int(a.substr(9))
 		elif a == "--base":
 			base = true
+		elif a == "--count":
+			count = true
+		elif a.begins_with("--spot="):
+			spot = int(a.substr(7))
 	_run.call_deferred()
 
 
@@ -39,6 +47,13 @@ func _loaded(from: Node) -> void:
 		await process_frame
 
 
+var drawn := Vector2.ZERO
+
+func _read(v: RID) -> void:
+	drawn = Vector2(RenderingServer.viewport_get_measured_render_time_cpu(v) + RenderingServer.get_frame_setup_time_cpu(),
+		RenderingServer.viewport_get_measured_render_time_gpu(v))
+
+
 ## [whole frame, drawing on the processor, graphics card] in ms.
 func _mean(n: int) -> Vector3:
 	for i in 12:
@@ -48,8 +63,9 @@ func _mean(n: int) -> Vector3:
 	var t := Time.get_ticks_usec()
 	for i in n:
 		await process_frame
-		sum.y += RenderingServer.viewport_get_measured_render_time_cpu(v) + RenderingServer.get_frame_setup_time_cpu()
-		sum.z += RenderingServer.viewport_get_measured_render_time_gpu(v)
+		RenderingServer.call_on_render_thread(_read.bind(v))      # asking from here would wait for a render thread
+		sum.y += drawn.x
+		sum.z += drawn.y
 	sum.x = (Time.get_ticks_usec() - t) / 1000.0
 	return sum / n
 
@@ -124,11 +140,47 @@ func _things() -> Dictionary:
 	return out
 
 
+## [draws, thousand triangles] in the picture, then in shadows
+func _counts() -> Array:
+	for i in 3:
+		await process_frame
+	var v := root.get_viewport_rid()
+	var out := []
+	for kind in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+		out.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		out.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000)
+	return out
+
+
+func _count_spot(label: String) -> void:
+	root.mesh_lod_threshold = root.size.x / 1920.0      # as fine as on the 1920 wide picture
+	for y in [0, 90, 180, 270]:
+		if ctl:
+			ctl._yaw = deg_to_rad(y)
+		await create_timer(1.0).timeout
+		var all: Array = await _counts()
+		print("COUNT %s facing %d: picture %d draws %d k, shadow %d draws %d k" % ([label, y] + all))
+		var things := _things()
+		var got := []
+		for nm: String in things:
+			if nm.begins_with("part ") or nm in ["people and creatures", "particles", "lamps' shadows", "sun shadows"]:
+				(things[nm] as Callable).call(false)
+				var off: Array = await _counts()
+				(things[nm] as Callable).call(true)
+				got.append([nm, all[0] - off[0], all[1] - off[1], all[2] - off[2], all[3] - off[3]])
+		got.sort_custom(func(a: Array, b: Array) -> bool: return a[1] + a[3] > b[1] + b[3])
+		for g: Array in got.slice(0, 24):
+			print("COUNT   %-44s %5d %6d k | %5d %6d k" % g)
+
+
 func _spot(label: String, at: Vector2) -> void:
 	var pl: Node3D = current_scene.player
 	pl.global_position = Vector3(at.x, pl.global_position.y + 40.0, at.y)
 	ctl = pl.get_node_or_null("PlayerController")
 	await create_timer(12.0).timeout      # what goes up near the player stands by then
+	if count:
+		await _count_spot(label)
+		return
 	var worst := Vector3.ZERO
 	var yaw := 0
 	for y in [0, 90, 180, 270]:
@@ -187,7 +239,8 @@ func _run() -> void:
 		Engine.max_fps = 0
 		await create_timer(20.0).timeout
 		for i in TOWN.size():
-			await _spot("town %d (%d, %d)" % [i, TOWN[i].x, TOWN[i].y], TOWN[i])
+			if spot < 0 or spot == i:
+				await _spot("town %d (%d, %d)" % [i, TOWN[i].x, TOWN[i].y], TOWN[i])
 	if only != "town":
 		var was := current_scene
 		BeyondTravel.enter(self, &"verdant_gate")
@@ -196,6 +249,7 @@ func _run() -> void:
 		Engine.max_fps = 0
 		await create_timer(20.0).timeout
 		for i in BEYOND.size():
-			await _spot("beyond %d (%d, %d)" % [i, BEYOND[i].x, BEYOND[i].y], BEYOND[i])
+			if spot < 0 or spot == i:
+				await _spot("beyond %d (%d, %d)" % [i, BEYOND[i].x, BEYOND[i].y], BEYOND[i])
 	print("PART done")
 	OS.kill(OS.get_process_id())
