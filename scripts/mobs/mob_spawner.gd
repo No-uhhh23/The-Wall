@@ -4,8 +4,10 @@ extends Node3D
 ##
 ## The land is cut into CELL-sized squares. When the player comes within
 ## ACTIVE_RADIUS of a cell, it may get a pack of the monsters that live in its
-## biome (MobCatalog "biomes"), placed on dry, walkable ground. Cells beyond
-## DESPAWN_RADIUS are emptied again. A cleared cell stays empty for
+## biome (MobCatalog "biomes"), placed on dry, walkable ground, more often than
+## not beside a trail if one crosses the cell. Cells beyond CELL_GONE are
+## emptied again. Small cells close by, rather than wide ones far out: you meet
+## many, and few stand where you would never see them (tests/mob_density_test.gd). A cleared cell stays empty for
 ## RESPAWN_TIME seconds. Monsters get tougher the further you go from the first
 ## gate (EconomyBalance.zone_t), which starts gentle for new players.
 ##
@@ -13,17 +15,21 @@ extends Node3D
 ##     MobSpawner.attach(self)
 ## Run the beyond scene with  -- --no-mobs  to turn monsters off.
 
-const CELL := 150.0
-const ACTIVE_RADIUS := 290.0
-const DESPAWN_RADIUS := 420.0
-const MAX_MOBS := 46
+const CELL := 100.0
+const ACTIVE_RADIUS := 215.0
+const CELL_GONE := 275.0           # cells this far behind you are emptied
+const DESPAWN_RADIUS := 420.0      # and bosses, garrisons and keepers here
+const MAX_MOBS := 54
+const BY_TRAIL := 0.65             # chance that a pack keeps near the trail through its cell ...
+const TRAIL_SIDE := Vector2(16.0, 38.0)   # ... this far to one side of it
+const APART := 42.0                # packs stand at least this far from one another
 const SAFE_RADIUS := 70.0          # no monsters this close to a way-back shaft
 const NOT_IN_VIEW := 50.0           # a pack never appears closer than this
 const RESPAWN_TIME := 240.0
 const START_RESPAWN := 90.0        # the first area, for new players
 const BOSS_RESPAWN_TIME := 900.0
 const BOSS_RADIUS := 330.0
-const PACK_CHANCE := 0.8
+const PACK_CHANCE := 0.9
 const GARRISON_RADIUS := 240.0     # castles fill with their garrison inside this
 const GARRISON_RESPAWN := 600.0
 const BOSS_BAR_RANGE := 70.0
@@ -39,6 +45,7 @@ var safe_points: Array = []       # Vector2 xz
 var clear_points: Array = []      # [Vector2 xz, radius]
 
 var _cells := {}                  # Vector2i -> Array[Mob]
+var _by_trail := {}               # Vector2i -> PackedVector2Array: the trail points in that cell
 var _cleared := {}                # Vector2i -> time when it may refill
 var squads: Node3D                # wandering warbands (mob_squads.gd), null without trails
 var _bosses := {}                 # id -> Mob
@@ -98,6 +105,12 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	for c: Array in beyond.wonders.clearings():   # nobody lies in wait inside a wonder
 		s.clear_points.append([c[0], float(c[1]) + 14.0])
+	for e: Dictionary in (beyond.trails.edges if beyond.get("trails") else []):
+		for p: Vector2 in e.pts:
+			var c := Vector2i((p / CELL).floor())
+			if not s._by_trail.has(c):
+				s._by_trail[c] = PackedVector2Array()
+			s._by_trail[c].append(p)
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	load("res://scripts/mobs/filch_visits.gd").attach(beyond, s)   # the thief with the sack
@@ -136,7 +149,8 @@ func _physics_process(delta: float) -> void:
 	var p := player.global_position
 	var pc := _cell_of(p)
 	var reach := int(ceil(ACTIVE_RADIUS / CELL))
-	# Fill nearby cells.
+	# Fill nearby cells, the nearest first.
+	var empty: Array = []
 	for dx in range(-reach, reach + 1):
 		for dz in range(-reach, reach + 1):
 			var c := pc + Vector2i(dx, dz)
@@ -146,12 +160,17 @@ func _physics_process(delta: float) -> void:
 				continue
 			if _time < float(_cleared.get(c, -1.0)) or Bands.taken(_cell_key(c)):
 				continue
+			empty.append(c)
+	if not empty.is_empty():
+		var far := func(c: Vector2i) -> float: return _cell_centre(c).distance_squared_to(Vector2(p.x, p.z))
+		empty.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far.call(a) < far.call(b))
+		for c: Vector2i in empty:
 			if count() >= MAX_MOBS:
 				break
 			_populate(c)
 	# Empty far cells.
 	for c: Vector2i in _cells.keys():
-		if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS:
+		if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > CELL_GONE:
 			for m in _cells[c]:
 				if is_instance_valid(m) and not m.is_dead():
 					Bands.let_go(m)
@@ -275,13 +294,17 @@ func _populate(c: Vector2i) -> void:
 		return
 	# A few tries to find walkable ground in the cell (mountain cells are mostly cliff).
 	var centre := Vector2.INF
-	for attempt in 6:
+	var trail: PackedVector2Array = _by_trail.get(c, PackedVector2Array())
+	var beside := not trail.is_empty() and rng.randf() < BY_TRAIL
+	for attempt in 12:
 		var c2 := _cell_centre(c) + Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.42, 0.42)) * CELL
+		if beside and attempt < 8:
+			c2 = trail[rng.randi() % trail.size()] + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(TRAIL_SIDE.x, TRAIL_SIDE.y)
 		if not gen.on_land(c2.x, c2.y, 120.0):
 			continue
 		if player and c2.distance_to(Vector2(player.global_position.x, player.global_position.z)) < NOT_IN_VIEW:
 			continue
-		if _spot_ok(c2):
+		if _spot_ok(c2) and not _crowded(c2):
 			centre = c2
 			break
 	if centre == Vector2.INF:
@@ -348,6 +371,11 @@ func _populate(c: Vector2i) -> void:
 		m.died.connect(_on_died.bind(c))
 	if not round_land.is_empty():
 		RimLife.settle(gen, list, centre, rng)
+		var den := Vector2(list[0].home.x, list[0].home.z)
+		if den != centre and _crowded(den, list):   # somebody lives there already
+			for m: Mob in list:
+				m.free()
+			list.clear()
 	for m: Mob in list:
 		let_in(m)
 
@@ -360,6 +388,17 @@ static func roll_elite(rng: RandomNumberGenerator, level: int, night: float) -> 
 		return ""
 	var keys := Mob.ELITES.keys()
 	return String(keys[rng.randi() % keys.size()])
+
+
+## Another pack (not `own`) lives closer than APART.
+func _crowded(xz: Vector2, own: Array = []) -> bool:
+	for pack: Array in _cells.values():
+		if is_same(pack, own):
+			continue
+		for m in pack:
+			if is_instance_valid(m) and not m.is_dead() and Vector2(m.home.x, m.home.z).distance_squared_to(xz) < APART * APART:
+				return true
+	return false
 
 
 func _spot_ok(xz: Vector2) -> bool:
