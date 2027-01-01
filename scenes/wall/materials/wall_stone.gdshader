@@ -47,6 +47,7 @@ void fragment() {
 		const vec3 MEAN = vec3(0.227, 0.199, 0.181);
 		vec3 g = texture(scan_tex, vec3(UV / 27.0, 1.0)).rgb / MEAN;
 		vec3 e = mix(vec3(1.0), texture(scan_tex, vec3(UV / 7.3 + 0.37, 1.0)).rgb / MEAN, near);      // small breaks, for who stands before it
+		g = mix(vec3(1.0), g, 0.72); e = mix(vec3(1.0), e, 0.7);      // broad calm planes, not bark
 		float gl = dot(g, vec3(0.3, 0.5, 0.2)), el = dot(e, vec3(0.3, 0.5, 0.2));
 		float k = 0.92 * pow(gl, 1.25 - 0.25 * far) * mix(1.0, el, 0.75) * mix(0.72, 1.28, b.r) * mix(0.55, 1.0, b.g);
 		// Ochre where the stone broke lately, dark and wet where water comes down.

@@ -123,10 +123,10 @@ def _splinters():
 def _rows():
     """The second and the third row behind the giants, smaller and deeper in: they fill the gaps between the first ones."""
     r = np.random.default_rng(131); made = []; light = []
-    for row, (n, d0, d1, reach, thick, shine) in enumerate([(9, 15., 27., .68, .115, .46), (11, 5., 15., .86, .085, .20)]):
+    for row, (n, d0, d1, reach, thick, shine) in enumerate([(7, 15., 27., .68, .115, .46), (9, 5., 15., .86, .085, .20)]):
         for side in (-1, 1):
             for j in range(n):
-                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 134.])
+                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 104.])
                 h = float(hole_half(np.array([y]))[0]); m = float(hole_mid(np.array([y]))[0])
                 up = np.interp(y, [0, 40, 66, 134], [1.15, .35, -.3, -1.5]) + r.normal(0, .16)
                 a = np.array([m + side * (h + 5.), y - 4. * up, d0])

@@ -134,7 +134,7 @@ def blocks(r, face):
     out = []; x = -366.
     while x < 366.:
         w = r.uniform(15., 33.); xc = x + w / 2; x += w * .97; y = -6. - r.uniform(0, 12)
-        own = r.uniform(-.5, 9.); turn = r.normal(0, .10)      # tall pillars, each its own depth, with deep cracks between
+        own = r.uniform(-.5, 9.); turn = r.normal(0, .10); was = None      # tall pillars, each its own depth, with deep cracks between
         while y < (232. if abs(xc) - w / 2 < 152. else 120.):
             h = w * r.uniform(1.8, 5.0); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
             half, mid = float(maw.hole_half(np.array(yc))), float(maw.hole_mid(np.array(yc)))
@@ -143,11 +143,12 @@ def blocks(r, face):
             if float(maw.cleft(np.array(xx), np.array(yc))) < w * .5 + 5.: continue
             gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 5) * h); f = face(xx + gx, yc + gy)
             ok = f > -3.
-            if ok.mean() < .6: continue
+            if ok.mean() < .35: continue
             if r.random() < .55 * maw.ss(330., 372., abs(xx)): continue      # further off the plain Wall takes over, block by block
             A = np.stack([gx[ok], gy[ok], np.ones(ok.sum())], 1); s = np.linalg.lstsq(A, f[ok], rcond=None)[0]
             s[:2] = np.clip(s[:2] * [.5, 1.], -.22, .22) + [turn, 0.]
-            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62) + own + r.uniform(-.5, 1.3)
+            d = np.percentile(f[ok] - A[:, :2] @ s[:2], 62); was = d if was is None else .72 * was + .28 * d      # the pillar runs on, block upon block
+            d = max(was, d - 2.5) + own + r.uniform(-.4, .6)
             out.append((np.array([xx, yc, d]), w / 2 - .12, h / 2 - .10, 11., -s[:2], 2.))
             ledges(r, out, xx, yc, d, w, h, s, 1., 2)
     # the sides of the hole behind the brim wear blocks too, smaller, each step further in darker than the last
@@ -169,14 +170,15 @@ def tall(r, face):
     out = []; x = -600.
     while x < 600.:
         w = r.uniform(20., 50.); xc = x + w / 2; x += w * .975; y = (226. if abs(xc) < 150. else 112.) - r.uniform(0, 40)
-        own = r.uniform(0., 12.); turn = r.normal(0, .09)
+        own = r.uniform(0., 12.); turn = r.normal(0, .09); was = None
         while y < 750.:
             h = w * r.uniform(2.0, 5.5); yc = y + h / 2; y += h * .985; xx = xc - .035 * yc
             if r.random() < maw.ss(520., 760., yc) * .9: continue
             gx, gy = np.meshgrid(np.linspace(-.42, .42, 5) * w, np.linspace(-.42, .42, 7) * h); f = face(xx + gx, yc + gy)
             A = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], 1); s = np.linalg.lstsq(A, f.ravel(), rcond=None)[0]
             s[:2] = np.clip(s[:2] * [.5, 1.], -.25, .30) + [turn, 0.]
-            d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64) + own + r.uniform(-1., 3.)
+            d = np.percentile(f.ravel() - A[:, :2] @ s[:2], 64); was = d if was is None else .75 * was + .25 * d
+            d = max(was, d - 5.) + own + r.uniform(-.8, 1.4)
             out.append((np.array([xx, yc, d]), w / 2 - .2, h / 2 - .15, 26., -s[:2], 2.))
             ledges(r, out, xx, yc, d, w, h, s, 2.2, 2)
     return out
@@ -227,6 +229,8 @@ def build(face):
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
         if kind == 'small': th, fl = th * 1.15, fl * 1.9
+        small = kind == 'giant' and L < 62.
+        if small: n = 3
         if kind == 'giant': L *= 1.17; cut = max(cut, .92); th *= 1.32; fl *= 1.2
         parts = sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n)
         if kind == 'giant':      # heavy: wedges as thick as they are wide, and round its root the broken ends of the beds it was torn from
@@ -235,12 +239,12 @@ def build(face):
             for i in range(1, len(parts)):
                 o, q, v, u, l, hw, ht, tip = parts[i]; aim = parts[0][0] + parts[0][1] * parts[0][4] * r.uniform(.92, 1.1) + (o - mid) * .12 - o
                 q = aim / np.linalg.norm(aim); v = v - q * (v @ q); v /= np.linalg.norm(v); w = np.cross(q, v); parts[i] = (o, q, v, w * np.sign(w @ u), min(l, L * cut * .84) * r.uniform(.62, 1.), hw * r.uniform(.8, 1.5), ht * r.uniform(.8, 1.3), tip * .5)
-            for j, far in enumerate((.20, .30, .40, .50, .60, .70)):      # out of the cliff in steps, each bed a little narrower and longer than the one it lies on
+            for j, far in enumerate((.25, .42, .58) if small else (.20, .30, .40, .50, .60, .70)):      # out of the cliff in steps, each bed a little narrower and longer than the one it lies on
                 o, q, v, u = parts[0][:4]; wide = 1.95 - 1.45 * far; s = 1 if j % 2 else -1
                 at = o + v * s * th * r.uniform(.15, .5) * (1.1 - far) + u * fl * r.uniform(-.7, .25)
                 q = q + v * r.normal(0, .035) + u * r.normal(0, .03); q /= np.linalg.norm(q); w = v - q * (v @ q); w /= np.linalg.norm(w)
                 parts.append((at, q, w, np.cross(q, w), L * cut * far * 1.45, th * .62 * wide, th * r.uniform(.20, .30) * wide, 0., .62))
-            for j in range(9):
+            for j in range(3 if small else 9):
                 o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.5, 1.25)
                 at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
                 q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
@@ -248,7 +252,7 @@ def build(face):
         for o, q, v, u, l, hw, ht, tip, *cutoff in parts:
             if tip is None: f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6)
             else:
-                f = shaft(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., {'giant': 7, 'row': 2}.get(kind, 3), cutoff[0] if cutoff else 1. if kind != 'giant' or l > .9 * L * cut or r.random() < .35 else r.uniform(.55, .8))
+                f = shaft(r, l, hw, ht, tip, (min(.45 * l, 30.) if kind == 'giant' else min(.35 * l, 16.)) if kind != 'row' else 26., {'giant': 7, 'row': 2}.get(kind, 3), cutoff[0] if cutoff else 1. if kind != 'giant' or l > .9 * L * cut or r.random() < .35 else r.uniform(.55, .8))
                 for _ in range(0 if f else 12):
                     f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26., 1.35 if kind == 'giant' else 1.)
                     if f and max(c[:, 2].max() for _, c, _ in f) > .94 * l: break
