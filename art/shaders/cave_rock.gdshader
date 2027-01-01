@@ -101,6 +101,9 @@ void fragment() {
 	vec3 dy = dFdy(v_p);
 	vec3 real = normalize(cross(dx, dy) + n * 1e-9);
 	float lod = log2(sqrt(length(dx) * length(dy)) * float(textureSize(surfaces, 0).x) + 1e-5);      // for 1 m
+	// Seen at a slant the grain is squeezed into lines along the edge, like combed fur: there only the broad stains are left.
+	float slant = smoothstep(0.42, 0.10, abs(dot(n, normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz))));
+	lod += 1.3 * slant;
 	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 1.0);
 	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 1.0);
 	float fl = smoothstep(0.02, 0.6, v_w.g + (mid.r - 0.5) * 0.5 * step(0.02, v_w.g));
@@ -128,7 +131,8 @@ void fragment() {
 		// In the passage the rock is laid round the way as one runs a hand along it: straight down or from the side it smeared in the vault.
 		if (v_more.x > 19.5 && v_more.y < 0.9) {      // (but for the rock it ends at)
 			const vec2 LAID = vec2(4.0, 3.5) / 4.1;
-			s = floor_of(UV * LAID, ux * LAID, uy * LAID, ROCK);      // (sharp at a slant: most of it is seen along the wall)
+			float wide = 1.0 + 1.3 * slant;
+			s = floor_of(UV * LAID, ux * LAID * wide, uy * LAID * wide, ROCK);      // (sharp at a slant: most of it is seen along the wall)
 			s.bump = to_right * s.bump.x - to_up * s.bump.z;
 			// (where the way bends, or its end closes, the lay is pulled out of shape: there it is laid from the side again)
 			if (pulled > 0.01) {
@@ -188,7 +192,7 @@ void fragment() {
 	bool within = which > 19.5;
 	bool between = fwidth(v_more.x) > 2.0 * length(fwidth(v_p));      // the one row of points between two pictures
 	float near = between ? 2.5 : max(v_more.x - which, 0.0) * 6.25;      // metres from wall to ground, or from ground to wall
-	vec4 cut = texture(carving, vec3(UV, which));
+	vec4 cut = textureGrad(carving, vec3(UV, which), ux * (1.0 + 1.2 * slant), uy * (1.0 + 1.2 * slant));
 	if (between || (!within && (abs(UV.x - 0.5) > 0.495 || UV.y < 0.005 || UV.y > 0.995))) cut = vec4(0.5, 0.5, 0.5, 0.4);      // (and past the picture's rim)
 	// On the flanks of what stands out of the face the picture would be drawn out into stripes: there is only the rock.
 	float flank = within ? 0.0 : smoothstep(0.9, 1.7, max(log2(length(dx * uy.y - dy * ux.y) / 10.24 / area + 1e-6), log2(length(dx * uy.x - dy * ux.x) / 8.96 / area + 1e-6)));
@@ -198,7 +202,7 @@ void fragment() {
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
 	// The keepers in the jambs were rubbed smooth: the rough of the rock must not hide their faces.
 	float keeper = within || between ? 0.0 : smoothstep(0.56, 0.48, from_keeper.x) * smoothstep(0.30, 0.45, from_keeper.y) * smoothstep(3.50, 3.30, from_keeper.y) * (1.0 - fl);
-	s.bump *= 1.0 - 0.6 * keeper;
+	s.bump *= 1.0 - 0.8 * keeper;
 	// Their faces are finer than the baked light: lit here from a candle low on one side, as a carver would look at them.
 	if (keeper > 0.0) {      // (which of the eight stands here: as gates.keepers)
 		int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
@@ -212,14 +216,14 @@ void fragment() {
 	}
 	vec3 cutn = normalize(vec3(-slope, 0.45));
 	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
-	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), 0.42 * keeper) * mix(1.0, 0.36 + 0.66 * smoothstep(0.15, 0.80, cut.b), keeper);      // (soot and dirt have stayed in the folds)
+	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), 0.70 * keeper) * mix(1.0, 0.36 + 0.66 * smoothstep(0.15, 0.80, cut.b), keeper);      // (soot and dirt have stayed in the folds)
 	col *= mix(1.0, 0.22 + 1.05 * shine, keeper);
 	slope *= 1.0 - 0.5 * keeper;
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
 		vec4 grain = texture(relief, vec3(UV * (within ? vec2(4.0, 3.5) : vec2(10.24, 8.96)) / 1.1, ROCK));
-		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - 0.7 * keeper) * (1.0 - (within ? pulled : flank));
+		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - slant) * (1.0 - 0.7 * keeper) * (1.0 - (within ? pulled : flank));
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);

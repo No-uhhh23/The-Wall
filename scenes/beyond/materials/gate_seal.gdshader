@@ -52,8 +52,9 @@ void fragment() {
 		float on_band = clamp(1.0 - in_ / 0.15 * 0.31, 0.0, 1.0);
 		vec2 band = vec2(sin(walk * TAU), -cos(walk * TAU)) * on_band;
 		vec2 band_dx = dFdx(p) * 2.1, band_dy = dFdy(p) * 2.1;      // (even where the two ends meet)
-		vec2 m = on_band > 0.685 && in_ > 0.0 ? textureGrad(old_ward, band * 0.5 + 0.5, band_dx, band_dy).rg : vec2(0.0);
+		vec2 m = on_band > 0.685 && in_ > 0.0 ? textureGrad(old_ward, band * 0.5 + 0.5, band_dx, band_dy).rg * smoothstep(0.685, 0.72, on_band) : vec2(0.0);
 		vec2 tilt = vec2(dot(VIEW, TANGENT), dot(VIEW, BINORMAL)) / max(abs(dot(VIEW, NORMAL)), 0.3);
+		m *= smoothstep(0.0, 0.05, p.y);      // (its foot sinks into the ground)
 		vec2 behind = back - tilt * 0.12;      // and a second, fainter wheel a hand behind the first
 		if (r0 < 0.61) m += textureGrad(old_ward, back * vec2(0.5, -0.5) + 0.5, band_dx, band_dy).rg;
 		if (length(behind) < 0.61) m += textureGrad(old_ward, behind * vec2(-0.5, -0.5) + 0.5, band_dx * 3.0, band_dy * 3.0).rg * vec2(0.22, 0.30);
@@ -69,7 +70,7 @@ void fragment() {
 		a = (m.r * torn * 0.95 * life + m.g * 0.62 * life) * breath * near + 0.17 * mist * smoothstep(1.15, 0.2, r0) * near;
 		// Between the strokes hangs the ward itself: a thin skin of light from wall to wall, in slow folds, thickest where it is rooted in the rock.
 		float fold = patchy(vec2(p.x * 9.0 + 1.5 * patchy(p * 5.0 + TIME * 0.06), p.y * 2.2 - TIME * 0.05));
-		float skin = (0.055 + 0.10 * fold * fold) * mix(0.55, 1.5, smoothstep(-0.16, 0.0, d)) + 0.16 * smoothstep(-0.05, 0.0, d) * (0.4 + 0.6 * fold);
+		float skin = (0.075 + 0.17 * fold * fold) * mix(0.55, 1.5, smoothstep(-0.16, 0.0, d)) + 0.16 * smoothstep(-0.05, 0.0, d) * (0.4 + 0.6 * fold);
 		a += skin * near * breath;
 		hot = m.r * torn * smoothstep(0.7, 1.2, life);
 		a *= step(n, strength) * strength;
