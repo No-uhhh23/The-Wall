@@ -39,13 +39,18 @@ void fragment() {
 		// Flat chipped facets and open cracks, once small for who stands before it and once great for who looks from the town.
 		float far = smoothstep(50.0, 170.0, length(VERTEX));
 		vec4 a = texture(slate_tex, UV / 15.0), b = texture(slate_tex, UV.yx / vec2(61.0, 47.0) + 0.31);
-		vec4 t = mix(a, b, 0.25 + 0.5 * far);
-		float k = mix(0.50, 1.50, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
+		vec4 t = mix(a, b, 0.14 + 0.6 * far);
+		float near = 1.0 - smoothstep(18.0, 70.0, length(VERTEX));
+		vec4 e = texture(slate_tex, UV.yx / 4.7 + 0.13);      // small breaks, for who stands before it
+		t.r += (e.r - 0.5) * 0.55 * near;
+		float k = mix(0.42, 1.58, t.r) * mix(0.30, 1.0, min(mix(a.g, 1.0, 0.25 + far * 0.6), mix(1.0, b.g, 0.45)));
 		// Ochre where the stone broke lately, dark and wet where water comes down.
 		vec3 hue = mix(vec3(0.90, 0.97, 1.03), vec3(1.28, 1.04, 0.74), smoothstep(0.50, 0.72, b.r));
 		hue *= mix(1.0, 0.50, smoothstep(0.54, 0.70, texture(noise_tex, vec2(v_world_pos.x * 0.017, v_world_pos.y * 0.0016)).r));
 		r.albedo *= mix(vec3(1.0), hue, split);
 		r.emission *= mix(vec3(1.0), hue, split);
+		// It mostly lies in the Wall's own shade: the sky's light from the upper left picks out its planes.
+		k *= 0.62 + 0.85 * smoothstep(-0.5, 1.0, dot(flat_n, vec3(-0.45, 0.62, 0.64)));
 		r.albedo *= mix(1.0, k, split);
 		r.emission *= mix(1.0, k, split);
 		// The facets' tilt, along the slab's own directions.
@@ -53,7 +58,7 @@ void fragment() {
 		vec2 ux = dFdx(UV), uy = dFdy(UV);
 		vec3 across = cross(py, flat_n) * ux.x + cross(flat_n, px) * uy.x, along = cross(py, flat_n) * ux.y + cross(flat_n, px) * uy.y;
 		float s = inversesqrt(max(max(dot(across, across), dot(along, along)), 1e-12)) * sign(dot(cross(px, py), flat_n));
-		vec2 tilt = (a.ba - 0.5) * (1.0 - 0.7 * far) + (b.ab - 0.5) * 0.7;
+		vec2 tilt = (a.ba - 0.5) * (1.0 - 0.7 * far) + (b.ab - 0.5) * 0.7 + (e.ab - 0.5) * 0.6 * near;
 		r.normal = normalize(mix(r.normal, flat_n, 0.55 * split) + (across * tilt.x - along * tilt.y) * s * 1.7 * split);
 	}
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.

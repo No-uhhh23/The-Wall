@@ -88,7 +88,7 @@ def sheaf(r, a, ax, L, th, fl, turn, n):
         out.append((a + v * side * th + u * lay * fl, q, w, np.cross(q, w) * np.sign(np.cross(q, w) @ u), long, hw, fl * r.uniform(.26, .48), hw * r.uniform(-.7, .7)))
     return out
 
-def chunk(r, w, h, back, lean):
+def chunk(r, w, h, back, lean, rough=1.):
     """One upright block of the Wall, x across, y up, z out to its front (at 0): flat broken faces, corners knocked off."""
     j = lambda s: r.normal(0, s)
     p = [plane([lean[0] + j(.05), lean[1] + j(.05), 1], [0, 0, 0]), plane([0, 0, -1], [0, 0, -back]),
@@ -99,7 +99,7 @@ def chunk(r, w, h, back, lean):
     s = r.choice([-1, 1]); p.append(plane([j(.10), s * r.uniform(.2, .7), 1], [0, s * (h - w * r.uniform(.2, .6)), 0]))
     for _ in range(r.integers(3, 6)):
         s, t = r.choice([-1, 1]), r.choice([-1, 1]); n = np.array([s * r.uniform(.2, 1), t * r.uniform(.1, 1), r.uniform(.3, 1)]); n /= np.linalg.norm(n)
-        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36)))
+        p.append(plane(n, np.array([s * w, t * h, 0]) - n * min(w, h) * r.uniform(.06, .36) * rough))
     return worn(r, p, np.array([0, 0, -back * .6]), np.clip(.03 * w, .12, .3))
 
 def ledges(r, out, x, y, d, w, h, s, big):
@@ -182,7 +182,10 @@ def build(face):
     P, N, W, S, UV, solid = [], [], [], [], [], []
     count = 0
     for o, w, h, back, lean, light in blocks(np.random.default_rng(907), face):
-        f = chunk(r, w, h, back, lean); count += 1
+        f = chunk(r, w, h, back, lean, 1. if light > 1 else 2.0); count += 1
+        if light < 1:      # inside they hang and stand crooked
+            g = r.normal(0, .10); g = np.array([[np.cos(g), -np.sin(g), 0], [np.sin(g), np.cos(g), 0], [0, 0, 1.]])
+            f = [(g @ m, c @ g.T, wn) for m, c, wn in f]
         shift = r.uniform(0, 90, 2)
         for m, c, wn in f:
             if m[2] < -.9: continue
@@ -199,12 +202,21 @@ def build(face):
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS):
         light = 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
         kind = maw.KIND[k]
-        n = {'giant': 20, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
+        n = {'giant': 10, 'sheaf': 0, 'root': 5, 'small': 2, 'tooth': 4, 'row': 5}[kind]
         if kind == 'sheaf': continue                              # (the voxel giants' own side plates: the sheaf below has better ones)
         if kind == 'giant': th, fl = th / .7, fl / .62
         if kind == 'small': th, fl = th * 1.15, fl * 1.9
-        for o, q, v, u, l, hw, ht, tip in sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n):
-            f = slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26.)
+        if kind == 'giant': L *= 1.17; cut = max(cut, .92); th *= 1.32; fl *= 1.2
+        parts = sheaf(r, np.array(a), np.array(ax), L * cut, th, fl, turn, n)
+        if kind == 'giant':      # heavy: wedges as thick as they are wide, and round its root the broken ends of the beds it was torn from
+            parts = [(o, q, v, u, l, hw, max(ht, hw * r.uniform(.42, .65)), tip) for o, q, v, u, l, hw, ht, tip in parts]
+            for j in range(11):
+                o, q, v, u = parts[0][:4]; g = 2.4 * j + r.uniform(-.5, .5); far = r.uniform(.55, 1.15)
+                at = o + (v * np.cos(g) * th + u * np.sin(g) * max(fl, th * .6)) * far
+                q = q + v * r.normal(0, .07) + u * r.normal(0, .07); q /= np.linalg.norm(q); v = v - q * (v @ q); v /= np.linalg.norm(v)
+                parts.append((at + q * L * cut * r.uniform(.03, .27) * (1.25 - .6 * far), q, v, np.cross(q, v), 0., th * r.uniform(.24, .46), th * r.uniform(.18, .34), None))
+        for o, q, v, u, l, hw, ht, tip in parts:
+            f = chunk(r, hw, ht, .5 * L, r.normal(0, .3, 2), 1.6) if tip is None else slab(r, l, hw, ht, tip, min(.35 * l, 16.) if kind != 'row' else 26.)
             if not f: continue
             R = np.stack([v, u, q], 1)
             ring = [(R @ m, o + c @ R.T, w, c) for m, c, w in f]
