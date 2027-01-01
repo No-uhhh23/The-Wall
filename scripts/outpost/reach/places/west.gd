@@ -275,8 +275,7 @@ static func draw_lodge(tm: TownMesh, h: Callable) -> void:
 	for k in 5:
 		var s := r.randf_range(0.3, 0.6)
 		Stones.block(tm, Vector3(3.0 + r.randfn(0, 0.3) - 0.5 * (k % 2), s * 0.3 + 0.2 * (k / 3), -0.6 + 0.35 * k), Vector3(s, s * 0.6, s * 0.7), "ancient_cut", Vector3(r.randfn(0, 8), r.randf() * 180.0, r.randfn(0, 8)), 4, 0.16)
-	W.sack(tm, Vector3(-2.9, 0, -0.5), 30.0)
-	W.sack(tm, Vector3(-3.0, 0, 0.15), 100.0)
+	F.crate(tm, Vector3(-2.95, 0, -0.35), 0.55, 30.0)
 	W.rope_coil(tm, Vector3(-2.2, 0.03, 0.9), 0.3, 6)
 	for k in 30:      # a worn sill: flat stones trodden in, grit, and the turf broken off along it
 		var on := Vector3(r.randf_range(-3.6, 3.6), 0.0, 2.35 + r.randfn(0, 0.45))
@@ -312,11 +311,11 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float, graves := 
 				var w := r.randf_range(0.2, 0.42) if r.randf() < 0.5 else r.randf_range(0.42, 0.85)
 				if x + w > long - 0.12:      # the corner stone ends at the corner
 					w = long + 0.26 - x
-				var p := a.lerp(b, (x + w * 0.5) / long) + out * r.randfn(0, 0.028)
+				var p := a.lerp(b, (x + w * 0.5) / long) + out * r.randfn(0, 0.05)
 				var key: String = ["ancient_cut", "ancient_cut", "ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 5] if graves else ("stone_cut" if r.randf() < 0.6 else "stone_warm_cut")
 				if y < 0.25 and r.randf() < 0.35:      # damp at the foot
 					key = "stone_dark_cut"
-				Stones.block(tm, Vector3(p.x, y + high * 0.5, p.y), Vector3(w * 1.0, high * r.randf_range(0.93, 1.06), 0.6), key, Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.15)
+				Stones.block(tm, Vector3(p.x, y + high * 0.5, p.y), Vector3(w * 1.0, high * r.randf_range(0.93, 1.06), r.randf_range(0.54, 0.68)), key, Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.15)
 				x += w
 			y += high
 		tm.push_at(Vector3((a.x + b.x) * 0.5, 1.2, (a.y + b.y) * 0.5), turn)
@@ -651,18 +650,18 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 			continue
 		var g := r.randf_range(0.5, 1.3) * (1.6 if r.randf() < 0.15 else 1.0)
 		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.2), Vector3(r.randf_range(1.3, 2.3), g, r.randf_range(0.6, 1.0)), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 8), 90.0 - rad_to_deg(a) + r.randfn(0, 9), r.randfn(0, 6)), 5, 0.17)
-	for q in 54:      # its crown has slumped: stones of the cairn inside show through, scrub has taken hold
+	for q in 72:      # its crown has slumped: stones of the cairn inside show through, scrub has taken hold
 		var a := r.randf() * TAU
 		var p := c + Vector2.from_angle(a) * 13.0 * sqrt(r.randf())
-		if absf(angle_difference(a, PI * 0.5 * south)) < 0.5:
+		if absf(p.x - c.x) < 3.4 and (p.y - c.y) * south > 7.0:
 			continue
 		for n in r.randi_range(1, 4):
 			var on := p + Vector2(r.randfn(0, 0.9), r.randfn(0, 0.9))
 			var g := r.randf_range(0.3, 1.25) if n == 0 else r.randf_range(0.2, 0.6)
 			Stones.block(tm, Kit.on(h, on.x, on.y, g * 0.08), Vector3(g * 1.3, g * 0.65, g), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 5, 0.2)
-		for n in r.randi_range(2, 7):
+		for n in r.randi_range(5, 13):
 			var on := p + Vector2(r.randfn(0, 1.1), r.randfn(0, 1.1))
-			tm.herb(["bush", "tussock", "dock", "tussock", "spikes", "plume"][r.randi() % 6], Kit.on(h, on.x, on.y, -0.02), r.randf_range(0.7, 1.7), r.randf() * TAU, Color(0.72, 0.64, 0.42))
+			tm.herb(["bush", "tussock", "dock", "tussock", "spikes", "plume"][r.randi() % 6], Kit.on(h, on.x, on.y, -0.02), r.randf_range(0.8, 2.1), r.randf() * TAU, Color(0.72, 0.64, 0.42))
 	# the way in: two leaning uprights, a lintel longer than a cart, three steps up into the dark, and a door that is not quite shut
 	var foot := c + Vector2(0, 18.6 * south)
 	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 2.1), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
@@ -685,8 +684,7 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 	tm.box(Vector3(0.06, 1.85, -2.33), Vector3(0.26, 1.75, 0.06), "window", Vector3.ZERO, false)
 	for s: float in [-1.0, 1.0]:      # its two leaves, a hand's breadth of light between them
 		tm.push(Transform3D(Basis(Vector3.UP, s * -0.30), Vector3(s * 0.62 + 0.06, 0.98, -2.12)))
-		var leaf := Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s), "ancient_dark")
-		Old.cut(tm, leaf, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.25), 0.55), 0.035, "rune_old")
+		Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s), "ancient_dark")      # (its sign is on the stone outside: in here it was a few stray dots)
 		tm.pop()
 		W.candle(tm, Vector3(s * 0.85, 1.05, -1.85), 0.24, false)
 	# the stone that shut it leans where they left it

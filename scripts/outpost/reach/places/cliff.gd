@@ -40,9 +40,12 @@ static func gallery(tm: TownMesh, k: int) -> void:
 				tm.box(Vector3(x + 2.7, 2.6, 0.62), Vector3(1.3, 3.4, 0.2), "window", Vector3.ZERO, false)
 	for q in 2:      # the colours it flew, or what is left of them
 		var x: float = [-13.5, 2.7][q]
-		J.cloth(tm, 12, 26, [["cloth_slate", "cloth_moss"], ["cloth_crimson", "cloth_gold"]][k][q], 5, Vector2(3.4, 17.0), func(u: float, v: float) -> Vector3:
-			var torn := 0.78 + 0.12 * sin(u * 7.0 + q * 2.0) + 0.06 * sin(u * 23.0 + q)      # in rags from the hem up
-			return Vector3(x + (u - 0.5) * (3.3 - 0.9 * v + 0.35 * sin(v * 13.0 + q) * v), 0.2 - v * 17.0 * torn, 4.1 + 0.6 * sin(v * 5.0 + u * 2.0 + q) * v), "lrb")
+		for n in 6:      # torn into ribbons, each as long as the wind has left it
+			var long: float = [6.0, 13.5, 9.0, 3.5, 11.0, 5.0][(n + q * 2) % 6]
+			var wide: float = [0.5, 0.34, 0.6, 0.45, 0.26, 0.5][n]
+			J.cloth(tm, 2, 14, [["cloth_slate", "cloth_moss"], ["cloth_crimson", "cloth_gold"]][k][q], 0, Vector2(wide, long), func(u: float, v: float) -> Vector3:
+				var turn := 2.2 * v * sin(n * 1.7 + q) + 0.5 * sin(v * 6.0 + n)
+				return Vector3(x - 1.5 + n * 0.58 + (u - 0.5) * wide * cos(turn) * (1.0 - 0.5 * v) + 0.35 * sin(v * 5.0 + n * 2.0) * v, 0.2 - v * long, 4.1 + (u - 0.5) * wide * sin(turn) + 0.5 * sin(v * 4.0 + n) * v), "lrb")
 	for q in 34:      # a stair down the face, and where it broke off
 		if q in [21, 22, 23]:
 			continue
