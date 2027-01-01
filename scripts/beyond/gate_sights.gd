@@ -8,6 +8,7 @@ extends Node3D
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Trails := preload("res://scripts/beyond/beyond_trails.gd")
+const Flags := preload("res://scripts/beyond/wind_flags.gd")
 const PlantField := preload("res://scripts/plants/plant_field.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const DIR := "res://models/beyond/%s.res"
@@ -152,7 +153,7 @@ const OWN := {
 		["wonder_keep", 112.0, -67.3, 15.0, 40.0, Vector2(-3, -3), 0.0, -3.3, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 52.0, 3.0, Vector2.ZERO, 0.0, -23.0, true],
-		["wonder_dead_city", 304.0, -68.0, 95.0, 20.0, Vector2.ZERO, 0.0, -14.0, true],      # what they ran from: it still burns
+		["wonder_dead_city", 304.0, -94.0, 95.0, 20.0, Vector2.ZERO, 0.0, 12.0, true],      # what they ran from: it still burns
 		["arch", 60.0, -27.0, 6.4, 30.0, Vector2(5, 7), 0.05, 0.0, true],
 		["place_ash_trudge", 24.0, -6.4, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, -4.8, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
@@ -172,10 +173,10 @@ const OWN := {
 		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
 		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true],
 		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true],      # on the crest of the hill, above the village
-		["rim_colonnade", 94.0, -136.0, 1.5, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
+		["rim_colonnade", 104.0, -150.0, 1.1, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 57.0, -21.0, Vector2.ZERO, 0.0, -2.1, true],
-		["wonder_dead_city", 620.0, 290.0, 140.0, -30.0, Vector2.ZERO, 0.0, -8.0, true],      # drowned in the sand, where the sun goes down
+		["wonder_dead_city", 158.0, 130.0, 40.0, -30.0, Vector2.ZERO, 0.0, -2.0, true],      # drowned in the sand, where the sun goes down
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker3", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
@@ -186,7 +187,7 @@ const OWN := {
 		["wonder_link", 52.9, -22.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
 		["wonder_link", 56.0, -21.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true],
 		["wonder_crag", 128.0, -86.3, 17.6, 30.0, Vector2(-3, 3), 0.0, -2.9, true],
-		["wonder_crag", 150.0, 125.9, 21.6, 190.0, Vector2(-3, -1), 0.0, -3.5, true],
+		["wonder_crag", 176.0, 158.0, 21.6, 190.0, Vector2(-3, -1), 0.0, -3.5, true],
 		["wonder_keep", 140.0, 80.8, 14.0, 70.0, Vector2(-3, -3), 0.0, -3.1, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
 	&"frostpeak_ledge": [["wonder_frost_mammoth", 142.0, 6.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
@@ -882,7 +883,7 @@ const STAGE := {
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.9, 1.05, Vector2(4.2, 1.9), Color(0.50, 0.62, 0.76), 0.94, Color(0.045, 0.070, 0.140), 0.88],
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
-	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.29, 0.25, 0.15, 1.64)],      # a wall of blown sand
+	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.29, 0.02, 0.15, 1.64)],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
 	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.66, 0.74, 0.86), 0.62, Color(0.12, 0.27, 0.50), 1.0],      # a storm behind him, and the last sun on his iron
 }
@@ -896,8 +897,8 @@ const RIM := {&"frostpeak_ledge": Color(0.13, 0.30, 0.52), &"mirefen_shallows": 
 ## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
 const VEILS := {
 	&"ashen_verge": [[0.55, -3.3, 1.5, Vector2(1.5, 2.3), Color(0.090, 0.036, 0.038), 0.84], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.100, 0.046, 0.050), 0.80], [0.58, 2.4, 0.30, Vector2(1.7, 0.75), Color(0.62, 0.150, 0.045), 0.72]],      # pillars of black smoke
-	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86]],
-	&"sunscar_mesa": [[0.42, -0.95, 0.42, Vector2(1.7, 0.95), Color(0.220, 0.120, 0.085), 0.90]],
+	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86], [0.02, -1.85, 0.80, Vector2(1.3, 0.34), Color(0.36, 0.50, 0.43), 0.72]],
+	&"sunscar_mesa": [[0.42, -0.85, 0.85, Vector2(1.7, 1.45), Color(0.200, 0.098, 0.075), 0.93]],
 	&"frostpeak_ledge": [[0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.09, 0.16, 0.38), 0.82], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55]],
 	&"stonehorn_rise": [[0.80, 2.5, 1.75, Vector2(2.3, 1.15), Color(0.050, 0.060, 0.095), 0.88], [0.85, 2.0, 0.75, Vector2(1.9, 0.75), Color(0.20, 0.23, 0.31), 0.80]],      # a front of thunder comes over the hills
@@ -1040,7 +1041,7 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 				var t: Transform3D = p[1]
 				var away := (t.origin - (gen.arrivals[spawn][0] as Vector3)) * Vector3(1, 0, 1)
 				var wide := t.basis.x.length()
-				var fire := _gleam(t.origin + away.normalized() * wide * 0.5 + Vector3.UP * wide * 0.42, wide * 1.5, Color(1.0, 0.33, 0.09), 1.0)
+				var fire := _gleam(t.origin + away.normalized() * wide * 0.5 + Vector3.UP * wide * 0.42, wide * 1.6, Color(1.0, 0.36, 0.10), 1.9)
 				fire.render_priority = -1
 				(get_child(get_child_count() - 1) as MeshInstance3D).visibility_range_end = 900.0
 				_by_hour.append([fire, 0.95, 1.10])
@@ -1066,7 +1067,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.026, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.655, 0.330, -0.16), 0.075, Color(0.45, 0.80, 1.0), 1.7, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.655, 0.330, -0.16), 0.075, Color(0.45, 0.80, 1.0), 0.7, false], [Vector3(-0.672, 0.205, -0.42), 0.026, Color(0.55, 0.88, 1.0), 3.0, false], [Vector3(-0.684, 0.110, -0.42), 0.026, Color(0.55, 0.88, 1.0), 3.0, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 2.0], [Vector3(-1.05, 0.55, -0.60), 0.7, Color(1.0, 0.86, 0.66), 11.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(0.343, 0.773, -0.920), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.126, 0.765, -0.800), 0.036, Color(1.0, 0.58, 0.18), 3.0, false], [Vector3(0.325, 0.545, -0.72), 0.15, Color(1.0, 0.30, 0.06), 0.55, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -1326,6 +1327,37 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	_lay(load(DIR % "wonder_grave"), graves, _material("wonder_grave", "verdant"), "HisGraves", SEEN)
 	_lay(_tuft(6, 0.055), turf, green, "HisGrass", 330.0)
 	(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# His company fell round him: their swords still stand where they drove them in, and their colours still fly.
+	var swords: Array[Transform3D] = []
+	var poles: Array[Transform3D] = []
+	var colours := Flags.new()
+	var wind := Vector3(0.86, 0.10, 0.30).rotated(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1]))
+	for i in range(13, turf.size(), 83):
+		var at := turf[i].origin
+		var f := fposmod(i * 0.618, 1.0)
+		if swords.size() < 80:
+			swords.append(Transform3D((Basis(Vector3.UP, i * 2.4) * Basis.from_euler(Vector3(0.5 * (f - 0.5), 0, 0.42 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * (1.7 + 1.1 * f)), at - Vector3.UP * 0.9))
+	for i in range(40, turf.size(), 517):
+		var at := turf[i].origin
+		var near := false
+		for o in poles:
+			near = near or Vector2(o.origin.x - at.x, o.origin.z - at.z).length() < 11.0
+		if near or poles.size() >= 15:
+			continue
+		var f := fposmod(i * 0.618, 1.0)
+		var tall := 10.0 + 6.0 * f
+		var lean := Basis.from_euler(Vector3(0.22 * (f - 0.5), 0, 0.30 * (fposmod(f * 5.7, 1.0) - 0.5)))
+		poles.append(Transform3D(lean.scaled_local(Vector3(0.14, tall, 0.14)), at + lean.y * (tall * 0.5 - 0.6)))
+		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.40, 0.030, 0.026) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
+	_lay(load(DIR % "giant_sword"), swords, _nail(), "Swords", 380.0)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.7
+	pole.bottom_radius = 1.0
+	pole.height = 1.0
+	pole.radial_segments = 7
+	pole.rings = 0
+	_lay(pole, poles, stone("ashen"), "Poles", SEEN)
+	colours.commit(self, SEEN)
 	var nails: Array[Transform3D] = []
 	for i in struck.size():
 		if struck[i].y > -5.0:
@@ -2705,7 +2737,61 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		li.visibility_range_end = SEEN
 		add_child(li)
+	await _carved(pieces, gen.arrivals[&"glasswind_steppe"][0])
+	if not is_inside_tree():
+		return
 	_swim(here.call(372.0, 84.0, 88.0), float(gen.arrivals[&"glasswind_steppe"][1]))
+
+
+## The cliffs on the left were dwelt in once, floor above floor, and here and there somebody still has a lamp lit.
+func _carved(pieces: Array, gate: Vector3) -> void:
+	var cliffs: Array[Array] = []
+	for p: Array in pieces:
+		if p[0] == "rim_buttress" and cliffs.size() < 2:
+			cliffs.append([p[1], (load(DIR % p[0]) as Mesh).surface_get_arrays(0)])
+	var lit: Array[Transform3D] = []
+	await Pace.on_worker(func() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 31
+		for c: Array in cliffs:
+			var t: Transform3D = c[0]
+			var v: PackedVector3Array = c[1][Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = c[1][Mesh.ARRAY_NORMAL]
+			var got := 0
+			for tried in 9000:
+				var i := rng.randi() % v.size()
+				var at := t * v[i]
+				if at.y < gate.y + 7.0 or at.y > gate.y + 88.0 or fposmod(at.y, 7.0) > 0.9:
+					continue
+				var out := (t.basis * n[i]).normalized()
+				if absf(out.y) > 0.42 or out.dot(((gate - at) * Vector3(1, 0, 1)).normalized()) < 0.45:
+					continue
+				if sin(at.y * 0.11 + at.x * 0.045) + sin(at.z * 0.06 + at.y * 0.05) < 0.1:      # whole quarters have gone dark
+					continue
+				var near := false
+				for o in lit:
+					near = near or o.origin.distance_squared_to(at) < 14.0
+				if near:
+					continue
+				out.y = 0.0
+				out = out.normalized()
+				lit.append(Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out).scaled_local(Vector3(0.75, 1.0, 1.0) * rng.randf_range(0.9, 1.7)), Vector3(at.x, roundf(at.y / 7.0) * 7.0, at.z) + out * 0.35))
+				got += 1
+				if got >= 46:
+					break)
+	if not is_inside_tree() or lit.is_empty():
+		return
+	var pane := SurfaceTool.new()      # a doorway with a round head
+	pane.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim: Array[Vector3] = [Vector3(-0.5, -1.1, 0), Vector3(-0.5, 0.5, 0), Vector3(-0.32, 0.86, 0), Vector3(0, 1.0, 0), Vector3(0.32, 0.86, 0), Vector3(0.5, 0.5, 0), Vector3(0.5, -1.1, 0)]
+	for k in range(1, rim.size() - 1):
+		for q in [rim[0], rim[k], rim[k + 1]]:
+			pane.add_vertex(q)
+	var warm := StandardMaterial3D.new()
+	warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warm.albedo_color = Color(2.1, 1.15, 0.46)
+	warm.vertex_color_use_as_albedo = true
+	_lay(pane.commit(), lit, warm, "CliffWindows", SEEN)
 
 
 ## What the skeleton by the water was, another of its kind still is: nothing but bones, winding through the air round her.

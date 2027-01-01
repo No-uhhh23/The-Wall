@@ -272,7 +272,7 @@ void fragment() {
 			// Narrow from side to side, drawn out toward you.
 			float side = dot(normalize(off_.xz), vec2(-to.z, to.x) / max(length(to.xz), 0.01)) * step(0.0, dot(off_.xz, to.xz)) + step(dot(off_.xz, to.xz), 0.0);
 			float up = off_.y - to.y;
-			EMISSION += fen_light * fen_lights[i].w * still * exp(-side * side * 900.0 - up * up * 26.0) * (0.35 + 2.2 * fres) * (1.0 - foam);
+			EMISSION += fen_light * fen_lights[i].w * still * exp(-side * side * (fen_lights[i].w > 1.3 ? 90.0 : 900.0) - up * up * 26.0) * (fen_lights[i].w > 1.3 ? 0.35 : 1.0) * (0.35 + 2.2 * fres) * (1.0 - foam);
 		}
 	}
 	// The small waves lost with distance blur the reflection instead.
