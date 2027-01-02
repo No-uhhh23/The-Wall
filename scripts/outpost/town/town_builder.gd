@@ -47,7 +47,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 42
+const CACHE_VERSION := 43
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -1039,6 +1039,14 @@ func _stamp_all(specs: Array) -> void:
 			var over: Vector2 = (br.b - br.a).normalized().orthogonal()
 			for end: Vector2 in [br.a, br.b]:
 				ground.stamp_pad(end, Vector2(br.width / 2 + 0.9, 1.6), atan2(-over.y, over.x), Levels.smooth(end.x, end.y), 4.0, true)
+	for e: Array in [["ring_road", ReachShape.wood_path, 1.2, 0.85], ["cliff_walk", ReachShape.road, 1.9, 0.93]]:      # both roads run on into the land beside
+		var pts: PackedVector2Array = roads[e[0]].pts      # the town, as worn as they are there (bake_reach.gd): ten metres of grass lay between
+		for from: Vector2 in [pts[0], pts[-1]]:
+			var to := Vector2(signf(from.x) * (ReachShape.FROM + 1.0), (e[1] as Callable).call(signf(from.x) * ReachShape.FROM))
+			for k in 23:
+				var t := k / 22.0
+				var on := from.lerp(to, t)
+				ground.stamp_paint(on.x, on.y, lerpf(roads[e[0]].w * 0.5, e[2], t) + 0.12 * sin(k * 0.9), 0, lerpf(1.0, e[3], t))
 
 
 ## The worn path from a house door to the road, a point every metre.

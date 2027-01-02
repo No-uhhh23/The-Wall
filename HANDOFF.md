@@ -7,6 +7,15 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
+
+- **Map.** `reach_chart.gd` draws the whole outpost: the town (`town_chart.gd`, its base) and the land on both sides. Three sheets (`MapCharts.OUTPOST_RECT`, `SIDE_RECTS`) are three windows on that one drawing, at one sharpness (`OUTPOST_PX`), so nothing can differ where they meet. Nothing in it may ask which sheet it is on. Ground, wood edge and contour lines come from the place in the world alone (`town_chart_ground.gdshader`); the paper's grain runs on too (`grain_pos`, `grain_size` in `map_paper.gdshader`).
+- **It follows the land by itself**, on every start: heights from the baked grid (`ReachShape.grid`), brink, `ReachPlaces.SPOTS` and `WAYS`, trees from `Reach._scatter`. No picture to bake. A new kind of place needs its small drawing in `ReachChart._place()`.
+- **All three are there at once**, before the loading screen lifts: `MapCharts.capture_outpost()` reads the sides on a worker while the town is built, then prints the three and hands them out together. `capture_sides()` is gone. Test: `tests/map_load_test.gd` (prints the times). The sheets take about 100 MB of graphics memory.
+- **Land at x 272, both sides.** The wood's floor stopped 2 m short of Reach's land and the bare sheet under it shone through as a bright strip (`outpost_builder.gd`, `_forest_floor`). Ring road and Cliff Walk stopped 10 m short of the roads they run into (`TownBuilder._stamp_all`, its end), and so did the low wall along the brink (`Reach._brink`). On the map both roads are one stroke from end to end (`TownChart.RUN_ON`). The town's wood goes on for `Reach.JOIN` metres and thins out (`Reach._join_wood`, dice of its own: no older tree moved).
+- Pictures: `tests/town_map_shots.gd -- --joins` (map), `tests/town_far_shots.gd` at x 272 and -272 (land, whole town needed).
+- Critic: map 9, land 8.5. Left: the Wall's own rock changes from flat slabs to round rock in a straight upright line above both joins (x about 290 and -290), older than this; the Wall's files were not touched.
+- Measured in the cloud, drawn by the processor: before, the middle came while loading and the sides took 3.0 s more when the map was opened (0.3 s now). The load itself does about half a second more work on the main thread here, all behind the loading screen; not timed on a real graphics card.
 ## One page at a time, and a little say in the air (Jan 2)
 - **Never two menus.** The land beyond had two `GameMenu`s (beyond.gd's and one from Journey): losing the window opened the hidden one, Esc then only reached the other. Journey's is gone, and `OneMenu`
   (`scripts/ui/one_menu.gd`, one node in Essentials) watches over every page: the game menu gives way to a talk, shop, card or scene; of two other pages the newer stays; Esc nobody took closes the newest;

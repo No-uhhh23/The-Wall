@@ -25,7 +25,7 @@ uniform vec2 beside_pos = vec2(0.0);
 uniform vec2 beside_size = vec2(0.0);      // 0: there is none
 uniform float beside_level = 1.0;
 uniform bool out_of_town = false;          // `chart` is the land's sheet, `beside` the town's
-const float TOWN_HALF = 271.0;             // the town's sheet is drawn to here; past it there is only paper
+const float TOWN_HALF = 271.0;             // where one sheet hands over to the next (both show the same there)
 
 const vec3 PAPER = vec3(0.86, 0.78, 0.62);
 const vec3 INK = vec3(0.22, 0.15, 0.11);
