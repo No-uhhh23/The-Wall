@@ -137,6 +137,16 @@ void fragment() {
 	float shine = metal_ * (1.0 - rust) * 0.85;
 	float rough = mix(0.9, mix(0.50, 0.90, rust), metal_);
 	if (knoll > 0.0) {      // the knight's harness: worn gilding on every raised border of the plates, tarnish in the joints
+		// Blue-grey steel, and the rust has run down it in streaks from the joints, not in spots.
+		float round_ = atan(v_m.x + 0.37, v_m.z) * 0.30 + (v_m.x + v_m.z) * 0.55;
+		float ran = sn_noise(vec2(round_ * 62.0, v_m.y * 3.4)) * 0.55 + sn_noise(vec2(round_ * 150.0 + 7.0, v_m.y * 8.0)) * 0.25 + broad * 0.20;
+		float streak = smoothstep(0.50, 0.66, ran + (0.55 - cav) * 0.45) * smoothstep(1.0, 0.55, w.y);
+		rust = streak;
+		edge = smoothstep(0.62, 0.90, cav);
+		vec3 steel = mix(vec3(0.060, 0.066, 0.080), vec3(0.265, 0.280, 0.310), smoothstep(0.20, 0.85, cav)) * (0.84 + 0.20 * mid + 0.12 * fine);
+		c = mix(c, mix(steel, mix(vec3(0.115, 0.045, 0.020), vec3(0.235, 0.100, 0.040), fine * 0.5 + mid * 0.5), streak * 0.78), metal_);
+		shine = metal_ * (0.75 - 0.6 * streak);
+		rough = mix(rough, mix(0.42, 0.88, streak), metal_);
 		float keeps = smoothstep(0.66, 0.40, rust + 0.3 * (mid - 0.5)) * metal_;
 		float gilt = smoothstep(0.55, 0.85, edge) * smoothstep(0.50, 0.62, sn_noise(v_m.xy * 9.0 + v_m.z * 7.0) * 0.6 + fine * 0.4) * keeps;
 		c = mix(c, vec3(0.62, 0.43, 0.15), gilt * 0.7);
@@ -350,17 +360,17 @@ void fragment() {
 		ALBEDO *= 1.0 - hot;
 		if (up_ > 0.014 && v_m.z > -0.79) {      // he himself is old bronze: bright where the wind has rubbed it, green where the rain runs, black in the folds
 			float rubbed = smoothstep(0.48, 0.86, cav + 0.16 * (fine - 0.5));
-			vec3 bronze = mix(vec3(0.050, 0.034, 0.026), mix(vec3(0.19, 0.125, 0.075), vec3(0.50, 0.345, 0.19), rubbed * rubbed), smoothstep(0.12, 0.62, cav));
+			vec3 bronze = mix(vec3(0.014, 0.010, 0.009), mix(vec3(0.075, 0.046, 0.027), vec3(0.24, 0.150, 0.070), pow(rubbed, 3.0)), smoothstep(0.22, 0.80, cav));
 			float drip = smoothstep(0.50, 0.68, sn_noise(vec2((v_m.x + v_m.z * 0.8) * 46.0, up_ * 5.5)) * 0.62 + sn_noise(vec2((v_m.x - v_m.z) * 14.0, up_ * 11.0)) * 0.38) * (1.0 - 0.75 * rubbed);
-			bronze = mix(bronze, vec3(0.085, 0.185, 0.160) * (0.6 + 0.8 * fine), drip * 0.72);
-			bronze = mix(bronze, mix(vec3(0.045, 0.040, 0.042), vec3(0.47, 0.41, 0.36), smoothstep(0.42, 0.80, cav)), in_helm * 0.85);      // his helmet is bare steel
+			bronze = mix(bronze, vec3(0.040, 0.100, 0.088) * (0.6 + 0.8 * fine), drip * 0.72);
+			bronze = mix(bronze, mix(vec3(0.020, 0.018, 0.020), vec3(0.17, 0.155, 0.150), smoothstep(0.50, 0.90, cav)), in_helm * 0.85);      // his helmet is bare steel
 			ALBEDO = mix(ALBEDO, bronze * (0.82 + 0.36 * mid), 0.88) * (1.0 - hot);
 			ROUGHNESS = mix(0.68, 0.40, max(rubbed, in_helm * 0.8));
 			// what runs from his beard lights him from the front
 			vec3 hot_at = vec3(-0.05, clamp(up_, 0.10, 1.45), -mix(0.56, 0.10, smoothstep(0.55, 1.05, up_)) - 0.14) - v_m;
 			float falls = length(hot_at);
 			vec3 to_hot = normalize(mat3(MODEL_MATRIX) * hot_at);
-			EMISSION += ALBEDO * vec3(1.0, 0.36, 0.085) * 7.0 * exp(-falls * 5.2) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
+			EMISSION += ALBEDO * vec3(1.0, 0.34, 0.075) * 13.0 * exp(-falls * 7.5) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
 		}
 		if (up_ < 0.014 || (v_m.z < -0.79 && up_ < 0.10)) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.76, -0.73, up_);

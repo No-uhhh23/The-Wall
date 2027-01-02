@@ -379,7 +379,7 @@ def harness(reach=((-.285, .045, .190), (-.275, -.050, .225)), twist=(1.35, 1.15
         b = np.array([d[2], d[1], d[0]]); b /= np.linalg.norm(b); a = np.array([0, -1., 0]); v = np.cross(a, b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + K + K @ K / (1 + a @ b)
         c, s = np.cos(tw), np.sin(tw); T = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])      # first round its own length, then up
         Q = (A - E) @ T.T @ R.T + E; parts.append((Q * [1, 1, side], J if side > 0 else J[:, ::-1]))
-        u = np.linspace(0, 2 * np.pi, 33)[:-1]; w = np.linspace(-1, 1, 17) * 1.5; B = np.array([[np.cos(f) * np.cos(t), np.sin(f), np.cos(f) * np.sin(t)] for f in w for t in u]) * [.030, .034, .030] + E      # the elbow between them
+        u = np.linspace(0, 2 * np.pi, 33)[:-1]; w = np.linspace(-1, 1, 17) * 1.5; B = np.array([[np.cos(f) * np.cos(t), np.sin(f), np.cos(f) * np.sin(t)] for f in w for t in u]) * [.050, .056, .050] + E      # the elbow between them
         k = np.arange(16 * 32); n_ = k // 32 * 32 + (k + 1) % 32; C = np.concatenate([np.stack([k, k + 32, n_], -1), np.stack([n_, k + 32, n_ + 32], -1)]); parts.append((B * [1, 1, side], C if side > 0 else C[:, ::-1]))
     return join(*parts)
 
