@@ -20,19 +20,18 @@ const HullHome := preload("res://scripts/outpost/reach/places/hull_home.gd")
 const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
 const HomeBits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 const Things := preload("res://scripts/outpost/reach/places/yard_things.gd")
-const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
 ## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field).
 ## "reaped": the corner that is in already, [side, end, metres]; "lean": how much of one long side is missing at its far end, a share of the field
 const SOWN := [
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.11, "rank": 1.0, "size": Vector2(0.70, 1.18), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12, "rocks": [Vector3(4.2, 3.4, 2.5), Vector3(-6.0, -4.5, 1.5)]}, "rib", 1.6, [0, 0.55, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "stone", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.38}, "rib", 1.5, [0, 0.45, 2.8]],
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "oars", 1.2, [0, -0.30, 2.4]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.12, "rank": 1.0, "size": Vector2(0.70, 1.18), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "oars", 1.2, [0, -0.30, 2.4]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.86, "turn": 9.0, "lean": 0.10}, "wattle", 0.8, [0, 0.10, 1.9]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
@@ -259,7 +258,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var at := _at(h, k, c.x, c.y)
 	if k == 3:      # the root-washers: two stones a day go through that field, so the wheel stands out all summer and the hoes wait their turn
 		tm.push_at(at, 24.0)
-		Trade.grindstone(tm, Vector3.ZERO, 0.0)
+		_grindstone(tm, r)
 		for s: float in [-1.0, 1.0]:      # a rail to lean things on, and he sits on the plank
 			Kit.limb(tm, [Vector3(s * 0.62, -0.3, -0.92), Vector3(s * 0.60, 0.4, -0.90), Vector3(s * 0.63, 0.86, -0.92)], 0.050, 0.038, "timber_old", 4960 + int(s), 9, 0.14, 0.4)
 			for z: float in [0.66, 0.90]:
@@ -461,6 +460,18 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 				var p: Vector3 = on.call(1.0 + r.randfn(0, 0.07), 1.05 + r.randfn(0, 0.14), 0.03)
 				var s := Vector3.RIGHT.rotated(Vector3.UP, r.randfn(0.6, 0.5)) * 0.24
 				Kit.limb(tm, [p - s, p + s], 0.022, 0.012, "timber_old", 5970 + q, 6, 0.1)
+			# and a gourd being netted: pegged to a bench, half its cords tied
+			var seat: Vector3 = on.call(0.30, 2.55)
+			F.bench(tm, seat, rad_to_deg(yaw) + 28.0, 1.5)
+			W.bucket(tm, on.call(0.10, 2.0), false)
+			W.basket(tm, on.call(0.58, 2.15), "yarn", r, 1.05)
+			var neck: Vector3 = seat + Vector3(0.10, 0.62, 0.0)
+			_note(1, "gourd", Transform3D(Basis(Vector3.UP, 1.1).scaled(Vector3.ONE * 1.25), neck))
+			Kit.rope(tm, seat + Vector3(0.10, 0.44, 0.0), neck, 0.0, 0.010, "rope", 3)
+			for q in 9:
+				var g := TAU * q / 9.0
+				var low_ := neck + Vector3(cos(g) * (0.52 + 0.10 * (q % 3)), -0.16 - 0.05 * (q % 2), sin(g) * (0.52 + 0.10 * (q % 2)))
+				Kit.rope(tm, neck + Vector3(cos(g) * 0.04, 0.02, sin(g) * 0.04), Vector3(low_.x, seat.y + (0.02 if q % 3 else 0.40), low_.z), 0.05, 0.007, "rope", 7)
 		2:      # yards for the next leaves, one of them on the trestles
 			Things.horses(tm, on.call(1.30, 1.9), rad_to_deg(yaw) + 74.0, 5977)
 			Things.boards(tm, on.call(0.86, 1.05), rad_to_deg(yaw) + 90.0, 0.6, 2, 1.7, 5975)
@@ -469,6 +480,44 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 			F.barrel(tm, on.call(0.70, 0.55), false)
 			W.sack(tm, on.call(0.95, 0.52), -14.0, "hessian", 0.95)
 	Things.chips(tm, on.call(1.0, 1.5), 1.5, 70, 5980 + k)
+
+
+## A wheel cut from a fallen block: never quite round, hollowed along its rim by forty years of hoes, a bite out of it, wet and rusty below.
+static func _grindstone(tm: TownMesh, r: RandomNumberGenerator) -> void:
+	var hub := Vector3(0, 0.70, 0)
+	var ph := r.randf() * TAU
+	var girth := func(a: float) -> float:
+		return 0.385 + 0.007 * sin(a * 2.0 + ph) + 0.004 * sin(a * 5.0 - ph) - 0.050 * exp(-pow(wrapf(a - 2.2, -PI, PI) / 0.16, 2.0)) - 0.022 * exp(-pow(wrapf(a + 0.9, -PI, PI) / 0.10, 2.0))
+	# once round from the axle up one face, over the hollow rim and down the other
+	var across := [[-0.066, 0.05], [-0.082, 0.34], [-0.086, 0.72], [-0.080, 0.93], [-0.064, 0.995], [-0.040, 0.972], [0.0, 0.950], [0.044, 0.975], [0.066, 1.0], [0.084, 0.94], [0.086, 0.70], [0.080, 0.34], [0.066, 0.05]]
+	J.sheet(tm, 56, across.size() - 1, "slab_stone", Vector3.UP, Vector2(2.4, 1.0), func(u: float, v: float) -> Vector3:
+		var e: Array = across[roundi(v * (across.size() - 1))]
+		var a := u * TAU
+		var far: float = float(girth.call(a)) * float(e[1]) + (0.005 * sin(a * 23.0 + ph) * sin(a * 9.0) if float(e[1]) > 0.9 else 0.0)
+		var chip := 0.010 * maxf(0.0, sin(a * 13.0 + ph * 2.0 + float(e[0]) * 20.0) - 0.55) * smoothstep(0.85, 1.0, float(e[1]))
+		return hub + Vector3(float(e[0]) - signf(float(e[0])) * chip + 0.006 * sin(a + ph) * float(e[1]), sin(a) * far, cos(a) * far), true)
+	tm.tube([hub - Vector3(0.34, 0, 0), hub + Vector3(0.38, 0, 0)], [0.022, 0.022], "iron_rust", 9)
+	for s: float in [-1.0, 1.0]:      # wedged on with slips of oak
+		for q in 4:
+			var g := TAU * q / 4.0 + 0.4
+			J.beam(tm, hub + Vector3(s * 0.07, cos(g) * 0.034, sin(g) * 0.034), hub + Vector3(s * 0.112, cos(g) * 0.030, sin(g) * 0.030), 0.034, 0.016, "timber_old", 4990 + q, {"arris": 0.003})
+	tm.tube([hub + Vector3(0.37, 0, 0), hub + Vector3(0.40, 0.09, 0.02), hub + Vector3(0.39, 0.20, 0.04)], [0.016, 0.014, 0.014], "iron_rust", 8)
+	tm.tube([hub + Vector3(0.38, 0.195, 0.04), hub + Vector3(0.45, 0.20, 0.04), hub + Vector3(0.53, 0.20, 0.04)], [0.018, 0.024, 0.019], "timber_old", 9)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(sx * 0.25, -0.08, sz * 0.44), Vector3(sx * 0.215, 0.80, -sz * 0.04), 0.078, 0.060, "timber_old", 4994 + int(sx + sz * 3.0), {"up": Vector3.RIGHT, "arris": 0.013})
+		J.beam(tm, Vector3(sx * 0.27, 0.27, -0.45), Vector3(sx * 0.27, 0.29, 0.45), 0.080, 0.040, "timber_old", 5002 + int(sx), {"up": Vector3.RIGHT, "arris": 0.010})
+	# the trough it turns in is the end of a hollow log
+	J.sheet(tm, 12, 10, "log_bark", Vector3.DOWN, Vector2(0.9, 0.7), func(u: float, v: float) -> Vector3:
+		var a := lerpf(-1.75, 1.75, u)
+		return Vector3(sin(a) * 0.185, 0.335 - cos(a) * 0.165, lerpf(-0.46, 0.46, v) + 0.014 * sin(a * 5.0)))
+	J.sheet(tm, 12, 4, "wood_dark", Vector3.UP, Vector2(0.9, 0.7), func(u: float, v: float) -> Vector3:
+		var a := lerpf(-1.75, 1.75, u)
+		return Vector3(sin(a) * 0.155, 0.335 - cos(a) * 0.135, lerpf(-0.45, 0.45, v)))
+	for s: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(-0.155, 0.275, s * 0.43), Vector3(0.155, 0.275, s * 0.43), 0.19, 0.03, "timber_old", 5006 + int(s), {"up": Vector3.BACK, "arris": 0.006})
+	tm.box(Vector3(0, 0.325, 0), Vector3(0.29, 0.008, 0.84), "still_water", Vector3.ZERO, false)
+	tm.add_shape(TownMesh.box_shape(Vector3(0.6, 1.1, 0.95)), Transform3D(Basis(), Vector3(0, 0.55, 0)), "stone")
 
 
 ## The leaf-weaver's: a rail with great leaves hung on it to dry, edge over edge.

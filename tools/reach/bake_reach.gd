@@ -229,6 +229,13 @@ func _paint(name: String) -> void:
 					v += (1.0 - v) * 0.5 * smoothstep(-0.05, -0.25, t) * smoothstep(0.10, 0.45, v)
 				if ReachPlaces.in_field(p, 6.0):      # nobody hoes the strip the beast is turned on: in places the turf has taken it back
 					v *= 1.0 - 0.95 * smoothstep(-0.16, 0.04, torn.get_noise_2d(p.x * 0.62 - 210.0, p.y * 0.62)) * (1.0 if ReachPlaces.in_field(p, 4.0) else 0.6)
+				var d_ := 99.0      # but a way stays a way, frayed at its edges
+				for e: Array in ReachPlaces.TRODDEN:
+					if e[0] == n:
+						for m in (e[1] as Array).size() - 1:
+							var a: Vector2 = c + e[1][m]
+							d_ = minf(d_, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, c + e[1][m + 1])))
+				v = maxf(v, 0.90 * smoothstep(1.75, 0.55, d_ + 1.5 * t + 0.7 * torn.get_noise_2d(p.x * 2.1, p.y * 2.1 - 90.0)))
 				paint[k] = clampi(roundi(v * 255.0), 0, 255)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RG8, off), S.LAND + name + "_lane.res", ResourceSaver.FLAG_COMPRESS)

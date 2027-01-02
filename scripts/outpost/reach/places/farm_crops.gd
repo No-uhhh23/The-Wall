@@ -20,7 +20,7 @@ const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.22, "translucency_color": Color(0.95, 0.66, 0.60), "supple": 2.2, "sheer": 1.0},
-	"keelroot": {"mottle": 0.6, "rough": 1.0, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
+	"keelroot": {"mottle": 0.6, "rough": 1.0, "veins": 0.8, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
 	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}, "clod": {"mottle": 0.9, "rough": 0.35, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
@@ -137,7 +137,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					put(pts[e[1]][e[0]], nrm[e[1]][e[0]], cols[e[1]][e[0]], float(e[0]) / nu, loose * float(e[1]) / nv)
 
 	## A rope or a thick stem, round.
-	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0, quick := 1.0, foot := Color(0, 0, 0, -1)) -> void:      # foot: another colour where it starts
+	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0, quick := 1.0, foot := Color(0, 0, 0, -1), until := 5.0) -> void:      # foot: another colour where it starts
 		var rings := []
 		var long := 0.0
 		for k in pts.size():
@@ -153,7 +153,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				ring.append([(pts[k] as Vector3) + o * lerpf(r0, r1, pow(float(k) / (pts.size() - 1), quick)) * (1.0 + (0.22 if lay > 0.0 and i % 2 else 0.0)), o])
 			rings.append(ring)
 		for k in pts.size() - 1:
-			var own := col if foot.a < 0.0 else foot.lerp(col, smoothstep(1.0, 5.0, float(k)))
+			var own := col if foot.a < 0.0 else foot.lerp(col, smoothstep(until * 0.2, until, float(k)))
 			for i in sides:
 				var i2 := (i + 1) % sides
 				var dark := shade(own, 0.78 if lay > 0.0 and i % 2 else 1.0)
@@ -457,9 +457,11 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
 			else:
 				head -= up_ * 0.006
-				cord([head, head + up_ * 0.012 * fat, head + up_ * 0.026 * fat], 0.0055, 0.021 * fat, shade(husk, 0.72), 8, 0.0, 0.7)
-				cord([head + up_ * 0.026 * fat, head + up_ * 0.044 * fat, head + up_ * 0.062 * fat], 0.021 * fat, 0.017 * fat, husk, 8, 0.0, 2.0)
-				cord([head + up_ * 0.062 * fat, head + up_ * 0.076 * fat, head + up_ * 0.120 * fat], 0.017 * fat, 0.0025, shade(husk, 1.12), 8, 0.0, 0.5)
+				var swell := func(t: float) -> float: return 0.0055 + 0.0165 * fat * pow(sin(PI * pow(t, 0.62)), 1.15) * (1.0 - 0.45 * t)
+				for q in 9:      # round, ribbed a little, drawn out to a beak
+					var t0 := q / 9.0
+					var t1 := (q + 1) / 9.0
+					cord([head + up_ * 0.120 * fat * t0, head + up_ * 0.120 * fat * t1], float(swell.call(t0)) if q > 0 else 0.0055, float(swell.call(t1)) if q < 8 else 0.0015, shade(husk, lerpf(0.66, 1.12, t0)), 12)
 				for q in 5:
 					var g := TAU * q / 5.0 + a
 					var o2 := Vector3(cos(g), 0, sin(g))
@@ -726,8 +728,17 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var a := f * turns * TAU
 				var rad := 0.135 * pow(1.0 - 0.80 * f, 1.15)
 				line.append(p + Vector3(0.01 + 0.05 * f * (1.0 if kind % 2 else -1.0), 0.86 + sin(a) * rad, (0.035 + cos(a) * rad) * s) * z)
+			if not far:      # no corners where it grows fast
+				var round_ := []
+				for q in line.size() - 1:
+					var p0: Vector3 = line[maxi(q - 1, 0)]
+					var p3: Vector3 = line[mini(q + 2, line.size() - 1)]
+					for w: float in ([0.0, 0.25, 0.5, 0.75] if q < 3 else [0.0]):
+						round_.append((line[q] as Vector3).cubic_interpolate(line[q + 1], p0, p3, w))
+				round_.append(line[-1])
+				line = round_
 			var pale := Color(0.80, 0.70, 0.55, 0.20).lerp(Color(0.74, 0.52, 0.45, 0.3), rng.randf() * 0.6)
-			cord(line, 0.046 * z, 0.013 * z, pale, 12 if not far else 4, 0.0, 0.75, Color(0.46, 0.37, 0.31, 0.4))
+			cord(line, 0.046 * z, 0.013 * z, pale, 12 if not far else 4, 0.0, 0.75, Color(0.43, 0.34, 0.28, 0.4), 5.0 if far else 17.0)
 			if not far:
 				for q in 7:      # seed cases along the outside of its bow, like rivets
 					var f := 0.06 + q * 0.055
@@ -738,7 +749,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					var tip := (out + Vector3(rng.randfn(0, 0.25), 0.2, 0)).normalized()      # a case like a fat drop on a short neck, ribbed, its lip open when it has let go of its seed
 					var red := Color(0.47, 0.23, 0.19, 0.2).lerp(Color(0.60, 0.40, 0.24, 0.2), rng.randf())
 					var big := z * rng.randf_range(0.75, 1.25)
-					on -= out * 0.006
+					cord([on - out * 0.004, on + out * 0.0035, on + out * 0.0045], 0.021 * z, 0.0135 * z, Color(0.52, 0.38, 0.30, 0.25), 8, 0.0, 2.0)      # out of a swollen socket
+					on -= out * 0.004
 					cord([on, on + tip * 0.010 * big, on + tip * 0.016 * big], 0.0055 * big, 0.0125 * big, shade(red, 0.70), 7)
 					cord([on + tip * 0.016 * big, on + tip * 0.026 * big, on + tip * 0.033 * big], 0.0125 * big, 0.0135 * big, red, 7)
 					cord([on + tip * 0.033 * big, on + tip * 0.043 * big, on + tip * 0.050 * big], 0.0135 * big, 0.0035 * big, shade(red, 1.15), 7, 0.0, 1.6)

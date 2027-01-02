@@ -22,6 +22,7 @@ varying vec3 v_col;
 varying vec3 v_nrm;
 varying vec3 v_at;
 varying float v_along;
+varying float v_loose;
 varying vec2 v_out;      // metres out along a ribbon, metres above the foot
 
 vec3 to_linear(vec3 c) {
@@ -34,6 +35,7 @@ void vertex() {
 	v_col = mix(c, c * to_linear(INSTANCE_CUSTOM.rgb) * 1.35, COLOR.a);
 	v_nrm = NORMAL;
 	v_along = UV.x;
+	v_loose = UV.y;
 	v_out = vec2(UV2.y, VERTEX.y - foot.y);
 	v_at = VERTEX - foot + fract(foot.zxz * 0.173) * 40.0;
 	float t = plant_wind.w;
@@ -53,7 +55,9 @@ void vertex() {
 		float droop = mix(0.95, 0.35, clamp(g * 1.4, 0.0, 1.0));
 		VERTEX += w * d * (1.0 - 0.18 * droop) - vec3(0.0, d * d * droop, 0.0);
 		VERTEX += across * sin(beat) * 0.13 * d + vec3(0.0, sin(beat * 0.7 + 1.3) * 0.11 * d, 0.0);
-		v_nrm = normalize(across * 0.7 + w * cos(beat) * -0.38 + vec3(0.0, 0.80, 0.0));      // (mostly its plant's light: each leaf with its own made stripes)
+		float half_ = UV.x - 1.0;      // hollow along its rib, and rolled at the fly
+		VERTEX += across * (half_ * half_ * (0.018 + 0.16 * d) - 0.05 * d * sin(d * 7.0 + own));
+		v_nrm = normalize(across * (0.7 - 0.34 * half_) + w * (cos(beat) * -0.38 - 0.22 * half_) + vec3(0.0, 0.80, 0.0));      // (mostly its plant's light: each leaf with its own made stripes)
 	}
 	// the whole plant leans and comes back, each on its own beat
 	VERTEX += (lean * (0.30 + 0.75 * g + 0.25 * sin(t * 0.9 + own)) + lean2 * 0.34 * sin(t * 0.63 + own * 1.7)) * UV2.x
@@ -69,7 +73,7 @@ void fragment() {
 	float fine = sheer > 0.5 ? 0.5 : sn_noise(v_at.xz * 61.0 + v_at.y * 47.0);
 	c *= mix(1.0, 0.62 + 0.76 * blot, mottle) * (0.93 + 0.14 * fine);
 	c = mix(c, c * vec3(1.16, 0.92, 0.66), smoothstep(0.62, 0.8, blot) * mottle * 0.8);      // sun-scald
-	if (veins > 0.0) {
+	if (veins > 0.0 && (rough < 0.5 || v_loose > 0.1)) {
 		float r = abs(fract(v_along * 9.0) - 0.5) * 2.0;
 		c *= 1.0 - veins * 0.30 * smoothstep(0.72, 0.98, r);
 		c *= 1.0 - veins * 0.12 * smoothstep(0.5, 0.75, sn_noise(vec2(v_along * 70.0, v_at.y * 9.0)));
@@ -97,6 +101,11 @@ void fragment() {
 		float clod = sn_noise(v_at.xz * 21.0 + v_at.y * 17.0) * 0.6 + pore * 0.4;
 		c = mix(c, vec3(0.060, 0.030, 0.015) * (0.6 + 0.9 * clod), rough * smoothstep(0.20, 0.02, v_out.y + (clod - 0.5) * 0.24) * 0.85);
 		c *= 1.0 - 0.30 * rough * near * smoothstep(0.55, 0.72, sn_noise(v_at.xy * 52.0 + v_at.z * 47.0));      // flecks up the stems
+		if (v_loose < 0.1) {      // skin of the prow and the ribs: wrinkled across, as an elephant's trunk is, and scabbed
+			float fold = sn_noise(vec2(v_at.y * 95.0 + 3.0 * sn_noise(v_at.xz * 30.0 + v_at.y * 20.0), (v_at.x + v_at.z) * 14.0));
+			c *= 1.0 - 0.30 * near * smoothstep(0.50, 0.78, fold);
+			c = mix(c, vec3(0.20, 0.135, 0.085), 0.55 * near * smoothstep(0.64, 0.76, sn_noise(v_at.xz * 33.0 + v_at.y * vec2(29.0, 41.0) + 8.0)));
+		}
 	}
 	v_paint = blot;
 	ALBEDO = c;

@@ -190,3 +190,56 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 static func basket(tm: TownMesh, p: Vector3, contents: String, r: RandomNumberGenerator, s := 1.0) -> void:
 	tm.lathe(p + Vector3(0, 0.001, 0), [Vector2(0.158 * s, 0.0), Vector2(0.150 * s, 0.0035), Vector2(0.0, 0.0035)], 20, "ancient_dark")
 	W.basket(tm, p - Vector3(0, 0.004, 0), contents, r, s)
+
+
+## A cushion that has been sat on: stitched along its rim, sunk in the middle, creased where it folds. (Joinery.cushion draws in to a
+## point above and below, and by lamplight that point is a star.) Same terms.
+static func pad(tm: TownMesh, c: Vector3, size: Vector3, mat: String, seed_value: int, _puff := 0.4) -> void:
+	var h := size * 0.5
+	var ph := float(seed_value % 53)
+	for s: float in [1.0, -1.0]:
+		J.sheet(tm, 16, 16, mat, Vector3(0, s, 0), Vector2(size.x, size.z), func(u: float, v: float) -> Vector3:
+			var x := u * 2.0 - 1.0
+			var z := v * 2.0 - 1.0
+			var rise := pow(maxf((1.0 - pow(absf(x), 3.2)) * (1.0 - pow(absf(z), 3.2)), 0.0), 0.42)
+			var sunk := 0.26 * exp(-pow((x - 0.16 * sin(ph)) / 0.42, 2.0) - pow((z - 0.2 * cos(ph)) / 0.45, 2.0)) if s > 0.0 else 0.0
+			var crease := 0.055 * sin(x * 7.0 + z * 4.0 + ph) * sin(z * 6.0 - x * 2.0 + ph * 1.7) + 0.05 * (1.0 - absf(x)) * sin(z * 13.0 + ph) * absf(z)
+			var draw_in := 1.0 - 0.055 * (1.0 - absf(z)) * absf(x) - 0.012 * sin(z * 19.0 + ph) * absf(x)      # its corners stand out
+			var draw_in2 := 1.0 - 0.055 * (1.0 - absf(x)) * absf(z) - 0.012 * sin(x * 21.0 + ph) * absf(z)
+			return c + Vector3(x * h.x * draw_in, s * h.y * rise * (1.0 - sunk + crease), z * h.z * draw_in2))
+	var seam := []
+	for q in 41:      # a cord sewn round it
+		var g := q / 40.0 * 4.0
+		var k := int(g) % 4
+		var f := (g - floorf(g)) * 2.0 - 1.0
+		var x: float = [f, 1.0, -f, -1.0][k]
+		var z: float = [-1.0, f, 1.0, -f][k]
+		seam.append(c + Vector3(x * h.x * (1.0 - 0.055 * (1.0 - absf(z)) * absf(x)), 0.0, z * h.z * (1.0 - 0.055 * (1.0 - absf(x)) * absf(z))))
+	tm.tube(seam, seam.map(func(_p: Vector3) -> float: return minf(0.007, h.y * 0.12)), mat, 5)
+
+
+## Seed-houses of the pennon, threaded by their necks to dry for next year's rows; between them a curl of leaf that keeps the moth off.
+static func strung(tm: TownMesh, top: Vector3, r: RandomNumberGenerator) -> void:
+	var line := []
+	for k in 9:
+		line.append(top + Vector3(0.010 * sin(k * 1.7), -0.062 * k, 0.012 * cos(k * 1.3)))
+	tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.0035), "rope", 5)
+	for k in range(1, 9):
+		for s in 2:
+			var a := k * 2.3 + s * PI + r.randfn(0, 0.3)
+			var out := Vector3(cos(a), 0, sin(a))
+			var at: Vector3 = line[k]
+			if s == 1 and k % 3 == 0:
+				var leaf := []
+				for q in 6:
+					leaf.append(at + out * (0.055 * sin(q * 0.55)) + Vector3(0, -0.016 * q, 0))
+				tm.tube(leaf, [0.003, 0.010, 0.013, 0.011, 0.007, 0.002], "cloth_moss", 4)
+				continue
+			var s_ := r.randf_range(0.85, 1.25)
+			tm.push(Transform3D(Basis(Quaternion(Vector3.DOWN, (out * 0.8 + Vector3.DOWN * 0.75).normalized())).scaled(Vector3.ONE * s_), at))
+			tm.lathe(Vector3(0, -0.092, 0), [Vector2(0.0, 0.0), Vector2(0.006, 0.014), Vector2(0.016, 0.032), Vector2(0.021, 0.050), Vector2(0.018, 0.068), Vector2(0.008, 0.082), Vector2(0.005, 0.092)], 10, ["leather", "cloth_brown", "leather"][(k + s) % 3])
+			for q in 4:
+				var g := TAU * q / 4.0
+				var o2 := Vector3(cos(g), 0, sin(g))
+				tm.tube([o2 * 0.005 + Vector3(0, -0.004, 0), o2 * 0.022 + Vector3(0, -0.028, 0), o2 * 0.0245 + Vector3(0, -0.046, 0), o2 * 0.016 + Vector3(0, -0.068, 0), o2 * 0.002 + Vector3(0, -0.090, 0)], [0.0022, 0.0022, 0.0022, 0.002, 0.0015], "cloth_deep_wine", 4)
+			tm.pop()

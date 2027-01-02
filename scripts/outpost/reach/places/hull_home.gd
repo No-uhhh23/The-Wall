@@ -538,6 +538,9 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 		for e: Vector2 in [Vector2(x0, cut - 0.004), Vector2(cut + 0.004, x1)]:
 			if e.y - e.x > 0.1:
 				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["timber_old", "wood", "timber_old", "wood_dark", "timber_old"][r.randi() % 5], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
+	J.sheet(tm, 24, 2, "ancient_dark", Vector3.UP, Vector2(8.0, 3.8), func(u: float, v: float) -> Vector3:      # under it only the dark: daylight on the grass outside came up through its joints in dotted lines
+		var t := lerpf(-0.97, 0.97, u)
+		return Vector3(lerpf(BACK, FRONT, (t + 1.0) * 0.5), FLOOR - 0.065, (v * 2.0 - 1.0) * maxf(WIDE * _full(t) - 0.24, 0.0)))
 	tm.add_shape(TownMesh.box_shape(Vector3(FRONT - BACK - 0.5, 0.3, 3.9)), Transform3D(Basis(), Vector3((FRONT + BACK) * 0.5 - 0.2, FLOOR - 0.15, 0)), "wood")
 	# the wall as it is seen from within: stones chosen for their faces, fitted close, a finger of clay between them
 	for s: float in [-1.0, 1.0]:
@@ -680,7 +683,7 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 		var p: Vector3 = bed.call(0.665 + v * 0.11, lerpf(0.02, 0.98, u))
 		return p + Vector3(0, 0.030 + 0.028 * sin(v * PI) + 0.006 * sin(u * 29.0 + v * 4.0), 0))
 	for s: float in [-1.0, 1.0]:
-		J.cushion(tm, Vector3(3.52, high + 0.17, s * 0.40), Vector3(0.42, 0.17, 0.66), "cloth_cream" if s > 0.0 else "cloth_oat", seed_value + 520 + int(s), 0.42)
+		Bits.pad(tm, Vector3(3.52, high + 0.17, s * 0.40), Vector3(0.42, 0.17, 0.66), "cloth_cream" if s > 0.0 else "cloth_oat", seed_value + 520 + int(s), 0.42)
 	# the curtain that shuts it off at night, drawn to either side on a line
 	for s: float in [-1.0, 1.0]:
 		var w: float = side.call(x0)
@@ -711,6 +714,9 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 	for s: float in [-0.52, 0.52]:      # slung from her last frame
 		Kit.rope(tm, Vector3(3.80, 1.28, s), Vector3(3.74, 1.86, s * 0.90), 0.0, 0.009, "rope", 3)
 		tm.blob(Vector3(3.80, 1.275, s), Vector3(0.020, 0.018, 0.020), "rope", 6, 4)
+		tm.tube([Vector3(3.98, 1.845, s * 0.90), Vector3(3.76, 1.855, s * 0.90), Vector3(3.715, 1.885, s * 0.90)], [0.016, 0.014, 0.012], "timber_old", 8)      # over a peg, and a turn round it
+		for q in 3:
+			W._hoop(tm, Vector3(3.738 + 0.014 * q, 1.858, s * 0.90), 0.020, 0.012, "rope", 9)
 	W.candle(tm, Vector3(3.84, 1.315, -0.42), 0.11)
 	W.book_stack(tm, Vector3(3.86, 1.315, 0.34), r, 2)
 	_toy_ship(tm, Vector3(3.84, 1.315, -0.04), 90.0, seed_value)
@@ -779,8 +785,8 @@ static func _table(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 			var a := lerpf(-1.5, 1.5, q / 12.0)
 			line.append(Vector3(x, 0.30 - cos(a) * 0.25, sin(a) * 0.25))
 		tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.007), "iron", 4)
-	J.cushion(tm, Vector3(-0.02, 0.25, 0), Vector3(0.64, 0.12, 0.34), "cloth_cream", seed_value + 560, 0.45)
-	J.cushion(tm, Vector3(0.10, 0.295, 0), Vector3(0.42, 0.08, 0.35), "cloth_moss", seed_value + 561, 0.4)
+	Bits.pad(tm, Vector3(-0.02, 0.25, 0), Vector3(0.64, 0.12, 0.34), "cloth_cream", seed_value + 560, 0.45)
+	Bits.pad(tm, Vector3(0.10, 0.295, 0), Vector3(0.42, 0.08, 0.35), "cloth_moss", seed_value + 561, 0.4)
 	tm.pop()
 
 
@@ -791,7 +797,7 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 		var z: float = -float(e[1]) + 0.06
 		J.beam(tm, Vector3(-3.55, y, z), Vector3(-1.05, y + 0.01, z), 0.23, 0.034, "wood", seed_value + 570 + int(e[2]), {"arris": 0.007, "up": Vector3.UP})
 		for x: float in [-3.3, -2.3, -1.3]:      # carried by rope from the clamp
-			Kit.rope(tm, Vector3(x, y, z + 0.10), Vector3(x, y + 0.42, z + 0.05), 0.0, 0.008, "rope", 2)
+			Kit.rope(tm, Vector3(x, y, z + 0.10), Vector3(x, under(x, z + 0.07) - 0.05, z + 0.07), 0.0, 0.008, "rope", 2)
 			tm.blob(Vector3(x, y - 0.03, z + 0.10), Vector3(0.018, 0.018, 0.018), "rope", 6, 5)
 		var x := -3.46
 		var k := 0
@@ -835,8 +841,12 @@ static func _hanging(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) ->
 		if k % 3 == 2:
 			W.hanging_ham(tm, Vector3(x, beam - 0.15, 0), 0.72)
 		else:
-			W.herb_braid(tm, Vector3(x, beam - 0.15, 0), r, k % 2 == 0)
-	for k in 4:      # pans by the fire, each from its own nail
+			Bits.strung(tm, Vector3(x, beam - 0.15, 0), r) if k % 2 == 0 else W.herb_braid(tm, Vector3(x, beam - 0.15, 0), r, false)
+	Kit.limb(tm, [Vector3(1.06, 1.925, -1.635), Vector3(1.50, 1.915, -1.60), Vector3(1.92, 1.925, -1.53)], 0.017, 0.014, "timber_old", seed_value + 1480, 8, 0.07)      # a stick slung from two ribs, and the pans on it
+	for e: Vector3 in [Vector3(1.10, 1.925, -1.633), Vector3(1.88, 1.925, -1.535)]:
+		Kit.rope(tm, e, Vector3(e.x, under(e.x, e.z) - 0.04, e.z), 0.0, 0.008, "rope", 2)
+		tm.blob(e, Vector3(0.022, 0.024, 0.024), "rope", 7, 5)
+	for k in 4:      # pans by the fire
 		W.pan(tm, Vector3(1.24 + k * 0.17, 1.86 - 0.05 * (k % 2), -1.60 + 0.03 * k), 0.0, 0.10 + 0.012 * (k % 3)) if k < 3 else W.ladle(tm, Vector3(1.72, 1.82, -1.52), 0.0)
 	# the net he is mending, slung along the far side
 	var at := func(u: float, v: float) -> Vector3:

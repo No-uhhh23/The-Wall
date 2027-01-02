@@ -177,7 +177,7 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 					if r.randf() < 0.94:
 						stubs.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), Vector3(w.x, h.call(w.x, w.y) + _furrow(plot, p, noise).x - 0.03, w.y)))
 						continue      # one or two were forgotten
-			var s := lerpf(size.x, size.y, r.randf()) * (1.0 + 0.35 * grown)
+			var s := lerpf(size.x, size.y, r.randf()) * (1.0 + float(plot.get("rank", 0.35)) * grown)
 			var yaw: float = plot.yaw + (r.randf() * TAU if turn >= 360.0 else deg_to_rad(r.randfn(0, turn)))
 			var laid := Vector2.ZERO      # where the wind has pushed a patch of them over
 			if plot.has("laid"):

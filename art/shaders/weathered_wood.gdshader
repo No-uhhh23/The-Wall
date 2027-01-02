@@ -26,9 +26,16 @@ void vertex() {
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+float stain(vec2 p) {
+	return sn_noise(p * 1.3 + 3.0) * 0.50 + sn_noise(p * 4.3 + 17.0) * 0.32 + sn_noise(p * 13.0) * 0.18;
+}
+
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
+	// the sawn end of a beam: Joinery lays it with its height shrunk to 0.3, and nothing else has that measure
+	float grown_by = abs(dFdx(UV.x) * dFdy(UV.y) - dFdx(UV.y) * dFdy(UV.x)) / max(length(cross(dFdx(VERTEX), dFdy(VERTEX))), 1e-12);
+	float ends = step(0.285, grown_by) * step(grown_by, 0.315);
 	float along = UV.x > 4000.0 ? UV.x - 6144.0 : UV.x;
 	float id = floor(along / 64.0);
 	along -= id * 64.0;
@@ -91,11 +98,41 @@ void fragment() {
 	vec3 c = core * (0.62 + 0.72 * ridge) * (0.80 + 0.40 * sn_hash(vec2(id, 9.0)));
 	float grey = age * smoothstep(0.24, 0.62, drift * 0.75 + up * 0.22 + ridge * 0.35 - 0.08);
 	c = mix(c, silver * (0.42 + 0.92 * ridge) * (0.80 + 0.32 * sn_hash(vec2(id, 5.0))), grey * 0.9);
+	if (ends > 0.5) {      // years in arcs, checks running out from the heart, dirt beaten into the open pores
+		vec2 e = vec2(UV.y - 0.02 - heart, mod(along / 0.3, 0.9) + 0.05 + deep);
+		float ring = length(e) * 150.0 + 1.4 * sn_noise(e * 22.0 + own);
+		float ringed = smoothstep(0.2, 0.9, fract(ring)) * (1.0 - smoothstep(0.9, 1.0, fract(ring)));
+		ringed = mix(0.45, ringed, 1.0 - smoothstep(0.15, 0.45, px * 150.0));
+		float pores = mix(0.5, sn_noise(e * vec2(520.0, 520.0) + own), fine);
+		float check = abs(sn_noise(vec2(atan(e.x, e.y) * 14.0, length(e) * 2.0) + own) - 0.5);
+		c = mix(core, silver, 0.55 * age) * (0.66 - 0.20 * ringed + 0.26 * (pores - 0.5)) * (0.80 + 0.40 * sn_noise(e * 31.0 + own));
+		c *= 1.0 - 0.75 * (1.0 - smoothstep(0.01, 0.045, check)) * near * smoothstep(0.35, 0.6, sn_noise(e * 17.0 + own * 1.7));
+		stand = 0.5 + 0.25 * (pores - 0.5) * b3;
+		split = 0.0;
+		cut = 0.0;
+	}
 	// an old coat of paint, hanging on where the wood is smooth
 	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
 	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
 	c *= mix(1.0, 1.05 - mix(0.46, 0.30, kept) * hair, clear_);      // out of doors these are open: rain has washed the pores out
 	c *= mix(1.0, 0.96 + 0.08 * smoothstep(0.35, 0.65, r1), kept * near);
+	if (kept > 0.0) {      // lived with for sixty years: smoke under the roof, grease where hands go, a floor scuffed pale where everybody walks and black where nobody does
+		vec3 by = pow(abs(v_wn), vec3(5.0));      // laid flat on each face: taken slantwise through the room it lay on the walls in slanting beams
+		by /= by.x + by.y + by.z;
+		float blotch = by.x * stain(v_w.zy) + by.y * stain(v_w.xz) + by.z * stain(v_w.xy);
+		float grease = 0.9 * smoothstep(0.50, 0.70, blotch);
+		float smoke = smoothstep(0.1, 0.8, -v_wn.y);
+		float walked = smoothstep(0.75, 0.95, v_wn.y);
+		float lean_ = sn_hash(floor(v_w.xz * 3.0)) * 3.1416;
+		vec2 way = vec2(cos(lean_), sin(lean_));
+		float scratch = smoothstep(0.80, 0.90, sn_noise(vec2(dot(v_w.xz, way) * 9.0, dot(v_w.xz, vec2(-way.y, way.x)) * 260.0))) * smoothstep(0.45, 0.65, sn_noise(v_w.xz * 5.0 + 40.0)) * clear_;
+		vec3 was = c;
+		c = mix(c, vec3(dot(c, vec3(0.33, 0.50, 0.17))) * vec3(1.10, 1.0, 0.86), 0.34);
+		c *= 1.0 - 0.42 * clamp(grease, 0.0, 1.0) - 0.16 * smoke;
+		c = mix(c, was * vec3(1.16, 1.15, 1.16), walked * (1.0 - clamp(grease, 0.0, 1.0)) * 0.45 * smoothstep(0.40, 0.62, sn_noise(v_w.xz * 1.9 + 11.0)));
+		c *= 1.0 + 0.55 * scratch * max(walked, 0.35);
+		c = mix(was, c, kept);
+	}
 	// water: runs down upright faces, stands on level ones
 	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
 	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));

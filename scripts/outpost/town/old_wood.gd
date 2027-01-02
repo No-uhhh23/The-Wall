@@ -114,7 +114,7 @@ static func sweep(tm: TownMesh, path: PackedVector3Array, wide: float, thick: fl
 		for p: Vector3 in rings[k]:
 			c += p / 12.0
 		c -= out * (small * 0.05 if not ends[0 if k == 0 else 1] else small * 0.4)
-		var uv := func(p: Vector3) -> Vector2: return Vector2(u0 + 30.0 + (p - (b[3] as Vector3)).dot(b[2]) * 0.4, v0 + (p - (b[3] as Vector3)).dot(b[1]))
+		var uv := func(p: Vector3) -> Vector2: return Vector2(u0 + 30.0 + (p - (b[3] as Vector3)).dot(b[2]) * 0.3, v0 + (p - (b[3] as Vector3)).dot(b[1]))
 		for i_ in m:
 			var p: Vector3 = rings[k][on[i_]]
 			var q: Vector3 = rings[k][on[(i_ + 1) % m]]

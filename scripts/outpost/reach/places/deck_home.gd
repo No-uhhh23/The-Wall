@@ -555,7 +555,7 @@ static func _weaver(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, lai
 	for k in range(1, 13):
 		_note(tm, laid, "cutleaf", Transform3D(Basis(Vector3.UP, r.randfn(0, 0.22)).scaled(Vector3.ONE * r.randf_range(0.20, 0.30)), line[k] - Vector3(0, 0.01, 0)))
 	for e: Array in [[0.95, -1.05, 0], [-0.55, 0.72, 1], [-0.2, 1.05, 0]]:
-		W.herb_braid(tm, Vector3(e[0], _roof(e[1]) - 0.08, e[1]), r, e[2] == 1)
+		Bits.strung(tm, Vector3(e[0], _roof(e[1]) - 0.08, e[1]), r) if e[2] == 1 else W.herb_braid(tm, Vector3(e[0], _roof(e[1]) - 0.08, e[1]), r, false)
 	# a round mat, plaited of leaf ribs
 	var c := Vector3(-0.62, 0.012, 0.42)
 	var ring := 0.05
@@ -608,8 +608,8 @@ static func _box_bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) ->
 	J.sheet(tm, 26, 4, "cloth_deep_moss", Vector3.RIGHT, Vector2(2.6, 0.2), func(u: float, v: float) -> Vector3:
 		var p: Vector3 = bed.call(0.98, lerpf(0.26, 0.98, u))
 		return Vector3(x1 + 0.052 + 0.012 * sin(u * 41.0) * v, lerpf(p.y + 0.03, high - 0.035 - 0.012 * sin(u * 13.0), v), p.z), true)
-	J.cushion(tm, Vector3((x0 + x1) * 0.5, high + 0.15, -HZ + 0.46), Vector3(0.72, 0.17, 0.42), "cloth_cream", seed_value + 1220, 0.42)
-	J.cushion(tm, Vector3((x0 + x1) * 0.5 + 0.02, high + 0.25, -HZ + 0.36), Vector3(0.52, 0.14, 0.34), "cloth_rust", seed_value + 1221, 0.5)
+	Bits.pad(tm, Vector3((x0 + x1) * 0.5, high + 0.15, -HZ + 0.46), Vector3(0.72, 0.17, 0.42), "cloth_cream", seed_value + 1220, 0.42)
+	Bits.pad(tm, Vector3((x0 + x1) * 0.5 + 0.02, high + 0.25, -HZ + 0.36), Vector3(0.52, 0.14, 0.34), "cloth_rust", seed_value + 1221, 0.5)
 	J.beam(tm, Vector3(-HX + 0.15, 1.34, -0.9), Vector3(-HX + 0.15, 1.33, 1.1), 0.20, 0.045, "timber_fresh", seed_value + 1224, {"arris": 0.006, "up": Vector3.UP})
 	for k in 3:      # three books, their backs to the room
 		W.book(tm, Vector3(-HX + 0.16 + 0.01 * k, 1.353 + 0.045 * k, -0.62 + 0.02 * (k % 2)), 180.0 + r.randfn(0, 9.0), ["leather", "book_green", "book_red"][k], Vector3(0.17 - 0.012 * k, 0.045, 0.25 - 0.03 * k))
@@ -789,11 +789,11 @@ static func _seat(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> vo
 		J.beam(tm, Vector3(x - 0.265, 0.07, -1.32 + k * 0.88), Vector3(x - 0.265, 0.34, -1.32 + k * 0.88), 0.72, 0.022, "wood", seed_value + 601 + k, {"arris": 0.012, "up": Vector3.RIGHT})
 	J.beam(tm, Vector3(x, 0.41, -HZ + 0.08), Vector3(x, 0.41, HZ - 0.08), 0.58, 0.04, "wood", seed_value + 606, {"arris": 0.012, "up": Vector3.UP})
 	for k in 4:
-		J.cushion(tm, Vector3(x + 0.0, 0.50, -1.28 + k * 0.855), Vector3(0.50, 0.14, 0.83), ["cloth_deep_rust", "cloth_moss", "cloth_oat", "cloth_deep_slate"][(k + seed_value) % 4], seed_value + 610 + k, 0.4)
+		Bits.pad(tm, Vector3(x + 0.0, 0.50, -1.28 + k * 0.855), Vector3(0.50, 0.14, 0.83), ["cloth_deep_rust", "cloth_moss", "cloth_oat", "cloth_deep_slate"][(k + seed_value) % 4], seed_value + 610 + k, 0.4)
 	for e: Array in [[-1.45, "cloth_cream", 20.0, 0.40, -74.0], [-1.12, "cloth_deep_rust", -8.0, 0.30, -60.0], [-0.60, "cloth_wine", -14.0, 0.34, -78.0], [1.40, "cloth_slate", -24.0, 0.42, -72.0], [1.02, "cloth_oat", 12.0, 0.32, -52.0]]:
 		var big: float = e[3]
 		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(e[2])) * Basis(Vector3.BACK, deg_to_rad(e[4])), Vector3(x + 0.25 - 0.10 * cos(deg_to_rad(e[4])), 0.565 + big * 0.48 * sin(-deg_to_rad(e[4])), e[0])))
-		J.cushion(tm, Vector3.ZERO, Vector3(big, 0.11 + 0.05 * (big - 0.3) * 8.0 * 0.5, big * (1.0 if e[1] != "cloth_oat" else 1.35)), e[1], seed_value + 615 + int(float(e[2])), 0.32 + big * 0.4)
+		Bits.pad(tm, Vector3.ZERO, Vector3(big, 0.11 + 0.05 * (big - 0.3) * 8.0 * 0.5, big * (1.0 if e[1] != "cloth_oat" else 1.35)), e[1], seed_value + 615 + int(float(e[2])), 0.32 + big * 0.4)
 		tm.pop()
 	# a blanket thrown over the end of it, fringe and all
 	J.cloth(tm, 12, 14, "cloth_moss", 2, Vector2(0.62, 1.1), func(u: float, v: float) -> Vector3:
@@ -829,7 +829,7 @@ static func _hammocks(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -
 					return p + Vector3(0, 0.030 + lift_ * pow(maxf(sin(u * PI) * sin(v * PI), 0.0), 0.45) + 0.05 * sin(PI * (j + v) / 5.0), 0))
 		var pillow: Vector3 = bed.call(0.81, 0.5)
 		tm.push(Transform3D(Basis(Vector3.RIGHT, -0.34), pillow + Vector3(0, 0.07, 0)))
-		J.cushion(tm, Vector3(0, 0.035, 0), Vector3(0.34, 0.12, 0.26), "cloth_cream", seed_value + 640 + int(y * 9.0), 0.45)
+		Bits.pad(tm, Vector3(0, 0.035, 0), Vector3(0.34, 0.12, 0.26), "cloth_cream", seed_value + 640 + int(y * 9.0), 0.45)
 		tm.pop()
 		for s: float in [-1.0, 1.0]:      # gathered on a ring, hung from a hook in her side
 			var ring := Vector3(x, y + 0.30, s * (HZ - 0.12))
@@ -922,7 +922,7 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 		var p := Vector3(e[0], _roof(e[1]) - 0.11, e[1])
 		match int(e[2]):
 			0: W.herb_braid(tm, p, r, false)
-			1: W.herb_braid(tm, p, r, true)
+			1: Bits.strung(tm, p, r)
 			_: W.hanging_ham(tm, p, 0.62)
 	if o.get("afloat", false):      # a few gourds against the ceiling, for a lamp's hook and because the children like it
 		for k in 3:
