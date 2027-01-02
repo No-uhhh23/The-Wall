@@ -98,6 +98,9 @@ func _exit_tree() -> void:
 ## Opens your world to the others on this Wi-Fi. "" or why not.
 func open_world() -> String:
 	close()
+	var s := get_tree().current_scene
+	if SaveGame.in_test() and s and PLACES.has(s.scene_file_path):      # its gifts and blows would reach somebody's real character
+		return _say("The test journey is played alone.", true)
 	_net = ENetConnection.new()
 	if _net.create_host_bound("*", PORT, 4, 2) != OK:
 		_net = null

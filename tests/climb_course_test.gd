@@ -114,10 +114,17 @@ func _climb(sprint: bool, pause: float) -> void:
 			var off: Vector3 = (to["p"] - player.global_position) * Vector3(1, 0, 1)
 			if off.length() < (0.3 if to["jump"] and pause > 0.0 else 0.5) and (player.is_on_floor() or not from["jump"]):
 				break
+			# a jump carried past the next point: nobody walks back to it over boards that are giving way
+			if k + 1 < route.size() and player.is_on_floor() and not to["jump"] and off.length() < 3.0 \
+					and off.dot((route[k + 1]["p"] as Vector3) - (to["p"] as Vector3)) < 0.0:
+				break
 			# a run is eased off above the landing, as anybody does
 			player.move_intent = off.normalized() * clampf(off.length() / (1.2 if sprint else 0.5), 0.25, 1.0)
 			player.wants_sprint = sprint
 			if from["jump"] and not jumped:
+				# keys know only walking and running, and nobody steers or brakes in the air
+				player.move_intent = off.normalized()
+				player.wants_sprint = sprint and off.length() > 5.5
 				player.wants_jump = true
 				jumped = true
 			await physics_frame
