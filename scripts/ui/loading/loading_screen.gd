@@ -179,6 +179,8 @@ func _start_warm() -> void:
 
 
 func _exit_tree() -> void:
+	print("[closing] still out at exit: %s, reading %s, engine reads %s, town ahead %s" % [
+			Pace.out_now(), _reading(), Reads.under_way(), TownAhead.running()])
 	MainWatch.stop()
 	if _toys:
 		_toys.wait_to_finish()
