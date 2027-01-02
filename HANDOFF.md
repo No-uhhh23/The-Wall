@@ -5523,6 +5523,16 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
 - Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
 - Pictures of a stride: `tests/run_shots.gd` (pace, view, clothes, weapon); numbers: `tests/walk_metrics.gd` (sprint head bob under 3.5 cm, Noah wants it smooth).
 
+## Your mount in the outpost (Jan 2)
+
+- Optional. `town_whistle.gd` (TownWhistle, added by GameMenu) hears `call_mount`; only then a `TownMount` exists, so the town costs nothing more without one. The model is read in the background at load.
+- `town_mount.gd` (TownMount extends Mount, node name "Mount"): tap calls or strokes, hold (0.45 s) sends it home, also from the saddle. `mount_leaving.gd` is an arrival run backwards: it trots off to where you can't see it and is freed. Left 45 m behind it goes too.
+- In town no flying, climbing or high jumps, 16 m/s at most, and not over the cliff (the rider gets KEEP_BACK in their mask).
+- Doors: a TownDoor it heads into slows it down and you hop off 1.9 m before its nose is there. Low roofs: the rider has a second shape ("RiderHead"); what holds up only that gets you down. `_mind_nose` keeps its head out of walls, except inside an open gate.
+- People: `_mind_folk` asks them aside (`Adventurer.make_way`), brakes for those still there and leans round those who can't.
+- While you ride, OutpostHosts offers nothing: E gets you down. RingDuel takes you out of the saddle and the mount away.
+- Test: `tests/town_mount_test.gd` (`--id=`, `--part=streets --roads=`, `--part=edges`, `--part=shots`), 30 to 100 s a part, two at a time.
+
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
 - The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
