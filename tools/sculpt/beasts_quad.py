@@ -73,12 +73,18 @@ class Quad(Beast):
                 s.use(low, s.surf); s.add(foot, Ball(g + V3(.5 * r, 1.45 * r, -.75 * r), (.24 * r, .4 * r, .3 * r)), .012); s.add(foot, Ball(g + V3(-.5 * r, 1.45 * r, -.75 * r), (.24 * r, .4 * r, .3 * r)), .012)
             else:
                 q = r * paw
-                s.add(foot, L([T(J[2], .82, .86, .86), tuple(g + V3(0, .85 * q, .35 * q)) + (1.15 * q, .8 * q, .8 * q), tuple(g + V3(0, .62 * q, 1.15 * q)) + (1.35 * q, .62 * q, .7 * q)]), .02, floor=True)
-                for k in range(toes):
-                    x = (k - (toes - 1) / 2) * 2.3 / toes; fw = 1.9 - .22 * abs(x) ** 2
-                    s.add(foot, L([tuple(g + V3(x * q, .60 * q, 1.0 * q)) + (.42 * q, .50 * q, .55 * q), tuple(g + V3(x * 1.12 * q, .62 * q, (fw - .1) * q)) + (.44 * q, .52 * q, .52 * q), tuple(g + V3(x * 1.16 * q, .36 * q, (fw + .35) * q)) + (.36 * q, .34 * q, .34 * q)]), .008, floor=True)
-                    s.spike(g + V3(x * 1.17 * q, .42 * q, (fw + .5) * q), (x * .12, .08, 1), .20 * q, 1.15 * q * s.o.get("claws", 1.), foot, claw, dark(claw, .45), bend=(0, -.55 * q, 0), mirror=True)
+                s.add(foot, L([T(J[2], .82, .86, .86), tuple(g + V3(0, .85 * q, .35 * q)) + (1.15 * q, .8 * q, .8 * q), tuple(g + V3(0, .55 * q, .95 * q)) + (1.12 * q, .50 * q, .55 * q)]), .02, floor=True)
+                s.paw(foot, g, q, toes, low, claw)
         return s
+
+    def paw(s, foot, g, q, toes, low, claw):
+        """Toes one can count: each jointed and padded, its claw grown from it, and a small one on the inner side."""
+        style = s.o.get("toes", "claw" if s.surf == SCALE else "paw"); cl = s.o.get("claws", 1.) * (1.05 if style == "claw" else .80); mid = (toes - 1) / 2; gap = (2.15 if style == "claw" else 2.25) / toes; fat = min((.285 if style == "claw" else .335) * (4 / toes) ** .8, .46)
+        s.use(mix(dark(low, .55), (.10, .075, .065), .5), SKIN, 0., 1); s.add(foot, Ball(g + V3(0, .14 * q, .62 * q), (.92 * q, .17 * q, .58 * q)), .03 * q, floor=True); s.detail.add(len(s.parts) - 1); s.use(low, s.surf)
+        for k in range(toes):
+            u = k - mid; a = u * (.30 if style == "claw" else .13) * 4 / max(toes, 3); s.toe(foot, g + V3(u * gap * q, 0, (.72 - .07 * u * u) * q), V3(np.sin(a), 0, np.cos(a)), q, (1.72 if style == "claw" else 1.22) * (1 - .05 * u * u), style, fat, low, claw, cl)
+        if toes > 2 and not s.o.get("squat"): s.toe(foot, g + V3(-.78 * q, 0, .12 * q), V3(-.80, 0, .55) if style == "claw" else V3(-.35, 0, 1.), q * .72, .95, style, fat * 1.05, low, claw, cl * .8, back=True)
+        w = (1.1 + gap * mid + 1.1) * q; s.patch((max(g[0] - w, .004), -.012, g[2] - 1.5 * q), (g[0] + w, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), max(q * .042, .0026), s.o.get("foot_tris", 2200), 1.0 * q)
 
     # ------------------------------------------------------------------- heads
     def eye_at(s, t, u, x, r, out=(.80, .22, .55), brow=.8, pupil="slit", lid=None):
@@ -154,6 +160,7 @@ class Quad(Beast):
         s.shade(col, m * amt)
 
     def done(s, path):
+        s.last()
         s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
         ren = lambda k: re.sub(r"^([fh])([lr])_([ulf])$", lambda m: "leg%d_%s" % ("fh".index(m[1]) * 2 + "lr".index(m[2]), m[3]), k)
         s.pivots = {ren(k): (ren(p), v) for k, (p, v) in s.pivots.items()}; s.legs = [[ren(a), ren(b), ren(c), *more] for a, b, c, *more in s.legs]

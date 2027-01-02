@@ -1,6 +1,6 @@
 shader_type spatial;
 // The Wall: monster bodies. One material for a whole animal: every part says
-// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime) in
+// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime, plate) in
 // its vertex alpha, so a boar's hide, tusks and hooves are one draw call.
 // The relief is worked out here from the part's own coordinates, so it never
 // swims on a moving body and costs no triangles or textures.
@@ -79,17 +79,36 @@ vec3 fur(vec2 q) {
 	return vec3(h, mix(0.72, 1.08, smoothstep(0.12, 0.62, h)) * (0.92 + 0.16 * id), 0.05);
 }
 
+// Scales as they grow: each rounded and keeled, lying over the root of the next.
+// No two are quite the same size or colour, and light catches the lip of each.
 vec3 scales(vec2 q) {
-	q *= vec2(0.5, 0.42);
-	float row = floor(q.y);
-	vec2 f = vec2(fract(q.x + 0.5 * mod(row, 2.0)) - 0.5, fract(q.y));
-	float id = sn_hash(vec2(floor(q.x + 0.5 * mod(row, 2.0)), row));
-	// Each scale lifts toward its tip and tucks under the row before it.
-	float edge = f.y + 1.9 * f.x * f.x * f.y;
-	float tip = smoothstep(1.02, 0.86, edge);
-	float side = smoothstep(0.5, 0.36, abs(f.x));
-	float h = (0.35 + 0.65 * f.y) * tip * side;
-	return vec3(h, mix(0.5, 1.0, tip * side) * (0.9 + 0.22 * id), 0.35 * tip * side);
+	q += (vec2(sn_noise(q * 0.13), sn_noise(q * 0.13 + 19.0)) - 0.5) * 2.6;      // the rows wander as they do round a body
+	q *= vec2(0.56, 0.50);
+	float base = floor(q.y);
+	float shade = 1.0;
+	vec3 got = vec3(0.1, 0.42, 0.0);
+	// The scale whose root lies further forward is the one on top.
+	for (int i = 1; i >= 0; i--) {
+		float row = base - float(i);
+		float x = q.x + 0.5 * mod(row, 2.0);
+		float id = sn_hash(vec2(floor(x), row));
+		x = fract(x) - 0.5;
+		float t = (q.y - row) / (1.62 + 0.16 * (id - 0.5));
+		float k = max(t - 0.30, 0.0) / 0.70;
+		float wide = 0.53 * sqrt(max(1.0 - k * k, 0.0));
+		float into = min(wide - abs(x), (1.0 - t) * 0.8);
+		if (into > 0.0) {
+			float lip = smoothstep(0.0, 0.085, into);
+			float keel = exp(-x * x * 190.0) * smoothstep(0.10, 0.40, t) * (1.0 - smoothstep(0.75, 1.0, t));
+			float grow = sn_noise(vec2(into * 26.0 + id * 9.0, id * 40.0));               // rings of growth along the edge
+			float h = (0.30 + 0.55 * t) * mix(0.55, 1.0, lip) + 0.20 * keel + 0.05 * grow;
+			float dim = mix(0.58, 1.0, smoothstep(0.0, 0.16, into)) * mix(0.80, 1.06, t) * (0.86 + 0.28 * id) * (0.95 + 0.10 * grow) + 0.14 * keel;
+			got = vec3(h, dim * shade, (0.34 + 0.22 * id) * lip);
+			break;
+		}
+		shade = mix(0.50, 1.0, smoothstep(0.0, 0.26, -into));      // the shadow it throws on the one below
+	}
+	return got;
 }
 
 vec3 chitin(vec2 q, vec3 p, vec3 n) {
@@ -139,8 +158,10 @@ vec3 bark(vec2 q) {
 
 vec3 horn(vec2 q) {
 	float ring = sn_noise(vec2(q.x * 0.08, q.y * 0.45));
-	float grain = sn_noise(vec2(q.x * 1.3, q.y * 0.09));
-	return vec3(ring * 0.6 + grain * 0.4, 0.74 + 0.22 * ring + 0.2 * grain, 0.55);
+	float grain = sn_noise(vec2(q.x * 2.6, q.y * 0.11));
+	float split = smoothstep(0.66, 0.86, sn_noise(vec2(q.x * 1.5 + 7.0, q.y * 0.16)));       // where it has split and worn
+	float chip = smoothstep(0.70, 0.84, sn_noise(q * vec2(0.9, 0.7) + 40.0));
+	return vec3(ring * 0.35 + grain * 0.5 - split * 0.35 - chip * 0.25 + 0.2, 0.72 + 0.20 * ring + 0.26 * grain - 0.24 * split + 0.16 * chip, 0.62 * (1.0 - 0.6 * split));
 }
 
 vec3 metal(vec3 p, vec3 n) {
@@ -161,6 +182,14 @@ vec3 slime(vec3 p, vec3 n) {
 	return vec3(a * 0.6, 0.78 + 0.4 * a, 0.55);
 }
 
+// One great scale of its own shape (beasts_mount.py snug): along = 0 at its root .. 1 at its lip.
+vec3 plate(vec2 q, float along) {
+	float grow = sn_noise(vec2(along * 15.0, q.x * 0.05));
+	float grain = sn_noise(vec2(q.x * 1.7, q.y * 0.45)) * 0.6 + sn_noise(q * 3.1) * 0.4;
+	float worn = smoothstep(0.70, 1.0, along) * smoothstep(0.45, 0.75, sn_noise(q * 0.9 + 11.0));
+	return vec3(grow * 0.30 + grain * 0.45 - worn * 0.3 + 0.2, (0.80 + 0.16 * grow + 0.24 * grain) * mix(1.0, 1.25, worn), 0.55 * (0.6 + 0.7 * grow) * (1.0 - worn * 0.5));
+}
+
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
@@ -170,7 +199,7 @@ void fragment() {
 	// Lay hair, scales and bark on whichever way the surface faces most. The
 	// border wanders with a little noise so it never shows as a line.
 	vec3 w = an + (sn_noise(v_obj.yz * 23.0 + v_obj.x * 17.0) - 0.5) * vec3(0.22, 0.0, -0.22);
-	float limb = step(0.5, v_face.y);
+	float limb = kind > 8.5 ? 0.0 : step(0.5, v_face.y);
 	vec2 q;               // across, along; one cell is about 1.6 cm at size 1
 	if (w.y > max(w.x, w.z)) { q = v_obj.xz; }
 	else if (w.x > w.z) { q = mix(vec2(v_obj.y * 0.89 + v_obj.z * 0.45, v_obj.z * 0.89 - v_obj.y * 0.45), v_obj.zy, limb); }
@@ -185,20 +214,30 @@ void fragment() {
 	if (near < 0.01) { s = vec3(0.5, 0.94, 0.1); }      // too far to see any of it
 	else if (kind < 0.5) { s = skin(q, v_obj, an); depth = 0.004; }
 	else if (kind < 1.5) { s = fur(q); depth = 0.016; }
-	else if (kind < 2.5) { s = scales(q); depth = 0.008; }
+	else if (kind < 2.5) { s = scales(q); depth = 0.011; }
 	else if (kind < 3.5) { s = chitin(q, v_obj, an); depth = 0.007; }
 	else if (kind < 4.5) { s = stone(q, pl, v_obj, an); depth = 0.013; }
 	else if (kind < 5.5) { s = bark(q); depth = 0.016; }
 	else if (kind < 6.5) { s = horn(vec2(v_obj.x + v_obj.z, v_face.y * fineness) * 62.0); depth = 0.004; }
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
+	else { s = plate(q, v_face.y); depth = 0.005; }
 
 	// Paint as black as this is a pupil or the inside of a mouth: it stays black.
 	float pupil = 1.0 - smoothstep(0.0013, 0.0022, max(COLOR.r, max(COLOR.g, COLOR.b)));
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, mix(mix(0.085, 0.030, sheen.a), 0.006, pupil));
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
-	c *= mix(0.42, 1.0, v_face.x);
+	float deep_in = mix(0.42, 1.0, v_face.x);
+	c *= mix(vec3(deep_in), vec3(1.0), vec3(0.14, 0.03, 0.0) * (1.0 - deep_in));      // creases go warm, not grey
+	// Within arm's reach: pores, scratches and dust, finer than any of the above.
+	float close = 1.0 - smoothstep(2.5, 7.0, dist);
+	if (close > 0.01 && kind != 1.0) {
+		float pore = sn_noise(q * 5.5) * 0.6 + sn_noise(q * 13.0 + 3.0) * 0.4;
+		c *= 1.0 + (pore - 0.5) * 0.34 * close;
+		s.x += (pore - 0.5) * 0.09 * close;
+		s.z *= 1.0 + (pore - 0.5) * 0.4 * close;
+	}
 	if (kind < 3.5 || kind > 7.5) {
 		// Nothing alive is one colour: warmer here, cooler there, paler where the sun
 		// has been at it, darker underneath, and the road on its feet.
@@ -208,12 +247,12 @@ void fragment() {
 		c *= 1.0 + 0.34 * (sn_triplanar(v_obj * 5.5, an) - 0.5);
 		vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		c *= mix(0.80, 1.08, smoothstep(-0.7, 0.7, up.y));
-		float road = v_face.y * (1.0 - smoothstep(0.0, 0.26, v_obj.y + drift * 0.16));
+		float road = (kind > 8.5 ? 0.0 : v_face.y) * (1.0 - smoothstep(0.0, 0.26, v_obj.y + drift * 0.16));
 		c = mix(c, vec3(0.115, 0.085, 0.058) * (0.55 + 0.9 * lum + 0.4 * s.x), road * 0.5 * (1.0 - ash));
 	}
 	v_paint = s.x;
 	v_gloss = s.z * mix(0.35, 1.0, smoothstep(0.02, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));      // black things glint less, or the glint is all one sees
-	v_tight = kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
+	v_tight = kind > 8.5 ? 24.0 : kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
 	v_body = NORMAL;
 	if (near > 0.01) {
 		// Bump from the height's own screen slope.

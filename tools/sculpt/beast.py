@@ -11,7 +11,7 @@ from sculpt import *
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME = range(9)
+SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE = range(10)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V3 = lambda *a: A(a)
 unit = lambda v: A(v) / (np.linalg.norm(v) + 1e-9)
@@ -81,6 +81,9 @@ class Slab:
         return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - s.e
 
 
+L_ = Loft
+
+
 class Chain:
     """Beads run together: rows of x, y, f, radius. For lips and brows, which cross the body (a Loft can't)."""
     def __init__(s, rows, squash=1.): R = spline(rows, len(rows) * 4); s.C, s.r, s.q = R[:, :3], R[:, 3], A([1, 1 / squash, 1]); m = s.r.max() * max(squash, 1); s.lo, s.hi = s.C.min(0) - m, s.C.max(0) + m
@@ -102,7 +105,7 @@ def turn(yaw=0, pitch=0, roll=0):
 class Beast(Animal):
     def __init__(s, name, d):
         super().__init__(name); s.d = d; s.sh = d["shape"]; s.f = d.get("features", []); s.c = {k: A(v)[:3] for k, v in d["colors"].items()}
-        s.paints = []; s.solid = {}; s.legs = []; s.soft = .03; s.fine = ("head", "jaw"); s.marks = []
+        s.paints = []; s.solid = {}; s.detail = set(); s.later = []; s.patches = []; s.legs = []; s.soft = .03; s.fine = ("head", "jaw"); s.marks = []
         s.rng = np.random.default_rng(abs(hash_(name)) % 2 ** 31); s.meta = {"plan": d["plan"]}
         s.col, s.kind, s.crack, s.limb = s.c["skin"], FUR, 0., 0.
 
@@ -115,6 +118,42 @@ class Beast(Animal):
 
     def add(s, bone, shape, k=.04, mirror=True, cut=False, floor=False):
         super().add(bone, shape, k, mirror, cut, floor); s.paints.append((s.col, s.kind, s.crack, s.limb))
+
+    # -- feet ------------------------------------------------------------------
+    def toe(s, bone, b, d, q, ln, style, fat, low, claw, claws=1., back=False):
+        """One toe from its root b (on the ground plan) along d: knuckles that stand up, a pad under it, and a claw that
+        grows out of a fold of skin. q: size of the foot. style: 'claw' (a dragon's, long and jointed) or 'paw'."""
+        d = unit(d); x = unit(np.cross(V3(0, 1, 0), d)); f = fat * q; at = lambda u, y: V3(b[0], 0, b[2]) + d * u * ln * q + V3(0, y * q, 0)
+        if style == "claw": rows = [(-.22, .62, .30, .34), (.12, .76, .35, .36), (.34, .60, .26, .27), (.55, .60, .32, .33), (.74, .40, .24, .26), (.90, .35, .29, .30), (1.06, .27, .20, .20)]
+        else: rows = [(-.35, .66, .34, .36), (.22, .76, .37, .36), (.52, .66, .33, .34), (.78, .46, .37, .38), (1.02, .33, .29, .30)]
+        if back: rows = [(u, y * .78, w, r) for u, y, w, r in rows]
+        k = .075 * q; kind = s.kind; s.use(low, None, 0., 1); s.add(bone, L_([tuple(at(u, y)) + (w * f / .33, r * q, r * q) for u, y, w, r in rows]), k, floor=True)
+        tough = mix(dark(low, .55), (.10, .075, .065), .5); e = rows[-2]; n0 = len(s.parts)
+        s.use(tough, SKIN); s.add(bone, Ball(at(e[0] - .04, .13), (.84 * f, .17 * q, .34 * q)), k * .6, floor=True)                     # the pad under its end
+        if style == "claw": s.add(bone, Ball(at(.50, .22), (.70 * f, .20 * q, .26 * q)), k, floor=True)
+        s.use(low, kind)
+        if kind == SCALE:                                                    # broad plates over the top of it, each tucked under the one before
+            C = spline([(u, y, w * f / .33, r * q) for u, y, w, r in rows], 80); us = np.linspace(-.02, rows[-1][0] - .20, 8 if not back else 5); gap = us[1] - us[0]; an = np.radians((-66, -36, 0, 36, 66)); nu = (-.15, .45, 1.0, 1.25)
+            def lay(us=us, gap=gap, C=C, at=at, x=x, d=d):                       # once the skin is cut and painted
+                from scipy.spatial import cKDTree
+                m = np.arange(s.coarse, len(s.P)); T = cKDTree(s.P[m])
+                for u in us:
+                    G, N_, K = [], [], []; sh = s.rng.uniform(.88, 1.14)
+                    for v, up in zip(nu, (-.010, .040, .058, -.015)):
+                        for p_ in an:
+                            uu = u + gap * (v - .30 * np.sin(p_) ** 2 * (v > 0)); c = C[np.abs(C[:, 0] - uu).argmin()]; o = at(uu, c[1]) + x * np.sin(p_) * c[2] + V3(0, np.cos(p_) * c[3], 0)
+                            i = m[T.query(o, 4)[1]]; n_ = unit(s.N[i].mean(0)); o = o + n_ * (((s.P[i] - o) @ n_).mean() + (up if abs(p_) < 1. else min(up, .012)) * q); G.append(o); N_.append(unit(n_ + d * (-.25 if v < .2 else .15 if v < .9 else .35 if v < 1.1 else .8))); K.append(s.C[i].mean(0) * sh * (.60 if v < .1 else 1.02 if v < .9 else 1.45 if v < 1.1 else .40))
+                    I = [t for r_ in range(3) for k_ in range(4) for t in ([r_ * 5 + k_, r_ * 5 + k_ + 1, r_ * 5 + k_ + 5], [r_ * 5 + k_ + 1, r_ * 5 + k_ + 6, r_ * 5 + k_ + 5])]; s.mesh(G, N_, I, bone, low, CHITIN, cols=np.clip(K, 0, 1), mirror=True)
+            s.later.append(lay)
+        a = rows[-1][0] - .10; c0 = at(a, .40 if not back else .33); cl = claws * q
+        s.use(dark(low, .35), CHITIN if kind == SCALE else SKIN); s.add(bone, L_([tuple(c0 - d * .16 * q) + (.235 * f / .33, .25 * q, .22 * q), tuple(c0 + d * .10 * q + V3(0, .045 * q, 0)) + (.255 * f / .33, .25 * q, .22 * q), tuple(c0 + d * .20 * q + V3(0, .055 * q, 0)) + (.20 * f / .33, .19 * q, .17 * q)]), .05 * q)      # the fold it grows from
+        s.detail.update(range(n0, len(s.parts))); s.use(low, kind)
+        y0 = c0[1]; g = lambda u, y: tuple(c0 + d * u * cl + V3(0, y - y0, 0)); w = .62 * f
+        s.tube([g(-.10, y0) + (w * .96,), g(.22, y0 + .11 * cl) + (w * .94,), g(.55, y0 + .05 * cl) + (w * .74,), g(.82, y0 * .62) + (w * .46,), g(1.00, .012 * q) + (.0012,)], bone, mix(claw, (.50, .41, .29), .22 if A(claw).mean() < .3 else .15), np.maximum(dark(claw, .35), .085), sides=10, n=12, flat=1.18, mirror=True)
+
+    def patch(s, lo, hi, h, tris, top):
+        """Asks sculpt() to cut a small part (right side; the left is its mirror) again, far finer, below the height top."""
+        s.patches.append((A(lo), A(hi), h, tris, top))
 
     # -- hard parts: straight into triangles ----------------------------------
     def mesh(s, P, N, I, bones, col, kind=HORN, along=None, surf="extra", crack=0., mirror=False, open_=1., cols=None):
@@ -253,7 +292,11 @@ class Beast(Animal):
 
     # -- finish -----------------------------------------------------------------
     def sculpt(s, h, lo, hi):
-        s.P, s.N, s.I, s.open = s.build(h, lo, hi); P = s.P; Q = P * MIR; Dn = {}; best = np.full(len(P), 9.); s.C = np.zeros((len(P), 3)); s.code = np.zeros(len(P)); s.lim = np.zeros(len(P))
+        whole = s.parts; s.parts = [p for i, p in enumerate(whole) if i not in s.detail]; s.P, s.N, s.I, s.open = s.build(h, lo, hi); s.parts = whole; s.coarse = len(s.P)
+        for plo, phi, ph, tris, top in s.patches:
+            q, n, i, o = s.cut_finer(ph, plo, phi, tris, top); a = np.abs(s.P[:, 0]); m = (a > plo[0]) & (a < phi[0]) & (s.P[:, 1] < top - h * .6) & (s.P[:, 2] > plo[2]) & (s.P[:, 2] < phi[2]); s.I = s.I[~m[s.I].all(1)]
+            for sg in (A([1, 1, 1]), MIR): s.I = np.concatenate([s.I, i + len(s.P)]); s.P = np.concatenate([s.P, q * sg]); s.N = np.concatenate([s.N, n * sg]); s.open = np.concatenate([s.open, o])
+        P = s.P; Q = P * MIR; Dn = {}; best = np.full(len(P), 9.); s.C = np.zeros((len(P), 3)); s.code = np.zeros(len(P)); s.lim = np.zeros(len(P))
         ds = []
         for (bone, sh, k, mirror, cut, floor), pt in zip(s.parts, s.paints):
             d = np.full(len(P), 9.)
@@ -261,6 +304,7 @@ class Beast(Animal):
                 m = ~np.any((pts < sh.lo - .25) | (pts > sh.hi + .25), axis=1)
                 if m.any(): d[m] = np.minimum(d[m], sh(pts[m]))
             if cut: d = np.where(np.abs(d) < h * .9, -.05, 9.)
+            if len(ds) in s.detail: d = np.where(np.arange(len(P)) < s.coarse, 9., d)
             ds.append(d)
         D = np.stack(ds, 1); W = np.exp(-(D - D.min(1)[:, None]) / .014); W /= W.sum(1)[:, None]
         s.C = W @ np.stack([p[0] for p in s.paints]); i = D.argmin(1)
@@ -339,14 +383,20 @@ class Beast(Animal):
             for q in range(m - 1): b = j * m + q; I += [[b, b + 1, b + m], [b + 1, b + m + 1, b + m]]
         I = np.array(I); PP = A(P); f = np.cross(PP[I[:, 1]] - PP[I[:, 0]], PP[I[:, 2]] - PP[I[:, 0]]); w = np.einsum('ij,ij->i', f, A(N)[I].mean(1)) < 0; I[w] = I[w][:, ::-1]; s.mesh(P, N, I, bones, col, SKIN, cols=C)
 
+    def last(s):
+        for f in s.later: f()
+        s.later = []
+
     def done(s, path):
+        s.last()
         s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
         s.write(path, s.tris)
 
     def write(s, path, tris=7000):
         keys = list(s.pivots); out = {}; lin = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
         n = len(s.P); s.C = s.C * (1 + s.rng.normal(size=(n, 1)) * .015)
-        out["hide"] = dict(P=s.P, N=s.N, I=s.I, C=np.column_stack([lin(s.C), s.code / 255.]), UV=np.abs(s.N[:, [0, 2]]), UV2=np.stack([s.open, s.lim], 1), B=s.B, W=s.W)
+        skin = dict(P=s.P, N=s.N, C=np.column_stack([lin(s.C), s.code / 255.]), UV=np.abs(s.N[:, [0, 2]]), UV2=np.stack([s.open, s.lim], 1), B=s.B, W=s.W); nc = getattr(s, 'coarse', n); fine = s.I.min(1) >= nc
+        out["hide"] = dict({k: v[:nc] for k, v in skin.items()}, I=s.I[~fine]); feet = dict({k: v[nc:] for k, v in skin.items()}, I=s.I[fine] - nc) if fine.any() else None
         for name, items in s.solid.items():
             off = np.cumsum([0] + [len(i["P"]) for i in items]); cat = lambda k: np.concatenate([A(i[k]) for i in items]); N = cat("N"); m = off[-1]
             B, W = np.zeros((m, 4), int), np.zeros((m, 4))
@@ -355,6 +405,8 @@ class Beast(Animal):
                 for j, (k, w) in enumerate(list(b.items())[:4]): B[q, j] = keys.index(k); W[q, j] = w / t
             out[name] = dict(P=cat("P"), N=N, I=np.concatenate([i["I"] + o for i, o in zip(items, off)]), C=np.column_stack([lin(cat("C")), cat("code") / 255.]),
                              UV=np.abs(N[:, [0, 2]]), UV2=np.stack([cat("open"), cat("along")], 1), B=B, W=W)
+        if feet:                                                             # already thinned: they go past the skin's budget, whole
+            e = out.get("extra"); out["extra"] = feet if e is None else {k: np.concatenate([e[k], feet[k] + (len(e["P"]) if k == "I" else 0)]) for k in e}
         s.meta["tris"] = tris; s.meta["legs"] = s.legs
         save(path, s, out)
 

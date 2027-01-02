@@ -7,6 +7,9 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_color : source_color = vec4(0.25, 0.25, 0.28, 1.0);
 uniform vec4 top_color : source_color = vec4(0.3, 0.32, 0.2, 1.0);
 
+// How many times larger than on the select screen the crag stands: the stone's grain stays its own size.
+uniform float grain = 1.0;
+
 varying vec3 at;
 varying vec3 facing;
 
@@ -39,7 +42,7 @@ void vertex() {
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
-	float h = relief(at);
+	float h = relief(at * grain);
 	// bump from how the relief changes across the screen
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
@@ -49,7 +52,7 @@ void fragment() {
 	float det = dot(dx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(abs(det) * n - 0.055 * grad);
-	float lichen = smoothstep(0.55, 0.9, normalize(facing).y + (noise(at * 6.0) - 0.5) * 0.7) * smoothstep(0.35, 0.6, noise(at * 3.0 + 40.0));
+	float lichen = smoothstep(0.55, 0.9, normalize(facing).y + (noise(at * 6.0 * grain) - 0.5) * 0.7) * smoothstep(0.35, 0.6, noise(at * 3.0 * grain + 40.0));
 	vec3 c = base_color.rgb * mix(0.45, 1.35, smoothstep(0.1, 0.8, h));
 	c = mix(c, top_color.rgb * (0.7 + h * 0.6), lichen * 0.75);
 	ALBEDO = c * smoothstep(-1.5, -0.1, at.y);
