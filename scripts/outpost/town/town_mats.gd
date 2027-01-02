@@ -384,6 +384,17 @@ const WEATHERED := {
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 
+## The stones and the iron of a poor hearth (home_bits.gd; hearth_stone.gdshader says what each kind is).
+const HEARTHS := {
+	"fieldstone": {"tone": Color(0.410, 0.371, 0.319), "other": Color(0.382, 0.371, 0.359)},
+	"fieldstone_dark": {"tone": Color(0.359, 0.328, 0.294), "other": Color(0.342, 0.328, 0.321)},
+	"fieldstone_pale": {"tone": Color(0.467, 0.427, 0.365), "other": Color(0.439, 0.416, 0.376)},
+	"fieldstone_sooty": {"tone": Color(0.376, 0.336, 0.291), "soot": 0.38},
+	"clay_joint": {"kind": 1, "tone": Color(0.155, 0.125, 0.095)},
+	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
+	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},
+}
+
 static var _cache := {}
 
 
@@ -528,6 +539,14 @@ static func get_mat(key: String) -> Material:
 		for k: String in WEATHERED[key]:
 			wm.set_shader_parameter(k, WEATHERED[key][k])
 		m = wm
+	elif HEARTHS.has(key):
+		m = ShaderMaterial.new()
+		m.shader = load("res://art/shaders/hearth_stone.gdshader")
+		m.set_shader_parameter("band_softness", 0.45)      # by lamplight a hard line between lit and unlit ran over every stone in yellow flakes
+		m.set_shader_parameter("band_jitter", 0.02)
+		m.set_shader_parameter("band_offset", 0.15)
+		for k: String in HEARTHS[key]:
+			m.set_shader_parameter(k, HEARTHS[key][k])
 	elif STRAWS.has(key):      # straw_roof.gd
 		var hm := ShaderMaterial.new()
 		hm.shader = load("res://art/shaders/straw.gdshader")

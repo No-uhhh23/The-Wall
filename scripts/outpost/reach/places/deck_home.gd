@@ -493,7 +493,7 @@ static func _weaver(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, lai
 	tm.push_at(Vector3(STOVE.x, 0, STOVE.z))
 	for e: Array in [[Vector3(-0.50, 0.03, -0.46), Vector3(0.50, 0.03, -0.46)], [Vector3(-0.50, 0.03, 0.46), Vector3(0.50, 0.03, 0.46)], [Vector3(-0.50, 0.03, -0.46), Vector3(-0.50, 0.03, 0.46)], [Vector3(0.50, 0.03, -0.46), Vector3(0.50, 0.03, 0.46)]]:
 		J.beam(tm, e[0], e[1], 0.06, 0.09, "timber_old", seed_value + 1100 + int((e[0] as Vector3).x * 5.0 + (e[1] as Vector3).z * 3.0), {"arris": 0.01})
-	tm.box(Vector3(0, 0.012, 0), Vector3(0.96, 0.03, 0.88), "stone_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.012, 0), Vector3(0.96, 0.03, 0.88), "clay_joint", Vector3.ZERO, false)
 	for k in 28:      # old bricks laid on their flats, no two fired alike
 		var row := k / 4
 		Stones.block(tm, Vector3(-0.355 + 0.237 * (k % 4) + (0.02 if row % 2 else -0.02), 0.030 + r.randfn(0, 0.002), -0.378 + 0.126 * row), Vector3(0.24, 0.06, 0.12), "brick", Vector3(0, r.randfn(0, 1.0), 0), 2, 0.05)
@@ -698,8 +698,8 @@ static func _bench(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, laid
 	W.sack(tm, Vector3(x + 0.05, 0.0, -0.55), 30.0, "hessian", 0.85, true)
 	F.stool(tm, Vector3(x - 0.68, 0, -0.62))
 	for s: float in [-1.0, 1.0]:
-		J.cloth(tm, 14, 8, "cloth_rust" if s < 0.0 else "cloth_oat", 1, Vector2(0.42, 0.34), func(u: float, v: float) -> Vector3:      # short curtains, not a pair
-			return Vector3(HX - 0.14 + 0.022 * sin(u * 30.0), lerpf(1.84, 1.50, v), s * lerpf(1.50, 1.02, u)), "b", 9.0)
+		J.cloth(tm, 16, 12, "cloth_rust" if s < 0.0 else "cloth_oat", 1, Vector2(0.42, 0.72), func(u: float, v: float) -> Vector3:      # down to the sill, not a pair
+			return Vector3(HX - 0.14 + 0.024 * sin(u * 30.0) * (0.6 + 0.4 * v), lerpf(1.84, 1.10, v), s * lerpf(1.50, 1.14 - 0.05 * v * v, u)), "b", 9.0)
 	Kit.limb(tm, [Vector3(HX - 0.14, 1.86, -1.58), Vector3(HX - 0.14, 1.85, 0), Vector3(HX - 0.14, 1.86, 1.58)], 0.014, 0.014, "timber_fresh", seed_value + 1430, 6, 0.05)
 	tm.add_shape(TownMesh.box_shape(Vector3(0.66, 0.8, HZ * 2.0 - 0.3)), Transform3D(Basis(), Vector3(x, 0.4, 0)), "wood")
 
@@ -709,9 +709,9 @@ const BLACK := Bits.SOOT      ## iron gone black with soot and stove polish ("ir
 
 ## The galley's stove: an iron box on feet, its door ajar, a pot and a kettle on it, tin behind it against the heat.
 static func _stove(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
-	tm.box(Vector3(STOVE.x, 0.010, STOVE.z + 0.02), Vector3(1.30, 0.03, 1.16), "stone_dark", Vector3.ZERO, false)      # what shows between the slabs
+	tm.box(Vector3(STOVE.x, 0.010, STOVE.z + 0.02), Vector3(1.30, 0.03, 1.16), "clay_joint", Vector3.ZERO, false)      # what shows between the slabs
 	for k in 9:      # it stands on a tray of stones
-		Stones.block(tm, Vector3(STOVE.x - 0.44 + 0.44 * (k % 3), 0.012, STOVE.z - 0.38 + 0.40 * (k / 3)), Vector3(0.425, 0.06, 0.385), "hearth_dark_cut" if k % 2 else "hearth_cut", Vector3(0, r.randfn(0, 0.8), 0), 4, 0.05)
+		Stones.block(tm, Vector3(STOVE.x - 0.44 + 0.44 * (k % 3), 0.012, STOVE.z - 0.38 + 0.40 * (k / 3)), Vector3(0.425, 0.06, 0.385), "fieldstone_dark" if k % 2 else "fieldstone", Vector3(0, r.randfn(0, 0.8), 0), 4, 0.05)
 	tm.push_at(Vector3(STOVE.x, 0.04, STOVE.z))
 	for x: float in [-0.30, 0.30]:
 		for z: float in [-0.20, 0.20]:
@@ -938,7 +938,4 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, o := {}) 
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y, lift(o)))
 	TownFx.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.56, 0.26), 1.1, 3.6)
 	TownFx.light(root, xf * (LAMP + Vector3(0, -0.12, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
-	var smoke := TownFx.smoke(xf * Vector3(STOVE.x, _roof(STOVE.z) + 1.5, STOVE.z))
-	smoke.visibility_range_end = 220.0
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # or it lies on the gable in stripes
-	root.add_child(smoke)
+	Bits.smoke(root, xf * Vector3(STOVE.x, _roof(STOVE.z) + 1.5, STOVE.z))

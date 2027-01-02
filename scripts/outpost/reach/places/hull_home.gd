@@ -105,8 +105,8 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				var out := Vector3(-d.z, 0, d.x).normalized()
 				if out.z < 0.0:
 					out = -out
-				var c := mid + out * (batter - 0.20 + r.randfn(0, 0.03))
-				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(size * 1.02, tall * r.randf_range(0.95, 1.07), r.randf_range(0.50, 0.60)), key,
+				var c := mid + out * (batter - 0.075 + r.randfn(0, 0.025))
+				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(size * 1.02, tall * r.randf_range(0.95, 1.07), r.randf_range(0.27, 0.33)), key,
 					Vector3(r.randfn(0, 2.5), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.14)
 			y += high
 		var corner := -0.4      # and at her stern a pier of bigger ones, squared, for the door's wall to end on
@@ -123,7 +123,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 			if v > 0.76:
 				return Vector3(p.x, top, maxf(p.z - 0.04, 0.0) * s)
 			var up := lerpf(-0.1, top, v / 0.75)
-			return Vector3(p.x, up, maxf(p.z - lerpf(0.27, 0.33, clampf(up, 0.0, 1.2) / 1.2) + 0.010 * sin(u * 91.0 + v * 9.0), 0.0) * s), true)
+			return Vector3(p.x, up, maxf(p.z - lerpf(0.235, 0.295, clampf(up, 0.0, 1.2) / 1.2) + 0.010 * sin(u * 91.0 + v * 9.0), 0.0) * s), true)
 		var core := []      # no light through its joints
 		for q in 21:
 			var p := _hull(0.0, lerpf(-1.0, 1.0, q / 20.0))
@@ -375,10 +375,13 @@ static func _chimney(tm: TownMesh, seed_value: int) -> void:
 	while y < 4.35:
 		var high := r.randf_range(0.17, 0.26)
 		var s := lerpf(1.08, 0.86, smoothstep(2.4, 4.3, y))
-		tm.box(Vector3(c.x, y + high * 0.5, c.y), Vector3(1.02 * s, high + 0.02, 0.70 * s), "stone_smoked", Vector3.ZERO, false)      # bedded in clay and soot
+		var shy := 0.15 if y < under(c.x, 1.42) - 0.02 else 0.0      # behind the breast of the hearth, which is seen from within
+		if shy > 0.0:
+			s *= 0.80
+		tm.box(Vector3(c.x, y + high * 0.5, c.y - shy * 0.5), Vector3(1.02 * s, high + 0.02, 0.70 * s - shy), "stone_smoked", Vector3.ZERO, false)      # bedded in clay and soot
 		for e: Array in [[-0.27, 0.19, 0.52], [0.27, 0.19, 0.52], [-0.27, -0.19, 0.5], [0.27, -0.19, 0.5]]:
 			var shift := (0.10 if int(y * 7.0) % 2 else -0.10)
-			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
+			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s - (shy if float(e[1]) > 0.0 else 0.0)), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
 		y += high
 	for e: Vector2 in [Vector2(-0.30, 0), Vector2(0.30, 0)]:      # two stones and a slab keep the rain out
 		Stones.block(tm, Vector3(c.x + e.x, y + 0.10, c.y), Vector3(0.2, 0.24, 0.5), "stone_cut", Vector3(0, r.randfn(0, 6), 0), 4, 0.12)
@@ -473,7 +476,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 				if out.z < 0.0:
 					out = -out
 				var c := (a + b) * 0.5 - out * (0.285 + 0.06 * y + r.randfn(0, 0.008))
-				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["hearth_cut", "hearth_dark_cut", "hearth_cut", "hearth_pale_cut", "hearth_dark_cut"][r.randi() % 5],
+				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["fieldstone", "fieldstone_dark", "fieldstone", "fieldstone_pale", "fieldstone_dark"][r.randi() % 5],
 					Vector3(r.randfn(0, 0.8), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 1.0), r.randfn(0, 0.7)), 4, 0.07)
 			y += high
 	# her planking, seen from the bed
@@ -768,7 +771,4 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, seed_valu
 	var fire := TownFx.light(root, xf * Vector3(HEARTH.x, FLOOR + 0.65, HEARTH.y + 1.15), Color(1.0, 0.56, 0.26), 1.7, 5.5)
 	fire.set_meta("seed", seed_value)
 	TownFx.light(root, xf * (LAMP + Vector3(0, -0.10, 0)), Color(1.0, 0.74, 0.44), 1.7, 5.0)
-	var smoke := TownFx.smoke(xf * Vector3(HEARTH.x, 4.75, HEARTH.y + 0.2))
-	smoke.visibility_range_end = 220.0
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(smoke)
+	Bits.smoke(root, xf * Vector3(HEARTH.x, 4.75, HEARTH.y + 0.2))

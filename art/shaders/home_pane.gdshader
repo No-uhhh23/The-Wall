@@ -38,7 +38,9 @@ void fragment() {
 	float rim_ = 0.06 * sin(v_world.x * 1.9 + v_world.z * 2.3 + wave * 2.0);
 	float land = smoothstep(0.05, -0.04, look.y + rim_ + (wave - 0.5) * 0.16 * clear_);
 	vec3 sky = mix(vec3(0.66, 0.72, 0.66), vec3(0.40, 0.54, 0.62), clamp(look.y * 1.6, 0.0, 1.0));
-	vec3 view = mix(sky, vec3(0.30, 0.34, 0.20), land * 0.85) * mix(0.03, 0.92, day);
+	// (from within only its light: old bottle glass shows nobody the land, and a picture of it looked pasted on)
+	sky = mix(vec3(0.60, 0.62, 0.54), vec3(0.66, 0.70, 0.66), clamp(look.y * 1.2 + 0.4, 0.0, 1.0)) * (0.90 + 0.16 * wave);
+	vec3 view = mix(sky, sky * vec3(0.80, 0.82, 0.68), land * 0.5) * mix(0.03, 0.92, day);
 
 	// in: dark, the lamp somewhere behind it, and a little of the sky on the glass
 	float there = sn_fbm(vec2(v_world.x + v_world.z, v_world.y) * 1.7 + 3.0);      // one room behind all the panes of a window

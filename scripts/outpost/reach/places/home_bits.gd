@@ -10,12 +10,18 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 ## What is kept indoors is as old as the house, only dry: every piece of clean wood is darkened by hands and smoke.
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const HANDLED := {"wood": "cabin_wood", "timber_fresh": "cabin_wood", "log": "cabin_wood", "wood_dark": "cabin_wood_dark", "timber": "cabin_wood_dark", "timber_old": "cabin_wood_dark"}
+const KEPT := {"iron": "cast_iron", "iron_rust": "cast_rust"}
 static func handle(tm: TownMesh) -> void:
-	for key: String in HANDLED:
+	_become(tm, HANDLED)
+	_become(tm, KEPT)
+
+
+static func _become(tm: TownMesh, what: Dictionary) -> void:
+	for key: String in what:
 		if not tm._surfaces.has(key):
 			continue
 		var s := tm._surf(key)
-		var to := tm._surf(HANDLED[key])
+		var to := tm._surf(what[key])
 		for part: String in ["v", "n", "uv"]:
 			to[part].append_array(s[part])
 		tm._surfaces.erase(key)
@@ -29,10 +35,27 @@ static func lamp(tm: TownMesh, at: Vector3, s: float) -> void:
 	tm.aged = was
 
 
-const CLAY := "mud_joint"      ## what the stones inside are bedded in
+const CLAY := "clay_joint"      ## what the stones inside are bedded in
 const SOOT := "ancient_dark"
 
 static var _glass: ShaderMaterial
+static var _smoke: ShaderMaterial
+
+
+## A thin smoke: a poor fire, and the wind of the open land takes it at once.
+static func smoke(root: Node3D, at: Vector3) -> void:
+	var s := TownFx.smoke(at)
+	if _smoke == null:
+		_smoke = s.mesh.surface_get_material(0).duplicate()
+		_smoke.set_shader_parameter("full", 0.10)
+		_smoke.set_shader_parameter("thick", 0.46)
+		_smoke.set_shader_parameter("by_day", 1.3)
+		_smoke.set_shader_parameter("wind", Vector2(4.6, 1.7))
+	s.material_override = _smoke
+	s.visibility_range_end = 220.0
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # or it lies on the gable in stripes
+	s.extra_cull_margin = 3.0
+	root.add_child(s)
 
 
 static func pane(room: TownMesh, tm: TownMesh, mid: Vector3, out: Vector3, size: Vector2, mend := false) -> void:
@@ -74,7 +97,7 @@ static func glaze(root: Node3D, panes: Array) -> void:
 ## top: how high the front of the breast goes before it meets the roof.
 static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_value: int) -> void:
 	var r := J.dice(seed_value)
-	var keys := ["hearth_cut", "hearth_dark_cut", "hearth_pale_cut", "hearth_cut", "hearth_dark_cut", "hearth_cut"]
+	var keys := ["fieldstone", "fieldstone_dark", "fieldstone_pale", "fieldstone", "fieldstone_dark", "fieldstone"]
 	tm.push_at(at)
 	var deep := 0.60
 	# its floor: three flags, and the sooty bed the fire lies on
@@ -115,9 +138,11 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	for s: float in [-1.0, 1.0]:
 		tm.box(Vector3(s * 0.462, 0.5, 0.24), Vector3(0.012, 1.0, 0.46), SOOT, Vector3.ZERO, false)
 	# one great stone over the opening, hung with a cloth against the smoke
-	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "hearth_dark_cut", Vector3(0.6, 0, 0.5), 6, 0.06)
+	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "fieldstone_sooty", Vector3(0.6, 0, 0.5), 6, 0.06)
 	y = 1.23
 	var first := true
+	keys[0] = "fieldstone_sooty"      # where the smoke has licked out
+	keys[3] = "fieldstone_sooty"
 	while y < top:
 		var high := r.randf_range(0.16, 0.24)
 		var w := lerpf(0.72, 0.47, smoothstep(1.2, minf(top, 2.5), y))
@@ -131,6 +156,8 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 			tm.pot("jug", Vector3(-0.42, on, deep + 0.0), seed_value + 4, 0.34)
 			y += 0.06
 			first = false
+			keys[0] = "fieldstone"
+			keys[3] = "fieldstone_dark"
 		y += high
 	# the fire: dogs, logs, embers, and a pot on its chain
 	for x: float in [-0.27, 0.27]:
