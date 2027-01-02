@@ -251,33 +251,55 @@ func _physics_interval() -> int:
 	return 2 if d2 < 6400.0 else 4
 
 
-## A mount that isn't flying has nothing to push against in the air: from the moment its feet leave the ground until they
-## touch it again it keeps its speed and its direction. Wedged somewhere on the way, it may turn and get out.
+## Nobody has anything to push against in the air, neither the player nor a mount that isn't flying: from the moment the
+## feet leave the ground until they touch it again they keep their speed and their direction. Wedged somewhere on the way,
+## they may turn and get out. (Townspeople on foot only leave the ground to get unstuck: they still steer.)
 var _leaping := false
 var _leap := Vector3.ZERO
+var _flown := Vector3.ZERO     # the velocity the last tick of a leap ended with
+var _thrown := false           # a dodge, a lunge or a blow moved them last
 var _wedged := 0.0
 var _aloft := 0.0
 
 
 func _in_a_leap(target: Vector3, delta: float) -> bool:
-	var aloft := mount != null and not is_on_floor() and gravity_scale > 0.0 and not swimming and push_weight <= 0.0 and not is_stepping()
+	var aloft := (mount != null or fall != null) and not is_on_floor() and gravity_scale > 0.0 and not swimming and not is_stepping()
 	if not aloft:
 		_leaping = false
 		_wedged = 0.0
 		_aloft = 0.0
+		_thrown = push_weight > 0.0
+		_leap = Vector3.ZERO
 		return false
 	_aloft += delta
+	if push_weight > 0.0:      # the push says where they go; a leap a swing cuts into goes on afterwards
+		_flown = Vector3.INF
+		if mount != null or _fighter == null or _fighter.state != Combatant.State.ATTACK:
+			_thrown = true
+			_leaping = false
+			if mount:
+				_aloft = 0.0
+		return false
 	if not _leaping and _aloft < 0.12 and velocity.y < 2.0:      # a bump in the road at a gallop, not a jump
 		return false
+	var level := Vector3(velocity.x, 0.0, velocity.z)
+	if _leaping and mount == null and _flown.is_finite() and not level.is_equal_approx(Vector3(_flown.x, 0.0, _flown.z)):
+		_leaping = false      # stopped, set down elsewhere or thrown by something outside this body
 	if not _leaping:
 		_leaping = true
 		_wedged = 0.0
-		_leap = Vector3(velocity.x, 0.0, velocity.z)
+		_leap = level.limit_length(maxf(walk_speed, _leap.length())) if _thrown and mount == null else level      # a dodge over an edge is no catapult
+	_thrown = false
 	if _leap.length() < 1.0 and target.length() > 1.0:      # from a stand, or up against a rock: where it first wants to go
-		_leap = target * 0.5
+		_leap = target * (1.0 if mount == null and _aloft < 0.15 else 0.5)      # the jump key a moment before the direction
 	if _wedged < 0.35:
 		_wedged = _wedged + delta if get_real_velocity().length() < 0.6 else 0.0
 	return _wedged < 0.35
+
+
+## The way the player flies through the air, or zero on the ground and straight up.
+func leap_way() -> Vector3:
+	return _leap if _leaping and mount == null and _leap.length() > 1.0 else Vector3.ZERO
 
 
 ## Not fighting, falling, swimming, riding or dead.
@@ -321,6 +343,7 @@ func _physics_process(delta: float) -> void:
 				_lod = _physics_interval()
 			delta *= _lod
 	var depth := water_level - global_position.y
+	var springs := false
 	swimming = depth > SWIM_DEPTH - 0.25 and not (is_on_floor() and depth < SWIM_DEPTH)
 	if swimming:
 		# Buoyancy: spring toward floating depth, heavily damped by the water.
@@ -336,8 +359,11 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta * gravity_scale
 		if fall and _late_jump():
 			velocity.y = jump_velocity
+			_leaping = false
+			springs = true
 	elif (wants_jump or (fall and _early_jump())) and move_scale > 0.0:
 		velocity.y = jump_velocity
+		springs = fall != null and mount == null
 		_jump_asked = -1000
 		_footing = -1000
 	elif fall:
@@ -361,7 +387,10 @@ func _physics_process(delta: float) -> void:
 	var go := move_intent + _aside * move_intent.length()
 	var target := go.limit_length(minf(move_intent.length(), 1.0)) * speed
 	var quick := acceleration * (3.0 if door_drag < 1.0 else 1.0)
-	if _in_a_leap(target, delta):       # a mount off its feet flies on the way it left the ground
+	if springs and target.length() > 1.0:      # the legs push off the way they are asked to, as the air won't let them turn later
+		velocity.x = target.x
+		velocity.z = target.z
+	if _in_a_leap(target, delta):       # off their feet they fly on the way they left the ground
 		target = _leap
 	velocity.x = move_toward(velocity.x, target.x, quick * delta)
 	velocity.z = move_toward(velocity.z, target.z, quick * delta)
@@ -370,7 +399,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, push_velocity.z, push_weight)
 
 	var facing := face_dir if face_dir.length_squared() > 0.01 else go * move_scale
-	if _leaping and _wedged < 0.35:
+	if _leaping and _wedged < 0.35 and (mount != null or face_dir.length_squared() <= 0.01):      # in a fight they still turn to strike
 		facing = _leap if _leap.length() > 1.0 else Vector3.ZERO
 	if facing.length_squared() > 0.01:
 		var yaw := atan2(-facing.x, -facing.z)
@@ -391,8 +420,12 @@ func _physics_process(delta: float) -> void:
 		velocity /= _lod
 		_kerb(delta)
 	elif fall:
+		if _fighter == null:
+			_fighter = get_node_or_null("Combatant")
 		fall.before_move(delta)
 		move_and_slide()
+		if push_weight <= 0.0:
+			_flown = velocity
 		fall.after_move()
 		way_back.after_move(delta)
 	else:

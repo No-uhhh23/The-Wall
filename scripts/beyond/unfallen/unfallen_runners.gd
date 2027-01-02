@@ -49,8 +49,10 @@ func build() -> void:
 				add_child(m)
 				_all.append({"m": m, "side": side, "z": z - on.x, "on": on, "out": rng.randf_range(-0.18, 0.22) + (0.1 if who == COURSER else 0.0)})
 				z += rng.randf_range(APART.x, APART.y)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	for i in 2:
+		if not is_inside_tree():      # the land was left while this went up
+			return
+		await get_tree().physics_frame
 	if is_inside_tree():
 		stand(wave.strides())
 
