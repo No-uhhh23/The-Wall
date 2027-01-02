@@ -286,6 +286,15 @@ func _run() -> void:
 	for k in 3:
 		_build(["great_hall", "library", "bedchamber"][k], Homestead.UPSTAIRS[k])
 	Homestead.put_up("east", 0, &"arming_sword")
+	PlayerData.add_item(&"rondel_dagger", 1)
+	housing.use("place", 3, "east", 1)
+	await _frames(6)
+	var pages := housing.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer and n.has_method("ask") and n.get("is_open") == true)
+	ok(pages.size() == 1, "an empty board opens the page with your weapons")
+	if pages.size() == 1:
+		pages[0]._done(&"rondel_dagger")
+		await _frames(3)
+	ok(Homestead.shown("east", 1) == ["rondel_dagger"] and player.get_node("PlayerController").can_process(), "the chosen one hangs there, and you can walk again")
 	PlayerData.bosses_slain = ["ashmaw", "azkar", "sandmaw"]
 	await _built(site)
 	ok(site.house.upper and site.home.find_children("Trophy_*", "Node3D", true, false).size() == 2, "two storeys, two trophies for two beaten bosses")
