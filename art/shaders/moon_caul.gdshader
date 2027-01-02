@@ -9,6 +9,7 @@ uniform float gone : hint_range(0.0, 1.0) = 0.0;
 uniform float beat : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 touch = vec3(0.0, -99.0, 0.0);      // where somebody leans on it (own space)
 uniform float pressed : hint_range(0.0, 1.0) = 0.0;
+const float SLEEPER = -2.0;
 varying vec3 v_o;
 varying float v_in;
 void vertex() {
@@ -22,10 +23,31 @@ float cords(vec2 p, float thick) {
 	float n = abs(sn_noise(q) - 0.5) * 2.0;
 	return smoothstep(thick, thick * 0.12, n);
 }
+float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+	vec2 d = b - a;
+	float k = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0);
+	return length(p - a - d * k) - mix(ra, rb, k);
+}
+// The shadow of what hangs behind it, turning in its sleep: a head with two long points, a thin chest, arms drawn up.
+float sleeper(vec2 p) {
+	float t = TIME * 0.33;
+	p -= vec2(1.3 * sin(t) + 0.4 * sin(t * 2.3), 0.5 * sin(t * 0.7));
+	float a = 0.10 * sin(t * 1.3);
+	p = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p;
+	float d = limb(p, vec2(0.0, 0.6), vec2(0.0, -2.4), 1.15, 0.35);
+	p.x = abs(p.x);
+	d = min(d, limb(p, vec2(0.5, 1.2), vec2(2.5, 2.7), 0.62, 0.42));
+	d = min(d, limb(p, vec2(2.5, 2.7), vec2(2.9, 5.2), 0.42, 0.06));
+	d = min(d, limb(p, vec2(0.0, 2.0), vec2(0.0, 7.5), 1.2, 1.7));
+	d = min(d, limb(p, vec2(1.2, 5.0), vec2(5.6, 3.4 + 0.5 * sin(t * 1.7)), 0.75, 0.45));
+	d = min(d, limb(p, vec2(5.6, 3.4 + 0.5 * sin(t * 1.7)), vec2(3.6, -2.6), 0.50, 0.28));
+	return smoothstep(0.9, -0.5, d);
+}
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	vec2 p = vec2(atan(v_o.x, -v_o.z) * 13.0, v_o.y * 0.55 * 1.8);
 	float cord = cords(p * vec2(0.20, 0.13), 0.20);
+	float fine = max(cords(p * vec2(3.1, 2.1) + 37.0, 0.10), cords(p * vec2(6.5, 4.4) + 51.0, 0.11) * 0.6) * smoothstep(0.10, 0.02, length(fwidth(p)));
 	float thread = max(cords(p * vec2(0.62, 0.40) + 9.0, 0.13), cords(p * vec2(1.5, 0.95) + 21.0, 0.10) * 0.55);
 	cord = max(cord, smoothstep(0.30, 0.0, v_in));      // it thickens where it has grown onto the shell
 	float cloud = sn_fbm(p * vec2(0.16, 0.11) + 4.0);
@@ -44,8 +66,9 @@ void fragment() {
 	float run = exp(-pow((fract(length(v_o.xy - vec2(0.0, -4.0)) * 0.035 - TIME * 0.10) - 0.5) * 6.0, 2.0));
 	float inner = (1.0 - cord) * (1.0 - 0.6 * thread) * smoothstep(0.30, 0.75, cloud) * (0.35 + 0.65 * face) * smoothstep(0.0, 0.7, v_in);
 	float rim = exp(-pow((gone * 1.35 - 0.12 - (1.0 - v_in) * 0.75 - 0.10) * 9.0, 2.0)) * step(0.001, gone);
-	EMISSION = light * (inner * (0.16 + 0.34 * beat) + thread * run * 0.16 + cord * run * 0.05 + rim * 0.4);
-	float h = cord * 1.2 + thread * 0.35;
+	inner *= (1.0 - 0.55 * fine) * (1.0 - 0.88 * sleeper(v_o.xy - vec2(0.0, SLEEPER)) * step(v_o.z, 0.0));
+	EMISSION = light * (inner * (0.20 + 0.34 * beat) + fine * 0.012 + thread * run * 0.16 + cord * run * 0.05 + rim * 0.4);
+	float h = cord * 1.2 + thread * 0.35 + fine * 0.10;
 	NORMAL = normalize(NORMAL + vec3(-dFdx(h), dFdy(h), 0.0) * 1.3);
 	}
 }

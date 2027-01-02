@@ -238,6 +238,8 @@ func _pose(delta := 0.0) -> void:
 	var gaze := -chest_b.z + chest_b.y
 	if look_at_point.is_finite() and is_inside_tree():
 		gaze = to_local(look_at_point) - skull.position
+	gaze = gaze.normalized()
+	gaze.y = maxf(gaze.y, -0.50)               # it looks down its face at you, never with its crown
 	gaze = gaze.normalized().rotated(Vector3.UP, 0.05 * sin(_t * 0.53)) + Vector3(0, now("nod"), 0)
 	var want := Basis.looking_at(gaze, (Vector3.UP + chest_b.y * 0.15).normalized()) if absf(gaze.normalized().y) < 0.98 else chest_b
 	var local := (chest_b.inverse() * want).get_rotation_quaternion()

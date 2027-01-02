@@ -648,9 +648,7 @@ func _boom(at: Vector3, wide: float, strong: float) -> void:
 		MobFx.chips(fx, p + d * wide * 0.4 + Vector3(0, 0.3, 0), Color(0.62, 0.60, 0.64), 10, (d + Vector3(0, 1.2, 0)).normalized(), 5.0 + wide * 1.2, 0.6)
 	MobFx.shells(fx, p, wide * 1.15, 4.0)
 	MobFx.heave(fx, p, wide * 0.62, Color(0.30, 0.29, 0.31), 4.5)
-	for i in 10:          # and a ring of dust that runs out over the floor
-		var d := Vector3(cos(i * TAU / 10.0), 0.05, sin(i * TAU / 10.0))
-		MobFx.dust(fx, p + d * wide * 1.9, PALE, wide * 0.8, 6)
+	MobFx.dust_ring(fx, p, PALE, wide)
 	MobFx.plume(fx, p, PALE, wide * 0.8, 3.0 + wide * 1.5, 0.7)
 	_shake_players(strong, 50.0)
 	CombatSounds.play("slam", p, {"pitch": 0.7, "volume_db": 5.0})

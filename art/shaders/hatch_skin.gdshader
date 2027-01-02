@@ -50,6 +50,11 @@ void fragment() {
 	vec3 c = mix(pale, blush, smoothstep(0.25, 0.85, mid * 0.6 + big * 0.4) * 0.60);
 	c *= 0.80 + 0.34 * big + (pore - 0.5) * 0.22;
 	c = mix(c, deep * (0.8 + 0.7 * mid), clamp(max(into * 0.92, end * 0.94), 0.0, 1.0));
+	// Old bone: stained in the hollows and in long uneven streaks, worn pale where it is proud.
+	float stain = smoothstep(0.42, 0.78, tri(o * vec3(1.6, 0.45, 1.6) + big * 2.0, w) * 0.7 + (1.0 - cav) * 0.45);
+	c = mix(c, c * vec3(0.52, 0.41, 0.33), stain * 0.85 * (1.0 - end));
+	float crack = smoothstep(0.030 + px * 0.4, 0.006, abs(tri(o * 2.6 + vec3(big) * 0.8, w) - 0.5)) * smoothstep(0.5, 0.62, mid) * see;
+	c *= 1.0 - 0.6 * crack;
 	// Veins: where two slow noises cross, dark under the pale hide and lit near the heart.
 	float vn = abs(tri(o * 0.95 + vec3(mid) * 0.35, w) - 0.5);
 	float vein = smoothstep(0.035 + px * 0.25, 0.004, vn) * mix(1.0, 0.35, end);
@@ -57,15 +62,15 @@ void fragment() {
 	c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.50, 0.49, 0.50), dead * 0.8);
 	ALBEDO = c;
 	float wet = smoothstep(0.40, 0.66, big * 0.6 + mid * 0.4);
-	ROUGHNESS = mix(0.52, 0.24, wet) + 0.12 * (pore - 0.5);
+	ROUGHNESS = mix(0.66, 0.36, wet) + 0.12 * (pore - 0.5);
 	SPECULAR = 0.55;
 	AO = mix(0.25, 1.0, smoothstep(0.05, 0.7, cav));
 	AO_LIGHT_AFFECT = 0.5;
 	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
 	float near_ = exp(-distance(v_o, from) / reach);
-	vec3 thru = light * near_ * glow * (0.10 + 1.15 * vein + 0.85 * rim + 0.55 * smoothstep(0.55, 0.15, cav));
+	vec3 thru = light * near_ * glow * (0.03 + 1.15 * vein + 0.40 * rim + 0.75 * smoothstep(0.55, 0.15, cav));
 	float look = exp(-pow(length(vec3(abs(v_o.x), v_o.yz) - eye) / 0.13, 2.0));
 	thru += light * look * (0.9 + 1.6 * glow) * smoothstep(0.9, 0.3, cav);
-	EMISSION = (thru + light * rim * 0.05 * (1.0 - end * 0.5)) * (1.0 - dead) + vec3(0.35, 0.42, 0.60) * hurt * 0.35;
+	EMISSION = (thru + light * rim * 0.02 * (1.0 - end * 0.5)) * (1.0 - dead) + vec3(0.35, 0.42, 0.60) * hurt * 0.35;
 	}
 }

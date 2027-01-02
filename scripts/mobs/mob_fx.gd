@@ -48,6 +48,46 @@ static func dust(parent: Node3D, at: Vector3, color: Color, spread: float, amoun
 	p.finished.connect(p.queue_free)
 
 
+## One low dense wave of dust that runs outward over the floor from a heavy blow.
+static func dust_ring(parent: Node3D, at: Vector3, color: Color, wide: float) -> void:
+	if parent == null:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 64
+	p.lifetime = 1.7
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = wide * 0.9
+	p.emission_ring_inner_radius = wide * 0.6
+	p.emission_ring_height = 0.2
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.1
+	p.gravity = Vector3.ZERO
+	p.radial_accel_min = wide * 5.0
+	p.radial_accel_max = wide * 7.0
+	p.damping_min = wide * 3.2
+	p.damping_max = wide * 4.2
+	p.scale_amount_min = wide * 0.42
+	p.scale_amount_max = wide * 0.72
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(0.25, 0.9))
+	curve.add_point(Vector2(1, 1.5))
+	p.scale_amount_curve = curve
+	p.mesh = _soft_mesh()
+	p.material_override = puff_mat(color, 0.5)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	parent.add_child(p)
+	p.global_position = at + Vector3(0, wide * 0.10, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
 static var _soft: Mesh
 static var _puffs := {}
 

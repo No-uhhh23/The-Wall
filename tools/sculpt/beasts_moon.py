@@ -91,14 +91,17 @@ def orrun(d):
             o = unit(V3(*o)); shard(s, lerp(b, e, f) + o * (lr * 1.02), o + V3(0, .2, 0), R_ * big, t + "*_l", bulge=.5, mirror=True, pits=3, tint=r.uniform(0, .14), **small)
     # the face: one plate with a split down it, and light behind
     f = unit(s.fd + s.up * .35)
-    fc = H(1.00 * hz, .40 * hy); shard(s, fc, f, .335, "head", bulge=.26, thick=.06, pits=7, squash=1.18, spin=.3, sides=44, rings=12)
+    fc = H(1.00 * hz, .66 * hy); shard(s, fc, f, .315, "head", bulge=.26, thick=.06, pits=3, squash=1.0, spin=.3, sides=44, rings=12)
     fx, fy, fn = frame(f)
     for sg in (1, -1):                                                                                                # four holes worn through it, and what looks out of them
-        for X, Y, e in ((.125, -.030, .040), (.190, .055, .020)):
-            q = fc + fx * X * sg + fy * Y + fn * (.310 * .26 * (1 - (X * X + Y * Y) / .096)); s.ball(q - fn * .006, (e * 1.35, e * .85, e * .55), "head", (.02, .02, .03), surf=CHITIN, seg=12, rings=6); s.ball(q + fn * .010, (e * .62, e * .36, e * .40), "head", (1, 1, 1), surf="eye", seg=10, rings=6)
+        for X, Y, e in ((.118, -.045, .062), (.205, .045, .030)):
+            q = fc + fx * X * sg + fy * Y + fn * (.315 * .26 * (1 - (X * X + Y * Y) / .096)); s.ball(q - fn * .006, (e * 1.35, e * .85, e * .55), "head", (.02, .02, .03), surf=CHITIN, seg=12, rings=6); s.ball(q + fn * .010, (e * .62, e * .36, e * .40), "head", (1, 1, 1), surf="eye", seg=10, rings=6)
+        q = fc + fx * .115 * sg + fy * .055 + fn * .085; shard(s, q, fn + fy * .9, .125, "head", bulge=.5, thick=.05, squash=.42, spin=-.35 * sg, pits=0, **small)      # a brow of shell over each pair
     for sg in (1, -1):
         for j, (t, u, l) in enumerate(((.1, .55, .34), (-.25, .8, .42), (-.6, .7, .30))): s.spike(H(t * hz, u * hy, (.62 + .1 * j) * hx * sg), unit(s.up * .7 - s.fd * .8 + V3(sg * (.55 + .2 * j), 0, 0)), .055 - .006 * j, l, "head", dark(sh, .2), light(sh, .2), bend=(0, .06, 0), sides=5, n=7, kind=STONE)
-    for j in range(5): x = (j - 2) * .30 * hx; s.spike(H(1.02 * hz, -.84 * hy, x), unit(s.up + V3(x, 0, 0) * 1.2), .026, .10 - .012 * abs(j - 2), "jaw", dark(sh, .1), light(sh, .3), sides=4, n=4, kind=STONE)
+    for j in range(5): x = (j - 2) * .30 * hx; s.spike(H(1.02 * hz, -.84 * hy, x), unit(s.up + V3(x, 0, 0) * 1.2), .036, .19 - .025 * abs(j - 2), "jaw", dark(sh, .1), light(sh, .3), sides=4, n=4, kind=STONE)
+    shard(s, H(.70 * hz, -1.16 * hy), unit(s.fd * .9 - s.up * .8), .20, "jaw", bulge=.5, thick=.05, squash=.72, spin=0, pits=2, **small)      # a chin of it too
+    for sg in (1, -1): s.spike(H(.95 * hz, -.95 * hy, .55 * hx * sg), unit(s.up * .8 + s.fd * .7 + V3(.35 * sg, 0, 0)), .045, .30, "jaw", dark(sh, .15), light(sh, .25), bend=(0, .05, 0), sides=5, n=6, kind=STONE)      # tusks
     return s
 
 
