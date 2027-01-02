@@ -482,12 +482,12 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 	# her planking, seen from the bed
 	for s: float in [-1.0, 1.0]:
 		for q in 11:
-			var mat: String = ["timber_old", "wood_dark", "timber_old", "wood"][r.randi() % 4]
+			var mat: String = ["cabin_wood", "cabin_wood", "cabin_wood_dark", "cabin_wood"][r.randi() % 4]
 			var cuts := [0.0, 0.25 + 0.09 * (q % 3) + r.randfn(0, 0.02), 0.62 + 0.07 * ((q + 1) % 3) + r.randfn(0, 0.02), 1.0]      # no plank was ever as long as she is
 			var lies := 0.045 + r.randf() * 0.010
 			for k in 3:
 				var deep := lies + r.randf() * 0.003
-				var own := mat if r.randf() < 0.6 else ["timber_old", "wood_dark", "wood"][r.randi() % 3] as String
+				var own := mat if r.randf() < 0.75 else ["cabin_wood_dark", "cabin_wood", "cabin_wall"][r.randi() % 3] as String
 				J.sheet(tm, 9, 2, own, Vector3(0, -0.5, -s), Vector2(8.8 * (cuts[k + 1] - cuts[k]), 0.3), func(u: float, v: float) -> Vector3:
 					var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, lerpf(cuts[k] + 0.0001, cuts[k + 1] - 0.0001, u)))
 					return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s), false, Vector2(TownMesh.SOLID_WOOD + 64.0 * r.randi_range(1, 50), r.randf() * 20.0))
@@ -651,7 +651,7 @@ static func _table(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	F.stool(tm, at + Vector3(-0.32, 0, -0.66))
 	F.chair(tm, at + Vector3(0.52, 0, -0.68), 168.0)
 	# a cradle made from half a cask, on two bent staves
-	tm.push_at(Vector3(-0.98, FLOOR, -1.10), 24.0)
+	tm.push_at(Vector3(-1.36, FLOOR, -0.94), 14.0)
 	for x: float in [-0.24, 0.24]:
 		var line := PackedVector3Array()
 		for q in 9:
@@ -720,7 +720,6 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	W.basket(tm, Vector3(-0.52, FLOOR, 1.50), "yarn", r, 0.95)
 	W.basket(tm, Vector3(1.62, FLOOR, 1.38), "yarn", r, 0.8)
 	W.bucket(tm, Vector3(1.52, FLOOR, -1.22), true)
-	W.broom(tm, Vector3(1.78, FLOOR, -1.40), 250.0, 8.0)
 	for k in 9:      # wood for tonight
 		var q := Vector3(-0.78, FLOOR + 0.06 + 0.105 * (k / 3), -1.78 + 0.12 * (k % 3) + 0.05 * (k / 3))
 		Kit.limb(tm, [q - Vector3(0.20, 0, 0), q + Vector3(0.20, r.randfn(0, 0.01), 0)], 0.056, 0.05, "timber_fresh" if k % 3 else "timber_old", seed_value + 590 + k, 7, 0.14, 0.2)

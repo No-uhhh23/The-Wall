@@ -571,7 +571,13 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(-tip)), Vector3(0, 0.56, 0)))
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
-		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 32)
+		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 40)
+		for k in 6:      # its rim: six bent pieces, butted together under the tyre
+			var felloe := PackedVector3Array()
+			for q in 8:
+				var a := TAU * (k + 0.008 + 0.984 * q / 7.0) / 6.0 + 0.2 * s
+				felloe.append(Vector3(cos(a) * 0.532, 0.56 + sin(a) * 0.532, s * 0.76))
+			J.sweep(tm, felloe, 0.070, 0.066, "timber_old", seed_value + 60 + k + int(s) * 7, {"arris": 0.007, "up": Vector3.BACK})
 		J.beam(tm, Vector3(-1.05, 0.66, s * 0.42), Vector3(2.35, 0.70, s * 0.36), 0.085, 0.10, "timber_old", seed_value + int(s), {"arris": 0.016, "taper": 0.7})
 		for k in 2:
 			if k == 1 and s > 0.0 and seed_value % 3 == 0:

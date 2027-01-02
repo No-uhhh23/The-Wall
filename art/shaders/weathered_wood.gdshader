@@ -56,6 +56,14 @@ void fragment() {
 	// kept indoors the pores stay sharp: thin dark hairs along the grain, in bands where a year grew fast
 	float kept = 1.0 - smoothstep(0.25, 0.45, age);
 	float hair = smoothstep(0.56, 0.74, sn_noise(vec2(along * 5.5 + 9.0, across * 330.0) + own)) * smoothstep(0.30, 0.62, sn_noise(vec2(along * 1.1, across * 27.0) + own + 11.0));
+	// and the years themselves: a board sawn off the side of a round log shows them as long nested tongues down its middle
+	float heart = 0.10 + 0.12 * sn_hash(vec2(id, 21.0));
+	float deep = 0.022 + 0.060 * sn_hash(vec2(id, 22.0)) + 0.050 * sn_noise(vec2(along * 0.62, 3.0) + own);
+	float years = length(vec2(across + 0.004 * sn_noise(vec2(along * 3.1, across * 24.0) + own) - heart, deep)) * 175.0;
+	float turn = fract(years);
+	float year = smoothstep(0.25, 0.86, turn) * (1.0 - smoothstep(0.90, 1.0, turn));
+	year = mix(0.36, year, 1.0 - smoothstep(0.16, 0.50, px * 175.0)) * (0.55 + 0.45 * sn_noise(vec2(along * 0.9, across * 15.0) + own + 70.0));
+	ridge = mix(ridge, 0.5 + (r1 - 0.5) * 0.16 + (mix(0.5, r3, fine) - 0.5) * 0.14 + (0.34 - year) * 0.34, kept);
 	float clear_ = 1.0 - smoothstep(0.0022, 0.0062, px);
 	// splits: long, dark, opening and closing
 	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
@@ -74,8 +82,8 @@ void fragment() {
 	// an old coat of paint, hanging on where the wood is smooth
 	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
 	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
-	c *= mix(1.0, 1.10 - 0.46 * hair, kept * clear_);
-	c *= mix(1.0, 0.88 + 0.24 * smoothstep(0.35, 0.65, r1), kept * near);
+	c *= mix(1.0, 1.05 - 0.30 * hair, kept * clear_);
+	c *= mix(1.0, 0.96 + 0.08 * smoothstep(0.35, 0.65, r1), kept * near);
 	// water: runs down upright faces, stands on level ones
 	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
 	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));

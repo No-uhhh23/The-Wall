@@ -129,7 +129,7 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 							mat = "paint_ochre" if seed_value % 2 else "paint_red"      # what is left of her paint
 						if inner and not tm.aged.is_empty():      # kept dry
 							tm.weather(false)
-							mat = ["cabin_wood_dark", "cabin_wood_dark", "cabin_wood_dark", "cabin_wood", "cabin_wood"][r.randi() % 5]
+							mat = ["cabin_wall", "cabin_wall", "cabin_wood", "cabin_wall", "cabin_wood"][r.randi() % 5]
 						var slope := 0.0 if inner else 0.020
 						J.beam(tm, place.call(q[0], mid, off), place.call(q[1], mid + r.randfn(0, 0.004), off), high * (1.16 if not inner else 1.0), 0.030, mat, seed_value + 100 + wall * 100 + row * 3 + int(inner) * 50, {"arris": 0.007, "up": (out + Vector3.UP * slope * 12.0).normalized()})
 						if inner:

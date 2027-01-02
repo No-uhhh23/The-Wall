@@ -381,6 +381,7 @@ const WEATHERED := {
 	"house_wood_dark": {"core": Color(0.24, 0.165, 0.11), "silver": Color(0.285, 0.215, 0.15), "algae": Color(0.11, 0.08, 0.055), "moss": Color(0.075, 0.055, 0.04), "age": 0.28},
 	"cabin_wood": {"core": Color(0.455, 0.38, 0.295), "silver": Color(0.52, 0.47, 0.395), "algae": Color(0.25, 0.20, 0.145), "moss": Color(0.16, 0.125, 0.09), "age": 0.29},      # the same in a home with windows (home_bits.gd)
 	"cabin_wood_dark": {"core": Color(0.33, 0.27, 0.21), "silver": Color(0.41, 0.365, 0.305), "algae": Color(0.18, 0.14, 0.10), "moss": Color(0.12, 0.09, 0.065), "age": 0.29},
+	"cabin_wall": {"core": Color(0.50, 0.455, 0.385), "silver": Color(0.55, 0.52, 0.465), "algae": Color(0.29, 0.255, 0.20), "moss": Color(0.19, 0.16, 0.12), "age": 0.29},      # never walked on: paler and greyer than the floor
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 
@@ -390,7 +391,7 @@ const HEARTHS := {
 	"fieldstone_dark": {"tone": Color(0.359, 0.328, 0.294), "other": Color(0.342, 0.328, 0.321)},
 	"fieldstone_pale": {"tone": Color(0.467, 0.427, 0.365), "other": Color(0.439, 0.416, 0.376)},
 	"fieldstone_sooty": {"tone": Color(0.376, 0.336, 0.291), "soot": 0.38},
-	"clay_joint": {"kind": 1, "tone": Color(0.245, 0.205, 0.160)},
+	"clay_joint": {"kind": 1, "tone": Color(0.300, 0.258, 0.205)},
 	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
 	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},
 }

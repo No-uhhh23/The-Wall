@@ -106,25 +106,23 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	tm.box(Vector3(0, 0.03, 0.28), Vector3(0.92, 0.06, 0.62), SOOT, Vector3.ZERO, false)
 	# one course: stones side by side over the front, each running back into the wall, in clay
 	var course := func(x0: float, x1: float, y: float, high: float, z0: float, z1: float) -> void:
-		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.050, high + 0.01, z1 - z0 - 0.050), CLAY, Vector3.ZERO, false)
+		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.034, high + 0.01, z1 - z0 - 0.034), CLAY, Vector3.ZERO, false)
 		var x := x0
 		while x < x1 - 0.02:
 			var long := r.randf_range(0.20, 0.40)
 			if x1 - x - long < 0.15:
 				long = x1 - x
-			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), (z0 + z1) * 0.5 + r.randfn(0, 0.008)), Vector3(long - 0.012, high + 0.004, z1 - z0),
+			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), z1 - 0.10 + r.randfn(0, 0.006)), Vector3(long - 0.010, high - 0.006, 0.20),
 				keys[r.randi() % keys.size()], Vector3(r.randfn(0, 1.0), r.randfn(0, 1.2), r.randfn(0, 0.9)), 4, 0.040)
 			x += long
-		# behind its joints a second skin, half a course higher, so that nothing but stone shows between two stones
-		x = x0 + 0.022
-		while x < x1 - 0.06:
-			var long := minf(r.randf_range(0.11, 0.21), x1 - 0.022 - x)
-			if x1 - 0.022 - x - long < 0.07:
-				long = x1 - 0.022 - x
-			for q in 2:
-				Stones.block(tm, Vector3(x + long * 0.5, y + high * (0.5 * q) + r.randfn(0, 0.006), (z0 + z1) * 0.5), Vector3(long + 0.012, high * 0.5 + 0.018, z1 - z0 - 0.040 + r.randfn(0, 0.006)),
-					keys[r.randi() % keys.size()], Vector3(r.randfn(0, 0.8), r.randfn(0, 1.0), r.randfn(0, 2.0)), 3, 0.05)
-			x += long
+		for side: float in [-1.0, 1.0]:      # and round both corners, back to the wall
+			var z := z1 - 0.20
+			while z > z0 + 0.02:
+				var long := r.randf_range(0.17, 0.30)
+				if z - long - z0 < 0.12:
+					long = z - z0
+				Stones.block(tm, Vector3((x0 + 0.08) if side < 0.0 else (x1 - 0.08), y + high * 0.5, z - long * 0.5), Vector3(long - 0.010, high - 0.006, 0.16), keys[r.randi() % keys.size()], Vector3(r.randfn(0, 0.8), 90.0 * side, r.randfn(0, 0.9)), 4, 0.040)
+				z -= long
 	var y := 0.0
 	while y < 0.98:      # the two cheeks
 		var high := minf(r.randf_range(0.15, 0.23), 0.99 - y)
