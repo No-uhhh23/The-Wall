@@ -1377,6 +1377,10 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   (stag) and at the merge of PR 689 (hair); `git checkout <commit> -- models/mounts/starfire.res models/mounts/backs.res` brings one back (drop `sleek` in `mount_catalog.gd` for the old stag).
   Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,face,profile,feet,saddle,back,side`, `tests/feet_shots.gd`. Critics, second pass: 5.5, 5.5, 5.5 (scenes 7.5,
   faces 4.5 to 5, drake 7, lowest tide ray 4, wolf, stag and manticore 4.5). Still missing for a 9: heads of stag, tide ray and manticore, soft layered fur, courser's and wolf's necks.
+- **The star panther (Jan 2)**: body, paws and head grown the same way, from a puma (`tools/sculpt/grown/cat.npz`, `cat_head.npz`; `grown_cat()`, `grown_cat_head()`, `grown_cat_paint()` in
+  `beasts_mount.py`, ready for the other cat). `supple()` smooths the joint weights after `s.go()`: without it a gallop tears the skin. Catalog keys `sleek` and `rim` (mob_body.gd) set
+  the coat's shine and the light on its edge. After its body changes: bake_mobs.sh, bake_tack.gd, bake_riding.gd backs, mob_parts.gd and mob_distance.gd with --bake. Blind critic 6.0 against
+  3.8. The old panther: `models/mobs/umbrel.res`, `models/mounts/tack_umbrel.res`, `backs.res` and `beasts_mount.py` at commit `8aca15a0`.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
