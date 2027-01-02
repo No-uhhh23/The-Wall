@@ -10,7 +10,7 @@ ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 
 class Skin:
     def __init__(s, name):
-        d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "grown", name + ".npz")); s.V, s.N = d["V"].astype(float), d["N"] / 127.; s.T = cKDTree(s.V)
+        d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "grown", name + ".npz")); s.d = d; s.V, s.N = d["V"].astype(float), d["N"] / 127.; s.T = cKDTree(s.V)
 
     def calm(s, m, r):
         """Smooth flesh under the fur at the points m: the locks the picture had there are ours to grow."""
@@ -47,7 +47,25 @@ def dress(s, skin, bones, H, own=(), keep=lambda q: np.zeros(len(q)), head=None)
         whole, s.parts = s.parts, [p for p in s.parts if p[0].startswith(own)]; ax, F = old(h, lo, hi); s.parts = whole
         for i, x in enumerate(ax[0]):
             g = np.stack(np.meshgrid([abs(x)], ax[1], ax[2], indexing='ij'), -1).reshape(-1, 3); p, k, free = bones.back(g); d = np.maximum(skin(p) * k, free)
-            if head is not None: d = head(g, d)
-            d = np.maximum(d, keep(g)).reshape(F.shape[1:]); f = F[i]; w = np.maximum(.03 - np.abs(f - d), 0) / .03; F[i] = np.minimum(f, d) - w * w * .03 * .25
+            d = np.maximum(d, keep(g)) if head is None else head(g, np.maximum(d, keep(g))).reshape(F.shape[1:]); f = F[i]; w = np.maximum(.03 - np.abs(f - d), 0) / .03; F[i] = np.minimum(f, d) - w * w * .03 * .25
         return ax, F
     s.field = field
+
+
+class Head:
+    """A head grown on its own, finer than the one on the body. a: where our head frame has its zero, b: the nose (t = .56); both x ahead, y up in the grown head."""
+    def __init__(s, name, H, a, b):
+        s.skin, s.H = Skin(name), H; a, b = A(a), A(b); L = np.linalg.norm(b - a); s.a, s.f, s.k = a, (b - a) / L, .56 * H.k / L; s.u = A([-s.f[1], s.f[0]])
+
+    def into(s, q):
+        r = q - s.H.P; t, u = r @ s.H.fd / s.k, r @ s.H.up / s.k; p = s.a + np.outer(t, s.f) + np.outer(u, s.u); return np.stack([p[:, 0], p[:, 1], np.abs(q[:, 0]) / s.k], 1)
+
+    def out(s, p, grow=1., about=None):
+        """Points of the grown head in our space; grown larger about one of them."""
+        p = A(p); p = p if about is None else A(about) + (p - A(about)) * grow; e = p[:, :2] - s.a; return s.H.P + np.outer(e @ s.f * s.k, s.H.fd) + np.outer(e @ s.u * s.k, s.H.up) + np.outer(p[:, 2] * s.k, [1, 0, 0])
+
+    def __call__(s, q, d, top=.11):
+        """Our field with this head on it: the two necks melt into each other behind the jaw."""
+        H = s.H; t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; w = ss(-.10, .10, t - 1.5 * np.maximum(-.10 - u, 0)); m = w > 0
+        if m.any(): p = s.into(q[m]); e = np.maximum(s.skin(p) * s.k, np.maximum(p[:, 1] - top, p[:, 2] - .212 - .5 * ss(.0, -.25, p[:, 1] + .10)) * s.k); d = d.copy(); d[m] = d[m] * (1 - w[m]) + e * w[m]
+        return d

@@ -569,10 +569,10 @@ STARS = [((-.46, 1.36), (-.40, 1.27), (-.30, 1.30), (-.24, 1.21)), ((-.52, 1.16)
 
 def starfire():
     """Midnight, with the summer sky drawn along its flanks and a mane like slow pale fire."""
-    c, deep, dusk, star = V3(.030, .040, .092), V3(.020, .024, .055), V3(.075, .078, .150), V3(.74, .80, .88)
+    c, deep, dusk, star = V3(.022, .040, .135), V3(.014, .022, .080), V3(.050, .072, .210), V3(.74, .80, .88)
     s = Steed("starfire", c, 1.05)
     def stag(W, P0):                                                        # a red deer grown from a picture, on our joints
-        from grown import Skin, Bones, dress
+        from grown import Skin, Bones, Head, dress
         B = lambda y, f: W((0, y, f), "body"); leg = lambda *q: W(q, "leg"); nk = lambda y, f: W((0, y, f), "neck"); nose = s.H(.56, 0)
         b = Bones([(B(1.17, -.87), B(1.17, -.50), (-.70, -.035, -.095), (-.50, -.035, -.09), .30, 1.12), (B(1.17, -.50), B(1.17, .30), (-.50, -.035, -.09), (.27, -.035, -.065), .30, 1.12), (B(1.17, .30), B(1.17, .57), (.27, -.035, -.065), (.52, -.035, -.06), .28, 1.12),
             (leg(.13, 1.18, -.47), leg(.185, .91, -.30), (-.50, .04, .0), (-.40, -.16, .035), .21, 1.15), (leg(.185, .91, -.30), leg(.165, .56, -.665), (-.40, -.16, .035), (-.76, -.42, .012), .15, 1.18), (leg(.165, .56, -.665), leg(.16, .18, -.645), (-.76, -.42, .012), (-.865, -.80, .035), .07, 1.2), (leg(.16, .18, -.645), leg(.16, .03, -.58), (-.865, -.80, .035), (-.845, -.93, .047), .06, 1.2),
@@ -580,12 +580,12 @@ def starfire():
             (nk(1.30, .42), nk(1.68, .72), (.46, .02, -.06), (.58, .27, -.03), .17, 1.15), (nk(1.68, .72), tuple(P0), (.58, .27, -.03), (.60, .47, .0), .13, 1.2), (tuple(P0), nose, (.58, .533, .01), (.895, .503, .045), .10, 1.387)])
         H = s.H; dock = W((0, 1.33, -.84), "body")
         def keep(q):
-            a = np.abs(q[:, 0]); t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; top = np.maximum(u - .125, a / H.k - .105) * H.k; top = np.where((t > -.12) & (u > -.06), top, -1.)           # no antlers and ears: ours
+            a = np.abs(q[:, 0]); t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; top = np.maximum(u - np.where(t < .02, .060, .125), a / H.k - np.where(t < .02, .085, .105)) * H.k; top = np.where((t > -.12) & (u > -.06), top, -1.)           # no antlers and ears: ours
             tail = np.where(q[:, 1] > .95, dock[2] - .035 - q[:, 2], -1.); far = np.where((q[:, 1] < .80), .045 - a, -1.); ham = np.interp(q[:, 1], [.58, .66, .72, .80, .86, .94, 1.02, 1.12, 1.22, 1.3], [-1.2, -.68, -.61, -.58, -.60, -.67, -.73, -.785, -.84, -1.2]) - q[:, 2]; flap = np.minimum(.915 - q[:, 1], np.minimum(q[:, 2] + .20, .17 - q[:, 2]))      # no stray skin behind the thigh or under the belly
-            ham = np.maximum(ham, flap); return np.maximum(np.maximum(np.maximum(top, tail), far), ham)
-        sk = Skin("stag"); v = sk.V; sk.calm((v[:, 1] > -.34) & (v[:, 1] < .47) & (v[:, 0] > .33 + .25 * np.clip(v[:, 1], 0, .4)), .075); dress(s, sk, b, H, own=("tail", "f*_hoof", "h*_hoof"), keep=keep)
+            ham = np.maximum(np.maximum(ham, flap), np.where((q[:, 1] > 1.18) & (q[:, 1] < 1.34), q[:, 2] - .665, -1.)); return np.maximum(np.maximum(np.maximum(top, tail), far), ham)
+        sk = Skin("stag"); v = sk.V; sk.calm((v[:, 1] > -.34) & (v[:, 1] < .47) & (v[:, 0] > .33 + .25 * np.clip(v[:, 1], 0, .4)), .075); hd = Head("stag_head", H, (.12, -.18), (.90, -.51)); dress(s, sk, b, H, own=("tail", "f*_hoof", "h*_hoof"), keep=keep, head=hd); s.hd = hd; eye = hd.out([(.375, -.160, .186)])[0]; s.eyes = [(tuple(eye), .0305)]
     kirin_body(s, leg=1.05, wide=.94, deep=.95, long=1.04, neck=1.02, reach=1., lift=.20, limb=1., shin=.96, head=.80, nod=.22, grown=stag); r = s.rng
-    coat(s, dusk, deep, deep, V3(.42, .47, .58), k=(.7, .9, .9)); s.shade(deep, s.m_back * .6); s.mottle(V3(.060, .060, .135), 2.2, .40, .80, .5, on=s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0"), stretch=(1, 1.8, 1))
+    coat(s, dusk, deep, deep, V3(.42, .47, .58), k=(.7, .9, .9)); s.shade(deep, s.m_back * .6); s.mottle(V3(.075, .045, .190), 2.2, .40, .80, .5, on=s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0"), stretch=(1, 1.8, 1))
     s.measure(.0); s.rng = np.random.default_rng(12); r = s.rng; P, N = s.P, s.N; sidev = P[:, 0] > .04
     def skin_at(f, y, sg): m = np.where((P[:, 0] * sg > .04) & ~s.isin("tail"))[0]; i = m[np.argmin((P[m, 2] - f) ** 2 + (P[m, 1] - y) ** 2 - .002 * np.abs(P[m, 0]))]; return i
     bone = lambda i: {list(s.pivots)[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
@@ -597,26 +597,42 @@ def starfire():
                 i = skin_at(f0, y0, sg); nn = N[i]; x = unit(np.cross(nn, [0, 1, 0])); u = np.cross(nn, x); at = P[i] + nn * .003; R1 = r.uniform(.016, .024); V = [at + nn * .004] + [at + (x * np.cos(a) + u * np.sin(a)) * (R1 if j % 2 == 0 else R1 * .28) for j, a in enumerate(np.arange(8) * np.pi / 4)]; I = np.array([[0, j + 1, (j + 1) % 8 + 1] for j in range(8)]); g = np.cross(V[2] - V[1], V[0] - V[1]) @ nn; s.mesh(V, [nn] * 9, I if g > 0 else I[:, ::-1], bone(i), star, HORN)
     pick = r.permutation(np.where(s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0", "hl1", "hr1") & (s.m_belly < .4))[0]); got = []
     for i in pick:
-        if len(got) > 190: break
-        if got and np.linalg.norm(P[got] - P[i], axis=1).min() < .030: continue
+        if len(got) > 420: break
+        if got and np.linalg.norm(P[got] - P[i], axis=1).min() < .022: continue
         got.append(i); m = np.linalg.norm(P - P[i], axis=1); s.shade(star, ss(1., .35, m / r.choice([.0075, .0085, .012], p=[.5, .35, .15])) * r.uniform(.45, .95))
-    ears(s, c, V3(.20, .19, .32), long=1.1); birch, tip = V3(.50, .50, .50), V3(.84, .85, .84)
-    H = s.H; k0, P0 = H.k, H.P.copy(); foot = A(H(.06, .09)); H.k = k0 * 1.45; H.P = foot - (H.fd * .075 + H.up * .07) * H.k      # antlers larger than the skull they grow from
-    beam = [(.075, .07, .043, .020), (.045, .16, .070, .018), (-.05, .28, .130, .0165), (-.17, .39, .195, .0145), (-.25, .53, .230, .011), (-.24, .68, .205, .002)]; antler(s, beam, birch, tip, n=22)
-    for q in ([(.050, .145, .064, .0135), (.11, .23, .090, .011), (.14, .34, .085, .0015)], [(-.09, .32, .155, .0125), (-.05, .43, .195, .010), (-.04, .55, .185, .0015)], [(-.21, .45, .212, .011), (-.31, .50, .270, .008), (-.40, .60, .285, .0015)], [(-.13, .355, .175, .010), (-.22, .345, .235, .007), (-.28, .38, .280, .0015)]): antler(s, q, birch, tip, n=9, sides=7)
-    for q, ln in (((-.40, .60, .285), .10), ((-.28, .38, .280), .07), ((.14, .34, .085), .06), ((-.05, .43, .195), .085)):                       # glass drops on silver thread
-        for sg in (-1, 1): p = A(s.H(q[0], q[1], q[2] * sg)); s.tube([tuple(p) + (.0014,), tuple(p - V3(0, ln, 0)) + (.0014,)], "head", SILVER, None, METAL, sides=3, n=2); s.crystal(p - V3(0, ln, 0), (0, -1, 0), .0085, .034, "head", V3(.30, .45, .66), V3(.80, .90, .98), sides=5, surf="extra")
-    H.k, H.P = k0, P0
+    # ears and antlers grew with the head; the ears turn on joints of their own
+    hd, H = s.hd, s.H; birch, tip = V3(.50, .50, .50), V3(.84, .85, .84);
+    import fast_simplification as fs
+    def grown(V, I, k, **kw):
+        V, I = fs.simplify(V.astype("f4"), I.astype("i4"), target_reduction=k, agg=5); I = I.astype(int); Q = hd.out(V.astype(float), **kw); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); N = np.zeros_like(Q)
+        for q in range(3): np.add.at(N, I[:, q], fn)
+        N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; return (V, Q, -N, I[:, ::-1]) if (N * (Q - Q.mean(0))).sum() < 0 else (V, Q, N, I)
+    d = hd.skin.d; EV, EQ, EN, EI = grown(d["EV"], d["EI"], .70); root_ = hd.out([(.13, -.06, .20)])[0]; t_ = ss(.25, .58, EV[:, 2])[:, None]; hollow = (ss(-.1, .6, EN @ H.fd) * ss(.20, .30, EV[:, 2]))[:, None]
+    for sd, sg in (("l", -1), ("r", 1)): s.pivot("ear_" + sd, "head", root_ * [sg, 1, 1])
+    s.mesh(EQ, EN, EI, "ear_*", c, FUR, cols=(dusk * (1 - t_) + deep * t_) * (1 - hollow) + V3(.17, .16, .27) * (1 - .5 * t_) * hollow, mirror=True)
+    AV, AQ, AN, AI = grown(d["AV"], d["AI"], .90, grow=1.35, about=(.22, .085, .20)); up_ = np.clip((AV[:, 1] - .09) / .8, 0, 1)
+    s.mesh(AQ - H.up * .022, AN, AI, "head", birch, HORN, along=up_ * .8, cols=V3(.13, .14, .20) + (V3(.62, .66, .74) - V3(.13, .14, .20)) * ss(.0, .75, up_)[:, None], mirror=True)
+    under = AN[:, 1] < -.55
+    for o in ((.30, .25), (.45, .40), (.62, .55), (.75, .5)):                       # glass drops on silver thread
+        i = np.argmin(np.abs(AV[:, 2] - o[0]) + .5 * np.abs(AV[:, 1] - o[1]) + ~under * 9.); ln = .05 + .06 * r.random()
+        for sg in (-1, 1): p = AQ[i] * [sg, 1, 1]; s.tube([tuple(p) + (.0014,), tuple(p - V3(0, ln, 0)) + (.0014,)], "head", SILVER, None, METAL, sides=3, n=2); s.crystal(p - V3(0, ln, 0), (0, -1, 0), .0085, .034, "head", V3(.30, .45, .66), V3(.80, .90, .98), sides=5, surf="extra")
     root, fire = [V3(.20, .23, .33), V3(.27, .30, .38), V3(.14, .16, .25)], [V3(.78, .80, .82), V3(.62, .67, .74), V3(.86, .84, .80)]
-    mane(s, root, fire, n=125, ln=(.32, .34), r=1., up=.065, wave=1.1, fall=.40); forelock(s, root, fire, n=9, ln=.8); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
+    mane(s, root, fire, n=125, ln=(.32, .34), r=1., up=.065, wave=1.1, fall=.40); forelock(s, [c], [dusk], n=7, ln=.7); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
     for b, at in (("f*2", (.16, .20, .292)), ("h*2", (.16, .21, -.678))): feather(s, b, at, .20, .012, 12, root[0], fire[0])
     feather(s, "f*1", (.18, .84, .255), .20, .011, 9, root[2], fire[1]); feather(s, "h*2", (.165, .60, -.725), .22, .011, 10, root[2], fire[1]); barbel(s, dusk, star * .8)
-    s.tufts(620, lambda P, N, b: s.isin("neck") * ss(.02, -.05, s.ns) * ss(1.24, 1.36, P[:, 1]) + s.isin("body") * ss(.44, .52, s.f) * ss(1.12, 1.3, P[:, 1]) * .5, .13, .013, None, dusk * 1.5, lift=.08, flow=lambda p, n: (0, -1, -.25))      # the ruff of a stag
+    w = s.isin("neck") * ss(.03, -.04, s.ns) * ss(1.20, 1.34, P[:, 1]) + s.isin("body") * ss(.46, .54, s.f) * ss(1.10, 1.3, P[:, 1]) * .6; w = w * (s.hd.into(P)[:, 1] < -.42); keys = list(s.pivots)
+    for k in r.choice(len(P), 620, p=w / w.sum()):                          # the ruff of a stag: long fine locks, one over the next, pale only at the tips
+        p0, nn = P[k], N[k]; ln = r.uniform(.15, .25) * (.6 + .4 * min(1, w[k])); d = V3(nn[0] * .25, -1, -.28 + nn[2] * .15) + r.normal(size=3) * .10; d = unit(d - nn * (d @ nn) * .9); m = r.uniform(.8, 1.2); sway = V3(r.normal() * .014, 0, r.normal() * .014)
+        s.lock([tuple(p0 - nn * .012) + (.008,), tuple(p0 + nn * .012 + d * ln * .25) + (.0125,), tuple(p0 + nn * .020 + d * ln * .62 + sway) + (.0095,), tuple(p0 + nn * .008 + d * ln + sway * .4) + (.0008,)], {keys[s.B[k, q]]: s.W[k, q] for q in range(4) if s.W[k, q] > .05}, c * m, V3(.17, .18, .33) * m, n=7, soft=nn)
+    g = hd.into(P); hm = s.isin("head", "jaw"); ln = lambda a, b: np.linalg.norm(g[:, :2] - a - np.outer(np.clip(((g[:, :2] - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1), b - a), axis=1)
+    s.shade(V3(.105, .105, .165), hm * ss(.60, .78, g[:, 0]) * .7); s.shade(V3(.012, .012, .020), hm * ss(.865, .90, g[:, 0]) * ss(-.60, -.56, g[:, 1])); s.shade(V3(.004, .004, .006), hm * ss(.034, .018, np.hypot(g[:, 0] - .858, (g[:, 1] + .492) * 1.2)) * ss(.03, .05, g[:, 2]))       # pale muzzle, wet nose, nostrils
+    s.shade(V3(.006, .006, .010), hm * np.maximum(ss(.011, .004, ln(A([.85, -.612]), A([.72, -.60]))), ss(.010, .004, ln(A([.72, -.60]), A([.60, -.548]))))); s.shade(V3(.008, .008, .014), hm * ss(.020, .008, ln(A([.42, -.168]), A([.465, -.20]))) * ss(.10, .14, g[:, 2]))      # lips, and the dark corner of the eye
+    s.tufts(150, lambda P, N, b: s.isin("head") * ss(.02, .07, g[:, 1]) * ss(.17, .11, g[:, 2]) * ss(.0, .10, g[:, 0]), .075, .012, c, dusk, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .25, .1, 1))      # the crown between the antlers
     plum, sil = V3(.13, .085, .20), SILVER
     def pat(u, v, a, x, d):
         z = abs(x); moon = np.hypot(a, z - .43); return sil if .036 < d < .044 else V3(.62, .62, .58) if moon < .045 and np.hypot(a - .020, z - .418) > .038 else star * .8 if any(np.hypot(a - p, z - q) < .006 for p, q in ((-.12, .40), (.13, .37), (-.08, .30), (.09, .47), (-.17, .47), (.20, .28))) else plum
     s.tack(.0, plum, V3(.215, .125, .085), trim=SILVER, metal=SILVER * .85, pattern=pat, skirt=.46, point=.15, high=1.05, seam=sil * .9)
-    e = s.bridle(V3(.20, .19, .24), w=.009, metal=SILVER * .85); s.reins(V3(.21, .20, .25), e, w=.008, sag=.05); s.ball(A(s.H(.09, .100)), (.011, .016, .011), "head", V3(.42, .56, .74), HORN); s.finish(sys.argv[1] + "/starfire.bin", 46000, 0.); return s
+    e = s.bridle(V3(.20, .19, .24), w=.009, metal=SILVER * .85); s.reins(V3(.21, .20, .25), e, w=.008, sag=.05); s.ball(A(s.H(.09, .100)), (.011, .016, .011), "head", V3(.42, .56, .74), HORN); s.finish(sys.argv[1] + "/starfire.bin", 36000, 0.); return s
 
 
 # ------------------------------------------------------------------ ram, wolf and lizard
@@ -783,7 +799,7 @@ def cragback():
     e = s.bridle(V3(.14, .085, .05), nose=.235, brow=-.03, bit=(.30, -.056, .092), w=.013, cheek=False); s.reins(V3(.15, .09, .055), e, w=.011, sag=.02); s.plan["sprawl"] = True; s.finish(sys.argv[1] + "/cragback.bin", 20000, 0.); return s
 
 
-EYES = {"pony": (V3(.50, .27, .09), "bar"), "courser": (V3(.66, .50, .14), "bar"), "destrier": (V3(.70, .27, .06), "bar"), "starfire": (V3(.26, .40, .62), "bar"),
+EYES = {"pony": (V3(.50, .27, .09), "bar"), "courser": (V3(.66, .50, .14), "bar"), "destrier": (V3(.70, .27, .06), "bar"), "starfire": (V3(.13, .20, .34), "bar"),
         "ram": (V3(.68, .47, .13), "bar"), "swiftfang": (V3(.72, .50, .12), "round"), "cragback": (V3(.76, .52, .08), "slit")}
 RECIPES = {"pony": pony, "courser": courser, "destrier": destrier, "starfire": starfire, "ram": ram, "swiftfang": swiftfang, "cragback": cragback}
 
