@@ -15,7 +15,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `places/farm_crops.gd`: liftgourd (floats, pegged down), sailleaf (climbs a mast), pennon (reeds that fly little torn flags), keelroot (little upturned boats); picked: gourd, cutleaf, sheaf, keel. Shaders `farm_crops`, `ploughed_soil`.
 - `places/farms_east.gd`: the four farms. Quirks: hen-house on gourds (`farm_sway.gd`), a clothes line held up by gourds, a cart that would fly off, a curing mast, a boat to wash roots in.
 - Homes, open to walk in: `hull_home.gd` (upturned ship), `deck_home.gd` (ship's cabin). Outside is drawn with `tm.weather()`, inside without. Options give each its own face: `porch` (half a boat over the door), `afloat` (on gourds, a stove bolted down), `loft` (the leaf-weaver: loom, box bed, pot-bellied stove, hutch on the roof).
-- `places/home_bits.gd`: `hearth`, and `pane`/`glaze`: every window pane of a farm is one MultiMesh (`home_pane.gdshader`: the land seen through old glass from inside, a dark room or a lamp from outside).
+- `places/home_bits.gd`: `hearth`, and `pane`/`glaze`: every window pane of a farm is one MultiMesh (`home_pane.gdshader`: only the day's light through old glass from inside, a dark room or a lamp from outside).
 - `home_bits.gd` `handle(tm)` turns all clean wood of a drawn piece into handled cabin wood (`cabin_wood`, `cabin_wood_dark`); called at the end of `farms_east.draw`. The leaf-weaver's own room (stove, box-bed, loom) is `_weaver` in `deck_home.gd`.
 - Plots can have a reaped corner with stubs (`reaped`) and a crooked side (`lean`); `_yard` puts chopping block, `_billet` split wood and odds and ends by each home. Farmhands carry cut reed (`carry_farm` in `town_work.gd`).
 - `open_land` (uniform in `town_ground` and `town_grass`, set to 1 by `reach.gd`, 0 in town): bare earth thins into the turf over metres. `bake_reach.gd` also runs the stamps of a farm's yard into one another and presses wheel ruts along TRODDEN ways.
@@ -28,6 +28,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Both sides' farms begin with `farm_`; `ReachPlaces.east_farm(n)` tells them apart. The map draws the east's from `FIELDS` and `HOMES` (`ReachChart._place`).
 - Flags of the pennon take one light on both sides (`sheer`); with their own each they made the field look striped like bunting.
 - `ReachPlaces.at_cart(p)`: keep grass and folk out of the loaded carts.
+- `East.Farms.soil(p)` says how much of a spot is really ploughed (a field's crooked side is not); grass, paint and the bake ask it, not `in_field`. After moving a field, home, `TRODDEN` way or work spot: `bake_reach.gd -- east`.
+- `hearth_stone.gdshader` (keys `fieldstone*`, `clay_joint`, `cast_iron`, `cast_rust` in `TownMats.HEARTHS`): stones and stoves indoors. Its light has a soft band: by lamplight the usual hard one ran over every stone in yellow flakes. Keep outside stones thinner than the wall, or they show through within.
+- `_gable` (net and oar) for the tethered cabin; `_sawhorse`; crop kind `clod` (broken earth on the headlands); dry reeds `REEDS` in town_mats for ricks; `HomeBits.smoke` is thinner than the town's.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
