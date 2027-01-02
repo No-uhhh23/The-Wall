@@ -95,7 +95,7 @@ const STYLES := {
 		"fire": Color(1.0, 0.45, 0.15), "veil": Color(1.0, 0.4, 0.2), "title_color": Color(1.0, 0.7, 0.5),
 	},
 	"shimmer": {
-		"stone": Color(0.84, 0.82, 0.88), "groove": Color(0.36, 0.33, 0.45), "pigment": Color(0.45, 0.3, 0.7), "pigment_amt": 0.35,
+		"stone": Color(0.66, 0.64, 0.71), "groove": Color(0.36, 0.33, 0.45), "pigment": Color(0.45, 0.3, 0.7), "pigment_amt": 0.35,
 		"moss": 0.15, "lichen": 0.3, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.35, "cracks": 0.3,
 		"motifs": Vector3i(6, 7, 0), "frieze": Vector3i(11, 8, 11), "medal": 7,
 		"glow": Color(0.78, 0.55, 1.0), "glow_energy": 2.6, "crack_glow": 0.0,

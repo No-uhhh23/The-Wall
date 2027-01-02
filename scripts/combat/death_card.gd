@@ -100,9 +100,7 @@ func fall(how: String) -> void:
 	set_process(true)
 	if not _veils.is_empty():
 		return
-	for m in get_tree().get_nodes_in_group("game_menu"):
-		if m.get("is_open"):
-			m.close()
+	OneMenu.shut_all(get_tree())
 	var layers := get_tree().get_nodes_in_group(ASIDE)
 	for l in get_tree().get_nodes_in_group(DialogueBox.HUD_GROUP) + get_tree().get_nodes_in_group("dialogue_boxes"):
 		if not l in layers:

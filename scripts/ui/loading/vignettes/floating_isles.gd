@@ -1,14 +1,14 @@
 extends LoadingVignette
 ## Floating isles above a sea of cloud: grassy tops, hanging roots and a
-## waterfall pouring into nothing; the clouds drift on their own. Click to
-## send a flock of cranes across.
+## waterfall pouring into nothing. Click to send a flock of cranes across;
+## hold, and every flock turns and follows your hand.
 
 const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
 const MAX_FLOCKS := 7
 
 var _ink: Birds
 var _flocks: Array = []
-var _par := Vector2.ZERO
+var _sent := 0
 var _auto := 3.0
 
 
@@ -20,77 +20,43 @@ func _init() -> void:
 		"The waterfalls never reach the ground. The water simply becomes cloud on the way down.",
 		"Rope-bridges between the isles are rebuilt every spring, by whom no one is sure.",
 	])
-	hint = "Click to send birds across"
+	hint = "Click to send up a flock. Hold, and they follow your hand"
 	tags = [&"stonehorn", &"verdant", &"shimmer", &"any"]
 
 
-func _shader() -> String:
+func _art_shader() -> String:
 	return """
-uniform vec2 par = vec2(0.0);
-// one isle: centre x, top y, half width, depth
-vec4 isle(vec2 p, vec2 c, float w, float d, float s) {
-	float x = (p.x - c.x) / w;
-	float top = c.y + 0.012 * fbm(vec2(p.x * 20.0, s)) + 0.02 * (1.0 - x * x);
-	float bottom = c.y - d * pow(max(1.0 - abs(x), 0.0), 0.7) * (0.75 + 0.35 * fbm(vec2(p.x * 12.0, s + 3.0)));
-	float inside = step(abs(x), 1.0) * below(p.y, top) * (1.0 - below(p.y, bottom));
-	float grass = smoothstep(top - 0.018, top - 0.008, p.y);
-	return vec4(inside, grass, top, bottom);
-}
-vec3 clouds(vec2 p, float level, float s) {
-	float n = fbm(vec2(p.x * 2.0 + t * 0.01 + s, p.y * 5.0));
-	float top = level + 0.05 * n;
-	float m = below(p.y, top);
-	float shade = smoothstep(top - 0.12, top, p.y);
-	return vec3(m, shade, n);
+// one painted waterfall: middle u, top v, bottom v, half width, lean per v
+float fall(vec2 uv, float u, float top, float foot, float w, float lean) {
+	float x = abs(uv.x - u - (uv.y - top) * lean);
+	return (1.0 - smoothstep(w * 0.55, w, x)) * smoothstep(top, top + 0.012, uv.y) * (1.0 - smoothstep(foot - 0.06, foot, uv.y));
 }
 void fragment() {
-	vec2 uv = vec2(UV.x, 1.0 - UV.y);
-	float asp = res.x / res.y;
-	vec2 p0 = vec2(uv.x * asp, uv.y);
-	vec3 col = mix(vec3(0.95, 0.85, 0.7), vec3(0.3, 0.55, 0.9), smoothstep(0.2, 0.95, uv.y));
-	vec2 sun = vec2(asp * 0.72, 0.78);
-	col += vec3(1.0, 0.9, 0.7) * exp(-length(p0 - sun) * 3.0) * 0.5;
-	// high wispy clouds
-	col = mix(col, vec3(1.0), smoothstep(0.6, 0.85, fbm(vec2(p0.x * 1.5 + t * 0.005, p0.y * 6.0 + seed))) * 0.4 * uv.y);
-	// isles, far to near
-	for (int i = 0; i < 5; i++) {
-		float fi = float(i);
-		float k = fi / 4.0;
-		float s = seed + fi * 11.0;
-		vec2 p = p0 + par * mix(0.01, 0.06, k);
-		vec2 c = vec2(mix(0.12, 0.88, hash(vec2(s, 1.0))) * asp, mix(0.62, 0.42, k) + 0.12 * (hash(vec2(s, 2.0)) - 0.5));
-		c.y += 0.008 * sin(t * 0.4 + fi * 1.7);
-		float w = mix(0.07, 0.26, k) * (0.7 + 0.5 * hash(vec2(s, 3.0)));
-		vec4 is = isle(p, c, w, w * 0.9, s);
-		vec3 rock = mix(vec3(0.45, 0.38, 0.4), vec3(0.3, 0.22, 0.22), smoothstep(is.z, is.w, p.y));
-		rock *= 0.8 + 0.3 * fbm(vec2(p.x * 30.0, p.y * 12.0));
-		rock *= 0.9 + 0.12 * sin((p.y - is.z) * 160.0 + fbm(vec2(p.x * 8.0, s)) * 5.0);
-		rock = mix(rock, rock * vec3(0.6, 0.62, 0.75), smoothstep(c.x - w * 0.2, c.x + w, p.x) * 0.5);
-		vec3 grass = mix(vec3(0.35, 0.65, 0.3), vec3(0.6, 0.85, 0.4), smoothstep(is.z - 0.01, is.z, p.y));
-		vec3 ic = mix(rock, grass, is.y);
-		// trees on top
-		float tx = fract(p.x * 30.0 + s);
-		float tc = hash(vec2(floor(p.x * 30.0 + s), s));
-		float tree = (1.0 - smoothstep(0.3, 0.36, length(vec2(tx - 0.5, (p.y - is.z - 0.012) * 30.0 * 1.4)))) * step(0.55, tc) * step(abs(p.x - c.x), w * 0.75);
-		ic = mix(ic, vec3(0.2, 0.45, 0.25), tree);
-		// waterfall from the biggest near isles
-		float fall_x = c.x + w * 0.3;
-		float fall = (1.0 - smoothstep(0.004, 0.008, abs(p.x - fall_x))) * step(p.y, is.z) * smoothstep(is.w - 0.25, is.w, p.y) * step(0.5, k);
-		float streak = 0.6 + 0.4 * noise(vec2(p.x * 400.0, p.y * 40.0 + t * 3.0));
-		// aerial haze
-		float hz = (1.0 - k) * 0.65;
-		ic = mix(ic, col, hz);
-		col = mix(col, ic, max(is.x, tree * step(is.z - 0.01, p.y) * step(p.y, is.z + 0.03)));
-		col = mix(col, mix(vec3(0.85, 0.92, 1.0), col, hz), fall * streak * (1.0 - is.x * 0.0));
-		// a bank of cloud between ranks
-		vec3 cl = clouds(p0 + par * mix(0.01, 0.06, k), mix(0.36, 0.12, k), s);
-		vec3 cc = mix(vec3(0.75, 0.75, 0.85), vec3(1.0, 0.97, 0.92), cl.y);
-		col = mix(col, cc, cl.x * smoothstep(0.35, 0.7, cl.z) * 0.6);
-	}
-	// the sea of cloud below everything
-	vec3 sea = clouds(p0 + par * 0.08, 0.14, seed + 50.0);
-	col = mix(col, mix(vec3(0.8, 0.8, 0.9), vec3(1.0, 0.98, 0.94), sea.y), sea.x);
-	COLOR = vec4(finish(col, uv), 1.0);
+	vec2 uv = UV;
+	vec3 still = texture(TEXTURE, uv).rgb;
+	vec3 col = still;
+	// the sea of cloud rolls by, the near banks quicker; not where an isle or its roots hang
+	float isle = max(within(uv, vec2(0.18, 0.2), vec2(0.495, 0.775), vec2(0.02)), within(uv, vec2(0.715, 0.3), vec2(0.965, 0.735), vec2(0.02)));
+	float sea = smoothstep(0.60, 0.72, uv.y) * (1.0 - isle);
+	col = mix(col, stream(TEXTURE, uv, vec2(mix(0.008, 0.045, smoothstep(0.6, 1.0, uv.y)), 0.0), t * 0.05), sea);
+	// high thin cloud
+	float high = (1.0 - smoothstep(0.16, 0.24, uv.y)) * smoothstep(0.03, 0.10, length((uv - vec2(0.717, 0.225)) * vec2(1.78, 1.0)));
+	col = mix(col, stream(TEXTURE, uv, vec2(0.018, 0.0), t * 0.04), high);
+	// the falls run
+	float f = max(max(fall(uv, 0.385, 0.553, 0.87, 0.0125, 0.012), fall(uv, 0.572, 0.438, 0.70, 0.0075, 0.012)),
+			max(fall(uv, 0.872, 0.548, 0.80, 0.0085, 0.022), fall(uv, 0.5085, 0.365, 0.41, 0.005, 0.0)));
+	vec3 water = stream(TEXTURE, uv, vec2(0.0, 0.05), t * 0.9);
+	float streak = noise(vec2(uv.x * 620.0, uv.y * 24.0 - t * 5.0));
+	col = mix(col, water * (0.90 + 0.26 * streak), f);
+	// spray where they meet the cloud
+	float spray = exp(-length((uv - vec2(0.388, 0.865)) * vec2(1.78, 1.5)) * 24.0) + 0.8 * exp(-length((uv - vec2(0.577, 0.70)) * vec2(1.78, 1.5)) * 30.0)
+			+ 0.8 * exp(-length((uv - vec2(0.877, 0.79)) * vec2(1.78, 1.5)) * 30.0);
+	col = mix(col, vec3(1.0, 0.97, 0.92), clamp(spray * fbm(vec2(uv.x * 30.0, uv.y * 22.0 - t * 0.25)) * 1.0, 0.0, 0.6));
+	// the sun breathes, and light crosses the banks
+	float sun = length((uv - vec2(0.717, 0.225)) * vec2(1.78, 1.0));
+	col += vec3(1.0, 0.82, 0.5) * exp(-sun * 4.2) * (0.07 + 0.04 * sin(t * 0.4));
+	col *= 1.0 + sea * (fbm(vec2(uv.x * 3.0 - t * 0.03, uv.y * 7.0)) - 0.45) * 0.35;
+	COLOR = vec4(lit(col, uv), 1.0);
 }
 """
 
@@ -101,16 +67,15 @@ func _setup() -> void:
 
 
 func _tick(delta: float) -> void:
-	# The cloud layers drift on their own: following the mouse shifted the whole
-	# sky with every click, in jerks while the world built behind it.
-	_par = Vector2(sin(t * 0.03), cos(t * 0.023)) * 0.3
-	bg_material.set_shader_parameter("par", _par)
+	set_lamp(mouse, 0.10, 6.0)
 	_auto -= delta
 	if _auto <= 0.0:
 		_auto = rng.randf_range(4.0, 8.0)
 		_flock(art(-0.04, rng.randf_range(0.14, 0.46)))
 	for f in _flocks:
 		f.age += delta
+		if mouse_down and t - _down_at > 0.25:
+			_lead(f, delta)
 		f.pos += f.vel * delta
 		# a stretch of wingbeats, then the whole line glides, front bird first
 		for b in f.birds:
@@ -119,6 +84,23 @@ func _tick(delta: float) -> void:
 			b.beat += delta * b.rate * lerpf(0.75, 1.0, b.power)
 	var gone := art_rect.grow(art_rect.size.y * 0.35)
 	_flocks = _flocks.filter(func(f): return f.age < 60.0 and gone.has_point(f.pos))
+
+
+var _down_at := 0.0
+
+
+## Turns a flock toward the hand, as birds turn: round in a curve, never on the spot.
+func _lead(f: Dictionary, delta: float) -> void:
+	var to: Vector2 = mouse - f.pos
+	if to.length() < f.span * 2.5:
+		to = to.rotated(1.2)        # there already: it wheels round the hand
+	var deep := signf(_ink.flat(Vector3(0, 0, 1)).y)
+	f.yaw = rotate_toward(f.yaw, Vector2(to.x, to.y * deep * 0.8).angle(), delta * 1.15)
+	var fwd := Vector3(cos(f.yaw), 0.0, sin(f.yaw))
+	var v: Vector2 = _ink.flat(fwd) * f.span * f.speed
+	v.y = move_toward(f.vel.y, clampf(to.y * 0.7, -90.0, 90.0) * size.y / 1080.0, delta * 90.0)
+	f.vel = f.vel.lerp(v, 1.0 - exp(-delta * 3.0))
+	f.age = minf(f.age, 30.0)       # kept as long as it is led
 
 
 ## A loose, uneven V. The birds keep their places in level flight and the whole
@@ -141,16 +123,17 @@ func _flock(at: Vector2) -> void:
 		if i > 0:
 			arms[arm] += 1
 			row = arms[arm]
-		var slot := (-fwd * 2.1 + side * (1.7 if arm == 0 else -1.7)) * row
+		var slot := Vector3(-2.1, 0.0, 1.7 if arm == 0 else -1.7) * row      # back, up, to the side
 		slot += Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.22, 0.22), rng.randf_range(-0.3, 0.3))
 		birds.append({"slot": slot * span, "beat": -row * 0.8 + rng.randf_range(-0.5, 0.5), "lag": row * 0.22,
 				"rate": rng.randf_range(8.6, 9.8), "power": 1.0, "phase": rng.randf() * TAU, "s": rng.randf_range(0.92, 1.08)})
 	# the far arm first, so nearer birds pass in front
-	birds.sort_custom(func(a, b): return a.slot.z > b.slot.z)
+	birds.sort_custom(func(a, b): return (fwd * a.slot.x + side * a.slot.z).z > (fwd * b.slot.x + side * b.slot.z).z)
 	var rise := rng.randf_range(-0.02, 0.10)
-	var vel := _ink.flat(fwd + Vector3(0.0, rise, 0.0)) * span * rng.randf_range(3.2, 4.0)
+	var speed := rng.randf_range(3.2, 4.0)
+	var vel := _ink.flat(fwd + Vector3(0.0, rise, 0.0)) * span * speed
 	vel.y *= 0.35
-	_flocks.append({"birds": birds, "pos": at, "vel": vel, "age": 0.0, "yaw": yaw, "rise": rise,
+	_flocks.append({"birds": birds, "pos": at, "vel": vel, "age": 0.0, "yaw": yaw, "rise": rise, "speed": speed,
 			"span": span, "mood": rng.randf_range(0.0, 1.5), "far": inverse_lerp(36.0, 20.0, span / sc)})
 
 
@@ -160,9 +143,11 @@ func _draw_fx(_ci: CanvasItem, additive: bool) -> void:
 	_ink.begin(Color(0.09, 0.09, 0.14), Color(0.60, 0.62, 0.70))
 	var seen := Rect2(Vector2.ZERO, size).grow(size.y * 0.06)
 	for f in _flocks:
+		var ahead := Vector3(cos(f.yaw), 0.0, sin(f.yaw))
+		var side := Vector3(-sin(f.yaw), 0.0, cos(f.yaw))
 		for b in f.birds:
 			var drift: Vector3 = Vector3(sin(f.age * 0.7 + b.phase) * 0.16, sin(f.age * 0.9 + b.phase * 2.0) * 0.14, 0.0) * f.span
-			var p: Vector2 = f.pos + _ink.flat(b.slot + drift)
+			var p: Vector2 = f.pos + _ink.flat(ahead * b.slot.x + Vector3(0.0, b.slot.y, 0.0) + side * b.slot.z + drift)
 			if seen.has_point(p):
 				_ink.add(p, f.span * b.s, f.yaw + sin(f.age * 0.5 + b.phase) * 0.05, f.rise,
 						sin(f.age * 0.6 + b.phase) * 0.08, b.beat, b.power, 0.04 + 0.16 * f.far, smoothstep(0.0, 0.6, f.age))
@@ -170,4 +155,10 @@ func _draw_fx(_ci: CanvasItem, additive: bool) -> void:
 
 
 func _on_press(pos: Vector2) -> void:
+	_down_at = t
 	_flock(pos)
+	_sent += 1
+	note("breath", 5, -24.0)
+	note("bell", step_at(pos) + 2, -20.0)
+	if _sent == 2:
+		hint = "Hold and lead them round the isles"

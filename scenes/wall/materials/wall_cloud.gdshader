@@ -41,7 +41,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = vec2(v_world.x, v_world.y + v_world.z * 0.6) * scale;
+	vec2 p = vec2(v_world.x, v_world.y * mix(1.0, 2.6, bank) + v_world.z * 0.6) * scale;      // a bank lies in long level wisps
 	float n = sn_fbm(p + drift * TIME * 10.0);
 	n = n * 0.65 + sn_fbm(p * 2.7 - drift.yx * TIME * 14.0 + n * churn * 50.0) * 0.35;
 	float a = smoothstep(coverage, coverage + 0.25, n) * density;
@@ -53,7 +53,7 @@ void fragment() {
 	if (bank > 0.0) {
 		float puff = smoothstep(0.30, 0.68, n);      // billows, with thin air between them
 		float top = mix(0.14, 1.0, clear) * mix(0.60, 0.94, puff);
-		a = smoothstep(top, top * 0.30, UV.y) * density * mix(0.45, 1.0, clear) * mix(0.80, 1.0, puff);
+		a = pow(smoothstep(top, 0.0, UV.y), 1.4) * density * mix(0.45, 1.0, clear) * mix(0.80, 1.0, puff);
 		rim = smoothstep(0.35, 0.95, UV.y / max(top, 0.01)) * 0.9 + puff * 0.35 - 0.25;
 		ey = 1.0; clear = 1.0;
 	}

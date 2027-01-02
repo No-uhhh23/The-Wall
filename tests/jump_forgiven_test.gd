@@ -82,21 +82,25 @@ func _level() -> Vector2:
 	return Vector2(p.velocity.x, p.velocity.z)
 
 
-## Once off the feet, neither the keys nor the sprint change speed or direction (Noah, Jan 1).
-func _no_steering() -> void:
-	for turn in [["move_left"], ["move_back"], []]:
+## Once off the feet the keys bend a jump or brake it by at most AIR_CONTROL of its speed; letting go changes nothing (Noah, Jan 2).
+func _little_steering() -> void:
+	for turn in [["move_left", "sprint"], ["move_back", "sprint"], ["move_forward", "sprint"], []]:
 		await _stand(Vector3(0, 6.05, 8))
 		_hold(["move_forward", "sprint"])
 		await _tick(40)
 		await _press()
 		var before := _level()
-		var faced := p.rotation.y
 		var off := 0.0
+		var fastest := 0.0
 		_hold(turn)
 		while not p.is_on_floor():
 			off = maxf(off, _level().distance_to(before))
+			fastest = maxf(fastest, _level().length())
 			await _tick()
-		_check(before.length() > 6.0 and off < 0.05 and absf(angle_difference(faced, p.rotation.y)) < 0.1, "running jump, then %s: flies on as it was (%.1f m/s, off by %.2f)" % [turn, before.length(), off])
+		var most := before.length() * Adventurer.AIR_CONTROL
+		var bends: bool = turn.size() > 0 and turn[0] != "move_forward"
+		_check(before.length() > 6.0 and fastest < before.length() + 0.05 and (absf(off - most) < most * 0.25 if bends else off < 0.05),
+				"running jump, then %s: %.1f m/s, changed by %.2f of at most %.2f" % [turn, before.length(), off, most])
 		await _tick(30)
 		_check(_level().length() < 0.1 if turn.is_empty() else _level().length() > 3.0, "  and steers again on the ground")
 	await _stand()
@@ -108,7 +112,7 @@ func _no_steering() -> void:
 	var first := _level()
 	_hold(["move_back"])
 	await _tick(8)
-	_check(absf(first.length() - p.walk_speed * 0.5) < 0.1 and _level().distance_to(first) < 0.05, "from a stand: half a walk the way first asked for, no turning back %s" % first)
+	_check(absf(first.length() - p.walk_speed * 0.5) < 0.1 and _level().dot(first) > 0.0 and _level().length() > first.length() * 0.6, "from a stand: half a walk the way first asked for, no turning back %s" % first)
 	# a dodge over the edge goes on, no faster than a walk
 	await _stand(Vector3(0, 6.05, -9.7))
 	var cb: Combatant = p.get_node("Combatant")
@@ -196,7 +200,7 @@ func _initialize() -> void:
 		var r: Dictionary = await _off_edge(late)
 		_check(r.speed < 0.0 and r.rise <= 0.0, "%d ticks after the edge: no jump (speed %.2f)" % [late, r.speed])
 
-	await _no_steering()
+	await _little_steering()
 
 	# no second one
 	for gap in [0, 1, 3, 5, 10, 20]:

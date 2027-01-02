@@ -170,15 +170,11 @@ func _add_merchants() -> void:
 func _blocked() -> bool:
 	if Engine.get_process_frames() - ShopMenu.closed_frame <= 1:
 		return true
-	for n in get_tree().get_nodes_in_group("modal_ui"):
-		if n != self and n.get("is_open"):
-			return true
+	if not OneMenu.free_for(self):
+		return true
 	var scene := get_tree().current_scene
 	var hosts := scene.get_node_or_null("OutpostHosts") if scene else null
 	if hosts:
-		var dlg = hosts.get("dialogue")
-		if dlg and is_instance_valid(dlg) and dlg.get("is_open"):
-			return true
 		if hosts.get("_busy"):
 			return true
 	return false
@@ -216,7 +212,7 @@ func close(struck := false) -> void:
 		_tabs.settings.say_pad_lost(false)
 	PlayerData.save(not struck)          # nothing is written to disk in the middle of a fight
 	_hold_player(false)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _saved_mouse == Input.MOUSE_MODE_CAPTURED else _saved_mouse
+	Input.mouse_mode = _saved_mouse
 	_animate(false)
 	if struck:
 		_sheet.visible = false             # gone in this very frame, and in nobody's way

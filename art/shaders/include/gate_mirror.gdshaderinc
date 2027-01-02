@@ -1,6 +1,6 @@
 // What stands on the screen above a piece of still water, found with one look at the picture and one at its depth, and
 // the see-through bank of air behind a giant worked out again (gate_pool.gdshader, sign_mirror.gdshader).
-uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear_mipmap;      // (the finishing pass has it with its smaller copies already)
 uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 sky : source_color = vec3(0.4, 0.45, 0.5);      // where the mirror finds nothing
 uniform vec4 giant = vec4(0.0);      // where it stands, and its size
@@ -29,7 +29,7 @@ vec3 in_the_mirror(vec3 here, vec3 back, vec3 camera, mat4 view_matrix, mat4 pro
 		vec4 s = inv_projection * vec4(uv * 2.0 - 1.0, d, 1.0);
 		float away = d <= 0.0 ? 100000.0 : length(s.xyz / s.w);
 		if (away > far_ + 5.0) {
-			seen = textureLod(picture, uv, 0.0).rgb;
+			seen = textureLod(picture, uv, 2.2).rgb;      // rain a finger deep over rough stone never lies like glass: soft shapes, no lines
 			open_ = away > distance(bank_at, camera);
 		} else {
 			seen *= 0.45;      // somebody stands between: dark in the mirror
@@ -59,4 +59,9 @@ vec3 in_the_mirror(vec3 here, vec3 back, vec3 camera, mat4 view_matrix, mat4 pro
 		seen += pour_light * 1.6 * exp(-x * x / (pour.y * pour.y)) * smoothstep(pour.z - 0.05, pour.z, y) * smoothstep(pour.w + 0.05, pour.w, y) * (0.7 + 0.5 * sn_noise(vec2(x * 30.0, y * 4.0 + TIME * 0.3)));
 	}
 	return seen;
+}
+
+// How much of it the eye gets: almost nothing looking down, where the wet ground shows through, more the flatter one looks along it.
+float glance_of(vec3 back) {
+	return 0.03 + 0.52 * pow(1.0 - clamp(back.y, 0.0, 1.0), 3.5);
 }

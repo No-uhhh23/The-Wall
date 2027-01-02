@@ -1,10 +1,17 @@
 extends LoadingVignette
 ## Dusk over the outpost: the town glows on its ledge under the Wall, and
-## sky lanterns rise into the first stars. Click to release your own.
+## sky lanterns rise into the first stars. Hold to fill a lantern of your own
+## and let it go; one that climbs to the top of the sky stays there as a star.
+
+const WARM := Vector3(1.0, 0.56, 0.24)
+const MOST := 90
 
 var _lanterns: Array = []
+var _stars: Array = []       # lanterns that made it up: {pos, age}
 var _auto := 0.0
 var _ledge_y := 0.0
+var _held := {}              # the one in your hand
+var _sent := 0
 
 
 func _init() -> void:
@@ -15,144 +22,134 @@ func _init() -> void:
 		"From the ledge the lanterns climb past the Wall's shoulder, and for a moment the stone looks warm.",
 		"The innkeeper swears the oldest lanterns never come down.",
 	])
-	hint = "Click to release a lantern"
+	hint = "Hold to light a lantern, then let it go"
 	tags = [&"outpost", &"title", &"any"]
 
 
-func _shader() -> String:
+func _art_shader() -> String:
 	return """
-float wall_edge(float y) {
-	return 1.02 + 0.05 * fbm(vec2(y * 7.0, seed)) + 0.12 * y * y;
-}
-float ledge(float x) {
-	return 0.30 + 0.012 * fbm(vec2(x * 9.0, seed + 4.0));
-}
 void fragment() {
-	vec2 uv = vec2(UV.x, 1.0 - UV.y);
-	float asp = res.x / res.y;
-	vec2 p = vec2(uv.x * asp, uv.y);
-	// sky: indigo -> violet -> ember horizon
-	vec3 top = vec3(0.05, 0.06, 0.17);
-	vec3 mid = vec3(0.33, 0.19, 0.38);
-	vec3 hor = vec3(1.0, 0.55, 0.33);
-	vec3 col = mix(hor, mid, smoothstep(0.12, 0.5, uv.y));
-	col = mix(col, top, smoothstep(0.45, 1.0, uv.y));
-	// thin glowing cloud streaks
-	float cl = fbm(vec2(p.x * 2.2 + t * 0.008, p.y * 9.0 + seed));
-	float streak = smoothstep(0.55, 0.8, cl) * (1.0 - smoothstep(0.35, 0.75, uv.y)) * smoothstep(0.12, 0.3, uv.y);
-	col = mix(col, vec3(1.0, 0.62, 0.55), streak * 0.45);
-	// stars
-	col += vec3(0.9, 0.9, 1.0) * star_field(p, 160.0, 0.08) * smoothstep(0.45, 0.85, uv.y);
-	// low sun glow behind clouds
-	float sg = exp(-length((p - vec2(asp * 0.22, 0.16)) * vec2(0.8, 2.2)) * 3.0);
-	col += vec3(1.0, 0.55, 0.3) * sg * 0.55;
-	// distant ridges across the sea of clouds
-	float r1 = 0.2 + 0.06 * ridged(vec2(p.x * 1.6, seed));
-	col = mix(col, mix(vec3(0.55, 0.36, 0.48), hor, 0.45), below(uv.y, r1) * 0.85);
-	// sea of clouds
-	float cs = 0.17 + 0.025 * fbm(vec2(p.x * 3.0 + t * 0.01, seed + 2.0));
-	float sea = below(uv.y, cs);
-	float tops = fbm(vec2(p.x * 6.0 + t * 0.02, p.y * 18.0));
-	vec3 sea_c = mix(vec3(0.42, 0.3, 0.45), vec3(1.0, 0.7, 0.55), smoothstep(0.35, 0.8, tops) * smoothstep(0.0, cs, uv.y));
-	col = mix(col, sea_c, sea);
-	// the Wall, rising off the top of the frame on the right
-	float we = wall_edge(uv.y) - 0.04 * (1.0 - uv.y);
-	float wall = smoothstep(we - 0.003, we + 0.003, p.x);
-	float strata = fbm(vec2(p.x * 2.0, p.y * 26.0 + seed)) * 0.6 + fbm(vec2(p.x * 30.0, p.y * 4.0)) * 0.4;
-	vec3 wall_c = mix(vec3(0.07, 0.07, 0.14), vec3(0.2, 0.15, 0.24), strata);
-	float rim = exp(-(p.x - we) * 40.0);
-	wall_c += vec3(1.0, 0.5, 0.3) * rim * 0.35 * smoothstep(0.2, 0.6, uv.y);
-	wall_c = mix(wall_c, mid * 0.6, (1.0 - uv.y) * 0.25);
-	col = mix(col, wall_c, wall);
-	// the ledge and its town
-	float lx = p.x;
-	float lh = ledge(lx);
-	float cell = floor(lx * 46.0);
-	float fx = fract(lx * 46.0);
-	float hb = hash(vec2(cell, seed));
-	float on = step(0.3, hb) * step(asp * 0.3, lx);
-	float hh = (0.012 + 0.022 * hash(vec2(cell, 3.0))) * on;
-	float roof = hh + (0.5 - abs(fx - 0.5)) * 0.025 * step(0.55, hb) * on;
-	float town = below(uv.y, lh + roof) * step(0.08, fx) * step(fx, 0.92);
-	float land = below(uv.y, lh);
-	// cliff below the ledge, fading into the clouds
-	vec3 cliff_c = mix(vec3(0.06, 0.05, 0.11), vec3(0.16, 0.1, 0.18), fbm(p * vec2(8.0, 30.0)));
-	float cliff_x = asp * 0.24 + 0.04 * fbm(vec2(uv.y * 10.0, 7.0)) - (0.3 - uv.y) * 0.4;
-	float cliff = land * smoothstep(cliff_x - 0.004, cliff_x + 0.004, p.x);
-	col = mix(col, cliff_c, max(cliff, town * step(cliff_x, p.x)));
-	// windows
-	vec2 wg = vec2(lx * 46.0 * 4.0, uv.y * 140.0);
-	float wh = hash(floor(wg) + seed);
-	float win = step(0.72, wh) * town * step(lh + 0.003, uv.y) * step(cliff_x, p.x);
-	vec2 wf = fract(wg);
-	win *= step(0.25, wf.x) * step(wf.x, 0.75) * step(0.2, wf.y) * step(wf.y, 0.8);
-	float flick = 0.75 + 0.25 * sin(t * (2.0 + wh * 4.0) + wh * 30.0);
-	col += vec3(1.0, 0.68, 0.3) * win * flick * 1.4;
-	// warm glow over the rooftops
-	col += vec3(1.0, 0.55, 0.25) * exp(-abs(uv.y - lh - 0.02) * 30.0) * step(cliff_x, p.x) * 0.12 * (1.0 - wall);
-	COLOR = vec4(finish(col, uv), 1.0);
+	vec2 uv = UV;
+	vec3 col = texture(TEXTURE, uv).rgb;
+	col = twinkle(TEXTURE, col, uv, (1.0 - smoothstep(0.42, 0.52, uv.y)) * (1.0 - smoothstep(0.59, 0.61, uv.x)));
+	// every window and street lamp has a flame of its own
+	float flame = smoothstep(0.14, 0.30, col.g - col.b) * smoothstep(0.50, 0.66, col.g) * within(uv, vec2(0.29, 0.655), vec2(1.1, 0.712), vec2(0.004));
+	col *= 1.0 + flame * (0.7 * noise(vec2(uv.x * 170.0, t * 1.4)) - 0.12);
+	col += vec3(1.0, 0.45, 0.16) * 0.10 * within(uv, vec2(0.56, 0.68), vec2(1.2, 0.70), vec2(0.06, 0.03)) * (0.8 + 0.2 * noise(vec2(t * 0.9, uv.x * 9.0)));
+	// smoke and evening haze among the houses, so they sink into the air
+	float haze = fbm(vec2(uv.x * 16.0 + t * 0.03, uv.y * 30.0 - t * 0.05));
+	col = mix(col, vec3(0.62, 0.34, 0.34), haze * 0.55 * within(uv, vec2(0.30, 0.655), vec2(1.2, 0.705), vec2(0.03, 0.014)) * (1.0 - flame));
+	// mist breathing at the cliff's foot
+	float mist = fbm(vec2(uv.x * 7.0 - t * 0.035, uv.y * 13.0 + t * 0.02));
+	col = mix(col, vec3(0.62, 0.42, 0.50), smoothstep(0.42, 0.85, mist) * 0.42 * smoothstep(0.80, 1.0, uv.y) * (1.0 - smoothstep(0.16, 0.5, uv.x)));
+	COLOR = vec4(lit(col, uv), 1.0);
 }
 """
 
 
 func _setup() -> void:
 	_ledge_y = art(0.0, 0.69).y   # the painted ledge
-	for i in 26:
+	if art_material:
+		art_material.set_shader_parameter("lamp_color", WARM)
+	for i in 22:
 		var l := _make(Vector2(art(rng.randf_range(0.3, 0.85), 0.0).x, _ledge_y))
 		l.pos.y -= rng.randf_range(0.0, size.y * 0.6)
-		l.age = rng.randf_range(0.0, 20.0)
+		l.age = rng.randf_range(4.0, 20.0)
 		_lanterns.append(l)
 
 
-func _make(at: Vector2) -> Dictionary:
+func _make(at: Vector2, fill := 0.0) -> Dictionary:
 	return {
 		"pos": at,
+		"vel": Vector2.ZERO,
 		"vy": -rng.randf_range(18.0, 34.0) * size.y / 1080.0,
 		"phase": rng.randf() * TAU,
 		"sway": rng.randf_range(6.0, 16.0),
 		"age": 0.0,
-		"hue": rng.randf_range(-0.04, 0.05),
-		"size": rng.randf_range(1.3, 2.0),
+		"size": fill if fill > 0.0 else rng.randf_range(0.32, 0.6),
+		"mine": fill > 0.0,
 	}
 
 
 func _tick(delta: float) -> void:
+	var sc := size.y / 1080.0
 	_auto -= delta
-	if _auto <= 0.0:
-		_auto = rng.randf_range(0.5, 1.4)
+	if _auto <= 0.0 and _lanterns.size() < MOST:
+		_auto = rng.randf_range(0.9, 2.0)
 		_lanterns.append(_make(Vector2(art(rng.randf_range(0.32, 0.82), 0.0).x, _ledge_y + rng.randf_range(-6.0, 6.0))))
+	if not _held.is_empty():
+		_held.size = minf(_held.size + delta * 0.75, 1.9)
+		_held.age += delta
+		_held.vel = (mouse - _held.pos) * 7.0
+		_held.pos += _held.vel * minf(delta, 0.05)
 	for l in _lanterns:
 		l.age += delta
-		l.pos.y += l.vy * delta
-		l.pos.x += sin(l.age * 0.6 + l.phase) * l.sway * delta + 4.0 * delta
+		l.vel *= exp(-delta * 1.1)
+		l.pos += (l.vel + Vector2(sin(l.age * 0.6 + l.phase) * l.sway + 4.0, l.vy * smoothstep(0.0, 2.0, l.age + 0.4))) * delta
+		if l.pos.y < size.y * 0.07 and l.mine:
+			_stars.append({"pos": l.pos, "age": 0.0})
+			l.pos.y = -999.0
+			note("bell", 9 + _stars.size() % 3, -27.0)
 	_lanterns = _lanterns.filter(func(l): return l.pos.y > -60.0)
-	if _lanterns.size() > 160:
-		_lanterns = _lanterns.slice(_lanterns.size() - 160)
+	if _stars.size() > 40:
+		_stars.pop_front()
+	for s in _stars:
+		s.age += delta
+	if _held.is_empty():
+		set_lamp(mouse, 0.25, 7.0)
+	else:
+		set_lamp(_held.pos, (0.34 + 0.2 * _held.size) * (0.94 + 0.06 * sin(t * 9.0)), 6.0 - _held.size)
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
-	for l in _lanterns:
-		# smaller and dimmer the higher they climb
+	var sc := size.y / 1080.0
+	for l in (_lanterns + [_held] if not _held.is_empty() else _lanterns):
+		# the town's own get smaller and dimmer the higher they climb
 		var h := clampf(l.pos.y / size.y, 0.0, 1.0)
-		var s: float = l.size * lerpf(0.45, 1.1, h) * size.y / 1080.0
-		var fl := 0.85 + 0.15 * sin(l.age * 9.0 + l.phase * 3.0)
-		var fade := clampf(l.age * 1.5, 0.0, 1.0)
-		var col := Color.from_hsv(0.07 + l.hue, 0.7, 1.0)
+		var px: float = 78.0 * l.size * lerpf(0.5, 1.0, h) * sc
+		var fl := 0.9 + 0.1 * sin(l.age * 7.0 + l.phase * 3.0) * sin(l.age * 3.1)
+		var fade := clampf(l.age * 1.5 + (0.6 if l.mine else 0.0), 0.0, 1.0)
 		if additive:
-			glow(ci, l.pos, 46.0 * s, Color(col.r, col.g * 0.8, col.b * 0.6, 0.32 * fl * fade))
-			glow(ci, l.pos, 12.0 * s, Color(1.0, 0.85, 0.6, 0.8 * fl * fade))
+			glow(ci, l.pos, px * 1.7, Color(1.0, 0.46, 0.18, 0.34 * fl * fade))
+			glow(ci, l.pos + Vector2(0, px * 0.18), px * 0.62, Color(1.0, 0.72, 0.38, 0.42 * fl * fade))
 		else:
-			var w := 7.0 * s
-			var hgt := 9.5 * s
-			var body := PackedVector2Array([
-				l.pos + Vector2(-w * 0.5, -hgt * 0.5), l.pos + Vector2(w * 0.5, -hgt * 0.5),
-				l.pos + Vector2(w * 0.38, hgt * 0.5), l.pos + Vector2(-w * 0.38, hgt * 0.5)])
-			ci.draw_colored_polygon(body, Color(1.0, 0.62 + l.hue, 0.32, fade))
-			ci.draw_rect(Rect2(l.pos + Vector2(-w * 0.3, hgt * 0.15), Vector2(w * 0.6, hgt * 0.3)), Color(1.0, 0.95, 0.75, fade))
+			var tilt := clampf(l.vel.x * 0.0012, -0.35, 0.35) + 0.05 * sin(l.age * 0.9 + l.phase)
+			bit(ci, Bit.LANTERN, l.pos, px, tilt, Color(fl, fl, fl, fade))
+	if additive:
+		for s in _stars:
+			var k := clampf(s.age, 0.0, 1.0) * (0.75 + 0.25 * sin(t * 1.6 + s.pos.x))
+			var r := (1.0 + 2.5 * exp(-s.age * 1.5)) * sc
+			glow(ci, s.pos, 26.0 * r, Color(1.0, 0.78, 0.5, 0.45 * k))
+			glow(ci, s.pos, 6.0 * r, Color(1, 0.97, 0.9, k))
+			for d in [Vector2(17, 0), Vector2(0, 17)]:
+				ci.draw_line(s.pos - d * r, s.pos + d * r, Color(1.0, 0.86, 0.62, 0.35 * k), 1.2, true)
 
 
 func _on_press(pos: Vector2) -> void:
-	for i in 3:
-		var l := _make(pos + Vector2(rng.randf_range(-14.0, 14.0), rng.randf_range(-6.0, 6.0)))
-		l.vy *= 1.25
-		_lanterns.append(l)
+	_held = _make(pos, 0.55)
+	note("breath", 0, -24.0)
+
+
+func _on_release(_pos: Vector2) -> void:
+	if _held.is_empty():
+		return
+	_held.vel = _held.vel.limit_length(240.0 * size.y / 1080.0)
+	_held.vy = -lerpf(64.0, 44.0, _held.size / 1.9) * size.y / 1080.0
+	_held.age = 0.0
+	note("bell", int(lerpf(6.0, -2.0, _held.size / 1.9)))
+	_lanterns.append(_held)
+	_held = {}
+	_sent += 1
+	if _sent == 2:
+		hint = "Hold longer for a bigger one. Sweep past them to send them drifting"
+	elif _sent == 5:
+		hint = "Each of yours that reaches the top becomes a star"
+
+
+func _on_move(pos: Vector2, rel: Vector2) -> void:
+	var reach := 130.0 * size.y / 1080.0
+	for l in _lanterns:
+		var d: float = l.pos.distance_to(pos)
+		if d < reach:
+			l.vel += rel * 0.9 * (1.0 - d / reach)
+			l.vel = l.vel.limit_length(160.0)
