@@ -7,6 +7,15 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
+
+- **Map.** `reach_chart.gd` draws the whole outpost: the town (`town_chart.gd`, its base) and the land on both sides. Three sheets (`MapCharts.OUTPOST_RECT`, `SIDE_RECTS`) are three windows on that one drawing, at one sharpness (`OUTPOST_PX`), so nothing can differ where they meet. Nothing in it may ask which sheet it is on. Ground, wood edge and contour lines come from the place in the world alone (`town_chart_ground.gdshader`); the paper's grain runs on too (`grain_pos`, `grain_size` in `map_paper.gdshader`).
+- **It follows the land by itself**, on every start: heights from the baked grid (`ReachShape.grid`), brink, `ReachPlaces.SPOTS` and `WAYS`, trees from `Reach._scatter`. No picture to bake. A new kind of place needs its small drawing in `ReachChart._place()`.
+- **All three are there at once**, before the loading screen lifts: `MapCharts.capture_outpost()` reads the sides on a worker while the town is built, then prints the three and hands them out together. `capture_sides()` is gone. Test: `tests/map_load_test.gd` (prints the times). The sheets take about 100 MB of graphics memory.
+- **Land at x 272, both sides.** The wood's floor stopped 2 m short of Reach's land and the bare sheet under it shone through as a bright strip (`outpost_builder.gd`, `_forest_floor`). Ring road and Cliff Walk stopped 10 m short of the roads they run into (`TownBuilder._stamp_all`, its end), and so did the low wall along the brink (`Reach._brink`). On the map both roads are one stroke from end to end (`TownChart.RUN_ON`). The town's wood goes on for `Reach.JOIN` metres and thins out (`Reach._join_wood`, dice of its own: no older tree moved).
+- Pictures: `tests/town_map_shots.gd -- --joins` (map), `tests/town_far_shots.gd` at x 272 and -272 (land, whole town needed).
+- Critic: map 9, land 8.5. Left: the Wall's own rock changes from flat slabs to round rock in a straight upright line above both joins (x about 290 and -290), older than this; the Wall's files were not touched.
+- Measured in the cloud, drawn by the processor: before, the middle came while loading and the sides took 3.0 s more when the map was opened (0.3 s now). The load itself does about half a second more work on the main thread here, all behind the loading screen; not timed on a real graphics card.
 ## One page at a time, and a little say in the air (Jan 2)
 - **Never two menus.** The land beyond had two `GameMenu`s (beyond.gd's and one from Journey): losing the window opened the hidden one, Esc then only reached the other. Journey's is gone, and `OneMenu`
   (`scripts/ui/one_menu.gd`, one node in Essentials) watches over every page: the game menu gives way to a talk, shop, card or scene; of two other pages the newer stays; Esc nobody took closes the newest;
@@ -197,6 +206,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   and dropped: pillars that bend over into the spikes (read as ribs or tentacles), bundles of loose plates (`fans()`, glued on). The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
 - Rock that lies at its foot wears `OutpostRock.fallen()` (`loose()` in the face's dark colour; `Rockfall.strew` and `build` where `beside(x) > 0`): in the town's stone it lay there like chalk.
+- The heaps there are whole mounds (Jan 2; Noah walked round them and saw open shells): `Rockfall.heap` falls off behind as before, the sheet runs 16 m back where `beside(x) > 0`, `strew`/`cover` also
+  lie behind, and each strewn rock is told the true fall of the heap under it. Look at anything new at the foot from BEHIND as well (views from x +-13, z -286, back toward the town).
 - **No seams** (Noah, Jan 1, night: "it looks pasted on"): pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
   (wall_stone). Inside, small stones go on over the cave's edge (`seam()`, light .49 = black from afar).
 - The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
@@ -204,10 +215,10 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, step 2, fighting together, and of step 3, sharing the town,
-trading, Lily's shelf and duels are built.** Still each player's own: townspeople, chests, quests.
-- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
-  the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
+Two people on the same Wi-Fi, one the host, one the guest. **All three steps are built: being together, fighting together, sharing the town** (trading, Lily's
+shelf, duels, quest steps, the strollers).
+- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved as it comes, so neither save can be harmed by
+  the other or by a lost line. Creatures are shared. Rival adventurers, companions, chests, shops and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
   24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
   versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
@@ -230,7 +241,6 @@ trading, Lily's shelf and duels are built.** Still each player's own: townspeopl
 - Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).
 - `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
   it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
-- Quest and story monsters are seen and hit by both but count only for their owner.
 - **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. Once both
   agree the guest's pile is put aside in its save, the host settles and saves, then the guest does. A line that breaks or a game shut at any moment neither loses nor
   doubles anything: it is settled when the same two characters meet again (`met`). Quest things and favourites can't be given. What comes is checked by `pile_of`.
@@ -239,8 +249,15 @@ trading, Lily's shelf and duels are built.** Still each player's own: townspeopl
 - **Duels** (`net_duel.gd`): the usual key (G) while you look at them, or the Friends page. `RingDuel` in town (each game places only its own player; it begins once both
   have chosen a weapon), on the spot beyond. Blows go over as a share of full health, so levels don't decide it, and land in the other's own game
   (`Combat.from_their_game`); whoever falls says so. `Combat.call_off`: the line broke, nobody has lost.
-- A trade and a bottle bought are the only things from the other side that reach a save.
-- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel) and `=fight,hand,leave`, each under ten minutes, one after the other;
+- **Quest steps** (`shared_quests.gd`): on the same step, both beyond and within 200 m, what one does counts for the other: creatures to fell, a boss, lights, things to
+  find or pick up. `Journey.step_moved` and `SideQuests.step_moved` say so; `StoryBeyond.friend_did` and `QuestBeyond.friend_did` then do for their own player what
+  they always do, so each gets their own items and words. Left to each alone: going somewhere, talks, choices, visions, duels, rivals, escorts, riddles, tones, and a
+  quest only one has. A new kind of step that two can do together needs a line in `friend_did`. The Friends page says where the other's story stands.
+- **Strollers** (`townsfolk.gd`): the 24 in the streets are the same people in both games (`seed_` and `cast`, told at the door) and the guest's walk after the host's
+  (`NpcBrain.follow`, four times a second). Householders and shopkeepers live by the hour, which is shared already. The regulars (`PeopleOutpost`) are not led: whether they
+  are in town and how they feel about you is in each save.
+- Only three things from the other side reach a save: a trade, a bottle bought, and a quest step your own game then does for you.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel), `=folk,quest` and `=fight,hand,leave`, each under ten minutes, one after the other;
   `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
   Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`), `tests/deal_page_shots.gd` (the two pages). Never tried yet on two real computers.
 
@@ -3911,6 +3928,15 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   (renderer: card, page, dice), `tests/fallen_notes_shots.gd` (renderer, slow: the land beyond).
   Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
   `Chronicle.attach` itself.
+
+## Loading screens, new toys (Jan 2)
+
+- All 12 redone. Every painting moves by its own `_art_shader()`. Helpers in `ART_COMMON`: `stream` and `twinkle` (macros: a function handed TEXTURE makes the engine log errors), `fbm`, `within`, `lit` with `set_lamp()`. The old backdrop shaders (never seen since the paintings came) are gone.
+- Toys: lanterns to fill and let go, constellations that get names, fireflies that form an animal while you hold, an aurora you draw, lilies to open, the desert sun with night and camp fires, drawing with embers and breathing with the volcano, crystals as an instrument, flocks that follow, silk ribbons, planting flowers, runes whose tune the relic plays back. `note()` plays on a five-note scale, so any order sounds well. Change `hint` at any time: the label follows.
+- Sprites and sounds: `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread. The title warms all 12 drawing programs off screen (`_warm_paintings`).
+- Without a mouse: stick and A, or arrows and Space (`steer`, `steer_press`). Tips turn by themselves, with Q/E or LB/RB. A held toy keeps the curtain up.
+- NOTHING MAY FLASH: run `tests/loading_flash_test.gd` after any change here (it caught the desert sun flicking day to night). Pictures: `tests/loading_play_shots.gd`. `tests/loading_flow_test.gd` also plays all 12 without a mouse.
+- Loading time against main: the same (trip beyond 38.6 s against 39.5, home 14.9 against 14.9, headless in the cloud).
 
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 

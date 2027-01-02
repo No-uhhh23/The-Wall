@@ -9,6 +9,8 @@ uniform float posterize : hint_range(0.0, 16.0) = 0.0;
 uniform vec4 paper : source_color = vec4(0.86, 0.78, 0.62, 1.0);
 uniform vec4 ink : source_color = vec4(0.22, 0.15, 0.11, 1.0);
 uniform float edge_burn : hint_range(0.0, 1.0) = 0.55;
+uniform vec2 grain_pos = vec2(0.0);      // where this sheet lies on the main one, for a chart of several
+uniform vec2 grain_size = vec2(1.0);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -27,7 +29,8 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, paper.rgb * (0.45 + 0.7 * lum), paper_mix);
 	// Paper fibres.
-	float g = hash(floor(UV * 900.0)) * 0.5 + hash(floor(UV * 260.0)) * 0.5;
+	vec2 on = grain_pos + UV * grain_size;
+	float g = hash(floor(on * 900.0)) * 0.5 + hash(floor(on * 260.0)) * 0.5;
 	c *= 0.95 + 0.07 * g;
 	// Burnt edges of the sheet.
 	vec2 q = abs(UV - 0.5) * 2.0;

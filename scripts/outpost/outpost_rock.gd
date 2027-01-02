@@ -63,7 +63,8 @@ static func loose() -> ShaderMaterial:
 static func fallen() -> ShaderMaterial:
 	if not _looks.has("fallen"):
 		var m: ShaderMaterial = loose().duplicate()
-		m.set_shader_parameter("stone", Color(0.160, 0.195, 0.225))
+		m.set_shader_parameter("stone", Color(0.25, 0.258, 0.27))
+		m.set_shader_parameter("own", 0.96)
 		m.set_shader_parameter("moss", 0.62)
 		TheWall._follow_light(m)
 		_looks["fallen"] = m

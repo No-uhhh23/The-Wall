@@ -2,6 +2,7 @@ extends SceneTree
 ## The town's chart: the big map's page at every interface size, closer in, and the round corner map. About 1.5 min:
 ##   LOAD_PACE=0 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 \
 ##     --audio-driver Dummy --path . --resolution 1920x1080 --script res://tests/town_map_shots.gd -- --out=/tmp/tm
+## --joins: only where the town's sheet meets the land's, at three distances, and the corner map there (add --resolution 3840x2160).
 ## Checks that marks sit on their houses, that no two names overlap and that inn, shrine and cave are named.
 
 var out := "/tmp/tm"
@@ -49,12 +50,12 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	var ctl := hud.controller
-	for v: Array in [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4], ["graves", Vector3(-480, 0, -110), 0.0], ["yard", Vector3(655, 0, -70), 0.0], ["seam_in", Vector3(278, 0, 0), 0.0], ["seam_out", Vector3(292, 0, 0), 0.0], ["tip", Vector3(2205, 0, -295), -1.4], ["tip_west", Vector3(-2205, 0, -295), 1.4]]:
+	var joins := "--joins" in OS.get_cmdline_user_args()
+	for v: Array in [["join_east", Vector3(271, 0, -190), 0.0], ["join_west", Vector3(-271, 0, -190), 0.0]] if joins else [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4], ["graves", Vector3(-480, 0, -110), 0.0], ["yard", Vector3(655, 0, -70), 0.0], ["seam_in", Vector3(278, 0, 0), 0.0], ["seam_out", Vector3(292, 0, 0), 0.0], ["tip", Vector3(2205, 0, -295), -1.4], ["tip_west", Vector3(-2205, 0, -295), 1.4]]:
 		hud.player.process_mode = Node.PROCESS_MODE_DISABLED
 		hud.player.global_position = v[1]
 		ctl._yaw = v[2]
 		if absf(v[1].x) > 270.0:
-			await MapCharts.capture_sides(hud)
 			hud.minimap.rescan()
 		await _save("corner_" + v[0])
 		var sz: Vector2 = hud.minimap.get_global_rect().size * 1.3
@@ -63,6 +64,16 @@ func _run() -> void:
 		img.get_region(Rect2i(int(img.get_width() - sz.x * k), 0, int(sz.x * k), int(sz.y * k))).save_png("%s/corner_%s.png" % [out, v[0]])
 	hud.player.global_position = Vector3(4, 0, -20)
 	var menu: GameMenu = current_scene.find_child("GameMenu", true, false)
+	if joins:
+		menu.open("map")
+		await create_timer(0.8).timeout
+		var page: Control = root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Control and "_view" in n and "_legend" in n)[0]
+		for v: Array in [["east", Vector2(270, -190), 11.0], ["west", Vector2(-270, -190), 11.0], ["east_south", Vector2(270, -60), 11.0], ["west_south", Vector2(-270, -60), 11.0], ["both", Vector2(0, -130), 4.5], ["whole", Vector2(0, -130), 1.0]]:
+			page._view._zoom = page._view._min_zoom * v[2]
+			page._view._center = v[1]
+			page._view._apply()
+			await _save("join_" + v[0])
+		OS.kill(OS.get_process_id())
 	for scale: float in [0.8, 1.0, 1.5]:
 		root.content_scale_factor = scale
 		menu.open("map")

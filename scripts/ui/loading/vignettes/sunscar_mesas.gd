@@ -1,6 +1,7 @@
 extends LoadingVignette
 ## The Sunscar Badlands: banded mesas, dunes and heat shimmer. Hold and
-## drag to move the sun across the sky; the whole land changes colour.
+## drag to move the sun across the sky; the whole land changes colour. Bring
+## on the night and light camp fires on the sand.
 
 var _sun := Vector2(0.62, 0.5)     # on the painting (u, v from the top left)
 var _target := Vector2(0.62, 0.5)
@@ -8,6 +9,9 @@ var _held_at := -99.0              # t when the sun was last dragged
 var _sand: Array = []
 var _birds: Array = []           # vultures riding the warm air
 var _ink: Birds
+var _fires: Array = []           # {at, born, seed}
+var _leading := false            # the hand has the sun, not the sand
+var _hour := 0                   # which fifth of the sky the sun was in, for its note
 
 const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
 const HORIZON := 0.70              # where the land meets the sky on the painting
@@ -21,7 +25,7 @@ func _init() -> void:
 		"Carry water, wear white, and never sleep in a dry riverbed.",
 		"Sunscar glass forms where lightning hits the dunes. Relic hunters sell it as 'storm-tears'.",
 	])
-	hint = "Hold and drag to move the sun. Watch the shadows turn"
+	hint = "Hold and drag the sun. Take it down past the mesas for the night"
 	tags = [&"sunscar", &"any"]
 	_sun = Vector2(rng.randf_range(0.25, 0.75), rng.randf_range(0.42, 0.6))
 	_target = _sun
@@ -64,18 +68,32 @@ void fragment() {
 	vec3 zen = mix(vec3(0.2, 0.42, 0.86), vec3(0.24, 0.2, 0.48), dusk);
 	vec3 hor = mix(vec3(0.98, 0.88, 0.7), vec3(1.0, 0.5, 0.25), dusk);
 	zen = mix(zen, vec3(0.015, 0.025, 0.08), night);
-	hor = mix(hor, vec3(0.14, 0.07, 0.16), night);
+	hor = mix(hor, vec3(0.13, 0.14, 0.30), night);
 	float up = smoothstep(horizon + 0.02, 0.02, uv.y);
 	vec3 sc = mix(hor, zen, pow(up, 0.75));
 	sc += glowc * (exp(-sd * 4.5) * 0.5 + exp(-sd * 18.0) * 0.55) * (1.0 - night * 0.85);
-	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45;
+	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45 * (1.0 - night * 0.55);
 	// stars come out
 	if (night > 0.0) {
-	vec2 sg = floor(uv * vec2(aspect, 1.0) * 220.0);
-	float st = step(0.993, hash(sg)) * (0.5 + 0.5 * sin(t * (1.0 + hash(sg + 3.1) * 3.0) + hash(sg) * 40.0));
-	sc += vec3(0.85, 0.9, 1.0) * st * night * up;
+	// round, each a little off the middle of its own patch of sky, few of them bright
+	vec2 sq = uv * vec2(aspect, 1.0) * 62.0;
+	vec2 sg = floor(sq);
+	float sh = hash(sg);
+	vec2 so = fract(sq) - 0.5 - (vec2(hash(sg + 3.7), hash(sg + 9.1)) - 0.5) * 0.8;
+	float st = (1.0 - smoothstep(0.012, 0.035 + 0.05 * sh * sh * sh, length(so))) * (0.25 + 0.75 * sh * sh) * (0.7 + 0.3 * sin(t * (0.8 + sh * 2.0) + sh * 40.0));
+	sc += vec3(0.85, 0.9, 1.0) * st * night * up * 1.5;
+	// the river of stars, and a half moon over the far mesas
+	float across = (uv.y - 0.34 + (uv.x - 0.45) * 0.62) * 4.2;
+	float dustlane = fbm(vec2(uv.x * 7.0 + uv.y * 3.0, across * 2.6));
+	sc += vec3(0.30, 0.30, 0.52) * exp(-across * across) * smoothstep(0.25, 0.75, dustlane) * night * 0.55 * up;
+	sc += vec3(0.8, 0.85, 1.0) * exp(-across * across) * step(0.982, hash(floor(uv * vec2(aspect, 1.0) * 420.0))) * night * 0.45 * up;
+	vec2 mv = (uv - vec2(0.77, 0.24 + 0.22 * (1.0 - night))) * vec2(aspect, 1.0);
+	float moon = 1.0 - smoothstep(0.030, 0.032, length(mv));
+	float seen = smoothstep(-0.012, 0.022, dot(mv, normalize(vec2(-1.0, 0.5))) + 0.35 * length(mv) - 0.004);
+	sc = mix(sc, vec3(0.96, 0.95, 0.88) * (0.80 + 0.25 * fbm(mv * 70.0)), moon * seen * night);
+	sc += vec3(0.42, 0.50, 0.78) * exp(-length(mv) * 9.0) * 0.38 * night;
 	}
-	skycol = mix(col, sc, 0.82);
+	skycol = mix(col, sc, mix(0.82, 1.0, night));
 	float disc = 1.0 - smoothstep(0.027, 0.031, sd);
 	skycol = mix(skycol, vec3(1.0), disc * (1.0 - night));
 	}
@@ -112,10 +130,11 @@ void fragment() {
 	shade *= most;
 	}
 	land *= 1.0 - shade * mix(0.5, 0.36, dusk);
-	land = mix(land, land * vec3(0.22, 0.27, 0.48), night);
+	float moonlit = clamp(0.75 + relief * 0.5, 0.0, 1.4);
+	land = mix(land, mix(vec3(dot(land, vec3(0.45, 0.35, 0.2))), land, 0.45) * vec3(0.62, 0.76, 1.25) * moonlit, night);
 	}
 
-	COLOR = vec4(mix(land, skycol, sky), 1.0);
+	COLOR = vec4(mix(lit(land, uv), skycol, sky), 1.0);
 }
 """
 
@@ -124,6 +143,7 @@ func _setup() -> void:
 	art_material.set_shader_parameter("aspect", ART_ASPECT)
 	art_material.set_shader_parameter("horizon", HORIZON)
 	art_material.set_shader_parameter("sun", _sun)
+	art_material.set_shader_parameter("lamp_color", Vector3(1.0, 0.5, 0.18))
 	load_later("res://art/loading/sunscar_mesas_mask.png", func(tex: Texture2D) -> void:
 		art_material.set_shader_parameter("mask", tex))
 	for i in 70:
@@ -141,15 +161,28 @@ func _grain(at: Vector2) -> Dictionary:
 
 
 func _tick(delta: float) -> void:
-	if mouse_down:
+	if mouse_down and _leading:
 		_target = art_uv(mouse)
 		_held_at = t
 	elif t - _held_at > 6.0:
 		# left alone, the sun drifts slowly down toward the mesas and back up
 		_target = Vector2(_target.x + delta * 0.004, 0.5 + 0.2 * sin(t * 0.09 + 1.2))
 	_target = _target.clamp(Vector2(0.03, 0.06), Vector2(0.97, 0.82))
-	_sun = _sun.lerp(_target, 1.0 - exp(-delta * (5.0 if mouse_down else 0.8)))
+	# A heavy sun: however fast the hand, day never turns to night and back in a flash (tests/loading_flash_test.gd).
+	var step := (_target - _sun) * (1.0 - exp(-delta * (3.5 if mouse_down else 0.8)))
+	_sun += step.clamp(Vector2(-0.35, -0.17) * delta, Vector2(0.35, 0.17) * delta)
 	art_material.set_shader_parameter("sun", _sun)
+	var hour := int(_sun.y * 9.0)
+	if hour != _hour:
+		_hour = hour
+		if mouse_down and _leading:
+			note("bell", 6 - hour, -23.0)
+	if _sun.y > HORIZON and _fires.is_empty():
+		hint = "Night. Touch the sand to light a fire"
+	if not _fires.is_empty():      # the newest fire lights the rock about it
+		var f: Dictionary = _fires[-1]
+		var dark := 1.0 - smoothstep(-0.14, 0.3, (HORIZON - _sun.y) / 0.62)
+		set_lamp(f.at - Vector2(0, 30), 3.2 * dark * smoothstep(0.0, 1.5, t - f.born) * (0.94 + 0.06 * sin(t * 5.0)), 4.6)
 	for s in _sand:
 		s.pos.x += s.v * delta
 		s.pos.y += sin(t * 2.0 + s.phase) * 8.0 * delta
@@ -174,16 +207,50 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		for s in _sand:
 			var tail := Vector2(s.len * sc, 0)
 			ci.draw_line(s.pos - tail, s.pos, Color(1.0, 0.82, 0.58, 0.1 * light), 1.4 * sc, true)
+		var dark := 1.0 - smoothstep(-0.14, 0.3, e)
+		for f in _fires:
+			_fire(ci, f, sc, dark)
 	else:
-		_ink.begin(Color(0.10, 0.05, 0.07), Color(0.35, 0.24, 0.30).lerp(Color(0.86, 0.60, 0.46), light))
+		_ink.begin(Color(0.16, 0.13, 0.24).lerp(Color(0.10, 0.05, 0.07), light), Color(0.16, 0.14, 0.28).lerp(Color(0.86, 0.60, 0.46), light))
 		for b in _birds:
 			var p: Vector2 = b.c + _ink.flat(Vector3(cos(b.a), 0.06 * sin(t * 0.3 + b.phase), sin(b.a)) * b.r * sc)
 			var near: float = 1.0 - 0.14 * sin(b.a)
 			var rock := 0.07 * sin(t * 1.3 + b.phase) + 0.04 * sin(t * 2.9 + b.phase * 2.0)
-			_ink.add(p, b.s * near * sc, b.a + PI * 0.5, 0.0, 0.34 + rock, b.beat, b.power)
+			if light > 0.02:      # asleep by night
+				_ink.add(p, b.s * near * sc, b.a + PI * 0.5, 0.0, 0.34 + rock, b.beat, b.power)
 		_ink.flush()
 
 
+## Tongues of flame that lean and lick, sparks, and its light on the sand, far wider by night.
+func _fire(ci: CanvasItem, f: Dictionary, sc: float, dark: float) -> void:
+	var up := smoothstep(0.0, 1.0, t - f.born)
+	var near: float = lerpf(1.3, 2.3, clampf((art_uv(f.at).y - 0.84) / 0.16, 0.0, 1.0)) * up * sc
+	var at: Vector2 = f.at
+	var beat := 0.85 + 0.15 * sin(t * 7.0 + f.seed) * sin(t * 3.3 + f.seed * 2.0)
+	ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.32))
+	glow(ci, Vector2.ZERO, 250.0 * near * beat, Color(1.0, 0.45, 0.14, 0.10 + 0.42 * dark))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	glow(ci, at - Vector2(0, 16.0 * near), 110.0 * near * beat, Color(1.0, 0.42, 0.12, 0.10 + 0.24 * dark))
+	for i in 9:
+		var k := fposmod(t * 1.1 + i / 9.0 + f.seed, 1.0)
+		var p := at + Vector2(sin(t * 3.0 + i * 2.1 + f.seed) * 6.0 * (1.0 - k * 0.4), -46.0 * k) * near
+		glow(ci, p, 15.0 * (1.0 - k * 0.72) * near, Color(1.0, 0.72 - 0.42 * k, 0.30 - 0.22 * k, 0.75 * (1.0 - k)))
+	for i in 3:
+		var k := fposmod(t * 0.35 + i / 3.0 + f.seed, 1.0)
+		glow(ci, at + Vector2(sin(k * 9.0 + i * 3.0) * 16.0 + k * 22.0, -30.0 - 130.0 * k) * near, 3.2 * near, Color(1.0, 0.6, 0.25, 0.9 * (1.0 - k)))
+
+
 func _on_press(pos: Vector2) -> void:
-	_target = art_uv(pos)
-	_held_at = t
+	var uv := art_uv(pos)
+	_leading = uv.y < 0.84
+	if _leading:
+		_target = uv
+		_held_at = t
+		note("breath", 0, -24.0)
+		return
+	_fires.append({"at": pos, "born": t, "seed": rng.randf() * 30.0})
+	if _fires.size() > 9:
+		_fires.pop_front()
+	note("bell", _fires.size() - 2, -20.0)
+	if _fires.size() == 3:
+		hint = "Lift the sun again whenever you want the morning"
