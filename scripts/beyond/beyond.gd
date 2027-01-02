@@ -430,7 +430,7 @@ func _make_gate(marker: Marker3D, root: BeyondArch) -> void:
 		seal.name = "Seal"
 		seal.position = Vector3(0, 0, -1.6)
 		root.add_child(seal)
-		seal.build(BeyondArch.MOUTH_WIDTH * BeyondArch.GATE_SCALE - 0.4, BeyondArch.MOUTH_HEIGHT * BeyondArch.GATE_SCALE)
+		seal.build(10.5, 13.4, (ShaftGate.STYLES[ShaftGate.region_for_spawn(spawn)].glow as Color), true)      # the old ward, as on its twin in the cave; its rim is in the rock
 		seal.touched.connect(func() -> void:
 			_flash("Sealed. Beat the wardens of %s to break it." % GateLocks.title(spawn)))
 		marker.set_meta("seal", seal)

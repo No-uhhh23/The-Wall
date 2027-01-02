@@ -196,6 +196,14 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye = at + ahead * 26.0
 			eye.y = ground(eye.x, eye.z) + 2.2
 			to = at + Vector3.UP * 6.0
+		"gate":      # the gate itself, from the court's edge
+			eye = at + ahead * 15.0 + ahead.cross(Vector3.UP) * 4.0
+			eye.y = ground(eye.x, eye.z) + 1.9
+			to = at - ahead * 7.0 + Vector3.UP * 8.0
+		"keeper":
+			eye = at + ahead * 1.5 + ahead.cross(Vector3.UP) * 3.0
+			eye.y = at.y + 1.75
+			to = at - ahead * 8.0 + ahead.cross(Vector3.UP) * 7.0 + Vector3.UP * 3.6
 		"side":
 			to = eye + ahead.rotated(Vector3.UP, -1.1) * 10.0
 	await picture(nm, eye, to, hour)
