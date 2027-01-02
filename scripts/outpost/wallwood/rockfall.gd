@@ -7,6 +7,7 @@ extends RefCounted
 ##   await Rockfall.build(parent, sites, seed, height)      # height: func(x, z) -> float
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const FACE := -294.0       ## the Wall's face stands about here at the ground
 const SEE := [420.0, 260.0, 130.0, 60.0]      ## how far each size is drawn
 
@@ -47,35 +48,23 @@ static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -
 	return out
 
 
-## The shapes: 0 great, 1 a man's height, 2 to the knee, 3 a fist to a head.
+## The shapes: great ones about 1 from the middle outward, small ones a quarter of that (OutpostRock, tools/rocks).
 static func shapes() -> Dictionary:
-	if _set.is_empty():
-		var mat := TheWall.rock_material(Color(0.41, 0.395, 0.375))
+	if _set.get("great") == null:
 		var great: Array[ArrayMesh] = []
-		for k in 4:
-			great.append(BeyondRocks.outcrop(910 + k, mat))
-			great.append(BeyondRocks.boulder(930 + k, BeyondRocks.Cut.SPLIT if k % 2 else BeyondRocks.Cut.SLAB, mat))
-			await Pace.rest("rockfall: shapes")
+		for k in OutpostRock.GREAT:
+			great.append(OutpostRock.great(k))
+		await Pace.rest("rockfall: shapes")
 		var small: Array[ArrayMesh] = []
-		for k in 5:
-			small.append(BeyondRocks.pebble(950 + k, BeyondRocks.Cut.SPLIT, mat, true))
-		_set = {"great": great, "small": small}
+		for k in OutpostRock.SMALL:
+			small.append(OutpostRock.small(k))
+		_set["great"] = great
+		_set["small"] = small
 	return _set
 
 
-## Before the fissure it is the split stone of the great splinters themselves, flat and sharp (tools/wall/shards.py, loose()).
-const SPLIT := 125.0
-
-static func broken() -> Array[ArrayMesh]:
-	if not _set.has("split"):
-		var mat := TheWall.split_material(400.0)
-		var out: Array[ArrayMesh] = []
-		for k in 6:
-			var m := (load("res://scripts/wall/foot/chunk_%d.res" % k) as ArrayMesh).duplicate() as ArrayMesh
-			m.surface_set_material(0, mat)
-			out.append(m)
-		_set["split"] = out
-	return _set["split"]
+const SPLIT := 125.0      ## the heaps beside the opening, which strew() covers, end here
+const SQUARE := 26.0
 
 
 ## Broken blocks all over the heaps beside the opening, great ones low down, so that one climbs between rocks and not past hills of grit.
@@ -85,10 +74,10 @@ static func strew(parent: Node3D, list: Array, seed_value: int, height: Callable
 	var body := StaticBody3D.new()
 	body.name = "StrewnBody"
 	parent.add_child(body)
-	var set := broken()
-	var lots: Array = []
-	for k in set.size() * 2:
-		lots.append([])
+	var set: Array[ArrayMesh] = []
+	for k: int in [1, 3, 5, 7]:
+		set.append(OutpostRock.great(k))
+	var lots := {}      # [shape, stretch of the Wall] -> places: the detail a MultiMesh is drawn with goes by its nearest corner
 	for c: Vector3 in list:
 		if absf(c.x) > SPLIT:
 			continue
@@ -101,34 +90,23 @@ static func strew(parent: Node3D, list: Array, seed_value: int, height: Callable
 			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.4), rng.randf() * TAU, rng.randfn(0, 0.4))) * Basis.from_scale(Vector3(1.15, 0.85, 1.0) * s)
 			var at := Vector3(p.x, float(height.call(p.x, p.y)) + h - 0.15 * s, p.y)
 			var kind := rng.randi() % set.size()
-			(lots[kind + (set.size() if p.x > 0.0 else 0)] as Array).append(Transform3D(b, at))
+			(lots.get_or_add([kind, floori(p.x / SQUARE)], []) as Array).append(Transform3D(b, at))
 			if s > 0.9:
-				var hull := ConvexPolygonShape3D.new()
-				var pts := PackedVector3Array()
-				for v: Vector3 in set[kind].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-					if not pts.has(b * v):
-						pts.append(b * v)
-				hull.points = pts
 				var cs := CollisionShape3D.new()
-				cs.shape = hull
+				cs.shape = OutpostRock.hull(set[kind], b)
 				cs.position = at
 				body.add_child(cs)
 		await Pace.rest("rockfall: strew")
-	for k in lots.size():
-		if (lots[k] as Array).is_empty():
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = set[k % set.size()]
-		mm.instance_count = lots[k].size()
-		for i in lots[k].size():
-			mm.set_instance_transform(i, lots[k][i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Strewn%d" % k
-		mmi.multimesh = mm
+	for key: Array in lots:
+		var mid := Vector3((key[1] + 0.5) * SQUARE, 0, face(key[1] * SQUARE))
+		var mmi := OutpostRock.lay(set[key[0]], (lots[key] as Array).map(func(t: Transform3D) -> Transform3D: return Transform3D(t.basis, t.origin - mid)),
+				(lots[key] as Array).map(func(t: Transform3D) -> Color: return OutpostRock.seat(-0.15 * t.basis.get_scale().z, Vector2(0, -0.5), t.basis.get_scale().z)))
+		mmi.name = "Strewn%d_%d" % [key[0], key[1]]
+		mmi.position = mid
 		mmi.visibility_range_end = 330.0
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (it lies in the maw's own shade)
 		parent.add_child(mmi)
+	print_verbose("rockfall: %d strewn" % lots.values().reduce(func(n: int, l: Array) -> int: return n + l.size(), 0))
 
 
 ## The same, once they have been cut (shapes() has been waited for).
@@ -230,14 +208,7 @@ static func cover(parent: Node3D, list: Array, seed_value: int, height: Callable
 			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.35), rng.randf() * TAU, rng.randfn(0, 0.35))) * Basis.from_scale(Vector3(1.25, 0.8, 1.0) * s)
 			(lots[k % 2] as Array).append(Transform3D(b, Vector3(p.x - c.x, float(height.call(p.x, p.y)) + h - 0.06 * s, p.y - c.y)))
 		for q in 2:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = small[(rng.randi() + q) % small.size()]
-			mm.instance_count = lots[q].size()
-			for i in lots[q].size():
-				mm.set_instance_transform(i, lots[q][i])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
+			var mmi := OutpostRock.lay(small[(rng.randi() + q) % small.size()], lots[q], lots[q].map(func(t: Transform3D) -> Color: return OutpostRock.seat(-0.05 * t.basis.get_scale().z, Vector2.ZERO, 0.24 * t.basis.get_scale().x)))
 			mmi.position = Vector3(c.x, 0, c.y)
 			mmi.visibility_range_end = 170.0
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -247,7 +218,6 @@ static func cover(parent: Node3D, list: Array, seed_value: int, height: Callable
 ## keep_clear, as for sites(): the stones that rolled out also stay off what it names.
 static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, keep_clear := Callable()) -> void:
 	var set: Dictionary = await shapes()
-	var split := broken()
 	var small: Array[ArrayMesh] = set.small
 	var root := Node3D.new()
 	root.name = "Rockfall"
@@ -262,7 +232,7 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, 
 		var c: Vector2 = s[0]
 		var size: float = s[1]
 		var lots := {}
-		var great: Array[ArrayMesh] = split if absf(c.x) < SPLIT else set.great as Array[ArrayMesh]
+		var great: Array[ArrayMesh] = set.great
 		var mid := great[(1 + 2 * (rng.randi() % 4)) % great.size()]      # one shape of each size in a heap, turned every way: few things to draw
 		var knee := small[rng.randi() % small.size()]
 		var fist := small[rng.randi() % small.size()]
@@ -272,15 +242,22 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, 
 				return
 			var xf := Transform3D(b, Vector3(p.x, height.call(p.x, p.y) - sunk, p.y))
 			(lots.get_or_add([kind, mesh], []) as Array).append(xf)
+			var reach := 0.3 + b.get_scale().x * 0.5      # the land it lies on, as wide as it is
+			(lots.get_or_add([kind, mesh, 1], []) as Array).append(OutpostRock.seat(-sunk, Vector2(
+				float(height.call(p.x + reach, p.y)) - float(height.call(p.x - reach, p.y)), float(height.call(p.x, p.y + reach)) - float(height.call(p.x, p.y - reach))) / (2.0 * reach), b.get_scale().x * (1.0 if kind < 2 else 0.24)))
 			if kind < 2:
-				var pts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-				var few := PackedVector3Array()
-				for i in range(0, pts.size(), maxi(1, pts.size() / 70)):
-					few.append(b * pts[i])
-				var hull := ConvexPolygonShape3D.new()
-				hull.points = few
+				LitterMap.stone(xf.origin, b.get_scale().x)
 				var cs := CollisionShape3D.new()
-				cs.shape = hull
+				if mesh.has_meta(&"solid"):
+					cs.shape = OutpostRock.hull(mesh, b)
+				else:
+					var pts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					var few := PackedVector3Array()
+					for i in range(0, pts.size(), maxi(1, pts.size() / 70)):
+						few.append(b * pts[i])
+					var hull := ConvexPolygonShape3D.new()
+					hull.points = few
+					cs.shape = hull
 				cs.position = xf.origin
 				body.add_child(cs)
 		# the slab that broke off, leaning back on the Wall it came from, and one or two that split away from it
@@ -310,15 +287,9 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, 
 			else:
 				put.call(3, fist, p, b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.3, 0.9)), 0.0)
 		for key: Array in lots:
-			var list: Array = lots[key]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = key[1]
-			mm.instance_count = list.size()
-			for i in list.size():
-				mm.set_instance_transform(i, Transform3D((list[i] as Transform3D).basis, (list[i] as Transform3D).origin - Vector3(c.x, 0, c.y)))
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
+			if key.size() > 2:
+				continue
+			var mmi := OutpostRock.lay(key[1], (lots[key] as Array).map(func(t: Transform3D) -> Transform3D: return Transform3D(t.basis, t.origin - Vector3(c.x, 0, c.y))), lots[key + [1]])
 			mmi.position = Vector3(c.x, 0, c.y)
 			mmi.visibility_range_end = SEE[key[0]]
 			if key[0] > 1:

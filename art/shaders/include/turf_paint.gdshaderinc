@@ -201,6 +201,14 @@ float tp_gather(vec2 xz) {
 	return clamp(uv, 0.0, 1.0) == uv ? textureLod(litter_map, uv, 0.0).r : 0.0;
 }
 
+// The foot of a rock: what rain and frost have washed against it. 1 right beside it, torn and gone within a stride.
+float tp_foot(vec2 xz) {
+	vec2 uv = (xz - TP_LITTER_RECT.xy) / TP_LITTER_RECT.zw;
+	float g = clamp(uv, 0.0, 1.0) == uv ? textureLod(litter_map, uv, 0.0).g : 0.0;
+	if (g < 0.02) return 0.0;
+	return smoothstep(0.30, 0.78, g + (sn_noise(xz * 1.7 + 3.0) - 0.5) * 0.55 + (sn_noise(xz * 5.1) - 0.5) * 0.25);
+}
+
 // One loose layer of them. The plane is cut into squares `cell` metres wide,
 // turned by `turn` so that layers never line up; each square may hold one
 // thing, of its own size, place and turn. mid: the middle of that square on
@@ -355,6 +363,22 @@ void tp_pebbles(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float 
 		c = mix(c, c * 0.6, t.a * show * 0.8);
 		c = mix(c, pc * t.r * 1.35, smoothstep(0.35, 0.75, t.a) * show);
 		hgt = mix(hgt, 0.45 + t.r * 0.6, t.a * show);
+	}
+}
+
+// Broken stone from a grain to a fist, in drifts; many: 0..1.
+void tp_grit(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float many, float show) {
+	const vec3 CELLS = vec3(0.06, 0.10, 0.19);
+	const vec3 TURNS = vec3(0.71, 1.93, 2.77);
+	for (int k = 0; k < 3; k++) {
+		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.30, 0.85);
+		if (max(abs(b.o.x), abs(b.o.y)) > 0.49 || fract(b.h.z * 5.3 + b.h.y * 2.1) > many * (0.15 + 1.1 * smoothstep(0.35, 0.75, sn_noise(b.mid * 0.9 + 7.0))) * (k == 2 ? 0.28 : 0.8)) {
+			continue;
+		}
+		vec4 t = tp_picture(b, 56.0, 8.0, dx, dy);
+		vec3 pc = mix(vec3(0.075, 0.064, 0.050), vec3(0.200, 0.182, 0.152), fract(b.h.w * 7.9)) * (0.45 + 0.9 * t.r);
+		c = mix(c, pc, t.a * show);
+		hgt = mix(hgt, 0.55 + t.r * 0.45, t.a * show);
 	}
 }
 
