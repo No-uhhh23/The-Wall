@@ -1,11 +1,13 @@
 extends SceneTree
-## What ring.py and post.py left in a folder into models/duel/<name>.res, each with its coarser versions.
+## What ring.py, stand.py and post.py left in a folder into models/duel/<name>.res, each with its coarser versions.
 ##   godot --headless --path . --script res://tools/duel/pack.gd -- <folder>
 
 func _initialize() -> void:
 	var dir := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://models/duel"))
-	for n: String in ["seal", "ring", "post"]:
+	for n: String in ["seal", "ring", "stand", "kerb", "post"]:
+		if not FileAccess.file_exists(dir + "/" + n + ".bin"):
+			continue
 		var f := FileAccess.open(dir + "/" + n + ".bin", FileAccess.READ)
 		var many := f.get_32()
 		var corners := f.get_32()

@@ -1634,89 +1634,44 @@ func _stream_stones(across: Callable) -> void:
 			add_child(node)
 
 
-## The duel ring's kerb and its two banks of seats: curved tiers of hewn
-## stone, every block its own size and lean, laid course on course, with worn
-## plank seats pegged along the tops. Collision is one plain box per stretch.
+## The duel ring's kerb and its two banks of seats: what one sees of the stone is sculpted (tools/duel/stand.py, shown by
+## duel_arena.gd). Here are their collision, one plain box per stretch, and the old planks and cushions people bring.
 func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 4417
-	# kerb round the sand: long, low old blocks, and a taller stone here and there
-	# with a duellist's tally of notches cut in its edge
-	var a := 0.0
-	while a < TAU - 0.02:
-		var step := r.randf_range(0.13, 0.19)
-		if a + step > TAU - 0.06:
-			step = TAU - a
-		var m := a + step * 0.5
-		var h := r.randf_range(0.36, 0.56)
-		# a way in at each end, between the seats: nobody climbs into a duel
-		if absf(angle_difference(m, 0.0)) < step * 0.5 + 0.11 or absf(angle_difference(m, PI)) < step * 0.5 + 0.11:
-			a += step
-			continue
-		if absf(angle_difference(fposmod(m, PI / 4.0), PI / 8.0)) < step * 0.5 + 0.064:      # a dragon stands here
-			a += step
-			continue
-		var marker := fposmod(m * 8.0 / TAU, 1.0) < step * 8.0 / TAU
-		var at := Vector3(cos(m) * 13.0, h * 0.5, sin(m) * 13.0)
-		tm.push(Transform3D(Basis(Vector3.UP, -m), dr + at))
-		Stones.block(tm, Vector3.ZERO, Vector3(0.55, h, step * 13.0 - 0.03), "ancient_cut", Vector3(r.randfn(0, 1.6), r.randfn(0, 2.5), r.randfn(0, 2.0)), 3, 0.09)
-		if marker:
-			Stones.block(tm, Vector3(0.1, 0.42, 0), Vector3(0.5, 1.15, 0.62), "ancient_cut", Vector3(r.randfn(0, 3.0), r.randfn(0, 6.0), r.randfn(0, 3.0)), 5, 0.11, 0.2)
-			for q in 5:
-				tm.tube([Vector3(-0.155, 0.34 + q * 0.09, -0.13), Vector3(-0.165, 0.36 + q * 0.09, 0.1)], [0.011, 0.007], "ancient_dark", 4)
-		tm.pop()
-		var cs := BoxShape3D.new()
-		cs.size = Vector3(0.55, h, step * 13.0)
-		tm.add_shape(cs, Transform3D(Basis(Vector3.UP, -m), dr + at))
-		a += step
-	# seats: three tiers on two sides
+	for k: int in DuelArena.KERBS:
+		for j in 4:
+			var m := PI * 0.25 * k + deg_to_rad(-10.0 + 20.0 / 3.0 * j)
+			var cs := BoxShape3D.new()
+			cs.size = Vector3(0.5, 0.52, 1.54)
+			tm.add_shape(cs, Transform3D(Basis(Vector3.UP, -m), dr + Vector3(cos(m) * 13.0, 0.2, sin(m) * 13.0)))
 	const COURSE := 0.45
-	for half in [0, 1]:
-		var a0: float = PI * 0.15 + half * PI
-		var span := PI * 0.7
-		for k in 3:
-			var rad := 15.5 + k * 1.45
-			var arc := 0.0
-			while arc < span - 0.01:
-				var len := r.randf_range(1.0, 1.5)
-				var step := minf(len / rad, span - arc)
-				if span - arc - step < 0.7 / rad:
-					step = span - arc
-				var m := a0 + arc + step * 0.5
-				var basis := Basis(Vector3.UP, -m)
-				var out := Vector3(cos(m), 0, sin(m))
-				var seg_len := step * rad
-				var top := COURSE * (k + 1)
-				tm.push(Transform3D(basis, dr + out * rad))
-				# the courses under the seat, joints broken from course to course
-				for c in k + 1:
-					var y := COURSE * c
-					var left := seg_len
-					var z := -seg_len * 0.5
-					var first := true
-					while left > 0.05:
-						var l := left if c == k else (r.randf_range(0.5, 0.9) * seg_len if first else left)
-						if c == k:
-							l = left
-						var sz := Vector3(1.4 + r.randf_range(-0.04, 0.05), COURSE - 0.015 + (r.randf_range(-0.04, 0.0) if c == k else 0.0), l - 0.025)
-						Stones.block(tm, Vector3(r.randf_range(-0.02, 0.03), y + sz.y * 0.5, z + l * 0.5), sz, "ancient_cut",
-							Vector3(r.randfn(0, 1.0), r.randfn(0, 1.6), r.randfn(0, 1.0)), 3, 0.06)
-						z += l
-						left -= l
-						first = false
-				# where people like to sit there is half a log, flat side up, or an old
-				# cushion of sacking; between them only the stone, worn hollow
-				var pick := r.randf()
-				if pick < 0.46:
-					var lw := r.randf_range(0.42, 0.62)
-					Joinery.beam(tm, Vector3(r.randf_range(-0.1, 0.12), top + 0.03, -seg_len * 0.5 + r.randf_range(0.02, 0.14)), Vector3(r.randf_range(-0.1, 0.12), top + 0.03, seg_len * 0.5 - r.randf_range(0.02, 0.14)), lw, 0.12, "timber_old", r.randi() % 40, {"arris": 0.05, "rough": 0.02})
-				elif pick < 0.56:
-					Joinery.cushion(tm, Vector3(-0.05, top + 0.05, r.randf_range(-0.2, 0.2)), Vector3(0.5, 0.16, 0.52), "sackcloth", r.randi() % 50, 0.4, 10, 6)
-				tm.pop()
+	const SPAN := 2.2       # as stand.py has it
+	for half in 2:
+		for k in 4:      # three tiers and the back behind them
+			var rad: float = [15.52, 16.97, 18.22, 18.98][k]
+			var wide: float = [1.45, 1.45, 1.05, 0.46][k]
+			var top: float = [COURSE, COURSE * 2.0, COURSE * 3.0, 1.68][k]
+			var n := 16
+			for j in n:
+				var m := PI * (half + 0.5) + SPAN * ((j + 0.5) / n - 0.5)
+				var turned := Basis(Vector3.UP, -m)
+				var at := dr + Vector3(cos(m), 0, sin(m)) * rad
 				var cs := BoxShape3D.new()
-				cs.size = Vector3(1.4, top + 0.08, seg_len)
-				tm.add_shape(cs, Transform3D(basis, dr + out * rad + Vector3(0, (top + 0.08) * 0.5, 0)))
-				arc += step
+				cs.size = Vector3(wide, top + 0.3, SPAN / n * (rad + wide * 0.5) + 0.01)
+				tm.add_shape(cs, Transform3D(turned, at + Vector3(0, top * 0.5 - 0.15, 0)))
+				if k == 3 or j == 0 or j == n - 1:
+					continue
+				# here and there half a log, flat side up, or a cushion of sacking; else only the stone, worn hollow
+				var pick := r.randf()
+				tm.push(Transform3D(turned, at))
+				if pick < 0.24:
+					var l := r.randf_range(0.7, 1.0)
+					var x := r.randf_range(-0.22, -0.05)
+					Joinery.beam(tm, Vector3(x, top + 0.045, -l), Vector3(x + r.randf_range(-0.05, 0.05), top + 0.045, l), r.randf_range(0.38, 0.5), 0.12, "timber_old", r.randi() % 40, {"arris": 0.05, "rough": 0.02})
+				elif pick < 0.36:
+					Joinery.cushion(tm, Vector3(-0.15, top + 0.06, r.randf_range(-0.3, 0.3)), Vector3(0.5, 0.16, 0.52), "sackcloth", r.randi() % 50, 0.4, 10, 6)
+				tm.pop()
 
 
 func _build_districts() -> void:

@@ -12,12 +12,14 @@ const LIP := 0.03
 const POSTS := 12.72           # from the middle; eight, at 22.5 degrees and every 45 on
 const FOOT := 1.36             # where a trunk begins above the floor: its stone stands on the second step
 const JAWS := Vector3(0.74, 2.96, 0.0)      # in the post's own frame, which looks along x
+const KERBS := [1, 2, 3, 5, 6, 7]      # a stone serpent between each two dragons, but for the ways in
 const RUN := 1.9               # seconds from the word to the last dragon
 
 static var _here: WeakRef
 
 var _seal: ShaderMaterial
 var _ring: ShaderMaterial
+var _stand: ShaderMaterial
 var _posts: Array[MeshInstance3D] = []
 var _fires: Array[MeshInstance3D] = []
 var _breaths: Array[MeshInstance3D] = []
@@ -61,6 +63,12 @@ func _ready() -> void:
 	_ring = _stone("ring", true)
 	_put(load("res://models/duel/seal.res"), _seal, Transform3D(), 170.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(load("res://models/duel/ring.res"), _ring, Transform3D(), 210.0)
+	_stand = _stone("stand", true)
+	_stand.set_shader_parameter("size", Vector2(18.7, 9.6))
+	for k in 2:
+		_put(load("res://models/duel/stand.res"), _stand, Transform3D(Basis(Vector3.UP, PI * (k + 0.5)), Vector3(0, DEEP - LIP, 0)), 260.0)
+	for k: int in KERBS:
+		_put(load("res://models/duel/kerb.res"), _stand, Transform3D(Basis(Vector3.UP, -PI * 0.25 * k), Vector3(0, DEEP - LIP, 0)), 200.0)
 	var wood := ShaderMaterial.new()
 	wood.shader = load("res://art/shaders/duel_post.gdshader")
 	wood.set_shader_parameter("look", load("res://art/textures/duel/post_look.webp"))
@@ -270,7 +278,7 @@ func _process(delta: float) -> void:
 func set_state(t: float, left := 1.0) -> void:
 	var wave := 2.05 * pow(clampf(t / RUN, 0.0, 1.0), 0.85)
 	var power := (1.0 + 0.9 * _flare) * left
-	for m: ShaderMaterial in [_seal, _ring]:
+	for m: ShaderMaterial in [_seal, _ring, _stand]:
 		m.set_shader_parameter("wave", wave)
 		m.set_shader_parameter("power", power)
 	_heart.visible = true

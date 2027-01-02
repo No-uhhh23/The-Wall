@@ -11,6 +11,7 @@ uniform sampler2D lean : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flow : filter_linear;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;      // the dressed face of a stone, close by
 uniform bool steps = false;
+uniform vec2 size = vec2(17.3, 4.85);      // metres to the whole picture, along and out
 uniform float wave = 0.0;       // how far the fire has come, 0 .. 1 over the seal, 1 .. 2 over the ring and up the steps
 uniform float power = 0.0;      // how hard it burns
 varying vec3 v_p;
@@ -35,20 +36,23 @@ void fragment() {
 	a = (a - 0.502) * 3.2;
 	float far = length(VERTEX);
 	float near = 1.0 - smoothstep(3.0, 11.0, far);
-	vec4 g = near > 0.0 ? texture(grain, v_p.xz * 0.62 + v_p.y * 0.4) : vec4(0.5, 0.5, 0.5, 0.8);
+	vec4 g = near > 0.0 ? texture(grain, steps ? uv * size * 0.62 : v_p.xz * 0.62) : vec4(0.5, 0.5, 0.5, 0.8);
 	vec2 fine = (g.xy - 0.5) * vec2(1.0, -1.0) * near * 0.9;
 	vec3 n;
 	if (steps) {
 		vec2 o = normalize(v_p.xz);
-		vec3 along = vec3(-o.y, 0.0, o.x);
 		vec3 body = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
-		vec3 out_ = normalize(cross(along, body));
-		n = normalize(body - along * (a.x * 1.7 + fine.x) + out_ * (-a.y * 1.7 - fine.y) * sign(dot(out_, vec3(o.x, 0.0, o.y)) + 1e-6));
+		body = normalize(body * mat3(MODEL_MATRIX));      // the stands are turned copies
+		vec3 along = vec3(-o.y, 0.0, o.x);
+		if (abs(dot(along, body)) > 0.8) along = vec3(o.x, 0.0, o.y);      // the end of a bank of seats
+		vec3 on = normalize(cross(body, along));      // over the treads outward, up the fronts, down the back
+		n = normalize(mat3(MODEL_MATRIX) * (body - along * (a.x * 1.7 + fine.x) - on * (a.y * 1.7 + fine.y)));
 	} else {
 		n = normalize(vec3(-a.x * 1.9 - fine.x, 1.0, -a.y * 1.9 - fine.y));
 	}
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (steps ? n : mat3(MODEL_MATRIX) * n));
 	vec3 col = c.rgb * mix(1.0, 0.72 + 0.56 * g.z, near * 0.45) * mix(1.0, 0.55 + 0.5 * g.a, near * 0.5);
+	col *= mix(1.0, 0.60, smoothstep(0.16, 0.55, dot(c.rgb, vec3(0.33))));      // the pale dragon is old bone, not chalk
 	float wet = rain_wet.x;
 	col *= mix(1.0, 0.60, wet);
 	float bright = dot(c.rgb, vec3(0.33));
@@ -59,7 +63,7 @@ void fragment() {
 	float r = length(v_p.xz);
 	if (steps) {
 		float turn = abs(atan(v_p.x, abs(v_p.z))) / 1.5708;      // from the ends where the two stand, round to the gaps
-		when += r < 9.5 ? 0.06 + 0.50 * turn : 0.55 + 0.42 * (r - 9.5) / 3.0;
+		when += r < 9.5 ? 0.06 + 0.50 * turn : 0.55 + min(0.42 * (r - 9.5) / 3.0, 0.43);
 	}
 	float here = smoothstep(0.0, 0.05, wave - when);
 	float front = exp(-pow((wave - when) / 0.05, 2.0)) * step(0.001, wave) * step(wave, 1.999);
