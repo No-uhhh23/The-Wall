@@ -10,7 +10,7 @@ extends RefCounted
 const Herbs := preload("res://scripts/plants/herbs.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const SHADER := preload("res://art/shaders/farm_crops.gdshader")
-const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
+const VARIANTS := {"liftgourd": 4, "sailleaf": 7, "pennon": 3, "keelroot": 4,
 	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3, "clod": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
@@ -333,7 +333,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var a := k * 2.4 + rng.randf() * 0.5
 			var s := rng.randf_range(0.28, 0.46)
 			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.08, _out(a, rng.randf_range(0.4, 1.3)), Vector3.UP, s, s * 0.42, _green(0.05), 0.3, 0.4)
-		var at_ := _great_leaf(Vector3(0.05, YARD[1] - 0.06, 0), [0.98, 0.80, 1.10, 0.42][kind], [2.25, 1.75, 2.05, 2.3][kind], [0.34, 0.26, 0.44, 0.10][kind])      # the last is still furled
+		var at_ := _great_leaf(Vector3(0.05, YARD[1] - 0.06, 0), [0.98, 0.80, 1.10, 0.42, 0.50, 0.92, 1.22][kind], [2.25, 1.75, 2.05, 2.3, 1.15, 2.0, 2.3][kind], [0.34, 0.26, 0.44, 0.10, 0.16, 0.22, 0.52][kind], [1.0, 1.4, 0.8, 0.5, 0.4, 4.2, 1.0][kind], 0.55 if kind == 4 else 0.0)      # one still furled, one this year's, one the wind has torn
 		var foot: Vector3 = at_.call(0.5, 1.0)
 		cord([Vector3(0.14, -0.05, 0.02), Vector3(0.15, 0.2, 0.05), foot + Vector3(0, 0.05, 0)], 0.030, 0.018, Color(0.42, 0.30, 0.20, 0.0), 5)      # its stalk
 		if far:
@@ -352,18 +352,19 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var t := 0.1 + k * 0.12
 			leaf(Vector3(0.045 * cos(k * 2.4), t * 2.3, 0.045 * sin(k * 2.4)), _out(k * 2.4, 0.3), Vector3.UP, 0.15, 0.085, _green(0.15), 0.4, 0.8)
 
-	func _great_leaf(top: Vector3, wide: float, tall: float, belly: float) -> Callable:
+	func _great_leaf(top: Vector3, wide: float, tall: float, belly: float, torn := 1.0, young := 0.0) -> Callable:
 		var ph := rng.randf() * TAU
 		var bite := PackedFloat32Array()
 		for k in 24:
-			bite.append(rng.randf() if rng.randf() < 0.32 else 0.0)
+			bite.append(minf(rng.randf() * torn, 3.4) if rng.randf() < 0.24 + 0.08 * torn else 0.0)
 		# head along the yard (z -1..1), narrowing to the sheet at its foot; ribs run from head to foot like a fan
 		var at_ := func(u: float, w: float) -> Vector3:
 			var s := u * 2.0 - 1.0
 			var half := wide * (pow(1.0 - w, 0.62) * 0.94 + 0.07) * (1.0 + 0.06 * sin(w * 9.0 + ph))
 			var notch := 0.0
-			if absf(s) > 0.86:
-				notch = bite[int(w * 11.0) + (12 if s > 0.0 else 0)] * 0.17 * (absf(s) - 0.86) / 0.14
+			var sound := 0.86 if torn < 2.0 else 0.50
+			if absf(s) > sound:
+				notch = bite[int(w * 11.0) + (12 if s > 0.0 else 0)] * 0.17 * (absf(s) - sound) / (1.0 - sound)
 			var rib := absf(sin(u * 9.0 * PI))
 			var full := (1.0 - s * s) * sin(minf(w * 1.15 + 0.10, 1.0) * PI)
 			return top + Vector3(0.05 + belly * full + 0.030 * rib * (1.0 - w * 0.6), -w * tall - 0.10 * s * s * (1.0 - w) + 0.03 * sin(s * 11.0 + ph) * w, s * half * (1.0 - notch))
@@ -372,6 +373,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var rib := pow(absf(sin(u * 9.0 * PI)), 0.5)
 			var col := Color(0.40, 0.52, 0.34, 1.0).lerp(Color(0.60, 0.61, 0.35, 1.0), 0.5 + 0.5 * sin(w * 3.0 + u * 4.0 + ph))
 			col = col.lerp(Color(0.52, 0.24, 0.17, 0.5), smoothstep(0.62, 1.0, s) * 0.75 + 0.35 * smoothstep(0.8, 1.0, w))      # the rims have gone the colour of old sails
+			col = col.lerp(Color(0.47, 0.66, 0.34, 1.0), young)
 			return shade(col, lerpf(0.66, 1.05, rib))
 		swing_by = func(p: Vector3) -> float: return 0.10 * smoothstep(0.02, 0.30, p.x) * smoothstep(0.3, 1.4, p.y - top.y + YARD[1]) if top.y > 0.5 else 0.05 * smoothstep(0.1, 1.2, -p.y)
 		skin(18 if not far else 9, 12 if not far else 5, at_, tone, 0.0, top + Vector3(-3.0, -tall * 0.5, 0))
@@ -381,7 +383,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	## Cut and hung up by its head to cure: the origin is where it hangs.
 	func cutleaf(kind: int) -> void:
 		heart = Vector3(-3, -1, 0)
-		_great_leaf(Vector3(0, -0.06, 0), [0.62, 0.50, 0.70, 0.30][kind], [1.55, 1.25, 1.75, 1.45][kind], [0.10, 0.16, 0.13, 0.06][kind])
+		_great_leaf(Vector3(0, -0.06, 0), [0.62, 0.50, 0.70, 0.30][kind], [1.55, 1.25, 1.75, 1.45][kind], [0.10, 0.16, 0.13, 0.06][kind], [1.0, 1.0, 2.6, 1.0][kind])
 		if not far:
 			for s: float in [-1.0, 0.0, 1.0]:
 				cord([Vector3(-0.015, 0.03, s * 0.34), Vector3(0.03, -0.09, s * 0.33)], 0.012, 0.010, Color(0.56, 0.44, 0.28, 0.0), 4)
@@ -584,6 +586,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var nick := []      # the wind has been at its hems: here a bite, there hardly anything
 		for j in parts + 1:
 			nick.append([1.0 - 0.34 * pow(rng.randf(), 3.0), 1.0 - 0.34 * pow(rng.randf(), 3.0)])
+		var hem := func(t: float) -> Color:      # one colour where two pieces meet, or the flag comes out in strips
+			return shade(FLAG.lerp(Color(0.34, 0.27, 0.33, 0.9), 0.16 + 0.34 * t).lerp(Color(0.44, 0.31, 0.20, 0.5), burnt * smoothstep(0.55, 1.0, t)), k0)
 		for j in parts:
 			var t0 := float(j) / parts
 			var t1 := (j + 1.0) / parts
@@ -594,8 +598,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
 				var rib0 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t0))
 				var rib1 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t1))
-				var hem0 := shade(FLAG.lerp(Color(0.34, 0.27, 0.33, 0.9), 0.16 + 0.34 * t0), k0)
-				var hem1 := shade(FLAG.lerp(Color(0.44, 0.31, 0.20, 0.5), burnt) if j == parts - 1 else FLAG.lerp(HEM, 0.08), k0)
+				var hem0: Color = hem.call(t0) as Color
+				var hem1: Color = hem.call(t1) as Color
 				var a := [droop * t0 * t0, maxf(t0 * long, 0.012), rib0]
 				w0 += droop * t0 * t0
 				var b := [w0, maxf(t0 * long, 0.012), hem0]

@@ -415,6 +415,85 @@ static func wattle_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int,
 			_solid(tm, a, b, 0.95)
 
 
+## Dry wall, knee to hip high, of whatever the plough has turned up: the big ones at the foot, gaps, a stretch that has come down.
+static func stone_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	for k in pts.size() - 1:
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[k + 1]
+		var long := a.distance_to(b)
+		if long < 0.4:
+			continue
+		var turn := -rad_to_deg((b - a).angle())
+		var side := (b - a).normalized().orthogonal()
+		var slip := r.randf() * long if long > 5.0 else -9.0      # here it gave way
+		for row in 4:
+			var x := -0.13 * (row % 2)
+			while x < long:
+				var w := r.randf_range(0.26, 0.44) if r.randf() < 0.6 else r.randf_range(0.44, 0.72 - 0.08 * row)
+				var t := clampf((x + w * 0.5) / long, 0.0, 1.0)
+				x += w * 0.96
+				var low := smoothstep(1.3, 0.2, absf(t * long - slip))
+				if float(row) > 3.2 - 2.6 * low + r.randfn(0, 0.35):
+					continue
+				var p := a.lerp(b, t) + side * r.randfn(0, 0.025)
+				Stones.block(tm, Kit.on(h, p.x, p.y, 0.07 + row * 0.205 + r.randfn(0, 0.014)), Vector3(w * 1.05, 0.25 * r.randf_range(0.85, 1.25), 0.46 - row * 0.055 + r.randf_range(-0.05, 0.08)),
+					["field_stone", "field_stone", "ancient_cut", "boulder"][r.randi() % 4], Vector3(r.randfn(0, 5), turn + r.randfn(0, 7), r.randfn(0, 5)), 3, 0.19)
+		for q in 7 if slip > 0.0 else 0:
+			var s := r.randf_range(0.18, 0.42)
+			var p := a.lerp(b, clampf((slip + r.randfn(0, 0.6)) / long, 0.0, 1.0)) + side * (r.randf_range(0.35, 1.0) * (1.0 if r.randf() < 0.7 else -1.0))
+			Stones.block(tm, Kit.on(h, p.x, p.y, s * 0.10), Vector3(s, s * 0.6, s * 0.8), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 3, 0.2)
+		var n := ceili(long / 3.0)
+		for q in n:
+			_solid(tm, Kit.on(h, a.lerp(b, float(q) / n).x, a.lerp(b, float(q) / n).y), Kit.on(h, a.lerp(b, (q + 1.0) / n).x, a.lerp(b, (q + 1.0) / n).y), 0.85, 0.42)
+
+
+## Oars set in the ground blade up, as they stand in a boat-house, with old hawsers run from one to the next and cork floats left on them.
+static func oar_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	var posts := _walk(pts, 2.3, r)
+	var was := []
+	for k in posts.size():
+		var at := Kit.on(h, posts[k].x, posts[k].y)
+		var to: Vector2 = posts[mini(k + 1, posts.size() - 1)] - posts[maxi(k - 1, 0)]
+		var along := Vector3(to.x, 0, to.y).normalized()
+		var tip := Vector3(r.randfn(0, 0.13), r.randf_range(1.45, 2.15), r.randfn(0, 0.13))
+		if k % 5 == 3:      # a stout stake, where the oars ran out
+			Kit.limb(tm, [at - Vector3(0, 0.35, 0), at + tip * 0.35, at + tip * 0.66], 0.062, 0.046, "timber_old", seed_value + k * 3, 9, 0.16, 0.4)
+		else:
+			oar(tm, at - Vector3(0, 0.30, 0), at + tip, seed_value + k * 3, along.cross(Vector3.UP), ["", "weathered_red", "", "", ""][r.randi() % 5])
+		var on := [0.34, 0.68, 1.02].map(func(y: float) -> Vector3: return at + tip * (y / tip.y) + Vector3(0, r.randfn(0, 0.03), 0))
+		if k > 0:
+			_solid(tm, Kit.on(h, posts[k - 1].x, posts[k - 1].y), at, 1.1)
+			for row in 3:
+				if row == 1 and r.randf() < 0.10:
+					continue      # parted
+				var line := Kit.rope(tm, was[row], on[row], r.randf_range(0.03, 0.12), 0.013, "rope", 7)
+				if row == 2 and r.randf() < 0.55:
+					var p: Vector3 = line[r.randi_range(2, line.size() - 3)]
+					J.turned(tm, p - Vector3(0, 0.05, 0), [Vector2(0.018, -0.075), Vector2(0.052, -0.055), Vector2(0.062, 0.0), Vector2(0.050, 0.055), Vector2(0.018, 0.075)], 9, "timber_old")
+		for row in 3:
+			Stall.lash(tm, on[row], tip.normalized(), 0.046, r, 3, 0.010, false)
+		was = on
+
+
+## What the scythe never reaches: dock, nettles and long grass against a fence.
+static func weeds(tm: TownMesh, h: Callable, pts: Array, seed_value: int, tint: Color) -> void:
+	var r := J.dice(seed_value)
+	var drift := r.randf() * 50.0
+	for k in pts.size() - 1:
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[k + 1]
+		var side := (b - a).normalized().orthogonal()
+		for q in int(a.distance_to(b) * 2.6):
+			var t := r.randf()
+			var x := drift + k * 7.0 + t * a.distance_to(b)
+			if sin(x * 0.9) + 0.6 * sin(x * 2.3) + r.randfn(0, 0.5) < 0.1:      # in beds, with gaps a boot has made
+				continue
+			var p := a.lerp(b, t) + side * r.randfn(0.0, 0.26)
+			tm.herb(["tussock", "meadow", "nettle", "dock", "meadow", "tussock", "spikes"][r.randi() % 7], Kit.on(h, p.x, p.y, -0.03), r.randf_range(0.45, 1.05), r.randf() * TAU, tint)
+
+
 static func _hurdle(tm: TownMesh, w: float, tall: float, r: RandomNumberGenerator) -> void:
 	var stakes := maxi(roundi(w / 0.34), 3)
 	for k in stakes + 1:

@@ -20,7 +20,7 @@ void vertex() {
 
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 // how high the bark stands: long scales, split from one another and broken across
-float scales(vec2 p, out float own) {
+float scales(vec2 p, float px, out float own) {
 	p.x += 0.030 * (sn_noise(p * vec2(17.0, 3.0) + 50.0) - 0.5);      // broad scales beside narrow ones
 	p.x += 0.034 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5) + 0.010 * (sn_noise(p * vec2(40.0, 26.0)) - 0.5);
 	float col = p.x / 0.027;
@@ -31,8 +31,19 @@ float scales(vec2 p, out float own) {
 	own = sn_hash(vec2(i, j));
 	float gx = min(fract(col), 1.0 - fract(col)) * 0.027;
 	float gy = min(fract(y), 1.0 - fract(y)) * 0.15;
-	float gap = min(gx, gy * (own > 0.4 ? 0.9 : 3.0) + 0.0012 * step(own, 0.75));      // split lengthwise, only cracked across
-	return smoothstep(0.0006, 0.0085, gap + 0.004 * (sn_noise(p * vec2(90.0, 34.0)) - 0.5)) * (0.72 + 0.28 * own);
+	float gap = min(gx, gy * (own > 0.4 ? 0.9 : 3.0) + 0.0012 * step(own, 0.75) + px);      // split lengthwise, only cracked across
+	return smoothstep(0.0006, 0.0085 + 1.6 * px, gap + 0.004 * (sn_noise(p * vec2(90.0, 34.0)) - 0.5)) * (0.72 + 0.28 * own);
+}
+
+// where the bark has come away: smooth wood beneath, with a broken rim round it
+float gone_at(vec2 p) {
+	return sn_noise(p * vec2(5.5, 3.2) + 71.0) * 0.7 + sn_noise(p * vec2(23.0, 13.0) + 5.0) * 0.3;
+}
+
+float bark_high(vec2 p, float px) {
+	float own;
+	float h = scales(p, px, own);
+	return mix(h, 0.30, smoothstep(0.705, 0.735, gone_at(p)));
 }
 
 void fragment() {
@@ -41,18 +52,20 @@ void fragment() {
 	float near = 1.0 - smoothstep(0.004, 0.016, px);
 	vec3 c;
 	float h;
+	vec2 rise;      // how much higher one pixel to the right, and one down
 	if (bark > 0.5) {
 		float own;
-		h = scales(UV, own);
+		h = scales(UV, px, own);
 		float fibre = sn_noise(UV * vec2(260.0, 30.0));
 		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.74, 0.34 + 0.66 * h, near));
 		c *= 0.84 + 0.32 * mix(0.5, fibre, near);
-		// where the bark has come away: smooth wood beneath, gone grey-brown, with a pale broken rim round it
-		float gone = sn_noise(UV * vec2(5.5, 3.2) + 71.0) * 0.7 + sn_noise(UV * vec2(23.0, 13.0) + 5.0) * 0.3;
+		float gone = gone_at(UV);
 		float bare = smoothstep(0.705, 0.735, gone);
 		c = mix(c, c * 1.15, smoothstep(0.675, 0.705, gone) * (1.0 - bare));
 		c = mix(c, vec3(0.235, 0.187, 0.138) * (0.80 + 0.36 * sn_noise(UV * vec2(120.0, 7.0))), bare);
 		h = mix(h, 0.30, bare);
+		// worked out at the pixel itself: dFdx(h) is one number for four pixels, and bark came out in little squares
+		rise = near > 0.0 ? vec2(bark_high(UV + dFdx(UV), px), bark_high(UV + dFdy(UV), px)) - h : vec2(0.0);
 		c = mix(c, c * vec3(1.16, 1.00, 0.78), smoothstep(0.45, 0.7, sn_noise(UV * 7.0)));
 		c = mix(c, vec3(0.30, 0.33, 0.25) * (0.6 + 0.5 * own), 0.55 * h * smoothstep(0.60, 0.74, sn_fbm(UV * 9.0 + 30.0)));      // grey-green where it lay north
 	} else {
@@ -72,13 +85,14 @@ void fragment() {
 			c = mix(c, c * vec3(1.20, 1.05, 0.80), smoothstep(0.42, 0.66, age));
 		}
 	}
+	if (bark < 0.5) rise = vec2(dFdx(h), dFdy(h)) * (1.0 - smoothstep(0.0008, 0.0026, px));
 	// the relief, from the height itself
 	vec3 vx = dFdx(VERTEX);
 	vec3 vy = dFdy(VERTEX);
 	vec3 r1 = cross(vy, NORMAL);
 	vec3 r2 = cross(NORMAL, vx);
 	float det = dot(vx, r1);
-	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * (bark > 0.5 ? 0.0042 : 0.0016) * near;
+	vec3 grad = sign(det) * (rise.x * r1 + rise.y * r2) * (bark > 0.5 ? 0.0042 : 0.0016) * near;
 	NORMAL = normalize(max(abs(det), 1e-9) * NORMAL - clamp(grad, vec3(-abs(det)), vec3(abs(det))));
 	v_paint = h;
 	ALBEDO = c;

@@ -10,6 +10,8 @@ uniform int kind = 0;
 uniform vec3 tone : source_color = vec3(0.36, 0.325, 0.28);
 uniform vec3 other : source_color = vec3(0.335, 0.325, 0.315);      // what some of them lean to
 uniform float soot = 0.0;
+uniform float grown = 0.0;      // out of doors for a lifetime: lichen, moss, rain
+uniform float mud = 0.0;        // in the lowest course
 
 varying vec3 v_w;
 varying vec3 v_wn;
@@ -52,6 +54,20 @@ void fragment() {
 		h = lump * 0.55 + grit * 0.25 * near - pit * 0.35 * near - bed * 0.10 * step(0.55, b);
 		float black = clamp(soot * (0.55 + 0.9 * broad) + 0.10 * smoothstep(0.6, 0.3, lump), 0.0, 0.92);
 		c = mix(c, vec3(0.022, 0.018, 0.015), black);
+		if (grown > 0.0) {
+			float fleck = on_face(w, k, 38.0);
+			float vein = 1.0 - smoothstep(0.0, 0.05, abs(on_face(w, k, 6.5) - 0.5));      // a crack that holds dirt
+			c *= 1.0 - 0.34 * grown * vein * smoothstep(0.45, 0.60, lump);
+			c *= mix(1.0, 0.70 + 0.60 * fleck, 0.55 * grown);
+			float rain = smoothstep(0.50, 0.76, on_face(v_w * vec3(1.0, 0.10, 1.0), k, 9.0)) * (1.0 - clamp(v_wn.y, 0.0, 1.0));
+			c = mix(c, c * vec3(0.58, 0.57, 0.52), rain * 0.6 * grown);
+			float crust = smoothstep(0.595, 0.66, broad * 0.45 + on_face(v_w, k, 29.0) * 0.35 + grit * 0.20);
+			c = mix(c, mix(vec3(0.34, 0.35, 0.26), vec3(0.40, 0.31, 0.11), step(0.72, sn_hash(vec2(id, 29.0)))) * (0.78 + 0.44 * grit), crust * 0.52 * grown);
+			float moss = smoothstep(0.52, 0.68, on_face(v_w, k, 3.1) * 0.5 + lump * 0.3 + 0.30 * clamp(v_wn.y, 0.0, 1.0) + 0.16 * mud);
+			c = mix(c, vec3(0.105, 0.135, 0.035) * (0.55 + 0.9 * dust + 0.3 * grit), moss * 0.85 * grown);
+			c = mix(c, vec3(0.135, 0.090, 0.055) * (0.7 + 0.6 * lump), mud * smoothstep(0.30, 0.62, on_face(v_w, k, 4.3) * 0.6 + lump * 0.4));
+			h = h * 1.9 - 0.30 * vein * near + 0.25 * moss * dust * near;
+		}
 	} else if (kind == 1) {
 		c = tone * (0.72 + 0.56 * lump) * (0.86 + 0.28 * mix(0.5, grit, near));
 		h = lump * 0.5 + grit * 0.4 * near;

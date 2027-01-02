@@ -392,6 +392,10 @@ const HEARTHS := {
 	"fieldstone_dark": {"tone": Color(0.359, 0.328, 0.294), "other": Color(0.342, 0.328, 0.321)},
 	"fieldstone_pale": {"tone": Color(0.467, 0.427, 0.365), "other": Color(0.439, 0.416, 0.376)},
 	"fieldstone_sooty": {"tone": Color(0.376, 0.336, 0.291), "soot": 0.38},
+	"wallstone": {"tone": Color(0.455, 0.425, 0.375), "other": Color(0.395, 0.400, 0.395), "grown": 0.85},      # the foot of a house (hull_home.gd)
+	"wallstone_dark": {"tone": Color(0.375, 0.352, 0.318), "other": Color(0.335, 0.338, 0.335), "grown": 0.9},
+	"wallstone_pale": {"tone": Color(0.520, 0.480, 0.410), "other": Color(0.475, 0.460, 0.420), "grown": 0.7},
+	"wallstone_low": {"tone": Color(0.375, 0.345, 0.300), "other": Color(0.335, 0.330, 0.315), "grown": 1.0, "mud": 0.55},
 	"clay_joint": {"kind": 1, "tone": Color(0.300, 0.258, 0.205)},
 	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
 	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},

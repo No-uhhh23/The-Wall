@@ -34,6 +34,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - A field's `rocks` (`SOWN`, [x, z, radius]) are ploughed round; the fence follows `lean`. `_great_stone` draws the stone itself.
 - `HomeBits.light`: lamps and fires indoors cast shadows, or they light the grass outside through the floor; gone beyond 25 m. A flat piece that must stop such a light needs many corners (the shadow is drawn bent), see the unseen board under each cabin in `deck_home.gd`.
 - `weathered_wood` with `age` under 0.3 (everything kept indoors, west homes too) shows year rings and fine pores instead of ridges. Cabin walls: `cabin_wall`. Hull homes: even seeds wear a sail (`_sailcloth`), odd ones a `_lean_to`.
+- Fences in `SOWN`: `rib`, `wattle`, `stone` (`Farm.stone_fence`, dry wall of field stones), `oars` (`Farm.oar_fence`); `Farm.weeds` lets things grow along them. `_nook`: each farm's corner for work, hurdles against the wind with its own things.
+  The eighth field is the leaf-weaver's kitchen plot. Sail leaves 4 to 6 are young, torn and very large.
+- Relief in a shader from `dFdx(height)` comes out in squares of 2 x 2 pixels as soon as the grain is finer than that: `weathered_wood` lets each size of ridge go in time (`stand`), `firewood` works the height out at the pixel's own neighbours.
+- `wallstone*` (HEARTHS, `grown`, `mud`): house stone out of doors, with lichen, moss and mud.
+- The picture tools do not smooth edges, the game does (FSR 2). Take pictures at twice the size and halve them, or critics score jagged edges the player never sees. `reach_place_shots` also leaves out planted weeds and the far trees.
 - `reach_test` can call the first spot west "no ground" when the computer is busy: it looks before the ground is loaded. Run it alone.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.

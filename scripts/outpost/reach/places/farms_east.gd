@@ -28,10 +28,10 @@ const SOWN := [
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12, "rocks": [Vector3(4.2, 3.4, 2.5), Vector3(-6.0, -4.5, 1.5)]}, "rib", 1.6, [0, 0.55, 2.9]],
-	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "wattle", 1.1, [0, -0.35, 2.3]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "stone", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.38}, "rib", 1.5, [0, 0.45, 2.8]],
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "oars", 1.2, [0, -0.30, 2.4]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.86, "turn": 9.0, "lean": 0.10}, "wattle", 0.8, [0, 0.10, 1.9]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
@@ -101,10 +101,8 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 			Farm.masts(tm, h, e[1])
 		var how: Array = SOWN[e[2]]
 		var round_: Array = Farm.round_field(e[1], how[3], how[4])
-		if how[2] == "rib":
-			Farm.rib_fence(tm, h, round_[0], 5200 + e[2] * 1000)
-		else:
-			Farm.wattle_fence(tm, h, round_[0], 5200 + e[2] * 1000)
+		{"rib": Farm.rib_fence, "wattle": Farm.wattle_fence, "stone": Farm.stone_fence, "oars": Farm.oar_fence}[how[2]].call(tm, h, round_[0], 5200 + e[2] * 1000)
+		Farm.weeds(tm, h, round_[0], 5300 + e[2] * 1000, TURF[k][0])
 		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0, 66.0][e[2]])
 	_edges(k, h)
 	Crops.meshes("wild_tuft")
@@ -346,11 +344,71 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		3:
 			W.bucket(tm, at, false)
 			W.basket(tm, at + Vector3(0.7, 0, -0.3), "cloth", r, 1.2)
+	_nook(tm, h, k)
 	_sawhorse(tm, h, k, (YARD[k][0] as Vector2).lerp(YARD[k][1], 0.5) + [Vector2(0.3, 1.9), Vector2(-0.2, 1.7), Vector2(-0.6, 1.5), Vector2(0.5, 2.0)][k], 4990 + k * 20)
 	for q in 4:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
 		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.35, 0.75)
 		Kit.limb(tm, [p, p + d * 0.5 + Vector3(d.z, 0.03, -d.x) * r.randfn(0, 0.12), p + d], 0.030, 0.014, "timber_old", 4950 + k * 10 + q, 6, 0.2)
+
+
+## The corner they work in: hurdles against the wind, and what gets leaned, stacked and dropped there.
+const NOOK := [[Vector2(3.6, -19.5), Vector2(5.9, -20.0), Vector2(8.7, -19.5)], [Vector2(8.2, -19.2), Vector2(10.4, -18.9), Vector2(12.2, -17.5)],
+	[Vector2(7.0, -14.7), Vector2(9.4, -15.2), Vector2(12.0, -14.6)], [Vector2(1.9, -20.0), Vector2(4.3, -20.6), Vector2(7.0, -20.2)]]
+static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
+	var r := J.dice(5900 + k)
+	var c := ReachPlaces.at("farm_e%d" % k)
+	var line: Array = NOOK[k].map(func(p: Vector2) -> Vector2: return c + p)
+	Farm.wattle_fence(tm, h, line, 5910 + k, 1.25)
+	Farm.weeds(tm, h, line.map(func(p: Vector2) -> Vector2: return p + Vector2(0, -0.35)), 5920 + k, TURF[k][0])
+	var on := func(t: float, out: float, up := 0.0) -> Vector3:      # t 0..2 along the hurdles, metres out from them on the yard's side
+		var a: Vector2 = line[mini(int(t), 1)]
+		var b: Vector2 = line[mini(int(t), 1) + 1]
+		var p := a.lerp(b, t - mini(int(t), 1))
+		var n := -(b - a).normalized().orthogonal()
+		return Kit.on(h, p.x + n.x * out, p.y + n.y * out, up)
+	# long things lean where there is something to lean on
+	for q in 4:
+		var t := 0.16 + 0.10 * q + r.randfn(0, 0.02)
+		var foot: Vector3 = on.call(t, 0.55 + r.randfn(0, 0.06), -0.02)
+		var head: Vector3 = on.call(t + r.randfn(0.05, 0.10), -0.02, r.randf_range(1.24, 1.34))
+		var end := foot + (head - foot) * r.randf_range(1.15, 1.7)
+		if q == 1:
+			Farm.oar(tm, foot, end, 5930 + k * 9, Vector3.UP, ["", "weathered_red"][k % 2])
+		else:
+			Kit.limb(tm, [foot, foot.lerp(end, 0.5) + Vector3(0, -0.02, 0), end], r.randf_range(0.030, 0.042), 0.022, "timber_old", 5931 + k * 9 + q, 8, 0.10, 0.25)
+	# firewood stacked dry along the foot
+	var a0: Vector3 = on.call(1.2, 0.32)
+	var a1: Vector3 = on.call(1.8, 0.32)
+	var d := (a1 - a0).normalized()
+	var yaw := atan2(-d.z, d.x) + PI * 0.5
+	for row in 5 if k != 1 else 3:
+		for q in 7:
+			if float(row) > 4.4 - 0.55 * absf(q - 2.5) + r.randfn(0, 0.3):
+				continue
+			var p: Vector3 = a0 + d * ((q + 0.5 * (row % 2)) * 0.205) + Vector3(0, 0.055 + row * 0.100, 0) + d.cross(Vector3.UP) * r.randfn(0, 0.03)
+			if r.randf() < 0.35:
+				_round(tm, p, yaw + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.26), r.randf_range(0.062, 0.086), r, false)
+			else:
+				_billet(tm, p, yaw + r.randfn(0, 0.06), r.randfn(0, 0.03), r.randf_range(0.18, 0.26), r.randf_range(0.095, 0.13), r.randfn(0, 0.14) + (PI if r.randf() < 0.4 else 0.0), r, false)
+	match k:      # each has its own trade
+		0:      # flag reeds to be split and bound
+			W.sack(tm, on.call(0.66, 0.55), 20.0, "hessian", 1.0)
+			W.basket(tm, on.call(0.90, 0.62), "cloth", r, 1.3)
+		1:      # pegs and ropes for the gourds
+			W.rope_coil(tm, on.call(0.70, 0.60), 0.28, 6)
+			W.rope_coil(tm, on.call(0.94, 0.72), 0.20, 4)
+			for q in 9:
+				var p: Vector3 = on.call(1.0 + r.randfn(0, 0.07), 1.05 + r.randfn(0, 0.14), 0.03)
+				var s := Vector3.RIGHT.rotated(Vector3.UP, r.randfn(0.6, 0.5)) * 0.24
+				Kit.limb(tm, [p - s, p + s], 0.022, 0.012, "timber_old", 5970 + q, 6, 0.1)
+		2:      # yards for the next leaves
+			Things.boards(tm, on.call(0.86, 1.05), rad_to_deg(yaw) + 90.0, 0.6, 2, 1.7, 5975)
+			W.rope_coil(tm, on.call(0.60, 0.62), 0.22, 5)
+		3:
+			F.barrel(tm, on.call(0.70, 0.55), false)
+			W.sack(tm, on.call(0.95, 0.52), -14.0, "hessian", 0.95)
+	Things.chips(tm, on.call(1.0, 1.5), 1.5, 70, 5980 + k)
 
 
 ## Two crossed pairs of legs with a pole laid in them, half sawn through; what has come off it lies underneath.
@@ -631,6 +689,10 @@ static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
 	Farm.figurehead(tm, _at(h, 2, 3.8, 6.0), 250.0, 4340)
 	Farm.plough(tm, _at(h, 2, -14.4, -8.8), 12.0, 4330)
 	_clearing(tm, h, _at(h, 2, 3.6, 15.6), 4350)
+	for q in 16:      # old leaves lie where they blew down: under the fence, round the mast, in the grass
+		var p := Vector2(r.randf_range(-20.0, 6.0), r.randf_range(-7.4, -4.9)) if q < 8 else Vector2(r.randf_range(3.2, 6.4), r.randf_range(-6.0, 13.0)) if q < 12 else Vector2(r.randf_range(1.0, 9.0), r.randf_range(-13.5, -6.0))
+		var flat := Kit.on(h, ReachPlaces.at("farm_e2").x + p.x, ReachPlaces.at("farm_e2").y + p.y, 0.035)
+		_note(2, "cutleaf", Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.BACK, PI * 0.5 + r.randfn(0, 0.05)).scaled(Vector3(0.7, 1.0, 1.0) * r.randf_range(0.34, 0.62)), flat))
 	var coil := _at(h, 2, 7.4, -8.2)
 	W.rope_coil(tm, coil, 0.25, 5)
 	# behind the house: bees, rain off the roof, and whatever was being done when the light went
