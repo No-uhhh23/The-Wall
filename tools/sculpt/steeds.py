@@ -92,22 +92,6 @@ class Steed(Beast):
     def bell(s, at, r, bones, col=BRASS):
         at = A(at); s.tube([tuple(at) + (r * .35,), tuple(at - [0, r * .35, 0]) + (r * .75,), tuple(at - [0, r * 1.3, 0]) + (r * .85,), tuple(at - [0, r * 1.9, 0]) + (r * 1.15,)], bones, dark(col, .15), light(col, .05), METAL, sides=10, n=8); s.ball(at - [0, r * 2.05, 0], r * .32, bones, dark(col, .5), METAL, seg=6, rings=4)
 
-    def lock(s, rows, bones, col, tip, sides=5, n=10, up=(1, 0, 0), flat=.8, soft=None, split=True):
-        """A lock of mane or tail: a handful of fine ribbons that leave the skin side by side, wave a little each in its own way and run together to the tip.
-        steed_hair.gdshader cuts every ribbon into single hairs."""
-        R_ = A(rows); w_ = R_[:, 3].max(); K = max(7, n + 3); r = s.rng; S_ = spline(R_, K)[:, :3]; t = np.linspace(0, 1, K); S_[1:-1] = (S_[:-2] + 2 * S_[1:-1] + S_[2:]) / 4
-        T = np.gradient(S_, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; ln = np.linalg.norm(np.diff(S_, axis=0), axis=1).sum(); o_ = unit(A(soft if soft is not None else up)); X = np.cross(T, o_); X /= np.linalg.norm(X, axis=1)[:, None] + 1e-9; Y = np.cross(X, T)
-        m = 5 if split and w_ > .009 else 2; turn, beat = r.uniform(0, 6.28), r.uniform(.8, 1.5); ids = np.repeat(np.arange(K), 2); edge = np.tile([0., 1.], K); I = np.array([q for k in range(K - 1) for q in ((2 * k, 2 * k + 1, 2 * k + 2), (2 * k + 1, 2 * k + 3, 2 * k + 2))])
-        for j in range(m):
-            a = r.uniform(0, 6.28); q = w_ * (r.random() ** .5) * (.95 if m > 2 else .4); stray = 2.2 if r.random() < .12 else 1.; reach = r.uniform(.78, 1.06); ph = turn + r.normal() * .7; amp = (ln * .030 * t ** 1.3 * stray)[:, None]; go = (1 - .62 * t)[:, None] * q
-            C = S_[0] + (S_ - S_[0]) * reach + X * (np.cos(a) * go + amp * np.sin(6.28 * beat * t + ph)[:, None]) + Y * (np.sin(a) * go * .7 + amp * .6 * np.cos(6.28 * beat * 1.15 * t + ph)[:, None])
-            b = r.normal() * .55; W = X * np.cos(b) + Y * np.sin(b); wide = w_ * (.60 if m > 2 else .85) * r.uniform(.75, 1.2) * (.55 + .45 * np.minimum(t * 5, 1)) * (1 - .66 * t ** 1.4)
-            P = C[ids] + W[ids] * ((edge * 2 - 1) * wide[ids])[:, None]; N = Y * np.cos(b) - X * np.sin(b); N = N * np.sign((N * Y).sum(1))[:, None]; N = (N * .35 + o_ * .55)[ids] + W[ids] * ((edge * 2 - 1) * .32)[:, None]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
-            sh = r.uniform(.80, 1.14); L = t[ids]; c = np.clip((A(col)[:3] * (1 - L)[:, None] ** 1.2 + A(tip)[:3] * (1 - (1 - L) ** 1.2)[:, None]) * sh, 0, 1)
-            bb = (lambda v: bones(int(round(ids[v] / (K - 1) * (n - 1))) * sides)) if callable(bones) else bones
-            s.mesh(P, N, I, bb, col, 12, along=L * ln, cols=c, surf="hair"); d = s.solid["hair"][-1]; d["open"] = edge.copy(); d["UV"] = np.column_stack([L, np.full(len(L), np.clip(round(wide.max() * 2 / .0024), 4, 14) + r.uniform(.02, .98))])
-        s.meta["strands"] = True
-
     def on_skin(s, p):
         """The weights of the skin nearest p, so that what lies on it stays on it."""
         i = int(np.argmin(((s.P - A(p)) ** 2).sum(1))); keys = list(s.pivots); return {keys[b]: float(w) for b, w in zip(s.B[i], s.W[i]) if w > .01}

@@ -18,7 +18,7 @@ class Quad(Beast):
         else:
             s.K = [V3(x, H * 1.05, hz), V3(x * 1.08, H * .62, hz + .17 * H), V3(x, H * .29, hz - .19 * H), V3(x, 0, hz - .10 * H)]
         p = s.pivot; p("body", "", (0, s.y0, 0))
-        nb = V3(0, s.y0 + s.by * g("neck_y", .35), s.bz * .80); s.NB = nb; s.P0 = nb + V3(0, s.nk * g("neck_up", .55), s.nk * g("neck_out", .85))
+        nb = V3(0, s.y0 + s.by * g("neck_y", .35), s.bz * g("neck_z", .80)); s.NB = nb; s.P0 = nb + V3(0, s.nk * g("neck_up", .55), s.nk * g("neck_out", .85))
         p("neck", "body", nb); p("head", "neck", s.P0)
         for t, J in (("f", s.F), ("h", s.K)):
             for sd, sg in (("l", -1), ("r", 1)):

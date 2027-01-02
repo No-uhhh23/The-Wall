@@ -28,7 +28,7 @@ class Bones:
     """rows: (ours from, ours to, grown from, grown to, radius, scale across). ours (x, y, f); grown (x, y, z)."""
     def __init__(s, rows): s.rows = [(A(a), A(b), A(c), A(d), r, k) for a, b, c, d, r, k in rows]
 
-    loose = 1.75
+    loose = 1.75; low = (1.02, .90)      # below this height the thick rows (the trunk) let go, or a leg would hang there twice
 
     def back(s, q):
         """Our points into the grown body, the scale there, and how far each lies beyond every limb (> 0: some other limb's skin)."""
@@ -36,7 +36,7 @@ class Bones:
         for a, b, c, d, r, k in s.rows:
             u = (b - a)[1:]; L = np.linalg.norm(u); u = u / L; n = A([-u[1], u[0]]); v = (d - c)[[1, 0]]; M = np.linalg.norm(v); v = v / M; m = A([-v[1], v[0]])
             e = q[:, 1:] - a[1:]; t = e @ u; o = e @ n; tc = np.clip(t / L, 0, 1); dist = np.sqrt((t - tc * L) ** 2 + o ** 2 + (q[:, 0] - (a[0] + (b[0] - a[0]) * tc)) ** 2)
-            free = np.minimum(free, dist - r * s.loose + (ss(1.02, .90, q[:, 1]) * .5 if r >= .28 else 0)); p = c[[1, 0]] + np.outer(t / L * M, v) + np.outer(o / k, m); W.append(-5. * dist / r); X.append(np.stack([p[:, 1], p[:, 0], c[2] + (d[2] - c[2]) * tc + (q[:, 0] - (a[0] + (b[0] - a[0]) * tc)) / k], 1)); K.append(k)
+            free = np.minimum(free, dist - r * s.loose + (ss(*s.low, q[:, 1]) * .5 if r >= .28 else 0)); p = c[[1, 0]] + np.outer(t / L * M, v) + np.outer(o / k, m); W.append(-5. * dist / r); X.append(np.stack([p[:, 1], p[:, 0], c[2] + (d[2] - c[2]) * tc + (q[:, 0] - (a[0] + (b[0] - a[0]) * tc)) / k], 1)); K.append(k)
         W = np.stack(W, 1); W = np.exp(W - W.max(1)[:, None]); W /= W.sum(1)[:, None]; return np.einsum('ij,jik->ik', W, np.stack(X)), W @ A(K), free
 
 
@@ -47,7 +47,7 @@ def dress(s, skin, bones, H, own=(), keep=lambda q: np.zeros(len(q)), head=None)
         whole, s.parts = s.parts, [p for p in s.parts if p[0].startswith(own)]; ax, F = old(h, lo, hi); s.parts = whole
         for i, x in enumerate(ax[0]):
             g = np.stack(np.meshgrid([abs(x)], ax[1], ax[2], indexing='ij'), -1).reshape(-1, 3); p, k, free = bones.back(g); d = np.maximum(skin(p) * k, free)
-            d = np.maximum(d, keep(g)) if head is None else head(g, np.maximum(d, keep(g))).reshape(F.shape[1:]); f = F[i]; w = np.maximum(.03 - np.abs(f - d), 0) / .03; F[i] = np.minimum(f, d) - w * w * .03 * .25
+            d = np.maximum(d, keep(g)); d = (d if head is None else head(g, d)).reshape(F.shape[1:]); f = F[i]; w = np.maximum(.03 - np.abs(f - d), 0) / .03; F[i] = np.minimum(f, d) - w * w * .03 * .25
         return ax, F
     s.field = field
 
@@ -64,8 +64,15 @@ class Head:
         """Points of the grown head in our space; grown larger about one of them."""
         p = A(p); p = p if about is None else A(about) + (p - A(about)) * grow; e = p[:, :2] - s.a; return s.H.P + np.outer(e @ s.f * s.k, s.H.fd) + np.outer(e @ s.u * s.k, s.H.up) + np.outer(p[:, 2] * s.k, [1, 0, 0])
 
-    def __call__(s, q, d, top=.11):
+    at, slope, top, wide, holes, slit = 0., 1.5, .11, .212, (), None      # where the necks meet (in t), how fast that runs forward under the jaw; no skin above top or outside wide; balls taken out for the eyes (x, y, z, r); slit(p): < 0 in the mouth
+
+    def __call__(s, q, d):
         """Our field with this head on it: the two necks melt into each other behind the jaw."""
-        H = s.H; t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; w = ss(-.10, .10, t - 1.5 * np.maximum(-.10 - u, 0)); m = w > 0
-        if m.any(): p = s.into(q[m]); e = np.maximum(s.skin(p) * s.k, np.maximum(p[:, 1] - top, p[:, 2] - .212 - .5 * ss(.0, -.25, p[:, 1] + .10)) * s.k); d = d.copy(); d[m] = d[m] * (1 - w[m]) + e * w[m]
+        H = s.H; t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; w = ss(s.at - .10, s.at + .10, t - s.slope * np.maximum(-.10 - u, 0)); m = w > 0
+        if m.any():
+            p = s.into(q[m]); e = s.skin(p) * s.k
+            if s.top is not None: e = np.maximum(e, np.maximum(p[:, 1] - s.top, p[:, 2] - s.wide - .5 * ss(.0, -.25, p[:, 1] + .10)) * s.k)
+            for x, y, z, r in s.holes: e = np.maximum(e, (r - np.linalg.norm(p - A([x, y, z]), axis=1)) * s.k)
+            if s.slit: e = np.maximum(e, -s.slit(p) * s.k)
+            d = d.copy(); d[m] = d[m] * (1 - w[m]) + e * w[m]
         return d

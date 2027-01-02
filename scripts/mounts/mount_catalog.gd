@@ -73,7 +73,7 @@ const MOUNTS := [
 	{"id": "umbrel", "name": "Umbrel", "price": 0, "tag": "Fastest on the ground, and climbs", "hidden": true,
 		"blurb": "The night between stars, with paws. Nothing that runs is quicker, and a cliff is only more ground to it.",
 		"walk": 10.0, "gallop": 33.0, "jump": 10.0, "ability": "climb", "climb_speed": 11.0,
-		"look": {"id": "umbrel", "kind": "beast", "beast": "umbrel", "voice": "beast", "size": 1.7,
+		"look": {"id": "umbrel", "kind": "beast", "beast": "umbrel", "voice": "beast", "size": 1.7, "sleek": 0.7,
 			"colors": {"saddle": Color(0.13, 0.12, 0.17), "cloth": Color(0.17, 0.15, 0.33), "metal": Color(0.62, 0.65, 0.74)}}},
 	{"id": "hoarking", "name": "Hoarking", "price": 0, "tag": "Sure-footed, and leaps highest of all", "hidden": true,
 		"blurb": "Lord of First Snow. It has never gone round a mountain in its life. Hold on when it jumps.",
