@@ -5458,6 +5458,12 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Windows seen from the room (Jan 2, thread "Fix the windows in town houses")
+- The sill reaches 0.29 m into the room, curtains hang at 0.19: every kind (`RoomArt._draw_curtains`) ends a finger above it, short ones hang between the casings. Nothing may hang past the sill.
+- `UpperRooms._ledge` (behind the stairwell of jettied houses) is as high as the sills and is the sill of the windows over it; `Fittings.windows(b, shelf)` draws only what is left of a sill beside it. Goods stand between the windows.
+- Beds stand beside windows, or `SILL` out from the wall (`o.under` asks for that). A partition that meets an outer wall goes into `TownBuilding.wall_ends`: no curtain on that side.
+- Pictures of every window: `tests/window_shots.gd` (names, `--most`, `--out`; all houses 2 minutes). After moving furniture upstairs: `tests/stairs_walk_test.gd` and `tests/householders_test.gd`.
+
 ## Running on foot (Jan 1, thread "Make running look natural")
 - `scripts/characters/anim/run_gait.gd`: a running leg by where it is in its stride. On the ground the foot follows the floor (two-bone reach), in the swing hip and knee go through `KEYS`; `arm()` has the arms, `drop()` the hips. `CharacterLook._process` blends it over the walk from 2.4 m/s on (`runs`), jog to sprint over 4 to 8.5 m/s (`hard`). Same for townspeople and the player.
 - Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
