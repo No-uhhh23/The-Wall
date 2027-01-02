@@ -26,9 +26,12 @@ func _initialize() -> void:
 	var c: Control = Chart.new()
 	root.add_child(c)
 	await process_frame
+	MapSeen.all = true      # every drawing, as if all had been found
 	t = Time.get_ticks_msec()
 	c.show_beyond()
 	print("sheet laid out in %d ms" % (Time.get_ticks_msec() - t))
+	while c._drawings.any(func(d: Array) -> bool: return d[0].texture == null):
+		await process_frame
 	for v in views.split(";"):
 		var n := v.get_slice(":", 1).split_floats(",")
 		c.look(Vector2(n[0], n[1]), c.size.x / n[2])

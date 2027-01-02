@@ -7,8 +7,12 @@ extends RefCounted
 const NEAR := {"castle": 190.0}
 const ELSE := 90.0
 
+static var all := false      # only tests/ink_map_shots.gd
+
 
 static func has(nm: String) -> bool:
+	if all:
+		return true
 	for id: String in BeyondTowns.TOWNS:
 		if BeyondTowns.TOWNS[id].name == nm:
 			return BeyondTowns.is_found(id)

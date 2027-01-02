@@ -76,7 +76,7 @@ def draw(name, info):
     own = np.stack([nd.gaussian_filter(np.where(m, col[..., i], 0), 1.6 * u) for i in range(3)], -1)
     wt = nd.gaussian_filter(m.astype(float), 1.6 * u)[..., None]; own = own / np.maximum(wt, .05)
     l = (own @ [.3, .59, .11])[..., None]
-    tint = np.clip(own / np.maximum(l, .07), .35, 2.1)
+    tint = np.clip(own / np.maximum(l, .07), .4, 1.6)
     wash = PAPER * (1 + (tint - 1) * DOT["dye"]) * (.66 + .46 * soft(l, .02, .62))
     tone = 1.16 - .22 * soft(dark, .38, .50) - .20 * soft(dark, .62, .74) - .12 * soft(dark, .84, .95)
     wash = wash * tone[..., None] * (.95 + .1 * noise((H, W), 40 * u, 6))[..., None]

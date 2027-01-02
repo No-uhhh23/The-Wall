@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh5jbfpcdox43"
-path.bptc="res://.godot/imported/town.webp-df77751671b16a98a8fa3cf3bc9588f7.bptc.ctex"
+path.s3tc="res://.godot/imported/town.webp-df77751671b16a98a8fa3cf3bc9588f7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://art/map/town.webp"
-dest_files=["res://.godot/imported/town.webp-df77751671b16a98a8fa3cf3bc9588f7.bptc.ctex"]
+dest_files=["res://.godot/imported/town.webp-df77751671b16a98a8fa3cf3bc9588f7.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

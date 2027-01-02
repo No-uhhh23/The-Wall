@@ -4,9 +4,9 @@
   "x": 24.0,
   "z": -96.0,
   "left": -42.25,
-  "top": -131.0,
-  "wide": 84.45,
-  "high": 161.73
+  "top": -214.9,
+  "wide": 84.39,
+  "high": 245.63
  },
  "Candlewake": {
   "file": "candlewake",
@@ -67,9 +67,9 @@
   "x": -882.45,
   "z": 681.72,
   "left": -36.01,
-  "top": -39.18,
+  "top": -40.85,
   "wide": 73.5,
-  "high": 63.84
+  "high": 65.46
  },
  "Moonfall": {
   "file": "moonfall",
