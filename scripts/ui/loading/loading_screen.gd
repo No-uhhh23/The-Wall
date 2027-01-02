@@ -882,6 +882,7 @@ func _build(path: String, info: Dictionary) -> void:
 	_tips.shuffle()
 	_tip_at = 0
 	_tip_age = 0.0
+	_tip_tween = null      # the last showing's, cut off with its label, would count as running for ever
 	Controls.say(_tip_label, _tips[0])
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

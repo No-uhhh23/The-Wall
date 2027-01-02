@@ -103,7 +103,7 @@ func _on_move(_pos: Vector2, _rel: Vector2) -> void:
 
 func _tick(delta: float) -> void:
 	var target := mouse if t - _moved_at < 3.0 else _auto_light()
-	_light = _light.lerp(target, 1.0 - exp(-delta * (6.0 if t - _moved_at < 3.0 else 1.5)))
+	_light = _light.lerp(target, 1.0 - exp(-delta * (3.2 if t - _moved_at < 3.0 else 1.5)))
 	_flash = maxf(0.0, _flash - delta * 1.5)
 	set_lamp(_light, 0.2, 5.0)
 	for m in _motes:
@@ -119,7 +119,8 @@ func _tick(delta: float) -> void:
 	var beam := _beam()
 	for i in _crystals.size():
 		var c: Dictionary = _crystals[i]
-		c.glow = move_toward(c.glow, 0.45 if c.seen else 0.0, delta * 0.8)
+		var want := 1.0 if t - c.hit < 0.35 else (0.45 if c.seen else 0.0)      # swells and dies away, never blinks
+		c.glow = move_toward(c.glow, want, delta * (3.0 if want > c.glow else 0.6))
 		var was: bool = c.seen
 		c.seen = false
 		if not beam.is_empty():
@@ -290,10 +291,9 @@ func _draw_crystals(ci: CanvasItem, sc: float) -> void:
 
 func _ring(i: int, db: float) -> void:
 	var c: Dictionary = _crystals[i]
-	if t - c.hit < 0.5:
+	if t - c.hit < 0.8:
 		return
 	c.hit = t
-	c.glow = 1.0
 	note("bell", CRYSTALS[i][3], db)
 	_rung += 1
 	if _rung == 6:

@@ -206,22 +206,16 @@ float within(vec2 uv, vec2 a, vec2 b, vec2 soft) {
 	return k.x * k.y;
 }
 // The painting itself moving along `way` without end: two copies drift and take turns.
-vec3 stream(sampler2D tex, vec2 uv, vec2 way, float phase) {
-	float a = fract(phase);
-	float b = fract(phase + 0.5);
-	return mix(texture(tex, uv - way * (a - 0.5)).rgb, texture(tex, uv - way * (b - 0.5)).rgb, abs(a * 2.0 - 1.0));
-}
+// (Macros, not functions: the engine logs an error for every function that is handed TEXTURE.)
+#define stream(tex, at, way, phase) mix(texture(tex, (at) - (way) * (fract(phase) - 0.5)).rgb, texture(tex, (at) - (way) * (fract((phase) + 0.5) - 0.5)).rgb, abs(fract(phase) * 2.0 - 1.0))
 // Painted stars, each twinkling in its own time.
 // A star is a speck brighter than what lies around it.
-vec3 twinkle(sampler2D tex, vec3 col, vec2 uv, float where_to) {
-	if (where_to <= 0.0) { return col; }
-	vec2 e = vec2(0.0016, 0.0028);
-	vec3 round_it = texture(tex, uv + vec2(e.x, 0.0)).rgb + texture(tex, uv - vec2(e.x, 0.0)).rgb
-			+ texture(tex, uv + vec2(0.0, e.y)).rgb + texture(tex, uv - vec2(0.0, e.y)).rgb;
+vec3 sparkle(vec3 col, vec3 round_it, vec2 uv, float where_to) {
 	float star = smoothstep(0.07, 0.26, dot(col - round_it * 0.25, vec3(0.3333))) * where_to;
 	float own = noise(uv * vec2(190.0, 107.0)) * 40.0;
 	return col * (1.0 + star * (0.10 + 0.80 * sin(t * 1.5 + own)));
 }
+#define twinkle(tex, col, at, where_to) sparkle(col, texture(tex, (at) + vec2(0.0016, 0.0)).rgb + texture(tex, (at) - vec2(0.0016, 0.0)).rgb + texture(tex, (at) + vec2(0.0, 0.0028)).rgb + texture(tex, (at) - vec2(0.0, 0.0028)).rgb, at, where_to)
 vec3 lit(vec3 col, vec2 uv) {
 	float d = length((uv - lamp.xy) * vec2(1.7778, 1.0));
 	return col * (1.0 + lamp_color * lamp.z * exp(-d * lamp.w)) + lamp_color * lamp.z * 0.035 * exp(-d * lamp.w * 1.6);

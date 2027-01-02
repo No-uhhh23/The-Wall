@@ -156,7 +156,9 @@ func _tick(delta: float) -> void:
 		# left alone, the sun drifts slowly down toward the mesas and back up
 		_target = Vector2(_target.x + delta * 0.004, 0.5 + 0.2 * sin(t * 0.09 + 1.2))
 	_target = _target.clamp(Vector2(0.03, 0.06), Vector2(0.97, 0.82))
-	_sun = _sun.lerp(_target, 1.0 - exp(-delta * (3.5 if mouse_down else 0.8)))
+	# A heavy sun: however fast the hand, day never turns to night and back in a flash (tests/loading_flash_test.gd).
+	var step := (_target - _sun) * (1.0 - exp(-delta * (3.5 if mouse_down else 0.8)))
+	_sun += step.clamp(Vector2(-0.35, -0.17) * delta, Vector2(0.35, 0.17) * delta)
 	art_material.set_shader_parameter("sun", _sun)
 	var hour := int(_sun.y * 9.0)
 	if hour != _hour:
