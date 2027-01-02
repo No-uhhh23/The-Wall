@@ -29,6 +29,7 @@ uniform sampler2DArray keepers : filter_linear_mipmap_anisotropic;
 uniform sampler2D runes : filter_linear_mipmap;      // the ward's (ward.webp): its outer band is cut into the rock itself
 varying vec2 v_more;      // which picture (and behind the point how far it is to the ground, or from the ground to the wall), how deep in the dark of the passage
 instance uniform float own = 0.0;      // each gate's runes begin elsewhere
+instance uniform vec2 out_way = vec2(0.0, 1.0);      // which way the gate faces, x and z
 instance uniform float warded = 0.0;      // the runes of its ward shine on the stone beside them
 #endif
 
@@ -210,35 +211,59 @@ void fragment() {
 	vec2 from_keeper = vec2(abs(abs(UV.x - 0.5) * 10.24 - 3.28), 8.56 - UV.y * 8.96);
 	cut = mix(cut, vec4(0.5, 0.5, 0.5, 0.5), flank);
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
-	// The keepers in the jambs were rubbed smooth: the rough of the rock must not hide their faces.
-	float keeper = within || between ? 0.0 : smoothstep(0.56, 0.48, from_keeper.x) * smoothstep(0.30, 0.45, from_keeper.y) * smoothstep(3.50, 3.30, from_keeper.y) * (1.0 - fl);
-	int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
-	const int BARE[2] = {0x6112, 0x22102};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
-	if (((BARE[sd] >> door) & 1) == 1) keeper = 0.0;
-	bool figure = v_more.y < -0.5;      // the keeper's own body, not the niche behind it
-	float out_of = figure ? max(-1.0 - v_more.y, 0.0) * 0.5 : 0.0;      // how far it stands out of the niche's ground there, in metres
-	s.bump *= 1.0 - (figure ? 0.55 : 0.3) * keeper;
-	// What is finer than the body's own points, chisel marks, lids, locks of a beard, is in a picture of each kind.
-	if (keeper > 0.0) {      // (which of the eight stands here: as gates.keepers)
-		int kind = (door * 3 + door / 4 + sd * (door % 2)) % 4 + ((door * 7 / 3) % 2 == sd ? 4 : 0);
-		vec2 at = vec2(((UV.x - 0.5) * 10.24 - (sd == 1 ? 3.28 : -3.28) + 0.6) / 1.2, (3.25 - from_keeper.y + 0.35) / 3.4);
-		vec4 fine_cut = textureGrad(keepers, vec3(at, float(kind)), dFdx(UV) * vec2(10.24 / 1.2, 8.96 / 3.4), dFdy(UV) * vec2(10.24 / 1.2, 8.96 / 3.4));
-		float whole = figure ? smoothstep(0.3, 0.7, fine_cut.a) * (1.0 - flank) : 0.0;
-		cut.rg += (fine_cut.rg - 0.5) * whole;
-		cut.b = min(mix(0.52, cut.b, 0.6), mix(0.5, fine_cut.b, whole));
-		cut.a = mix(cut.a, 0.45, keeper);
-		slope = cut.rg * 2.0 - 1.0;
+	// Who stands in the jambs (tools/cave/keepers.py). Their own points hold the shape; what is finer, eyes, fingers, folds, is in a picture of
+	// the same figure, seen from the front: which way the stone looks there (RG), how hollow it lies (B), and how far out it is (A).
+	bool figure = v_more.y < -0.5;
+	float keeper = figure ? 1.0 : 0.0;
+	float niche = 0.0;
+	vec3 carved = n;
+	if (!within && !between) {
+		const int BARE[2] = {0x6112, 0x22102};      // (gates.BARE: jambs without a keeper, left and right, a bit a gate)
+		int door = int(which), sd = UV.x > 0.5 ? 1 : 0;
+		if (((BARE[sd] >> door) & 1) == 0) niche = smoothstep(0.62, 0.56, from_keeper.x) * smoothstep(0.20, 0.30, from_keeper.y) * smoothstep(3.66, 3.50, from_keeper.y) * (1.0 - fl);
+		if (figure) {
+			float out_of = max(-1.0 - v_more.y, 0.0) / 1.5;      // how far it stands out of the niche's ground there, in metres
+			int kind = (door * 3 + door / 4 + sd * (door % 2)) % 4 + ((door * 7 / 3) % 2 == sd ? 4 : 0);
+			float mirror = (door / 2 + sd) % 2 == 1 ? -1.0 : 1.0;
+			vec2 at = vec2(((UV.x - 0.5) * 10.24 - (sd == 1 ? 3.28 : -3.28)) * mirror / 1.2 + 0.5, (3.25 - from_keeper.y + 0.35) / 3.4);
+			vec2 per = vec2(mirror * 10.24 / 1.2, 8.96 / 3.4);
+			vec4 f = textureGrad(keepers, vec3(at, float(kind)), dFdx(UV) * per, dFdy(UV) * per);
+			vec2 flat_ = f.rg * 2.0 - 1.0;
+			vec3 face_n = vec3(flat_.x * mirror, flat_.y, sqrt(max(1.0 - dot(flat_, flat_), 0.0)));
+			vec3 to_side = vec3(out_way.y, 0.0, -out_way.x);
+			vec3 outward = vec3(out_way.x, 0.0, out_way.y);
+			// It holds where the stone is seen from the front and nothing stands before it.
+			float whole = smoothstep(0.18, 0.45, dot(n, outward)) * smoothstep(0.045, 0.020, abs(f.a * 0.66 - 0.06 - out_of));
+			carved = normalize(mix(n, to_side * (face_n.x + slope.x * 0.9) + vec3(0.0, face_n.y + slope.y * 0.9, 0.0) + outward * face_n.z, whole));
+			float fold = mix(0.5, min(f.b, mix(0.62, max(cut.b, 0.36), step(cut.b, 0.45))), whole);
+			cut = vec4(0.5, 0.5, mix(0.62, fold, 0.9), 0.35);
+			slope = vec2(0.0);
+			float slab = smoothstep(0.42, 0.34, from_keeper.y);      // what they stand on was never more than roughly squared
+			vec4 worn = textureLod(noise_tex, vec2(UV.x * 10.24 / 3.1 + float(door) * 0.37, UV.y * 8.96 / 4.7 + float(sd) * 0.5), 1.0);
+			vec4 runs = textureLod(noise_tex, vec2(UV.x * 10.24 / 3.3 + float(door) * 0.21, UV.y * 8.96 / 11.0 + 0.3 * float(sd)), 1.5);
+			vec4 pore = textureGrad(surfaces, vec3(UV * vec2(10.24, 8.96) / 1.7 + vec2(float(door) * 0.31, 0.0), ROCK), ux * vec2(10.24, 8.96) / 1.7, uy * vec2(10.24, 8.96) / 1.7);
+			s.bump *= mix(0.50, 1.0, slab);
+			// The cave's own stone, a little paler where the chisel was; soot and dirt have stayed in the folds, knees, noses and hands are rubbed light, and damp comes up from the feet.
+			vec3 old = mix(vec3(0.225, 0.183, 0.140), vec3(0.170, 0.142, 0.118), smoothstep(0.42, 0.62, worn.r)) * (0.30 + 1.35 * mix(s.c.a, pore.a, 0.6)) * (0.55 + 1.5 * dot(pore.rgb, vec3(1.1)));
+			col = mix(col, old, 0.72 * (1.0 - 0.75 * slab));
+			col *= 1.0 - 0.45 * smoothstep(0.50, 0.68, runs.g) * smoothstep(0.9, 1.6, from_keeper.y + worn.b) * (1.0 - slab);      // where water has run down them
+			col = mix(col, vec3(0.30, 0.27, 0.225) * (0.5 + pore.a), 0.45 * smoothstep(0.60, 0.74, runs.b) * (1.0 - slab));      // and left its lime
+			col *= mix(0.30, 1.0, smoothstep(0.24, 0.62, fold)) * (1.0 + 0.35 * smoothstep(0.62, 0.80, fold));
+			col *= 0.62 + 0.62 * clamp(dot(carved, normalize(to_side * 0.45 + vec3(0.0, 0.55, 0.0) + outward * 0.7)), 0.0, 1.0);
+			col *= mix(0.34, 1.0, smoothstep(0.00, 0.20, out_of)) * mix(0.50, 1.0, smoothstep(0.30, 0.95, from_keeper.y + (mid.g - 0.5) * 0.5));
+			col = mix(col, vec3(0.105, 0.112, 0.062) * (0.6 + s.c.a), 0.55 * smoothstep(0.52, 0.72, big.g * 0.4 + mid.b * 0.6 + 0.20 * max(n.y, 0.0)) * smoothstep(0.1, 0.5, n.y + 0.25) * (1.0 - 0.6 * slab));      // lichen on what looks up
+		} else if (niche > 0.0) {
+			s.bump *= 1.0 - 0.3 * niche;
+			cut = mix(cut, vec4(0.5, 0.5, 0.5, 0.45), niche);
+			slope *= 1.0 - niche;
+			col *= mix(1.0, 0.42, niche);      // dark gathers behind them: so their shape reads from afar
+		}
 	}
-	vec3 cutn = normalize(vec3(-slope, 0.45));
-	float shine = clamp(dot(cutn, vec3(-0.50, -0.42, 0.76)), 0.0, 1.0);
-	col = mix(col, vec3(0.215, 0.178, 0.140) * (0.5 + s.c.a), (figure ? 0.56 : 0.25) * keeper) * mix(1.0, figure ? 0.28 + 0.88 * smoothstep(0.22, 0.66, cut.b) : 0.30, keeper);      // (soot and dirt have stayed in the folds)
-	col *= mix(1.0, 0.50 + 1.10 * shine, keeper * float(figure));
-	if (figure) col *= mix(0.30, 1.0, smoothstep(0.02, 0.17, out_of)) * mix(0.42, 1.0, smoothstep(0.38, 0.72, from_keeper.y + (mid.g - 0.5) * 0.2));      // dark gathers behind them: so their shape reads from afar
 	// Close by, the rock's own grain once more and finer: what stands a step away isn't a blur.
 	float close = smoothstep(7.0, 2.0, length(VERTEX)) * (1.0 - fl);
 	if (close > 0.0 && !between) {
 		vec4 grain = texture(relief, vec3(UV * (within ? vec2(4.0, 3.5) : vec2(10.24, 8.96)) / 1.1, ROCK));
-		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - slant) * (1.0 - 0.7 * keeper) * (1.0 - (within ? pulled : flank));
+		slope += (grain.rg * 2.0 - 1.0) * 0.55 * close * (1.0 - slant) * (1.0 - 0.75 * keeper) * (1.0 - (within ? pulled : flank));
 		s.cav *= mix(1.0, 0.55 + 0.75 * grain.a, close);
 	}
 	vec3 along = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
@@ -273,8 +298,15 @@ void fragment() {
 	s.cav *= mix(1.0, 0.5, smoothstep(0.16, 0.0, near + (mid.b - 0.5) * 0.1));
 #endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
+#ifdef GATE
+	if (figure) wet *= 0.35;
+#endif
 	col *= 1.0 - 0.38 * wet;
+#ifdef GATE
+	vec3 fine = normalize(carved + s.bump * mix(1.15, 0.8, wet));
+#else
 	vec3 fine = normalize(n + s.bump * mix(1.15, 0.8, wet));
+#endif
 	vec3 way = normalize(v_way);
 	vec3 lit = baked(n, fine, way) * mix(0.35, 1.0, smoothstep(0.1, 0.62, s.cav));
 	float gloss = mix(0.12 * (1.0 - s.rough), 0.85, wet);

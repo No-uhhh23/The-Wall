@@ -109,9 +109,9 @@ func _initialize() -> void:
 			await process_frame
 	for k: String in only:
 		var v: Array = VIEWS.get(k, [])
-		if v.is_empty():      # gate 7: "g7" from the way, "n7" its name, "s7" from the side, "i7" from inside
+		if v.is_empty():      # gate 7: "g7" from the way, "n7" its name, "s7" from the side, "i7" from inside, "l7" and "k7" its jambs, "c7" and "d7" those who stand there, close, "q7" the left one's face
 			var door: Node3D = cave.doors[int(k.substr(1))]
-			var from: Array = {"g": [Vector3(2.6, 2.4, 9.5), Vector3(0, 3.7, 0)], "n": [Vector3(0.6, 3.2, 5.0), Vector3(0, 5.9, 0)], "s": [Vector3(4.6, 1.9, 3.6), Vector3(-1.0, 2.8, -0.6)], "l": [Vector3(-4.6, 1.9, 3.6), Vector3(-3.28, 1.75, 0)], "k": [Vector3(4.6, 1.9, 3.6), Vector3(3.28, 1.75, 0)], "i": [Vector3(0.4, 1.9, 1.2), Vector3(-0.2, 2.2, -6)]}[k[0]]
+			var from: Array = {"g": [Vector3(2.6, 2.4, 9.5), Vector3(0, 3.7, 0)], "n": [Vector3(0.6, 3.2, 5.0), Vector3(0, 5.9, 0)], "s": [Vector3(4.6, 1.9, 3.6), Vector3(-1.0, 2.8, -0.6)], "l": [Vector3(-4.6, 1.9, 3.6), Vector3(-3.28, 1.75, 0)], "k": [Vector3(4.6, 1.9, 3.6), Vector3(3.28, 1.75, 0)], "c": [Vector3(-2.7, 1.9, 2.5), Vector3(-3.28, 1.95, 0)], "q": [Vector3(-2.9, 2.35, 1.55), Vector3(-3.28, 2.25, 0)], "d": [Vector3(2.7, 1.9, 2.5), Vector3(3.28, 1.95, 0)], "i": [Vector3(0.4, 1.9, 1.2), Vector3(-0.2, 2.2, -6)]}[k[0]]
 			v = [door.transform * from[0], door.transform * from[1]]
 			var wall := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(door.transform * Vector3(0, 2.6, 1.5), v[0]))
 			if k[0] == "g" and not wall.is_empty():      # (a narrow way: as far back as there is air)
