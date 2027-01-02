@@ -41,13 +41,15 @@ func disc(at: Vector2, r: float, col: Color, grow := 0.0) -> void:
 
 
 ## A band as wide as it is in the world (`wide` metres) plus `grow` units of the pen on each side: a road, and, drawn
-## below it in ink with some `grow`, the road's two edges.
-func band(pts: PackedVector2Array, wide: float, col: Color, grow := 0.0, caps := true) -> void:
+## below it in ink with some `grow`, the road's two edges. wides: its width at every point, where that changes.
+func band(pts: PackedVector2Array, wide: float, col: Color, grow := 0.0, caps := true, wides := PackedFloat32Array()) -> void:
 	if pts.size() < 2:
 		return
 	var b := v.size()
 	for i in pts.size():
 		var d := _across(pts, i)
+		if not wides.is_empty():
+			wide = wides[i]
 		_corner(pts[i] + d * wide * 0.5, d * grow, col)
 		_corner(pts[i] - d * wide * 0.5, -d * grow, col)
 		if i > 0:

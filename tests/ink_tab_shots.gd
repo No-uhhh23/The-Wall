@@ -64,7 +64,7 @@ func _run() -> void:
 	var tab: Node = (await _map())[1]
 	print("town's map after %d ms" % (Time.get_ticks_msec() - t))
 	var view: Control = tab._view
-	await _until(func() -> bool: return not MapCharts.side_sheets.is_empty(), 20.0)
+	await _until(func() -> bool: return not MapCharts.outpost_sheet.is_empty(), 20.0)
 	await _shot("town")
 	view.focus_on(Vector2(0, -95), "")
 	await create_timer(0.6).timeout

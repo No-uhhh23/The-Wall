@@ -196,10 +196,6 @@ func _set_mode(m: String) -> void:
 				_status.text = "Sketching the Outpost..."
 				await MapCharts.capture_outpost(self)
 				_status.text = ""
-			if MapCharts.side_textures.is_empty():
-				_status.text = "Sketching the Outpost..."
-				await MapCharts.capture_sides(self)
-				_status.text = ""
 			if _mode == "outpost":
 				_view.set_chart(MapCharts.outpost_texture, true)
 	if _view.texture and first:
@@ -701,9 +697,8 @@ class MapView extends Control:
 		_main_rect = MapCharts.OUTPOST_RECT if town else MapCharts.world_rect()
 		world_rect = _main_rect
 		if town:
-			for r: Rect2 in MapCharts.SIDE_RECTS if not MapCharts.side_sheets.is_empty() else []:
-				world_rect = world_rect.merge(r)
-			if not MapCharts.side_sheets.is_empty():      # far wider than it is deep: opened as close as the town alone would be
+			if not MapCharts.outpost_sheet.is_empty():      # far wider than it is deep: opened as close as the town alone would be
+				world_rect = MapCharts.outpost_sheet.rect
 				_close = world_rect.size.x / _main_rect.size.x
 			_paper.show_outpost()
 		else:

@@ -6,17 +6,16 @@ const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that
 ## The Beyond: a survey of the land beyond the Wall, read from BeyondWorldGen (heights, colours, shores, woods) and
 ## kept in user://, so it is only made once per world version. It is no picture: InkChart draws from it whatever
 ## part of the sheet is looked at, as sharp as the screen.
-## The Outpost: drawn from the town's own plan (town_chart.gd).
+## The Outpost: drawn once from its own plan, town and both sides together (reach_chart.gd).
 
 const BEYOND_RES := 1100             # pixels from west to east: about 10 m each
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
-const TownChart := preload("res://scripts/ui/menus/town_chart.gd")
 const ReachChart := preload("res://scripts/ui/menus/reach_chart.gd")
 const InkChart := preload("res://scripts/ui/menus/ink_chart.gd")
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
 ## The land beside the town, west and east, out past the mountain's ends. Laid over the town's own sheet.
 const SIDE_RECTS := [Rect2(-2270, -330, 2000, 410), Rect2(270, -330, 2000, 410)]
-const SIDE_PX := 1.3                # pixels a metre
+const OUTPOST_PX := 2.0             # pixels a metre of the corner map's pictures, the same on all three
 
 static var beyond_texture: Texture2D     # the land's colours; there once the whole chart is (InkChart draws it from `ink`)
 static var ink := {}                     # what the chart is drawn from: land, marks, kind, heights (Texture2D)
@@ -25,10 +24,11 @@ static var life: Image                   # which land each cell belongs to, a by
 const LIFE_CELL := 3                     # pixels of the survey to a cell
 const HEIGHT_STEP := 4.0                 # metres between the chart's heights
 static var outpost_texture: Texture2D     # the corner map's picture of outpost_sheet
-static var side_textures: Array = []     # west, east; empty until capture_sides()
-static var outpost_sheet := {}           # what InkChart shows: {rect, mesh, ground: what its shader needs}
-static var side_sheets: Array = []
-static var _side_busy := false
+static var side_textures: Array = []     # west, east; there as soon as outpost_texture is
+static var outpost_sheet := {}           # what InkChart shows: {rect, mesh, houses, ground: what its shader needs}
+static var _drawing := false
+static var _land := {}                   # ReachChart.read_land()'s
+static var _land_task := -1
 static var outpost_houses: Array = []    # TownChart.read()'s: where each house stands, what it is for
 static var _beyond_task := -1
 static var _new := {}                    # written by the worker, swapped in on the main thread
@@ -281,91 +281,102 @@ static func _draw_beyond() -> void:
 
 static var _read_for := 0
 
-## Draws the outpost's chart (town_chart.gd). Call from a node in the outpost scene, once the town
-## stands; takes two frames. Returns the texture (also stored).
-static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
-	var scene := host.get_tree().current_scene
-	var outpost := scene.find_child("Outpost", true, false) if scene else null
-	while is_instance_valid(outpost) and not outpost.is_built:
-		await host.get_tree().process_frame
+## Draws the outpost's chart (reach_chart.gd): the town and the land on both sides of it, and three pictures of it for the
+## corner map, all there in the same moment. Call from a node in the outpost scene; the minimap does, behind the loading screen. What can be read
+## before the town stands is read on a worker while it is built. Returns the town's picture (all are stored).
+static func capture_outpost(host: Node) -> Texture2D:
+	while _drawing:
+		await (Engine.get_main_loop() as SceneTree).process_frame
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return null
-	if not is_instance_valid(outpost):
-		return null
-	if _read_for == outpost.get_instance_id() and DisplayServer.get_name() == "headless":
-		return null      # nothing gets drawn: no reason to read the town again for every look at the map
-	_read_for = outpost.get_instance_id()
-	var plan := TownChart.read(outpost)
-	outpost_houses = plan.houses
-	outpost_sheet = await town_sheet(plan)
-	if not is_instance_valid(host) or not host.is_inside_tree():
-		return null
-	var img := await _print(host, outpost_sheet, Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x)))
-	if img == null:
-		return null
-	outpost_texture = ImageTexture.create_from_image(img)
+	if outpost_texture:
+		return outpost_texture
+	_drawing = true
+	var made := await _draw_outpost(host)
+	_drawing = false
+	if made.size() == 3:
+		outpost_texture = made[0]
+		side_textures = [made[1], made[2]]
+		_land = {}
 	return outpost_texture
 
 
-## The town's sheet from its plan (TownChart.read), drawn on a worker.
-static func town_sheet(plan: Dictionary) -> Dictionary:
-	var chart := TownChart.new()
-	chart.plan = plan
+static func _draw_outpost(host: Node) -> Array:
+	var scene := host.get_tree().current_scene
+	var outpost := scene.find_child("Outpost", true, false) if scene else null
+	var shown := DisplayServer.get_name() != "headless"
+	while is_instance_valid(outpost) and not outpost.is_built:
+		if shown:
+			_read_land(outpost)
+		await host.get_tree().process_frame
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return []
+	if not is_instance_valid(outpost):
+		return []
+	if _read_for == outpost.get_instance_id() and not shown:
+		return []      # nothing gets drawn: no reason to read the town again for every look at the map
+	_read_for = outpost.get_instance_id()
+	var plan := ReachChart.read(outpost)
+	outpost_houses = plan.houses
+	if not shown:
+		return []
+	_read_land(outpost)
+	while _land_task != -1:
+		if PaceJobs.task_done(_land_task):
+			PaceJobs.task_wait(_land_task)
+			_land_task = -1
+			break
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if PaceJobs.closing or not is_instance_valid(host) or not host.is_inside_tree():
+			return []
+	if _land.is_empty():
+		return []
+	plan.merge(_land)
+	var sheet := await draw_sheet(plan)
+	var made: Array = []
+	for rect: Rect2 in [OUTPOST_RECT, SIDE_RECTS[0], SIDE_RECTS[1]]:
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return []
+		var img := await _print(host, sheet, rect)
+		if img == null:
+			return []
+		made.append(ImageTexture.create_from_image(img))
+	outpost_sheet = sheet
+	return made
+
+
+## The whole drawing from its plan (ReachChart.read and read_land), made on a worker.
+static func draw_sheet(plan: Dictionary) -> Dictionary:
+	var chart := ReachChart.new(plan)
+	var whole := OUTPOST_RECT.merge(SIDE_RECTS[0]).merge(SIDE_RECTS[1])
 	var got := []
 	await PaceJobs.on_worker(func() -> void:
 		chart.draw()
 		got.append(load("res://art/map/town.webp"))
-		got.append(chart.trodden(OUTPOST_RECT)), "map: the town")
-	return {"rect": OUTPOST_RECT, "mesh": chart.pen.mesh(), "houses": got[0], "ground": {
-		"trodden": ImageTexture.create_from_image(got[1]),
-		"heights": ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, (plan.heights as PackedFloat32Array).to_byte_array())),
-		"grid_pos": Vector2(TownGround.X0, TownGround.Z0) - Vector2(0.5, 0.5), "grid_size": Vector2(TownGround.SX, TownGround.SZ), "grid": 1.0}}
+		got.append(chart.trodden(whole)), "map: the outpost")
+	var look := ReachChart.ground(plan)
+	look.trodden = ImageTexture.create_from_image(got[1])
+	return {"rect": whole, "mesh": chart.pen.mesh(), "houses": got[0], "ground": look}
 
 
-## Draws the land beside the town, both sides. Nobody needs it before the map is opened or the town is left.
-static func capture_sides(host: Node) -> void:
-	if _side_busy or not side_textures.is_empty() or DisplayServer.get_name() == "headless":
-		while _side_busy and is_instance_valid(host) and host.is_inside_tree():
-			await host.get_tree().process_frame
+## Trees, brink and heights of the land beside the town, on a worker, once Reach has its ground.
+static func _read_land(outpost: Node) -> void:
+	if _land_task != -1 or not _land.is_empty() or outpost.get("reach") == null or outpost.reach.near == null:
 		return
-	_side_busy = true
-	var charts := [null, null]
-	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
-		for k in 2:
-			charts[k] = ReachChart.new(ReachChart.read_side(SIDE_RECTS[k], k * 2.0 - 1.0), k * 2.0 - 1.0)
-			charts[k].draw(), "map: both sides")
-	var made: Array = []
-	var sheets: Array = []
-	for k in 2:
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			break
-		var p: Dictionary = charts[k].plan
-		var grid := ReachChart.STEP
-		sheets.append({"rect": SIDE_RECTS[k], "mesh": charts[k].pen.mesh(), "ground": {
-			"heights": ImageTexture.create_from_image(Image.create_from_data(p.w, p.d, false, Image.FORMAT_RF, (p.heights as PackedFloat32Array).to_byte_array())),
-			"grid_pos": SIDE_RECTS[k].position - Vector2.ONE * grid * 0.5, "grid_size": Vector2(p.w, p.d) * grid, "grid": grid,
-			"brink": ImageTexture.create_from_image(Image.create_from_data(1024, 1, false, Image.FORMAT_RF, (p.brink as PackedFloat32Array).to_byte_array())), "has_brink": true, "wood_z": -232.0}})
-		var img := await _print(host, sheets[k], Vector2i(SIDE_RECTS[k].size * SIDE_PX))
-		if img == null:
-			break
-		made.append(ImageTexture.create_from_image(img))
-	if made.size() == 2:
-		side_sheets = sheets
-		side_textures = made
-	_side_busy = false
+	Rise.swell(0.0, -250.0)      # (makes its grid here, not on two threads at once)
+	_land_task = PaceJobs.add_task(func() -> void: _land = ReachChart.read_land(), false, "map: the land beside the town")
 
 
-static func _print(host: Node, sheet: Dictionary, px: Vector2i) -> Image:
+static func _print(host: Node, sheet: Dictionary, rect: Rect2) -> Image:
 	var vp := SubViewport.new()
-	vp.size = px
+	vp.size = Vector2i((rect.size * OUTPOST_PX).round())
 	vp.disable_3d = true
 	vp.msaa_2d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var k := px.x / (sheet.rect as Rect2).size.x
-	for n: CanvasItem in InkChart.lay_out(sheet, 1.0 / k, 1.0):
+	for n: CanvasItem in InkChart.lay_out(sheet, 1.0 / OUTPOST_PX, 1.0):
 		vp.add_child(n)
 	host.add_child(vp)
-	vp.canvas_transform = Transform2D(0.0, Vector2.ONE * k, 0.0, -(sheet.rect as Rect2).position * k)
+	vp.canvas_transform = Transform2D(0.0, Vector2.ONE * OUTPOST_PX, 0.0, -rect.position * OUTPOST_PX)
 	# Two drawn frames; none are drawn headless or in the hidden window of a game that is closing.
 	var drawn := Engine.get_frames_drawn() + 2
 	while Engine.get_frames_drawn() < drawn:
@@ -379,6 +390,5 @@ static func _print(host: Node, sheet: Dictionary, px: Vector2i) -> Image:
 	vp.queue_free()
 	if img == null or img.is_empty():
 		return null      # headless: nothing was drawn
-	img.convert(Image.FORMAT_RGB8)
-	img.generate_mipmaps()
+	await PaceJobs.on_worker(func() -> void: img.generate_mipmaps(), "map: mipmaps")
 	return img

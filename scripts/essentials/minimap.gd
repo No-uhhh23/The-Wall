@@ -151,13 +151,11 @@ func _make_ground() -> void:
 var _on_side := -1      # which side of the town the ground is drawn from
 var _next_side := -1    # and which sheet lies beside it
 
-## Out of town the ground comes from the sheets of the land beside it (MapCharts.capture_sides).
+## Out of town the ground comes from the sheets of the land beside it (MapCharts.side_textures).
 func _side_ground() -> void:
 	if beyond or MiniCharts.outpost_chart == null:
 		return
 	var x := _here().x
-	if absf(x) > 170.0 and MapCharts.side_textures.is_empty():
-		MapCharts.capture_sides(self)
 	var want := -1 if absf(x) < 285.0 or MapCharts.side_textures.is_empty() else int(x > 0.0)
 	var next := -1 if MapCharts.side_textures.is_empty() else int(x > 0.0)      # the land's sheet on this side of town
 	if want == _on_side and next == _next_side:

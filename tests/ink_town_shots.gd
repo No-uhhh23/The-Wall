@@ -3,7 +3,7 @@ extends SceneTree
 ## the plan in user://town_plan.var; with --kept the next ones draw from that, in seconds:
 ##   LOAD_PACE=0 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     --resolution 1600x900 --script res://tests/ink_town_shots.gd -- --out=DIR
-const VIEWS := "town:0,-130,640;plaza:10,-100,190;inn:30,-118,60;edge:0,0,130;west:-560,-110,420;graves:-480,-110,110;whole:0,-130,4500;mini:0,-96,110"
+const VIEWS := "town:0,-130,640;plaza:10,-100,190;inn:30,-118,60;edge:0,0,130;west:-560,-110,420;graves:-480,-110,110;join:-300,-130,300;east_join:300,-130,300;whole:0,-130,4500;mini:0,-96,110"
 
 
 func _initialize() -> void:
@@ -17,10 +17,11 @@ func _initialize() -> void:
 	if "--kept" in OS.get_cmdline_user_args():
 		await process_frame
 		var plan: Dictionary = FileAccess.open("user://town_plan.var", FileAccess.READ).get_var()
-		MapCharts.outpost_sheet = await MapCharts.town_sheet(plan)
+		Rise.swell(0.0, -250.0)
+		plan.merge(MapCharts.ReachChart.read_land())
+		MapCharts.outpost_sheet = await MapCharts.draw_sheet(plan)
 	else:
 		await _from_the_town()
-	await MapCharts.capture_sides(root)
 	RenderingServer.render_loop_enabled = false
 	if MapCharts.outpost_texture:
 		MapCharts.outpost_texture.get_image().save_png(out + "/corner_picture.png")
@@ -57,6 +58,6 @@ func _from_the_town() -> void:
 			print("FAIL: the town never stood")
 			OS.kill(OS.get_process_id())
 	RenderingServer.render_loop_enabled = true
-	FileAccess.open("user://town_plan.var", FileAccess.WRITE).store_var(MapCharts.TownChart.read(current_scene.find_child("Outpost", true, false)))
+	FileAccess.open("user://town_plan.var", FileAccess.WRITE).store_var(MapCharts.ReachChart.read(current_scene.find_child("Outpost", true, false)))
 	await MapCharts.capture_outpost(current_scene)
 	current_scene.process_mode = Node.PROCESS_MODE_DISABLED

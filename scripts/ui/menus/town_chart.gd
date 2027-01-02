@@ -1,7 +1,7 @@
 extends RefCounted
 ## The town, drawn as a chart in the same hand as the land beyond's: hills, wood, water, roads by their width,
 ## trees, and every roof where it stands, tinted by what the house is for. Made from the town's own plan
-## (TownBuilder), so it follows the town, and is the same at any hour. Every house stands up from its own footprint
+## (TownBuilder), so it follows the town, and is the same at any hour. reach_chart.gd adds the land on both sides. Every house stands up from its own footprint
 ## with its own roof, walls and floors. Drawn once into a mesh (ink_pen.gd) that stays sharp however close you look;
 ## InkChart shows it on the Map tab, MapCharts.capture_outpost() takes the corner map's picture of it.
 
@@ -27,7 +27,8 @@ const ROOFS := {
 const WALLS := {"stone": Color(0.78, 0.72, 0.62), "plaster": Color(0.93, 0.87, 0.74), "boards": Color(0.66, 0.53, 0.38), "brick": Color(0.72, 0.50, 0.40), "minster": Color(0.90, 0.85, 0.74), "shingle": Color(0.62, 0.48, 0.34)}
 ## Species -> [row, column] of its stamps (tools/map/draw_stamps.py), and its height for every metre of its crown.
 const STAMP_OF := {"oak": [0, 0], "spreading": [0, 1], "elm": [0, 2], "aspen": [8, 0], "poplar": [8, 2], "spruce": [1, 0], "fir": [1, 2], "pine": [1, 3], "willow": [4, 0], "cherry": [0, 1], "blossom": [0, 3], "maple": [0, 0], "mossy": [0, 2]}
-const TREES := {"oak": 1.0, "spreading": 1.25, "aspen": 0.8, "spruce": 0.8, "fir": 0.8, "willow": 1.2, "cherry": 1.0, "maple": 1.1}
+const TREES := {"oak": 1.0, "spreading": 1.25, "aspen": 0.8, "spruce": 0.8, "fir": 0.8, "willow": 1.2, "cherry": 1.0, "maple": 1.1,
+	"elm": 1.1, "pine": 0.8, "poplar": 0.8, "blossom": 1.0, "mossy": 0.9}
 
 const DRAWN := "res://art/map/town.json"
 
@@ -63,10 +64,15 @@ static func read(outpost: Node) -> Dictionary:
 		if not "_sp" in f:
 			continue
 		for i: int in f._sp.size():
-			if TREES.has(f._sp[i]):
-				var x: Transform3D = f._xf[i]
-				out.trees.append([Vector2(x.origin.x, x.origin.z), 2.6 * float(TREES[f._sp[i]]) * x.basis.get_scale().x, f._col[i], f._sp[i]])
+			var x: Transform3D = f._xf[i]
+			if TREES.has(f._sp[i]) and absf(x.origin.x) < ReachShape.FROM:      # (the land beside the town brings its own)
+				out.trees.append(tree(f._sp[i], x, f._col[i]))
 	return out
+
+
+## One tree: where, how wide, what colour, which kind. The same for the town's and the land's.
+static func tree(kind: String, x: Transform3D, c: Color) -> Array:
+	return [Vector2(x.origin.x, x.origin.z), 2.6 * float(TREES[kind]) * x.basis.get_scale().x, c, kind]
 
 
 ## Draws everything into `pen`. Pure work: a worker may do it.
@@ -128,46 +134,34 @@ func _water() -> void:
 				bit = PackedVector2Array()
 
 
-## The town's roads run on into the long ground on both sides: from their last bend to where Reach's begin.
-func _ways_out() -> Array:
+## Roads that leave the town: reach_chart.gd draws each in one stroke from end to end of the land.
+const RUN_ON := ["ring_road", "cliff_walk"]
+## Everything one walks on: [points, width, colour, its ink's width (0: none), (its width at every point)]. The land beside the town adds its own.
+func _lanes() -> Array:
 	var out: Array = []
-	for side: float in [-1.0, 1.0]:
-		for to: Vector2 in [Vector2(side * 276.0, ReachShape.road(side * 276.0)), Vector2(side * 276.0, ReachShape.wood_path(side * 276.0))]:
-			var best := Vector2.INF
-			for r: String in plan.roads:
-				var pts: PackedVector2Array = plan.roads[r].pts
-				for p: Vector2 in pts:
-					if p.x * side > 195.0 and p.distance_to(to) < best.distance_to(to):
-						best = p
-			if best.is_finite():
-				out.append(PackedVector2Array([best, best.lerp(to, 0.5) + Vector2(0, (to.y - best.y) * 0.12), to]))
+	for h: Dictionary in plan.houses:      # the worn way to every door
+		if (h.path as PackedVector2Array).size() > 1:
+			out.append([h.path, 1.5, Color(DIRT, 0.9), 0.0])
+	for t: PackedVector2Array in plan.trails:
+		out.append([t, 3.4, DIRT, 0.9])
+	for kind: String in ["dirt", "cobble"]:
+		for r: String in plan.roads:
+			if plan.roads[r].kind == kind and not r in RUN_ON:
+				out.append([plan.roads[r].pts, float(plan.roads[r].w), DIRT if kind == "dirt" else COBBLE, 1.0])
 	return out
 
 
 func _ways() -> void:
-	var on := _ways_out()
-	for t: PackedVector2Array in on:
-		pen.band(t, 3.8, INK, 0.9, false)
-	for t: PackedVector2Array in on:
-		_line(t, 3.8, DIRT)
-	for h: Dictionary in plan.houses:      # the worn way to every door
-		if (h.path as PackedVector2Array).size() > 1:
-			_line(h.path, 1.5, Color(DIRT, 0.9))
-	for t: PackedVector2Array in plan.trails:
-		pen.band(t, 3.4, INK, 0.9)
-	for r: String in plan.roads:
-		pen.band(plan.roads[r].pts, float(plan.roads[r].w), INK, 1.0)
+	var lanes := _lanes()
+	for l: Array in lanes:      # all the ink first, so that no road draws a line across another
+		if l[3] > 0.0:
+			pen.band(l[0], l[1], INK, l[3], true, l[4] if l.size() > 4 else PackedFloat32Array())
 	_plaza(1.012, INK)
-	for t: PackedVector2Array in plan.trails:
-		_line(t, 3.4, DIRT)
-	for kind: String in ["dirt", "cobble"]:
-		for r: String in plan.roads:
-			if plan.roads[r].kind == kind:
-				_line(plan.roads[r].pts, float(plan.roads[r].w), DIRT if kind == "dirt" else COBBLE)
-	for r: String in plan.roads:
-		_worn(plan.roads[r].pts, float(plan.roads[r].w), plan.roads[r].kind == "cobble")
-	for t: PackedVector2Array in plan.trails:
-		_worn(t, 3.4, false)
+	for l: Array in lanes:
+		pen.band(l[0], l[1], l[2], 0.0, true, l[4] if l.size() > 4 else PackedFloat32Array())
+	for l: Array in lanes:
+		if l[3] > 0.0:
+			_worn(l[0], l[1], l[2] == COBBLE)
 	_plaza(1.0, COBBLE.lightened(0.12))
 	_flags()
 	for b: Dictionary in plan.bridges:
@@ -475,26 +469,29 @@ func _shadow(foot: PackedVector2Array, at: Vector2) -> void:
 
 ## How worn the ground is, for the sheet's shader: round every house and its yard, and beside the roads. One byte a metre.
 func trodden(rect: Rect2) -> Image:
-	var w := int(rect.size.x)
-	var d := int(rect.size.y)
+	const CELL := 2.0      # metres
+	var w := int(rect.size.x / CELL)
+	var d := int(rect.size.y / CELL)
 	var worn := PackedByteArray()
 	var woods := PackedByteArray()
 	worn.resize(w * d)
 	woods.resize(w * d)
 	var spot := func(b: PackedByteArray, at: Vector2, r: float, most: float) -> void:
-		at -= rect.position
+		at = (at - rect.position) / CELL
+		r /= CELL
 		for z in range(maxi(int(at.y - r), 0), mini(int(at.y + r) + 1, d)):
 			for x in range(maxi(int(at.x - r), 0), mini(int(at.x + r) + 1, w)):
-				var v := int(255.0 * most * (1.0 - at.distance_to(Vector2(x, z)) / r))
+				var v := int(255.0 * minf(most * (1.0 - at.distance_to(Vector2(x, z)) / r), 1.0))
 				if v > b[z * w + x]:
 					b[z * w + x] = v
 	for h: Dictionary in plan.houses:
 		spot.call(worn, h.at, (h.half as Vector2).length() + 7.0, 1.3)
-	for r: String in plan.roads:
-		var pts: PackedVector2Array = plan.roads[r].pts
+	for l: Array in _lanes():
+		var pts: PackedVector2Array = l[0]
 		for i in pts.size() - 1:
-			for k in maxi(1, int(pts[i].distance_to(pts[i + 1]) / 3.0)):
-				spot.call(worn, pts[i].lerp(pts[i + 1], k * 3.0 / maxf(pts[i].distance_to(pts[i + 1]), 3.0)), float(plan.roads[r].w) * 0.5 + 4.5, 1.1)
+			var long := maxf(pts[i].distance_to(pts[i + 1]), 0.01)
+			for k in maxi(1, int(long / 3.0)):
+				spot.call(worn, pts[i].lerp(pts[i + 1], minf(k * 3.0 / long, 1.0)), float(l[1]) * 0.5 + 4.5, 1.1)
 	for s: Dictionary in plan.stalls:
 		spot.call(worn, s.at, 7.0, 1.2)
 	for t: Array in plan.trees:      # where the trees stand close, the ground between them is dark

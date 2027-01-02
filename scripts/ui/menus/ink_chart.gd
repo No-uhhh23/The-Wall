@@ -124,7 +124,7 @@ static func _mat(shader: Shader) -> ShaderMaterial:
 	return m
 
 
-## The nodes that draw one sheet of the Outpost (MapCharts.outpost_sheet), in metres: its ground, then its ink.
+## The nodes that draw the Outpost (MapCharts.outpost_sheet), in metres: its ground, then its ink.
 static func lay_out(sheet: Dictionary, mpp: float, ui: float) -> Array:
 	var g := ColorRect.new()
 	g.position = sheet.rect.position
@@ -146,22 +146,15 @@ static func lay_out(sheet: Dictionary, mpp: float, ui: float) -> Array:
 	return [g, ink]
 
 
-## The town, and the land on both its sides if it has been drawn.
+## The town and the land on both its sides.
 func show_outpost() -> void:
 	clear()
 	which = "outpost"
 	visible = true
 	_ground.visible = false
-	var ink: Array = []
-	for s: Dictionary in [MapCharts.outpost_sheet] + MapCharts.side_sheets:
-		var two := lay_out(s, 1.0, 1.0)
-		_world.add_child(two[0])
-		(two[0].material as ShaderMaterial).set_shader_parameter("melt", s != MapCharts.outpost_sheet)
-		ink.append(two[1])
-		for n: CanvasItem in two:
-			_inked.append(n.material)
-	for n: Node in ink:
+	for n: CanvasItem in lay_out(MapCharts.outpost_sheet, 1.0, 1.0) if not MapCharts.outpost_sheet.is_empty() else []:
 		_world.add_child(n)
+		_inked.append(n.material)
 
 
 # --- Drawings of places (tools/map/draw_places.py) ------------------------------------------

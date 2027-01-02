@@ -1,72 +1,89 @@
 extends "res://scripts/ui/menus/town_chart.gd"
-## The long ground to one side of the town, in the same hand as the town's chart: the brink as it runs, the Long Walk
-## and the ways off it, the woods, and a small drawing of everything that stands there. Made from ReachShape and
-## ReachPlaces alone, so it is whole before anything of it is built. Drawn by MapCharts.capture_sides().
+## The outpost's chart: the town and the long ground on both sides of it, the brink as it runs, the Long Walk and the
+## ways off it, the woods, and a small drawing of everything that stands there. One drawing of the one whole land
+## (MapCharts.capture_outpost): the Map tab shows it live, the corner map has three pictures of it. Keep it so.
+## The land comes from ReachShape, ReachPlaces and Reach._scatter alone, so it follows them by itself; a new kind of
+## place needs its drawing in _place().
 
-const STEP := 4.0      ## metres between the heights read
-var side := 1.0
+const NORTH_ROWS := 104      ## metres of the town's heights north of TownGround.Z0: the wood's climb (Rise)
+const BRINK_PX := 2270
 
 
-## Pure work: heights, brink and trees of one side.
-static func read_side(rect: Rect2, s: float) -> Dictionary:
-	var w := int(rect.size.x / STEP) + 1
-	var d := int(rect.size.y / STEP) + 1
-	var h := PackedFloat32Array()
-	h.resize(w * d)
-	for j in d:
-		for i in w:
-			var x := rect.position.x + i * STEP
-			h[j * w + i] = ReachShape.ground(s * clampf(absf(x), ReachShape.FROM, ReachShape.TO - 1.0), clampf(rect.position.y + j * STEP, ReachShape.WALL_Z + 2.0, ReachShape.edge(x)))
+## Pure work, for a worker: the land's trees and brink, the climb under the wood. Needs Reach's grids (ReachShape.grid).
+static func read_land() -> Dictionary:
+	var north := PackedFloat32Array()
+	north.resize(TownGround.SX * NORTH_ROWS)
+	for j in NORTH_ROWS:
+		for i in TownGround.SX:
+			north[j * TownGround.SX + i] = Rise.north(TownGround.X0 + i, TownGround.Z0 - NORTH_ROWS + j)
 	var brink := PackedFloat32Array()
-	for i in 1024:
-		brink.append(ReachShape.edge(rect.position.x + rect.size.x * (i + 0.5) / 1024.0))
-	var list: Array = []
-	var a := ReachShape.FROM
-	while a < ReachShape.TIP:
-		Reach._scatter(s, a, list, [])
-		a += Reach.WOODS
+	brink.resize(BRINK_PX)
+	for i in BRINK_PX:
+		brink[i] = ReachShape.edge((i + 0.5) * 2.0 - BRINK_PX)
 	var trees: Array = []
-	for e: Array in list:
-		if TREES.has(e[0]) or e[0] in ["elm", "pine", "poplar", "blossom", "mossy"]:
-			var x: Transform3D = e[1]
-			trees.append([Vector2(x.origin.x, x.origin.z), 2.9 * x.basis.get_scale().x, e[2], e[0]])
-	return {"w": w, "d": d, "heights": h, "brink": brink, "trees": trees}
+	for side: float in [-1.0, 1.0]:
+		var a := ReachShape.FROM
+		while a < ReachShape.TIP:
+			var list: Array = []
+			Reach._scatter(side, a, list, [])
+			for e: Array in list:
+				if TREES.has(e[0]):
+					trees.append(tree(e[0], e[1], (e[2] as Color).srgb_to_linear()))      # (as PlantField keeps the town's)
+			a += Reach.WOODS
+	return {"north": north, "brink": brink, "land_trees": trees,
+		"west": ReachShape.grid(false).to_byte_array(), "east": ReachShape.grid(true).to_byte_array()}
 
 
-func _init(p := {}, s := 1.0) -> void:
+## What the ground's shader needs of it: textures.
+static func ground(p: Dictionary) -> Dictionary:
+	var town: PackedFloat32Array = p.north.duplicate()
+	town.append_array(p.heights)
+	var out := {}
+	for t: Array in [["town", TownGround.SX, TownGround.SZ + NORTH_ROWS, town.to_byte_array()], ["west", ReachShape.NX, ReachShape.NZ, p.west],
+			["east", ReachShape.NX, ReachShape.NZ, p.east], ["brink", BRINK_PX, 1, (p.brink as PackedFloat32Array).to_byte_array()]]:
+		out[t[0]] = ImageTexture.create_from_image(Image.create_from_data(t[1], t[2], false, Image.FORMAT_RF, t[3]))
+	return out
+
+
+func _init(p := {}) -> void:
 	plan = p
-	side = s
+	plan.trees = plan.trees + plan.land_trees
 
 
-func draw() -> void:
-	var walk := PackedVector2Array()
-	var wood := PackedVector2Array()
-	var a := ReachShape.FROM - 4.0
-	while a < 2126.0:
-		walk.append(Vector2(side * a, ReachShape.road(side * a)))
-		if a < ReachShape.FORK_END:
-			wood.append(Vector2(side * a, ReachShape.wood_path(side * a)))
-		a += 8.0
-	var ways: Array = []
+const TAPER := 90.0      ## over so many metres the town's roads grow as narrow as the land's
+## The town's own, and the land's: the Long Walk carries on from the Cliff Walk, the wood path from the ring road.
+func _lanes() -> Array:
+	var out: Array = []
 	for w: Array in ReachPlaces.WAYS:
-		if ReachPlaces.at(w[0]).x * side > 0.0:
-			ways.append(ReachPlaces.way(w))
-	for over: bool in [false, true]:
-		for e: Array in [[wood, 2.6]] + ways.map(func(w: PackedVector2Array) -> Array: return [w, 2.0]) + [[walk, 4.2]]:
-			pen.band(e[0], e[1], DIRT if over else INK, 0.0 if over else 0.9, over)
-	_worn(walk, 4.2, false)
-	for w: PackedVector2Array in ways:
-		_worn(w, 2.0, false)
-	var up: Array = []
-	for t: Array in plan.trees:
-		up.append([t[0].y, _tree.bind(t)])
+		out.append([ReachPlaces.way(w), 2.0, DIRT, 0.9])
+	for e: Array in [["ring_road", ReachShape.wood_path, ReachShape.FORK_END, 2.6], ["cliff_walk", ReachShape.road, 2126.0, 4.2]]:
+		var pts := PackedVector2Array()
+		for side: float in [-1.0, 1.0]:
+			var on := PackedVector2Array()
+			var a := ReachShape.FROM
+			while a < e[2]:
+				on.append(Vector2(side * a, (e[1] as Callable).call(side * a)))
+				a += 4.0 if a < ReachShape.FROM + TAPER else 8.0
+			if side < 0.0:
+				on.reverse()
+				pts.append_array(on)
+				pts.append_array(plan.roads[e[0]].pts)
+			else:
+				pts.append_array(on)
+		var wides := PackedFloat32Array()
+		for p: Vector2 in pts:
+			wides.append(lerpf(plan.roads[e[0]].w, e[3], clampf((absf(p.x) - ReachShape.FROM) / TAPER, 0.0, 1.0)))
+		out.append([pts, e[3], DIRT, 1.0, wides])
+	out.append_array(super())
+	return out
+
+
+func _standing() -> Array:
+	var out: Array = []
 	for n: String in ReachPlaces.SPOTS:
 		var c := ReachPlaces.at(n)
-		if c.x * side > 0.0:
-			up.append([c.y, _place.bind(n, c)])
-	up.sort_custom(func(a1: Array, b1: Array) -> bool: return a1[0] < b1[0])
-	for u: Array in up:
-		(u[1] as Callable).call()
+		out.append([c.y, _place.bind(n, c)])
+	return out
 
 
 func _place(n: String, c: Vector2) -> void:
