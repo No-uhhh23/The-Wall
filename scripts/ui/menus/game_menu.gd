@@ -163,6 +163,7 @@ func _add_merchants() -> void:
 	if not is_inside_tree():
 		return
 	scene.add_child(MountStable.new())   # the Stables keeper sells mounts (scripts/mounts/)
+	scene.add_child(preload("res://scripts/mounts/town_whistle.gd").new())   # and yours comes when you whistle
 
 
 ## True while something else owns the screen: a shop, a conversation, a

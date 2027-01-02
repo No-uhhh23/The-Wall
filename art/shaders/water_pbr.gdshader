@@ -52,10 +52,14 @@ group_uniforms;
 
 varying vec3 v_world_pos;
 
+// In whole numbers: with fract() and sin() of large ones a graphics card may round the same corner differently for the
+// two cells that share it, and the water fell apart into square tiles.
 float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
+	uvec2 q = uvec2(ivec2(p));
+	uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h = (h ^ (h >> 13u)) * 3266489917u;
+	return float((h ^ (h >> 16u)) >> 8u) / 16777216.0;
 }
 // Value noise with analytic derivative: returns (value, d/dx, d/dy).
 vec3 vnoise_d(vec2 p) {

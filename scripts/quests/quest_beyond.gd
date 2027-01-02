@@ -249,15 +249,42 @@ func _set_up_find(id: StringName, st: Dictionary, l: Dictionary) -> void:
 		var node := _prop(l, prop[i] if prop is Array else prop, p, rng.randf() * TAU)
 		if st.get("seq", false) and not first:
 			node.visible = false
-		l.uses.append({"at": p, "r": 2.6, "text": st.get("verb", "Take it"), "node": node, "run": _take.bind(id, st, l, i, node),
+		l.uses.append({"at": p, "r": 2.6, "text": st.get("verb", "Take it"), "node": node, "i": i, "run": _take.bind(id, st, l, i, node),
 			"on": func() -> bool: return true})
 	if st.has("guards") and found.is_empty():
 		_guards(st, l, st.guards)
 
 
-func _take(id: StringName, st: Dictionary, l: Dictionary, i: int, node: Node3D) -> void:
+## Neither dead, in a fight nor in a talk.
+func at_ease() -> bool:
+	return not Combat.is_dead(player) and not Combat.combatant_of(player).in_combat() and DialogueBox.speaking == 0
+
+
+## The other player did it, near you, in a quest you both have taken (SharedQuests): found a thing or felled a creature.
+func friend_did(id: StringName, step_id: String, which: int) -> void:
+	var st := SideQuests.step(id)
+	var l: Dictionary = _live.get(id, {})
+	if st.get("id", "") != step_id or l.get("step", "") != step_id:
+		return
+	if st.kind == "kill" and which < 0:
+		if SideQuests.progress(id, -1, true):
+			_run(_after_fight.bind(id, st, l))
+	elif st.kind in ["find", "hush", "dark", "tide"]:
+		for u: Dictionary in l.uses:
+			if u.get("i", -1) == which and is_instance_valid(u.get("node")):
+				while is_inside_tree() and not at_ease():      # its words wait until you can read them
+					await get_tree().create_timer(0.5, false).timeout
+				if not is_inside_tree():
+					return
+				_run(func() -> void:
+					if SideQuests.step(id).get("id", "") == step_id and not which in SideQuests.state(id).found and is_instance_valid(u.node):
+						await _take(id, st, l, which, u.node, true))
+				return
+
+
+func _take(id: StringName, st: Dictionary, l: Dictionary, i: int, node: Node3D, by_friend := false) -> void:
 	var n := int(SideQuests.state(id).n)
-	var last := SideQuests.progress(id, i)
+	var last := SideQuests.progress(id, i, by_friend)
 	node.queue_free()
 	l.nodes.erase(node)
 	for u in l.uses:
@@ -267,7 +294,7 @@ func _take(id: StringName, st: Dictionary, l: Dictionary, i: int, node: Node3D) 
 	var each: Array = st.get("each", [])
 	if l.has("town"):
 		towns.taken(st, l, i)
-	if not each.is_empty():
+	if not each.is_empty() and (not by_friend or last or each.size() > 1):
 		# Things that differ have words of their own; the rest come in order.
 		await _say(each[mini(i if st.get("prop") is Array else n, each.size() - 1)])
 	if last:
@@ -289,6 +316,8 @@ func _end_step(id: StringName, st: Dictionary, l: Dictionary, lines_key := "done
 			await _say(o.lines)
 		if o.get("pick", "x") == "":
 			return
+	if SideQuests.step(id).get("id", "") != st.id:
+		return
 	l["leave_mobs"] = true
 	SideQuests.complete_step(id, o)
 
@@ -353,6 +382,8 @@ func _keep_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
 
 func _after_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
 	await get_tree().create_timer(1.6, false).timeout
+	if SideQuests.step(id).get("id", "") != st.id:
+		return
 	if Combat.is_dead(player):
 		# The last one fell, and so did you. It still counts.
 		SideQuests.complete_step(id)

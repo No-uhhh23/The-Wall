@@ -16,7 +16,11 @@ varying vec2 v_m;
 varying vec3 v_n;
 
 float cell(vec2 p) {
-	return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5);
+	uvec2 q = uvec2(ivec2(p));
+	uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h = (h ^ (h >> 13u)) * 3266489917u;
+	return float((h ^ (h >> 16u)) >> 8u) / 16777216.0;
 }
 
 void vertex() {

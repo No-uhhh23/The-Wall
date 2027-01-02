@@ -51,7 +51,7 @@ func _run() -> void:
 	var t1 := Time.get_ticks_usec()
 	menu.open("map")
 	var view: Control
-	while view == null or view._sides.size() < 2:
+	while view == null or view._paper.which != "outpost":
 		await process_frame
 		for n: Node in root.find_children("*", "", true, false):
 			if n is Control and "_view" in n and "_legend" in n:

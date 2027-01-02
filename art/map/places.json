@@ -1,0 +1,497 @@
+{
+ "Beacon of Aster": {
+  "file": "beacon_of_aster",
+  "x": 24.0,
+  "z": -96.0,
+  "left": -42.25,
+  "top": -214.9,
+  "wide": 84.39,
+  "high": 245.63
+ },
+ "Candlewake": {
+  "file": "candlewake",
+  "x": 270.0,
+  "z": 410.0,
+  "left": -54.67,
+  "top": -37.81,
+  "wide": 107.68,
+  "high": 73.76
+ },
+ "Duskhold": {
+  "file": "duskhold",
+  "x": 492.0,
+  "z": 536.0,
+  "left": -78.82,
+  "top": -123.27,
+  "wide": 164.56,
+  "high": 185.79
+ },
+ "Every One Come Home": {
+  "file": "every_one_come_home",
+  "x": -2920.0,
+  "z": -4000.0,
+  "left": -10.2,
+  "top": -13.62,
+  "wide": 20.25,
+  "high": 25.08
+ },
+ "Frostfang Citadel": {
+  "file": "frostfang_citadel",
+  "x": -1064.0,
+  "z": -156.0,
+  "left": -73.44,
+  "top": -129.94,
+  "wide": 151.38,
+  "high": 183.02
+ },
+ "Halfwater": {
+  "file": "halfwater",
+  "x": -2716.0,
+  "z": 468.0,
+  "left": -25.1,
+  "top": -23.5,
+  "wide": 73.73,
+  "high": 39.21
+ },
+ "Hollowmere Keep": {
+  "file": "hollowmere_keep",
+  "x": -1096.0,
+  "z": -860.0,
+  "left": -72.75,
+  "top": -105.17,
+  "wide": 154.55,
+  "high": 161.72
+ },
+ "Millbrook": {
+  "file": "millbrook",
+  "x": -882.45,
+  "z": 681.72,
+  "left": -36.01,
+  "top": -40.85,
+  "wide": 73.5,
+  "high": 65.46
+ },
+ "Moonfall": {
+  "file": "moonfall",
+  "x": 1180.0,
+  "z": -3560.0,
+  "left": -55.97,
+  "top": -59.33,
+  "wide": 113.13,
+  "high": 106.42
+ },
+ "Nevertide": {
+  "file": "nevertide",
+  "x": 1480.0,
+  "z": -4400.0,
+  "left": -85.77,
+  "top": -57.75,
+  "wide": 171.54,
+  "high": 115.55
+ },
+ "Ring for the Ferry": {
+  "file": "ring_for_the_ferry",
+  "x": 3695.0,
+  "z": -3316.0,
+  "left": -9.66,
+  "top": -8.79,
+  "wide": 18.88,
+  "high": 69.57
+ },
+ "Ruins of Caer Vel": {
+  "file": "ruins_of_caer_vel",
+  "x": -1520.0,
+  "z": 820.0,
+  "left": -69.75,
+  "top": -112.23,
+  "wide": 148.56,
+  "high": 165.85
+ },
+ "Stillreed": {
+  "file": "stillreed",
+  "x": 760.0,
+  "z": -2620.0,
+  "left": -61.0,
+  "top": -39.88,
+  "wide": 122.0,
+  "high": 83.48
+ },
+ "Sunscar Bastion": {
+  "file": "sunscar_bastion",
+  "x": 464.0,
+  "z": -416.0,
+  "left": -71.12,
+  "top": -106.46,
+  "wide": 152.0,
+  "high": 159.64
+ },
+ "The Black Orchard": {
+  "file": "the_black_orchard",
+  "x": -1540.0,
+  "z": -3640.0,
+  "left": -48.37,
+  "top": -39.27,
+  "wide": 97.8,
+  "high": 73.0
+ },
+ "The Breathing Ice": {
+  "file": "the_breathing_ice",
+  "x": -3040.0,
+  "z": 215.0,
+  "left": -17.75,
+  "top": -12.38,
+  "wide": 34.62,
+  "high": 23.46
+ },
+ "The Bridge That Stopped": {
+  "file": "the_bridge_that_stopped",
+  "x": -3182.0,
+  "z": 1118.0,
+  "left": -73.98,
+  "top": -11.94,
+  "wide": 98.72,
+  "high": 107.47
+ },
+ "The Chapel in the Water": {
+  "file": "the_chapel_in_the_water",
+  "x": 3042.0,
+  "z": -1000.0,
+  "left": -23.95,
+  "top": -14.19,
+  "wide": 44.21,
+  "high": 24.0
+ },
+ "The Cloud Fishers": {
+  "file": "the_cloud_fishers",
+  "x": -300.0,
+  "z": -6855.0,
+  "left": -93.62,
+  "top": -66.22,
+  "wide": 102.12,
+  "high": 79.29
+ },
+ "The Drowned Temple": {
+  "file": "the_drowned_temple",
+  "x": 815.95,
+  "z": -1304.15,
+  "left": -61.16,
+  "top": -47.69,
+  "wide": 120.77,
+  "high": 89.11
+ },
+ "The Dry Fleet": {
+  "file": "the_dry_fleet",
+  "x": 2400.0,
+  "z": -3840.0,
+  "left": -26.01,
+  "top": -26.96,
+  "wide": 54.04,
+  "high": 46.38
+ },
+ "The Elder Tree": {
+  "file": "the_elder_tree",
+  "x": -537.49,
+  "z": -1089.94,
+  "left": -60.99,
+  "top": -94.19,
+  "wide": 126.65,
+  "high": 119.23
+ },
+ "The Ember Forge": {
+  "file": "the_ember_forge",
+  "x": 1407.07,
+  "z": 294.28,
+  "left": -44.61,
+  "top": -46.26,
+  "wide": 88.42,
+  "high": 86.09
+ },
+ "The Frozen Falls": {
+  "file": "the_frozen_falls",
+  "x": -758.66,
+  "z": -0.51,
+  "left": -37.92,
+  "top": -33.54,
+  "wide": 72.49,
+  "high": 66.9
+ },
+ "The Geode Crown": {
+  "file": "the_geode_crown",
+  "x": -369.54,
+  "z": 1242.53,
+  "left": -32.9,
+  "top": -47.38,
+  "wide": 67.19,
+  "high": 70.25
+ },
+ "The Giant's Stair": {
+  "file": "the_giants_stair",
+  "x": 52.1,
+  "z": -1403.01,
+  "left": -35.25,
+  "top": -27.24,
+  "wide": 69.44,
+  "high": 55.51
+ },
+ "The Giant's Toll": {
+  "file": "the_giants_toll",
+  "x": 4080.0,
+  "z": -920.0,
+  "left": -31.35,
+  "top": -13.72,
+  "wide": 63.13,
+  "high": 24.98
+ },
+ "The Hall of One Beast": {
+  "file": "the_hall_of_one_beast",
+  "x": -2762.0,
+  "z": -195.0,
+  "left": -27.5,
+  "top": -14.25,
+  "wide": 57.71,
+  "high": 21.08
+ },
+ "The House of Every Bell": {
+  "file": "the_house_of_every_bell",
+  "x": -4200.0,
+  "z": -1640.0,
+  "left": -23.23,
+  "top": -26.51,
+  "wide": 40.62,
+  "high": 47.04
+ },
+ "The Inn Under the Dune": {
+  "file": "the_inn_under_the_dune",
+  "x": 3480.0,
+  "z": -4680.0,
+  "left": -25.04,
+  "top": -27.4,
+  "wide": 54.0,
+  "high": 47.29
+ },
+ "The Landing Nobody Mentions": {
+  "file": "the_landing_nobody_mentions",
+  "x": -3692.0,
+  "z": -3750.0,
+  "left": -20.24,
+  "top": -17.63,
+  "wide": 34.83,
+  "high": 31.83
+ },
+ "The Leafmother": {
+  "file": "the_leafmother",
+  "x": 560.0,
+  "z": -2920.0,
+  "left": -37.52,
+  "top": -76.75,
+  "wide": 82.9,
+  "high": 101.45
+ },
+ "The Lee": {
+  "file": "the_lee",
+  "x": 4280.0,
+  "z": -1720.0,
+  "left": -28.81,
+  "top": -33.03,
+  "wide": 53.74,
+  "high": 59.29
+ },
+ "The Listening Bowl": {
+  "file": "the_listening_bowl",
+  "x": -1240.0,
+  "z": -2800.0,
+  "left": -33.2,
+  "top": -32.16,
+  "wide": 73.81,
+  "high": 56.57
+ },
+ "The Long Arm": {
+  "file": "the_long_arm",
+  "x": -3600.0,
+  "z": 640.0,
+  "left": -11.28,
+  "top": -19.92,
+  "wide": 18.12,
+  "high": 30.79
+ },
+ "The Long Walk Up": {
+  "file": "the_long_walk_up",
+  "x": 2945.0,
+  "z": 240.0,
+  "left": -41.68,
+  "top": -10.6,
+  "wide": 85.41,
+  "high": 32.0
+ },
+ "The Mill of Masks": {
+  "file": "the_mill_of_masks",
+  "x": -820.0,
+  "z": -3260.0,
+  "left": -37.79,
+  "top": -27.89,
+  "wide": 67.67,
+  "high": 50.47
+ },
+ "The Mirror Door": {
+  "file": "the_mirror_door",
+  "x": 1500.0,
+  "z": -2800.0,
+  "left": -22.67,
+  "top": -18.73,
+  "wide": 54.17,
+  "high": 37.67
+ },
+ "The Old Circle": {
+  "file": "the_old_circle",
+  "x": -200.0,
+  "z": 1514.0,
+  "left": -17.96,
+  "top": -20.96,
+  "wide": 36.08,
+  "high": 35.12
+ },
+ "The Quiet Under the Ash": {
+  "file": "the_quiet_under_the_ash",
+  "x": 2960.0,
+  "z": 1192.0,
+  "left": -25.37,
+  "top": -24.11,
+  "wide": 47.67,
+  "high": 46.25
+ },
+ "The Salt Leviathan": {
+  "file": "the_salt_leviathan",
+  "x": 860.0,
+  "z": -4200.0,
+  "left": -37.42,
+  "top": -40.56,
+  "wide": 99.58,
+  "high": 79.88
+ },
+ "The Singing Stacks": {
+  "file": "the_singing_stacks",
+  "x": -1350.0,
+  "z": -5290.0,
+  "left": -39.96,
+  "top": -39.44,
+  "wide": 76.9,
+  "high": 60.26
+ },
+ "The Sleeper": {
+  "file": "the_sleeper",
+  "x": -240.0,
+  "z": -4160.0,
+  "left": -39.13,
+  "top": -29.86,
+  "wide": 73.81,
+  "high": 57.31
+ },
+ "The Sunken Colossus": {
+  "file": "the_sunken_colossus",
+  "x": 302.86,
+  "z": 1315.25,
+  "left": -37.77,
+  "top": -33.48,
+  "wide": 77.74,
+  "high": 61.19
+ },
+ "The Sunscar Arch": {
+  "file": "the_sunscar_arch",
+  "x": 468.0,
+  "z": -698.0,
+  "left": -63.8,
+  "top": -88.0,
+  "wide": 120.03,
+  "high": 127.98
+ },
+ "The Throat": {
+  "file": "the_throat",
+  "x": -1080.0,
+  "z": -4280.0,
+  "left": -28.28,
+  "top": -22.78,
+  "wide": 57.17,
+  "high": 41.33
+ },
+ "The Walker's Well": {
+  "file": "the_walkers_well",
+  "x": 2680.0,
+  "z": -3920.0,
+  "left": -13.01,
+  "top": -23.0,
+  "wide": 32.5,
+  "high": 35.75
+ },
+ "The Watchers": {
+  "file": "the_watchers",
+  "x": 672.0,
+  "z": 108.0,
+  "left": -18.27,
+  "top": -18.39,
+  "wide": 43.04,
+  "high": 30.62
+ },
+ "The Wreck Field": {
+  "file": "the_wreck_field",
+  "x": 1380.0,
+  "z": -5230.0,
+  "left": -60.67,
+  "top": -50.92,
+  "wide": 131.2,
+  "high": 101.12
+ },
+ "Thornwatch": {
+  "file": "thornwatch",
+  "x": 816.0,
+  "z": 1292.0,
+  "left": -85.76,
+  "top": -121.79,
+  "wide": 162.79,
+  "high": 182.77
+ },
+ "Titan's Ribs": {
+  "file": "titans_ribs",
+  "x": 1370.0,
+  "z": -162.0,
+  "left": -59.56,
+  "top": -56.67,
+  "wide": 101.6,
+  "high": 93.83
+ },
+ "Where the Hermit Got It Wrong": {
+  "file": "where_the_hermit_got_it_wrong",
+  "x": -3040.0,
+  "z": -4600.0,
+  "left": -9.35,
+  "top": -10.07,
+  "wide": 15.54,
+  "high": 23.5
+ },
+ "Widow's Light": {
+  "file": "widows_light",
+  "x": 820.0,
+  "z": -5800.0,
+  "left": -30.05,
+  "top": -29.51,
+  "wide": 58.53,
+  "high": 38.0
+ },
+ "Windfall Farm": {
+  "file": "windfall_farm",
+  "x": -2600.0,
+  "z": 562.0,
+  "left": -21.32,
+  "top": -16.7,
+  "wide": 39.25,
+  "high": 32.88
+ },
+ "Windhallow": {
+  "file": "windhallow",
+  "x": 4418.0,
+  "z": -1376.0,
+  "left": -111.0,
+  "top": -122.16,
+  "wide": 222.0,
+  "high": 185.05
+ }
+}

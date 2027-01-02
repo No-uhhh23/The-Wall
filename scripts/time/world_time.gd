@@ -36,13 +36,15 @@ const NEW_GAME_HOUR := 15.5
 ## Shops restock at this hour each day.
 const MARKET_HOUR := 5.0
 
-## Sun path. The sun rises behind-right of someone looking off the cliff
-## (+Z), climbs over the Wall's side of the sky (the art pass lights the
-## town from the north) and sets out over the vista on the left.
+## Sun and moon rise in the east (+X), set in the west, and between the two stand over the open side of the sky: out over
+## the cliff (+Z) in town, out over the land (-Z) beyond. Never behind the Wall, which would have to throw its shadow over
+## everything (Noah, Jan 2: shadows came from the Wall's side, as if the sun shone through it).
 const NOON_ELEVATION := 48.0
-const NOON_DIR := Vector3(-0.634, 0.0, -0.773)   # horizontal, toward the noon sun
-const RISE_DIR := Vector3(0.773, 0.0, -0.634)    # horizontal, toward sunrise
 const MOON_ELEVATION := 40.0
+const SUN_ASIDE := 0.60      # how far to the open side of due east and west they come up and go down
+const MOON_ASIDE := 0.40
+## +1 in town, -1 beyond the Wall (DayNight sets it).
+static var open_side := 1.0
 
 const DAY_MINUTES := 1440.0
 
@@ -156,23 +158,20 @@ static func sun_angle(h: float = -1.0) -> float:
 	return PI + PI * (t - day_len) / (24.0 - day_len)
 
 
-static func _arc(angle: float, elevation_deg: float, noon: Vector3, rise: Vector3) -> Vector3:
-	var e := deg_to_rad(elevation_deg)
-	var top := noon * cos(e) + Vector3.UP * sin(e)
-	return (rise * cos(angle) + top * sin(angle)).normalized()
+static func _arc(angle: float, elevation_deg: float, aside: float) -> Vector3:
+	var up := sin(deg_to_rad(elevation_deg)) * sin(angle)
+	var flat := Vector2(cos(angle), (aside + 0.35 * sin(angle)) * open_side).normalized() * sqrt(1.0 - up * up)
+	return Vector3(flat.x, up, flat.y)
 
 
 ## Unit vector pointing at the sun.
 static func sun_direction(h: float = -1.0) -> Vector3:
-	return _arc(sun_angle(h), NOON_ELEVATION, NOON_DIR, RISE_DIR)
+	return _arc(sun_angle(h), NOON_ELEVATION, SUN_ASIDE)
 
 
-## Unit vector pointing at the moon: rides the night half of the sky,
-## a little further south than the sun so it shows over the vista.
+## Unit vector pointing at the moon: rides the night half of the sky.
 static func moon_direction(h: float = -1.0) -> Vector3:
-	var noon := Vector3(-0.2, 0.0, 0.98).normalized()
-	var rise := Vector3(0.98, 0.0, 0.2).normalized()
-	return _arc(sun_angle(h) - PI, MOON_ELEVATION, noon, rise)
+	return _arc(sun_angle(h) - PI, MOON_ELEVATION, MOON_ASIDE)
 
 
 # --- Save ---------------------------------------------------------------------
