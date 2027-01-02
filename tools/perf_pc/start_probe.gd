@@ -52,4 +52,4 @@ func _run() -> void:
 	_where = "in the game"
 	await t.create_timer(30.0).timeout
 	_say("START PROBE done, %d fps, saves seen %s" % [Engine.get_frames_per_second(), DirAccess.get_files_at("user://")])
-	t.quit()
+	LoadingScreen.quit_safely(t)      # as closing the window does
