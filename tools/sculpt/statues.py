@@ -418,8 +418,10 @@ def sleeper():
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -5.).any(1)])
+    body = lambda m: (m[:, 1] > g + 1.6).astype(float) * (1 - .8 * (m[:, 1] > g + 7.6))      # moss hangs in beards from his arms, his skirts and the hilt
+    B, K = icicles(P, I, 300, 11, .35, 1.9, .075, body, face=-.35); P, I = join((P, I), (B, K)); hung = man; man = len(P)
     P, I = join((P, I), (Q, J)); P = P / 9.6
-    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:man] = np.minimum(cav[:man], deep); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
+    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:hung] = np.minimum(cav[:hung], deep); cav[hung:man] = .34; cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P * [1, 1, -1], N * [1, 1, -1], I[:, ::-1], cav      # (the bake turns z about: what was made toward -z is seen from the gate)
 
 
@@ -432,6 +434,8 @@ def sand_lion(turn=1.2):
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=230000); P = crisp(P.astype(float), I.astype(int), .5)
     c, s_ = np.cos(turn), np.sin(turn); P = np.stack([P[:, 0] * c + P[:, 2] * s_, P[:, 1], P[:, 2] * c - P[:, 0] * s_], -1)
     P = P * [-1.12, 1.12, -1.12] + [0., .42, -.15]                                                            # it looks into the setting sun
+    w = .80 * ss(.48, .92, P[:, 1]); c, s_ = np.cos(w), np.sin(w); at = np.median(P[P[:, 1] > .9], 0); x, z = P[:, 0] - at[0], P[:, 2] - at[2]; P = np.stack([at[0] + x * c + z * s_, P[:, 1], at[2] + z * c - x * s_], -1)      # and its head is turned back toward whoever comes
+    f = np.array([-.237, 0, .971]); k = .38 * ss(.58, 1.02, P[:, 1]); c, s_ = np.cos(k), np.sin(k); u, v = (P - at) @ f, P[:, 1] - .85; P = P + f * (u * c + v * s_ - u)[:, None]; P[:, 1] += v * c - u * s_ - v      # and bent down to them
     return done(P, I)
 
 
