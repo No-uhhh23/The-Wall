@@ -704,7 +704,14 @@ void fragment() {
 		swept_ -= 0.30 * smoothstep(7.0, 22.0, abs(way_.y + (nm.r - 0.5) * 9.0));      // one sheet about the way, and little of it elsewhere
 		ice *= smoothstep(0.955, 0.985, up);
 		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.50, 0.555, swept_) * 0.85);      // the snow's lip stands bright over it
-		float under_lip = smoothstep(0.590, 0.562, swept_);
+		float lip_ = ice * smoothstep(0.515, 0.548, swept_) * smoothstep(0.580, 0.562, swept_) * (1.0 - smoothstep(25.0, 70.0, dist));
+		if (lip_ > 0.01) {      // and breaks off over it like a low step, a hand high
+			vec3 px_ = dFdx(p);
+			vec3 py_ = dFdy(p);
+			vec3 down_ = (dFdx(swept_) * cross(py_, wn) + dFdy(swept_) * cross(wn, px_)) * sign(dot(px_, cross(py_, wn)));
+			result.n = normalize(result.n + down_ / max(length(down_), 1e-9) * lip_ * 1.1);
+		}
+		float under_lip = smoothstep(0.600, 0.562, swept_);
 		ice *= smoothstep(0.560, 0.574, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
 		if (ice > 0.01) {
 			float split = 1.0;      // straight splits where great plates met, not the wandering edge of a stain
@@ -722,7 +729,7 @@ void fragment() {
 			}
 			float vein = smoothstep(0.012 + 0.045 * nm.r * nm.r, 0.0, split) * smoothstep(0.46, 0.70, nf.r + (nm.g - 0.5) * 0.9);
 			vec3 deep = mix(vec3(0.012, 0.060, 0.11), vec3(0.055, 0.22, 0.31), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.48 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.48 + 0.07 * smoothstep(0.16, 0.0, split) + 0.55 * smoothstep(0.60, 0.72, nf.b) * smoothstep(0.64, 0.57, swept_)) * (1.0 - 0.55 * under_lip), ice);
 			float close_ = 1.0 - smoothstep(9.0, 26.0, dist);
 			if (close_ > 0.01) {      // near the eye one sees down into it: pale walls of cracks far below, strings of frozen breath, hairlines on the top
 				vec3 eye_ = normalize(p - CAMERA_POSITION_WORLD);
@@ -751,7 +758,7 @@ void fragment() {
 			// The wind has laid thin snow over it, in long tongues that fray at their edges; between them it is black and clear.
 			vec2 blow_ = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p.xz;
 			float dust_ = noise4(blow_ * vec2(0.28, 1.0) + (nm.rg - 0.5) * 4.0, 46.0).r * 0.62 + nf.r * 0.20 + noise4(blow_ * vec2(0.25, 1.0), 7.0).g * 0.18;
-			dust_ = smoothstep(0.57, 0.67, dust_);
+			dust_ = smoothstep(0.60, 0.68, dust_);
 			result.albedo = mix(result.albedo * 0.82, vec3(0.60, 0.67, 0.80), ice * dust_ * 0.86);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			glaze = ice * (1.0 - 0.9 * dust_) * mix(1.0, 0.82, smoothstep(0.45, 0.65, nb.g)) * (1.0 - 0.6 * smoothstep(0.05, 0.0, split));      // one sheet, dull only where it has split
