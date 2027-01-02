@@ -49,7 +49,7 @@ void fragment() {
 	gold *= 1.0 - 0.80 * black;
 	gold = mix(gold, vec3(1.0, 0.72, 0.26), smoothstep(1.24, 1.12, hole) * smoothstep(0.98, 1.06, hole) * 0.9);      // a bright rim about the slot
 	vec3 c = mix(vec3(0.030, 0.020, 0.012), gold, iris) * (1.0 - pupil);
-	float over = smoothstep(0.35, 0.95, d.y) * 0.75;      // the brow's shade
+	float over = smoothstep(0.45, 0.98, d.y) * 0.60;      // the brow's shade
 	c *= 1.0 - over;
 
 	float lid = smoothstep(-0.01, 0.03, mix(-0.95, 1.05, shut) - d.y - 0.05 * d.x * d.x);
@@ -58,7 +58,7 @@ void fragment() {
 	hide = mix(hide, vec3(0.42, 0.33, 0.16), smoothstep(0.07, 0.01, abs(mix(-0.95, 1.05, shut) - d.y - 0.03)) * step(0.02, shut));      // the edge of the lid is pale
 
 	ALBEDO = mix(c * 0.65, hide, lid);
-	EMISSION = gold * iris * (1.0 - pupil) * (1.0 - over) * (1.0 - lid) * 0.20;      // enough of its own to be seen by night
+	EMISSION = gold * iris * (1.0 - pupil) * (1.0 - over) * (1.0 - lid) * 0.60;      // enough of its own to be seen by night
 	ROUGHNESS = mix(0.05, 0.42, lid);
 	SPECULAR = mix(0.75, 0.5, lid);
 	CLEARCOAT = 1.0 - lid;
