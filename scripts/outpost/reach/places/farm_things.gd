@@ -575,7 +575,7 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(-tip)), Vector3(0, 0.56, 0)))
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
-		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72)
+		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72, "iron_rust")
 		for k in 6:      # its rim: six bent pieces, butted together under the tyre
 			var felloe := PackedVector3Array()
 			for q in 13:
@@ -589,6 +589,7 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 			J.beam(tm, Vector3(-1.0, 0.90 + k * 0.20, s * (0.55 + k * 0.045)), Vector3(0.95, 0.90 + k * 0.20 + r.randfn(0, 0.02), s * (0.55 + k * 0.045)), 0.18, 0.03, "timber_old", seed_value + 10 + k + int(s) * 3, {"arris": 0.007, "up": Vector3.BACK})
 		for x: float in [-0.92, 0.0, 0.88]:
 			J.beam(tm, Vector3(x, 0.62, s * 0.52), Vector3(x + r.randfn(0, 0.02), 1.26 + r.randfn(0, 0.05), s * 0.66), 0.055, 0.045, "timber_old", seed_value + 20 + int(x * 9.0) + int(s), {"arris": 0.01})
+	Kit.limb(tm, [Vector3(1.72, 0.66, 0.33), Vector3(1.78, 0.30, 0.36), Vector3(1.90, -0.32, 0.40)], 0.034, 0.026, "timber_old", seed_value + 31, 8, 0.10, 0.2)      # a forked stick under one shaft
 	J.beam(tm, Vector3(0, 0.56, -0.72), Vector3(0, 0.56, 0.72), 0.10, 0.10, "timber_old", seed_value + 30, {"arris": 0.016})
 	for k in 6:
 		J.beam(tm, Vector3(-1.02 + r.randfn(0, 0.02), 0.735, -0.44 + k * 0.176), Vector3(0.96 + r.randfn(0, 0.03), 0.735, -0.44 + k * 0.176), 0.168, 0.03, "timber_old", seed_value + 40 + k, {"arris": 0.007, "up": Vector3.UP})

@@ -31,6 +31,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `East.Farms.soil(p)` says how much of a spot is really ploughed (a field's crooked side is not); grass, paint and the bake ask it, not `in_field`. After moving a field, home, `TRODDEN` way or work spot: `bake_reach.gd -- east`.
 - `hearth_stone.gdshader` (keys `fieldstone*`, `clay_joint`, `cast_iron`, `cast_rust` in `TownMats.HEARTHS`): stones and stoves indoors. Its light has a soft band: by lamplight the usual hard one ran over every stone in yellow flakes. Keep outside stones thinner than the wall, or they show through within.
 - `_gable` (net and oar) for the tethered cabin; `_sawhorse`; crop kind `clod` (broken earth on the headlands); dry reeds `REEDS` in town_mats for ricks; `HomeBits.smoke` is thinner than the town's.
+- A field's `rocks` (`SOWN`, [x, z, radius]) are ploughed round; the fence follows `lean`. `_great_stone` draws the stone itself.
+- `HomeBits.light`: lamps and fires indoors cast shadows, or they light the grass outside through the floor; gone beyond 25 m. A flat piece that must stop such a light needs many corners (the shadow is drawn bent), see the unseen board under each cabin in `deck_home.gd`.
+- `weathered_wood` with `age` under 0.3 (everything kept indoors, west homes too) shows year rings and fine pores instead of ridges. Cabin walls: `cabin_wall`. Hull homes: even seeds wear a sail (`_sailcloth`), odd ones a `_lean_to`.
+- `reach_test` can call the first spot west "no ground" when the computer is busy: it looks before the ground is loaded. Run it alone.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 

@@ -10,7 +10,7 @@ uniform float stalk = 0.0;      // 1: a dry reed (bark 0), UV = (metres round it
 uniform vec3 pale : source_color = vec3(0.66, 0.53, 0.375);
 uniform vec3 deep : source_color = vec3(0.47, 0.335, 0.215);
 uniform vec3 plate : source_color = vec3(0.385, 0.325, 0.265);
-uniform vec3 furrow : source_color = vec3(0.245, 0.195, 0.15);
+uniform vec3 furrow : source_color = vec3(0.275, 0.215, 0.160);
 
 varying vec3 v_w;
 
@@ -47,6 +47,12 @@ void fragment() {
 		float fibre = sn_noise(UV * vec2(260.0, 30.0));
 		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.74, 0.34 + 0.66 * h, near));
 		c *= 0.84 + 0.32 * mix(0.5, fibre, near);
+		// where the bark has come away: smooth wood beneath, gone grey-brown, with a pale broken rim round it
+		float gone = sn_noise(UV * vec2(5.5, 3.2) + 71.0) * 0.7 + sn_noise(UV * vec2(23.0, 13.0) + 5.0) * 0.3;
+		float bare = smoothstep(0.655, 0.675, gone);
+		c = mix(c, c * 1.15, smoothstep(0.625, 0.655, gone) * (1.0 - bare));
+		c = mix(c, vec3(0.285, 0.228, 0.168) * (0.80 + 0.36 * sn_noise(UV * vec2(120.0, 7.0))), bare);
+		h = mix(h, 0.30, bare);
 		c = mix(c, c * vec3(1.16, 1.00, 0.78), smoothstep(0.45, 0.7, sn_noise(UV * 7.0)));
 		c = mix(c, vec3(0.30, 0.33, 0.25) * (0.6 + 0.5 * own), 0.55 * h * smoothstep(0.60, 0.74, sn_fbm(UV * 9.0 + 30.0)));      // grey-green where it lay north
 	} else {

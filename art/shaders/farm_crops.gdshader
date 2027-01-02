@@ -83,9 +83,9 @@ void fragment() {
 		c *= 1.0 - 0.26 * smoothstep(0.66, 0.97, vein) * near;
 		c *= 1.0 + near * (0.30 * smoothstep(0.075, 0.03, abs(s)) - 0.42 * smoothstep(0.05, 0.0, abs(s - 0.10)));      // the rib stands up: lit along its back, dark beside it
 		float thread = sn_noise(vec2(s * 21.0 + 1.5 * sin(v_out.x * 5.0), v_out.x * 2.2));
-		c *= 0.86 + 0.28 * mix(0.5, thread, near);
+		c *= 0.86 + 0.28 * mix(0.5, thread, near * 0.6);
 		float thin = smoothstep(0.60, 0.78, sn_noise(vec2(s * 2.4 + fract(v_at.x) * 9.0, v_out.x * 11.0) + 5.0));
-		c = mix(c, c * vec3(1.45, 1.22, 0.98), thin * 0.6);
+		c = mix(c, c * vec3(1.45, 1.22, 0.98), thin * 0.16);
 		float hem = smoothstep(0.70, 1.0, abs(s) + 0.5 * (sn_noise(vec2(v_out.x * 46.0, s * 3.0 + v_at.z)) - 0.5));
 		c = mix(c, vec3(0.115, 0.066, 0.046), hem * 0.55);
 	}

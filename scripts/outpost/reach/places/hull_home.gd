@@ -788,7 +788,7 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	F.chest(tm, Vector3(-3.05, FLOOR, -1.42), 0.0)
 	W.sack(tm, Vector3(-2.22, FLOOR, -1.50), 20.0, "hessian", 0.95)
 	W.sack(tm, Vector3(-1.86, FLOOR, -1.60), 75.0, "hessian", 0.78, true)
-	W.boots(tm, Vector3(-3.62, FLOOR, -0.72), 74.0)
+	W.boots(tm, Vector3(-3.62, FLOOR, 0.92), 104.0)
 	W.cloak_on_peg(tm, Vector3(-3.90, 1.74, -0.74), 90.0, "cloth_deep_rust")
 	# the other side, between table and bed: the wheel, wool, and mending in a basket
 	W.spinning_wheel(tm, Vector3(0.62, FLOOR, 1.28), 200.0)

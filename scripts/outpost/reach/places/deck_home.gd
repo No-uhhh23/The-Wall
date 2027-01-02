@@ -123,7 +123,7 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 					for q: Array in parts:
 						if float(q[1]) - float(q[0]) < 0.06:
 							continue
-						var off := 0.045 if not inner else -0.045
+						var off := 0.045 if not inner else -0.045 + r.randf_range(-0.005, 0.005)
 						var mat := ("timber_old" if r.randf() < 0.66 else "timber_fresh") if not inner else ("timber_fresh" if r.randf() < 0.4 else "timber_old")
 						if not inner and wall in [0, 3] and mid < 0.9 and r.randf() < 0.55:
 							mat = "paint_ochre" if seed_value % 2 else "paint_red"      # what is left of her paint
@@ -131,8 +131,12 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 							tm.weather(false)
 							mat = ["cabin_wall", "cabin_wall", "cabin_wood", "cabin_wall", "cabin_wood"][r.randi() % 5]
 						var slope := 0.0 if inner else 0.020
-						J.beam(tm, place.call(q[0], mid, off), place.call(q[1], mid + r.randfn(0, 0.004), off), high * (1.16 if not inner else 1.0), 0.030, mat, seed_value + 100 + wall * 100 + row * 3 + int(inner) * 50, {"arris": 0.007, "up": (out + Vector3.UP * slope * 12.0).normalized()})
+						J.beam(tm, place.call(q[0], mid, off), place.call(q[1], mid + r.randfn(0, 0.004), off), high * 1.16 if not inner else high - r.randf_range(0.006, 0.014), 0.030, mat, seed_value + 100 + wall * 100 + row * 3 + int(inner) * 50, {"arris": 0.007, "up": (out + Vector3.UP * slope * 12.0).normalized()})
 						if inner:
+							for u: float in [float(q[0]) + 0.05, float(q[1]) - 0.05]:      # two nails at each end, their heads gone brown
+								for v: float in [-0.055, 0.055]:
+									var n: Vector3 = place.call(u + r.randfn(0, 0.006), mid + v + r.randfn(0, 0.006), off)
+									tm.blob(n - out * 0.0155, Vector3(0.0065, 0.0065, 0.0065), "iron_rust", 6, 4)
 							Farm.weather(tm)
 				y += high
 				row += 1
@@ -938,15 +942,15 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, o := {}) 
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y, lift(o)))
 	Bits.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.56, 0.26), 1.1, 3.6)
 	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
-	if o.get("afloat", false):      # what is indoors casts no shadow, and there is no ground under this floor to hide the lamplight
-		var dark := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(HX * 2.0, 0.05, HZ * 2.0)
-		box.subdivide_width = 22      # (the shadow of such a light is drawn bent, corner by corner)
-		box.subdivide_depth = 15
-		dark.mesh = box
-		dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		dark.transform = xf.translated_local(Vector3(0, -0.07, 0))
-		dark.visibility_range_end = 120.0
-		root.add_child(dark)
+	# what is indoors casts no shadow: nothing else keeps the lamplight from the ground under the floor
+	var dark := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(HX * 2.0 + 0.12, 0.05, HZ * 2.0 + 0.12)
+	box.subdivide_width = 22      # (the shadow of such a light is drawn bent, corner by corner)
+	box.subdivide_depth = 15
+	dark.mesh = box
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	dark.transform = xf.translated_local(Vector3(0, -0.07, 0))
+	dark.visibility_range_end = 120.0
+	root.add_child(dark)
 	Bits.smoke(root, xf * Vector3(STOVE.x, _roof(STOVE.z) + 1.5, STOVE.z))

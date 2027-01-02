@@ -216,9 +216,9 @@ void fragment() {
 			vec3 plate = voronoi(wry);
 			float gape = plate.y - plate.x + (crumb - 0.5) * 0.05;
 			float worn_shut = sn_noise(xz * 1.9 + 9.0);      // trodden shut in places, gaping in others
-			float crack = baked * (1.0 - smoothstep(0.004, 0.008 + 0.085 * smoothstep(0.38, 0.85, worn_shut), gape)) * smoothstep(0.30, 0.50, worn_shut);
-			float curl = baked * smoothstep(0.05, 0.10, gape) * (1.0 - smoothstep(0.11, 0.26, gape));      // the plates turn up at their edges as they dry
-			dc *= mix(1.0, (1.0 + 0.12 * baked) * (1.0 - 0.68 * crack) * (1.0 + 0.24 * curl) * mix(1.0, 0.93 + 0.14 * fract(plate.z * 7.0), baked), close * open_land);
+			float crack = baked * (1.0 - smoothstep(0.004, 0.006 + 0.046 * smoothstep(0.38, 0.85, worn_shut), gape)) * smoothstep(0.40, 0.56, worn_shut);
+			float curl = baked * smoothstep(0.03, 0.06, gape) * (1.0 - smoothstep(0.07, 0.17, gape));      // the plates turn up at their edges as they dry
+			dc *= mix(1.0, (1.0 + 0.12 * baked) * (1.0 - 0.68 * crack) * (1.0 + 0.34 * curl) * mix(1.0, 0.93 + 0.14 * fract(plate.z * 7.0), baked), close * open_land);
 			stones += (0.10 * baked + 0.35 * curl - 1.3 * crack) * close * open_land;
 			float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.45 + sn_noise(xz * 61.0) * 0.30 + sn_noise(xz * 173.0) * 0.25;
 			dc *= mix(1.0, (0.66 + 0.68 * scuff) * (1.0 - 0.30 * print_), close * open_land);

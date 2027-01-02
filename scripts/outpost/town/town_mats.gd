@@ -191,6 +191,7 @@ const SURFACES := {
 	"fur": [P.PLAIN, Color(0.42, 0.29, 0.185), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"fur_pale": [P.PLAIN, Color(0.7, 0.62, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"fur_dark": [P.PLAIN, Color(0.215, 0.17, 0.14), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"hide_worn": [P.PLAIN, Color(0.215, 0.155, 0.112), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3}],      # boots that have been greased and worn for years
 	"leather": [P.PLAIN, Color(0.52, 0.33, 0.19), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"leather_dark": [P.PLAIN, Color(0.33, 0.21, 0.135), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"feather": [P.PLAIN, Color(0.8, 0.75, 0.66), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],

@@ -10,7 +10,7 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 ## What is kept indoors is as old as the house, only dry: every piece of clean wood is darkened by hands and smoke.
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const HANDLED := {"wood": "cabin_wood", "timber_fresh": "cabin_wood", "log": "cabin_wood", "wood_dark": "cabin_wood_dark", "timber": "cabin_wood_dark", "timber_old": "cabin_wood_dark"}
-const KEPT := {"iron": "cast_iron", "iron_rust": "cast_rust"}
+const KEPT := {"iron": "cast_iron", "iron_rust": "cast_rust", "leather": "hide_worn"}
 static func handle(tm: TownMesh) -> void:
 	_become(tm, HANDLED)
 	_become(tm, KEPT)
