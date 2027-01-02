@@ -996,8 +996,8 @@ void fragment() {
 		vec2 rx = noise_wide(vec2(p.x * 1.5 + lean_ * 0.35, lean_ * 0.22)).rg * 0.60 + noise_wide(vec2(p.x * 5.0 + lean_, lean_ * 0.8) + 40.0).rg * 0.40;
 		vec2 rz = noise_wide(vec2(p.z * 1.5 - lean_ * 0.35, lean_ * 0.22) + 70.0).rg * 0.60 + noise_wide(vec2(p.z * 5.0 - lean_, lean_ * 0.8) + 15.0).rg * 0.40;
 		vec2 rib_ = mix(rx, rz, side_);
-		float shelf = noise4(vec2((p.x + p.z) * 0.8, p.y * 6.0 + rib_.x * 60.0), 420.0).g;
-		float caught = smoothstep(0.50, 0.62, shelf * 0.55 + (1.0 - rib_.x) * 0.45 + (up - 0.66) * 0.45);
+		float shelf = noise4(vec2((p.x + p.z) * 1.4 + lean_ * 1.2, p.y * 2.6 + rib_.x * 130.0), 420.0).g;      // (bent by the ribs: level, it drew straight stripes across a whole mountain)
+		float caught = smoothstep(0.50, 0.62, shelf * 0.34 + (1.0 - rib_.x) * 0.66 + (up - 0.66) * 0.55);
 		vec3 slate = mix(vec3(0.030, 0.042, 0.070), vec3(0.15, 0.175, 0.23), smoothstep(0.32, 0.66, rib_.x));
 		slate = mix(slate, vec3(0.07, 0.20, 0.33), smoothstep(0.62, 0.72, rib_.y) * smoothstep(0.52, 0.40, rib_.x) * 0.6);
 		c = mix(c, mix(slate, vec3(0.80, 0.86, 0.96), caught), crag_ * 0.92);

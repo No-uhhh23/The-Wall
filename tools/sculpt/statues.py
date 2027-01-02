@@ -390,6 +390,11 @@ def harness(reach=((-.285, .045, .190), (-.275, -.050, .225)), twist=(1.35, 1.15
 def kneel():
     """The same suit on one knee, as in a vigil: the other leg set before him, his back bent, his visor sunk on his breast, both hands at the height of a sword's hilt. In metres, front at +x."""
     P, I = harness(reach=((-.215, .115, .290), (-.205, .045, .300))); y, z = P[:, 1].copy(), P[:, 2].copy()
+    for side in (-1, 1):      # the legs' plates: hoops that lap over each other down the thigh, a ridged shin with a rolled rim
+        m = (np.sign(z) == side) & (y < .92) & (y > .10) & (np.abs(z) < .34); axis = np.array([np.interp(y, [.1, .5, .9], [np.median(P[m & (np.abs(y - q) < .05), e]) for q in (.15, .5, .85)]) for e in (0, 2)]).T
+        out = P[:, [0, 2]] - axis; out /= np.linalg.norm(out, axis=1)[:, None] + 1e-6; saw = lambda a: (1 - (a % 1)) ** 1.0 * np.minimum((a % 1) / .10, 1)
+        d = .024 * saw((y - .60) / .068) * (ss(.58, .61, y) * ss(.91, .86, y)) + ss(.43, .40, y) * (.014 * np.exp(-(out[:, 1] / .17) ** 2) * (out[:, 0] > 0) + .014 * np.exp(-((y - .405) / .010) ** 2) + .014 * np.exp(-((y - .140) / .010) ** 2) + .010 * (np.abs(y - .27) < .012))
+        P[:, [0, 2]] += out * (d * m)[:, None]
     def rot(P, at, a):
         c, n = np.cos(a), np.sin(a); u, v = P[:, 0] - at[0], P[:, 1] - at[1]; return np.stack([at[0] + u * c - v * n, at[1] + v * c + u * n, P[:, 2]], -1)
     for side, hip, knee in ((-1, .12, -1.75), (1, 1.50, -1.42)):      # each leg bends at its knee, then at the hip, a little more with every hoop
@@ -419,9 +424,9 @@ def sleeper():
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -5.).any(1)])
     body = lambda m: (m[:, 1] > g + 1.6).astype(float) * (1 - .8 * (m[:, 1] > g + 7.6))      # moss hangs in beards from his arms, his skirts and the hilt
-    B, K = join(icicles(P, I, 620, 11, .30, 1.7, .030, body, face=-.30), icicles(P, I, 110, 12, .9, 2.6, .034, body, face=-.45)); P, I = join((P, I), (B, K)); hung = man; man = len(P)
+    B, K = join(icicles(P, I, 900, 11, .15, .75, .040, body, face=-.30), icicles(P, I, 60, 12, .5, 1.5, .036, body, face=-.45)); P, I = join((P, I), (B, K)); hung = man; man = len(P)
     P, I = join((P, I), (Q, J)); P = P / 9.6
-    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:hung] = np.minimum(cav[:hung], deep); cav[hung:man] = .34; cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
+    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:hung] = np.minimum(cav[:hung], deep); cav[hung:man] = .52; cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P * [1, 1, -1], N * [1, 1, -1], I[:, ::-1], cav      # (the bake turns z about: what was made toward -z is seen from the gate)
 
 

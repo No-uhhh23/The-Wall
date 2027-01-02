@@ -337,6 +337,8 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
 	}
 
+	float hewn_ = 0.0;      // the blocks under the throne: rough from the pick and chipped along their edges
+	float hewn_high = 0.0;
 	if (molten > 0.0) {
 		float up_ = v_m.y;
 		float mid_x = mix(-0.090, -0.045, smoothstep(1.0, 1.6, up_));
@@ -395,6 +397,8 @@ void fragment() {
 			METALLIC = 0.0;
 			ROUGHNESS = 0.95;
 			SPECULAR = 0.15;
+			hewn_ = wall_ * smoothstep(0.08, 0.20, COLOR.r);
+			hewn_high = pits * 0.9 + 0.8 * sn_noise(vec2(along, up_ + v_m.z * 0.7) * 17.0) - 0.6 * smoothstep(0.70, 0.40, cav);
 			float deep_in = 1.0 - smoothstep(0.035, 0.07, COLOR.r);
 			ALBEDO *= 1.0 - 0.9 * deep_in;
 			float in_tier = fract((up_ + 0.095) / 0.105 + 4.0);      // (0 at its foot, 1 under the next one)
@@ -457,13 +461,14 @@ void fragment() {
 	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * (0.9 + 1.5 * bark);
+	h += hewn_high * hewn_ * 2.2;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal_) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal_) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * max(near, hewn_ * 0.9), det));
 	if (rock > 0.0) {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * lean / max(length(MODEL_MATRIX[0].xyz), 0.001), 0.0)).xyz * 1.5 * (1.0 - d * 0.5));
 	}
