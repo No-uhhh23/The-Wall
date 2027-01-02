@@ -1481,6 +1481,8 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			near = near or Vector2(o.origin.x - at.x, o.origin.z - at.z).length() < 27.0
 		if near or Trails.near_trail(at.x, at.z, 11.0):
 			continue
+		var here := Basis(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1])).inverse() * (at - (gen.arrivals[&"verdant_gate"][0] as Vector3))
+		near = near or (absf(here.x) < 66.0 and absf(here.z + 78.0 - 0.0045 * here.x * here.x) < 19.0)      # the fires of his wake burn there (`_spring`)
 		for l: Transform3D in lamps_:
 			near = near or Vector2(l.origin.x - at.x, l.origin.z - at.z).length() < 13.0
 		if near:
@@ -1689,6 +1691,70 @@ func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 						thin.set_shader_parameter(k[0], k[1])
 				smoke.material_override = thin
 				add_child(smoke, true)
+	# From roof to roof hang strings of little lanterns, and on the toad's back one goes from hut to hut over planks on ropes.
+	var cords: Array[Transform3D] = []
+	var lit: Array[Transform3D] = []
+	var planks: Array[Transform3D] = []
+	var pairs: Array[Vector2i] = []
+	for i in feet.size() - 1:
+		if i + 1 != ON_THE_TOAD.size():
+			pairs.append(Vector2i(i, i + 1))
+	var over_there: Array[Array] = []      # and two long ones cross from its back to the kin on the hill
+	for i in ON_THE_TOAD.size():
+		for k in range(ON_THE_TOAD.size(), feet.size()):
+			over_there.append([feet[i].distance_to(feet[k]), Vector2i(i, k)])
+	over_there.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var long_: Array[Vector2i] = []
+	for o: Array in over_there:
+		if long_.size() < 2 and (long_.is_empty() or (long_[0].x != o[1].x and long_[0].y != o[1].y)):
+			long_.append(o[1])
+	for pair in pairs + long_:
+		var i := pair.x
+		var a_ := feet[pair.x]
+		var b_ := feet[pair.y]
+		var far_ := a_.distance_to(b_)
+		var on_back := i < ON_THE_TOAD.size() and pair.y < ON_THE_TOAD.size()
+		if far_ < 4.0 or (far_ > 48.0 and not pair in long_):
+			continue
+		var ropes: Array = [[8.2 if on_back else 7.0 if pair in long_ else 5.6, 0.10, 0.0]]
+		if on_back:
+			ropes.append_array([[3.1, 0.07, -0.7], [3.1, 0.07, 0.7], [4.2, 0.07, -0.8], [4.2, 0.07, 0.8]])
+		var over := (b_ - a_).cross(Vector3.UP).normalized()
+		for r: Array in ropes:
+			var was := Vector3.INF
+			var parts := int(far_ / 1.6) + 4
+			for k in parts + 1:
+				var f := float(k) / parts
+				var q := a_.lerp(b_, f) + Vector3.UP * (float(r[0]) - far_ * float(r[1]) * 4.0 * f * (1.0 - f)) + over * float(r[2])
+				if was != Vector3.INF:
+					cords.append(Transform3D(Basis.looking_at(q - was, Vector3.UP).scaled_local(Vector3(0.07, 0.07, q.distance_to(was) + 0.04)), (q + was) * 0.5))
+				was = q
+				if r == ropes[0] and k % 2 == 1:
+					lit.append(Transform3D(Basis.from_scale(Vector3(0.38, 0.50, 0.38) * (1.5 if i < ON_THE_TOAD.size() else 1.0)), q + Vector3.DOWN * 0.34))
+		_gleam(a_.lerp(b_, 0.5) + Vector3.UP * (5.5 if on_back else 4.4), minf(far_ * 0.55, 20.0), Color(1.0, 0.60, 0.26), 0.20)
+		if on_back:
+			var many := int(far_ / 0.62)
+			for k in many + 1:
+				var f := float(k) / many
+				if fposmod(k * 0.618 + i * 0.3, 1.0) < 0.10:
+					continue      # a plank is missing here and there
+				var q := a_.lerp(b_, f) + Vector3.UP * (3.06 - far_ * 0.07 * 4.0 * f * (1.0 - f))
+				planks.append(Transform3D((Basis.looking_at((b_ - a_) * Vector3(1, 0, 1), Vector3.UP) * Basis(Vector3.BACK, 0.10 * sin(k * 2.3))).scaled_local(Vector3(1.55, 0.09, 0.42)), q))
+	var block := BoxMesh.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var wax := StandardMaterial3D.new()
+	wax.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wax.albedo_color = Color(2.6, 1.35, 0.46)
+	var old := StandardMaterial3D.new()
+	old.albedo_color = Color(0.13, 0.095, 0.065)
+	old.roughness = 1.0
+	_lay(block, cords, old, "HutRopes", 260.0)
+	_lay(block, planks, old, "HutBridges", 320.0)
+	_lay(ball, lit, wax, "HutLights", 420.0)
 
 
 ## The road that led to the lion: two rows of columns, half of them down, the sand halfway up those that stand.
@@ -1961,6 +2027,7 @@ func _fires(at: Array[Array], what: String, margin: float) -> void:
 	m.set_shader_parameter("tint", Color(1.0, 0.36, 0.07))
 	m.set_shader_parameter("energy", 1.5)
 	m.set_shader_parameter("hangs", 1.0 if what == "Mane" else 0.0)
+	m.set_shader_parameter("grand", 1.0 if what == "Mane" else 0.7 if what in ["ColumnFires", "StairFires"] else 0.25)
 	var fire := MeshInstance3D.new()
 	fire.name = what
 	fire.mesh = st.commit()
