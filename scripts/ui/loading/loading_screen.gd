@@ -179,6 +179,8 @@ func _start_warm() -> void:
 
 
 func _exit_tree() -> void:
+	print("[closing] still out at exit: %s, reading %s, engine reads %s, town ahead %s" % [
+			Pace.out_now(), _reading(), Reads.under_way(), TownAhead.running()])
 	MainWatch.stop()
 	if _toys:
 		_toys.wait_to_finish()
@@ -1164,6 +1166,11 @@ static func quit_safely(tree: SceneTree) -> void:
 	await Pace.shaders_compiled(WAIT_SHADERS)
 	var t2 := Time.get_ticks_msec()
 	print("[closing] waited %d ms for jobs, %d ms for shaders" % [t1 - t0, t2 - t1])
+	# The faster engine crashes as it closes, before its last save of the store: the one from play
+	# must be whole by then (two looks, the second cuts a file that kept its length).
+	PipelineStore.trim()
+	OS.delay_msec(150)
+	PipelineStore.trim()
 	var last := LAST_WORD if t2 - t1 < WAIT_SHADERS * 1000.0 else SOONER
 	# The save is written first thing as the tree closes. Should the engine never get to its end, this ends it.
 	_last_word = Thread.new()
