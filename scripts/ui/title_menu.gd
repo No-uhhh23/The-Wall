@@ -492,6 +492,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The settings panel handles its own Esc (to save); dialogs close here.
 		if not (_overlay.find_children("*", "SettingsPanel", true, false).size() > 0):
 			get_viewport().set_input_as_handled()
+			_net.close()      # as the buttons of these dialogs do
 			_close_overlay()
 	elif _overlay == null and not _busy and event is InputEventKey and event.pressed:
 		# Any key before focus lands (during the fade-in) picks the first entry.
