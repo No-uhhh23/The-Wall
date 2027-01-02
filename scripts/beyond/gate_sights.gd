@@ -1757,7 +1757,7 @@ func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	_lay(ball, lit, wax, "HutLights", 420.0)
 
 
-## The marsh people's causeway: boards from the gate's step over the black bank and out into the shallows, a lantern on every other pole.
+## The marsh people's causeway: boards from the gate's step over the black bank and out into the shallows, a lantern beside it every few steps.
 func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var ends := way_ends(pieces, gen, spawn)
 	if ends.is_empty():
@@ -1767,7 +1767,6 @@ func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var boards: Array[Transform3D] = []
 	var poles: Array[Transform3D] = []
 	var lit: Array[Transform3D] = []
-	var tops: Array[Array] = [[], []]
 	var cube := BoxMesh.new()
 	var faces := cube.get_faces()
 	var was := INF
@@ -1790,38 +1789,24 @@ func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 			boards.append(b)
 			_solid.append_array(b * faces)
 		if k % 9 == 1:
-			for s in 2:
-				var o := side * (1.0 if s else -1.0) * 1.45
-				var tall := 1.5 + 0.5 * fposmod(f * 3.7 + s * 0.4, 1.0)
+			for s in 2:      # the piles it stands on; here and there a lantern hangs beside it
+				var o := side * (1.0 if s else -1.0) * 1.42
+				var tall := 0.25 + 0.45 * fposmod(f * 3.7 + s * 0.4, 1.0)
 				var tilt := Basis.from_euler(Vector3(0.10 * sin(k + s * 2.0), 0, 0.12 * sin(k * 1.7 + s)))
-				poles.append(Transform3D(tilt.scaled_local(Vector3(0.15, tall + 1.6, 0.15)), Vector3(at.x + o.x, was + (tall - 1.6) * 0.5, at.y + o.y)))
-				var top := Vector3(at.x + o.x, was, at.y + o.y) + tilt.y * (tall - 0.1)
-				(tops[s] as Array).append(top)
-				if (k / 9 + s) % 2 == 0:
-					lit.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.32, 0.24)), top + Vector3.UP * 0.26))
-					_gleam(top + Vector3.UP * 0.26, 3.4, Color(1.0, 0.60, 0.26), 0.30)
+				poles.append(Transform3D(tilt.scaled_local(Vector3(0.17, tall + 1.6, 0.17)), Vector3(at.x + o.x, was + (tall - 1.6) * 0.5, at.y + o.y)))
+				if d > 9.0 and (k / 9 + s) % 2 == 0:
+					lit.append(Transform3D(tilt * Basis(Vector3.UP, f * TAU), Vector3(at.x + o.x * 1.25, was - 0.1, at.y + o.y * 1.25)))
 		d += 0.46
-	for row in tops:
-		for i in row.size() - 1:
-			var last: Vector3 = row[i]
-			for j in range(1, 7):
-				var f := j / 6.0
-				var q: Vector3 = (row[i] as Vector3).lerp(row[i + 1], f) + Vector3.DOWN * 1.6 * f * (1.0 - f)
-				poles.append(Transform3D(Basis.looking_at(q - last, Vector3.UP).scaled_local(Vector3(0.05, 0.05, q.distance_to(last) + 0.03)), (q + last) * 0.5))
-				last = q
 	var old := ShaderMaterial.new()
 	old.shader = load("res://art/shaders/old_board.gdshader")
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
-	var wax := StandardMaterial3D.new()
-	wax.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wax.albedo_color = Color(2.6, 1.35, 0.46)
+	var hide := ShaderMaterial.new()
+	hide.shader = load("res://art/shaders/fen_hut.gdshader")
+	var post: Array = load("res://models/beyond/fen_huts.res").get_meta("post")
 	_lay(cube, boards, old, "Boards", 220.0)
 	_lay(cube, poles, old, "BoardPoles", 220.0)
-	_lay(ball, lit, wax, "BoardLights", 300.0)
+	_lay(post[0], lit, hide, "BoardLanterns", 300.0)
+	for t in lit:
+		_gleam(t * (post[1] as PackedVector3Array)[0], 2.4, Color(1.0, 0.60, 0.26), 0.26)
 
 
 ## The road that led to the lion: two rows of columns, half of them down, the sand halfway up those that stand.
