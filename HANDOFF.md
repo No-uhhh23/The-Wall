@@ -458,6 +458,10 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 
 **Lights on the fen's water** (`water_pbr.gdshader`, `fen_lights`): thin broken streaks under the giant hands' lights and the huts on the toad, put out when something stands before the light. Reeds taller than the eye stand small within 3 m of the camera (`plant_card_body.gdshaderinc`).
 
+**Sun and moon stand over the open side** (`WorldTime.open_side`, set by DayNight): out over the cliff in town, out over the land beyond, never behind the Wall. So the Wall's face is lit by day on both sides. `tests/day_night_test.gd` checks it.
+
+**Water in square tiles** (Stillreed on a real graphics card): a noise whose `hash` is `fract(sin(..) * 43758)` can round one corner differently for the two cells sharing it. For water use the whole-number hash in `town_fen.gdshader`.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
@@ -3761,7 +3765,7 @@ edited; it plugs in the same way Journey does.
   `sun_direction()`, `moon_direction()`, `advance_to_hour(h)`, `set_time(day, h)`,
   `sleep_until_morning()` (wakes at 07:00), `market_day()`.
   Speed: 30x from 05:30 to 20:30, 60x at night, so a day is ~40 real minutes.
-  Change `DAY_SPEED` / `NIGHT_SPEED` to taste. The sun rises behind-right of
+  Change `DAY_SPEED` / `NIGHT_SPEED` to taste. (Since Jan 2: over the open side, see "Light, fog and puddles".) The sun rises behind-right of
   someone looking off the cliff, crosses the Wall's side of the sky (the art
   pass lights the town from the north) and sets out over the vista on the left;
   the moon rides the night sky over the vista.

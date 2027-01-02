@@ -650,6 +650,7 @@ func _process(delta: float) -> void:
 	if rider and is_instance_valid(rider):
 		_follow_rider(delta)
 		_look_for_loot()
+		_hint_gives_way()
 	elif rider == null and _arrival.busy():
 		var came := _arrival.is_coming()
 		_arrival.step(delta)
@@ -863,6 +864,16 @@ func _show_hint() -> void:
 			t = "{interact}  get down    ·    {sprint}  gallop    ·    sure-footed: takes steep slopes"
 	Controls.say(_hint, t)
 	_hint.visible = true
+
+
+## The keys for riding stand where other words to press or read may come: those go first, never one over the other.
+func _hint_gives_way() -> void:
+	var free := _within_reach == ""
+	if free:
+		var mine := Rect2(0.0, _hint.global_position.y, 100000.0, _hint.size.y)
+		for box: Rect2 in Notices.taken():
+			free = free and not box.intersects(mine)
+	_hint.visible = free
 
 
 func _label(size: int) -> Label:
