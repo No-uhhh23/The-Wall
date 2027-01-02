@@ -48,7 +48,7 @@ def shard(s, c, n, R, bone, bulge=.30, thick=.05, mirror=False, squash=1., pits=
 
 def orrun(d):
     """It leans on its fists like a wall leaning on a hill. The face is a plate too; it has forgotten what was under it."""
-    s = Quad("orrun", d, nod=-.30, stance=1.02, neck_y=.30, neck_up=.10, neck_out=1.0, surf=SKIN, limb=1.1, claws=.8); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; c, k, sh, g = s.c["skin"], s.c["detail"], s.c["shell"], s.c["glow"]; hx, hy, hz, H, R = s.hx, s.hy, s.hz, s.H, s.R; F, K_ = s.F, s.K      # kept: go() puts its faces in s.F
+    s = Quad("orrun", d, nod=-.30, stance=1.02, neck_y=.34, neck_up=.16, neck_out=1.35, surf=SKIN, limb=1.1, claws=.8); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; c, k, sh, g = s.c["skin"], s.c["detail"], s.c["shell"], s.c["glow"]; hx, hy, hz, H, R = s.hx, s.hy, s.hz, s.H, s.R; F, K_ = s.F, s.K      # kept: go() puts its faces in s.F
     s.use(c, SKIN, .0, 0); s.trunk(hump=.85, tuck=.34, rump=.50, chest=1.12)
     s.add("body", L([(bx * .30, y + 1.10 * by, .50 * bz, .11, .12, .13), (bx * .80, y + .70 * by, .60 * bz, .14, .17, .17), (bx * 1.02, y + .15 * by, .62 * bz, .12, .17, .15)]), .06)      # shoulders like boulders
     for w, q0, q1 in ((.05, (.10, 1.25, .30), (.85, .55, .15)), (.045, (.12, .95, -.05), (.92, .25, -.12)), (.05, (.15, -.55, .72), (.85, -.15, .74)), (.05, (.12, -.72, .50), (.80, -.35, .55))):      # the great muscles that carry them
@@ -66,12 +66,12 @@ def orrun(d):
     top = lambda u, v: V3(np.sin(u) * bx * 1.18, y + np.cos(u) * by * 1.10 + .72 * by * np.exp(-((v - .55) / .55) ** 2), v * bz)
     def on(u, v): p = top(u, v); e = .04; n = unit(np.cross(top(u, v + e) - p, top(u + e, v) - p)); return p, n if n @ (p - V3(0, y, v * bz)) > 0 else -n
     small = dict(rings=5, sides=20)
-    for i, v in enumerate((-1.02, -.80, -.58, -.34, -.10, .14, .38, .62, .80)):                                             # laid like slates, tail to neck
-        big = (.13, .16, .18, .19, .21, .22, .22, .20, .15)[i]; us = (0, .62, 1.22, 1.72) if i % 2 else (.32, .94, 1.50, 1.95)
+    for i, v in enumerate((-1.0, -.66, -.30, .08, .44, .76)):                                             # laid like slates, tail to neck
+        big = (.25, .32, .36, .38, .37, .28)[i]; us = (0, .86, 1.62) if i % 2 else (.43, 1.24, 1.95)
         for u in us:
-            if u > 1.3 and v > .3: continue                                                                      # the shoulders have their own
+            if u > 1.0 and v > .3: continue                                                                      # the shoulders have their own
             for side in ((1, -1) if u else (1,)):
-                w = big * (1.12 - .22 * u) * r.uniform(.90, 1.12); p, n = on(u * side + r.normal() * .05, v + r.normal() * .03); n = unit(n + V3(0, .04, -.30)); shard(s, p + n * (.028 + r.uniform(0, .012)), n, w, "body", bulge=.32, thick=.042, squash=r.uniform(.82, 1.), pits=int(r.integers(2, 6)), tint=r.uniform(0, .18), **small)
+                w = big * (1.12 - .22 * u) * r.uniform(.90, 1.12); p, n = on(u * side + r.normal() * .05, v + r.normal() * .03); n = unit(n + V3(0, .02, -.34)); shard(s, p + n * (.034 + .010 * i), n, w, "body", bulge=.24, thick=.05, squash=r.uniform(.72, .84), spin=(0 if side > 0 else 3.14) + r.normal() * .12, pits=int(r.integers(2, 6)), tint=r.uniform(0, .18), **small)
     for v, Rr, lean in ((-.78, .13, .3), (-.46, .18, -.25), (-.10, .24, .2), (.24, .27, -.15), (.56, .20, .25)):                # pieces that stand on end along the spine, as they came down
         p, n = on(0, v); shard(s, p + V3(lean * .08, Rr * .62, -Rr * .2), V3(1, lean, .15), Rr, "body", bulge=.22, thick=.055, squash=.62, spin=1.15, pits=3, tint=r.uniform(0, .1))
     for i in range(5):                                                                                                # the tail is a mace
@@ -79,19 +79,19 @@ def orrun(d):
         for X in (-1, 0, 1): n = unit(up + V3(X * 1.3, 0, 0) - d_ * -.25); shard(s, m + n * (q + .012), n, .130 - .010 * i, "tail%d" % i, bulge=.55, thick=.035, pits=2, tint=r.uniform(0, .15), **small)
     shard(s, T[5] + unit(T[5] - T[4]) * .125, unit(T[5] - T[4]), .11, "tail4", bulge=.6, pits=2, **small)
     for a_ in np.arange(7) * .898: n = unit(unit(T[5] - T[4]) * .55 + V3(np.cos(a_), np.sin(a_), 0)); shard(s, T[5] + n * .085, n, .105, "tail4", bulge=.7, thick=.04, pits=2, tint=r.uniform(0, .2), **small); s.spike(T[5] + n * .10, n, .045, r.uniform(.16, .24), "tail4", dark(sh, .2), light(sh, .25), sides=4, n=4, kind=STONE)
-    for o, h_, R_ in (((.45, .25, -1), .30, .19), ((.95, .15, -.75), .12, .18), ((.15, .0, -1), -.05, .15), ((.75, -.1, -.85), -.28, .15), ((1, .1, -.1), .28, .18), ((1, .1, .35), -.05, .16)):      # over the haunches
-        o = unit(V3(*o)); hc = V3(s.x * .72, y + .12 * by, -.58 * bz); shard(s, hc + o * V3(.215, .2, .245) + V3(0, h_ * by, 0), o + V3(0, .22, 0), R_, "body", bulge=.5, thick=.042, mirror=True, pits=4, tint=r.uniform(0, .16), **small)
+    for o, h_, R_ in (((.35, .1, -1), -.10, .25), ((.85, .0, -.62), -.18, .25), ((1, .25, .0), .16, .33)):      # over the haunches
+        o = unit(V3(*o)); hc = V3(s.x * .72, y + .12 * by, -.58 * bz); shard(s, hc + o * V3(.215, .2, .245) + V3(0, h_ * by, 0), o + V3(0, .22, 0), R_, "body", bulge=.36, thick=.042, mirror=True, pits=4, tint=r.uniform(0, .16), **small)
     lr = s.lr * 1.30
     for J, t, big in ((F, "f", 1.), (K_, "h", .74)):                                                                       # shoulder, elbow, fist
         a, b, e = A(J[0]), A(J[1]), A(J[2]); out = unit(V3(1, .30, .20)); w = lr * (1.35 if t == "f" else 1.5)
-        for f, o, R_ in ((.52, (1., -.10, -.35), .17), (.42, (.85, .0, .65), .18), (.16, (.9, .15, -.55), .19), (.02, (1., .45, .30), .25)):      # one over the other, the largest on top
-            o = unit(V3(*o)); shard(s, lerp(a, b, f) + o * (w + .012 + (.05 if f < .1 else 0)), o + V3(0, .25, 0), R_ * big * 1.05, t + "*_u" if t == "f" or f > .1 else "body", bulge=.55, thick=.045, mirror=True, pits=6 if f < .1 else 3, rings=8 if f < .1 else 5, sides=36 if f < .1 else 20, tint=0 if f < .1 else r.uniform(.04, .18))
+        for f, o, R_ in ((.66, (1., -.10, .20), .22), (.34, (1., .0, .10), .27), (.02, (1., .45, .20), .33)):      # one over the other, the largest on top
+            o = unit(V3(*o)); shard(s, lerp(a, b, f) + o * (w + .012 + (.05 if f < .1 else 0)), o + V3(0, .25, 0), R_ * big * 1.05, t + "*_u" if t == "f" or f > .1 else "body", bulge=.42, thick=.045, mirror=True, pits=6 if f < .1 else 3, rings=8 if f < .1 else 5, sides=36 if f < .1 else 20, tint=0 if f < .1 else r.uniform(.04, .18))
         o = unit(V3(.8, -.05, .75 if t == "f" else .9)); shard(s, lerp(a, b, .90) + o * (lr * 1.10), o, .145 * big, t + "*_u", bulge=.65, mirror=True, pits=3, tint=.06, **small)
-        for f, o, R_ in ((.80, (-.50, .2, .95), .13), (.80, (.95, .25, .35), .14), (.48, (-.45, .2, .95), .15), (.22, (.95, .25, .10), .17), (.62, (.60, .25, .95), .17), (.30, (.45, .25, 1.0), .20)):
-            o = unit(V3(*o)); shard(s, lerp(b, e, f) + o * (lr * 1.02), o + V3(0, .2, 0), R_ * big, t + "*_l", bulge=.62, mirror=True, pits=3, tint=r.uniform(0, .14), **small)
+        for f, o, R_ in ((.82, (.35, .25, .95), .19), (.54, (.45, .25, .95), .23), (.24, (.45, .25, 1.0), .26)):
+            o = unit(V3(*o)); shard(s, lerp(b, e, f) + o * (lr * 1.02), o + V3(0, .2, 0), R_ * big, t + "*_l", bulge=.5, mirror=True, pits=3, tint=r.uniform(0, .14), **small)
     # the face: one plate with a split down it, and light behind
     f = unit(s.fd + s.up * .35)
-    fc = H(1.00 * hz, .40 * hy); shard(s, fc, f, .310, "head", bulge=.26, thick=.06, pits=7, squash=1.18, spin=.3, sides=44, rings=12)
+    fc = H(1.00 * hz, .40 * hy); shard(s, fc, f, .335, "head", bulge=.26, thick=.06, pits=7, squash=1.18, spin=.3, sides=44, rings=12)
     fx, fy, fn = frame(f)
     for sg in (1, -1):                                                                                                # four holes worn through it, and what looks out of them
         for X, Y, e in ((.125, -.030, .040), (.190, .055, .020)):
@@ -106,8 +106,8 @@ def vael(d):
     """Nothing on it is wider than a hand. It stands quite still, and then it is behind you."""
     s = Bug("vael", d); th, O = s.th, s.O; c, k, sh, g = s.c["skin"], s.c["detail"], s.c["shell"], s.c["glow"]; r = s.rng; q = lambda p, w, u=None: tuple(p) + (w, u or w, u or w); s.fine = ("head",)
     s.use(c, CHITIN); N0 = O + [0, .86, .34]; h = O + [0, .98, .46]
-    s.add("body", L([q(O + [0, -.05, -.24], .075, .10), q(O + [0, .02, .0], .115, .115), q(O + [0, .24, .12], .085, .085), q(O + [0, .52, .20], .125, .105), q(O + [0, .74, .28], .070, .070), q(N0, .040)]), .03)
-    for j in range(9): t = j / 8; p = O + V3(0, .10 + .58 * t, .10 + .14 * t); w = .100 * (1 + .35 * np.sin(t * 3.1)); s.add("body", L([q(p + [.01, .0, -.085], .010), q(p + [w, .01, -.01], .011), q(p + [w * .55, -.02, .085], .009)]), .012)      # every rib shows
+    s.add("body", L([q(O + [0, -.05, -.24], .085, .11), q(O + [0, .02, .0], .145, .145), q(O + [0, .24, .12], .100, .10), q(O + [0, .52, .20], .190, .155), q(O + [0, .72, .27], .125, .11), q(N0, .050)]), .03)
+    for j in range(9): t = j / 8; p = O + V3(0, .10 + .58 * t, .10 + .14 * t); w = .125 * (1 + .50 * np.sin(t * 3.1)); s.add("body", L([q(p + [.01, .0, -.115], .013), q(p + [w, .01, -.01], .015), q(p + [w * .55, -.02, .135], .012)]), .012)      # every rib shows
     for j in range(9): t = j / 8; p = O + V3(0, .02 + .78 * t, -.02 + .28 * t); s.spike(p - V3(0, 0, .07), V3(0, .5, -1), .022, .08 + .13 * np.sin(t * 3.1), "body", dark(sh, .2), light(sh, .2), sides=4, n=4, kind=STONE)
     s.pivot("head", "body", N0); s.use(c); s.add("head", L([q(N0, .038), q(lerp(N0, h, .6), .040), q(h + [0, .01, -.04], .055, .065), q(h + [0, -.02, .06], .050, .05)]), .02)
     for sd, sg in (("l", -1), ("r", 1)): s.pivot("fang_" + sd, "head", h + [sg * .02, -.09, .08])
@@ -115,11 +115,11 @@ def vael(d):
     # the face: a long sliver like a new moon, points up and down, a slit of light where it is thinnest
     G, C = [], []
     for u in np.linspace(-1, 1, 23):
-        w = .098 * (1 - abs(u) ** 1.7) + .004; y_ = .44 * u + .06; z = .15 - .17 * u * u; G.append([h + V3(np.sin(a) * w, y_, z + (np.cos(a) - 1) * w * .9 + .018 * max(0, 1 - abs(a) / .35)) for a in np.linspace(-1.5, 1.5, 11)]); C += [A(sh) * (1 - .25 * max(0, np.sin(u * 17 + a * 5)) * r.uniform(.3, 1)) * (.55 if abs(a) < .14 and -.5 < u < .62 else 1.) for a in np.linspace(-1.5, 1.5, 11)]
+        w = .165 * (1 - abs(u) ** 1.9) + .004; y_ = .60 * u + .08; z = .15 - .17 * u * u; G.append([h + V3(np.sin(a) * w, y_, z + (np.cos(a) - 1) * w * .9 + .018 * max(0, 1 - abs(a) / .35)) for a in np.linspace(-1.5, 1.5, 11)]); C += [A(sh) * (1 - .25 * max(0, np.sin(u * 17 + a * 5)) * r.uniform(.3, 1)) * (.45 if abs(a) < .14 and -.5 < u < .62 else 1.) for a in np.linspace(-1.5, 1.5, 11)]
     G = A(G); s.shell(G, "head", sh, STONE, thick=.014, C=np.clip(A(C), 0, 1), out=(0, 0, 1))
-    for sg in (1, -1): s.tube([tuple(h + [sg * .030, .22, .140]) + (.003,), tuple(h + [sg * .042, .08, .165]) + (.010,), tuple(h + [sg * .036, -.05, .160]) + (.003,)], "head", (1, 1, 1), None, 0, sides=6, n=8, surf="eye")
+    for sg in (1, -1): s.tube([tuple(h + [sg * .040, .30, .135]) + (.004,), tuple(h + [sg * .072, .11, .158]) + (.019,), tuple(h + [sg * .050, -.10, .156]) + (.004,)], "head", (1, 1, 1), None, 0, sides=6, n=8, surf="eye")
     for j in range(3):
-        for sg in (1, -1): s.spike(h + [sg * .02, .02 + .03 * j, -.02], V3(sg * (.55 - .1 * j), .7 + .3 * j, -1.), .019, .40 + .13 * j, "head", dark(sh, .25), light(sh, .25), bend=(0, .10, 0), sides=4, n=7, kind=STONE)
+        for sg in (1, -1): s.spike(h + [sg * .02, .02 + .03 * j, -.02], V3(sg * (.75 - .15 * j), .8 + .3 * j, -.8), .030, .52 + .15 * j, "head", dark(sh, .25), light(sh, .25), bend=(0, .10, 0), sides=4, n=7, kind=STONE)
     # a ring of slivers that stands behind it and touches nothing much: what was the crown of something bigger
     X, Y, Z = s.ab; p = O + [0, .02, -.22]; s.pivot("abdomen", "body", p)
     for j in range(8): t = j / 7; b = p + [0, .55 * t * t + .05 * np.sin(t * 5), -.95 * t]; w = X * (.62 - .36 * t); s.use(mix(c, k, .35 * (j % 2))); s.add("abdomen", L([q(b + [0, -.05 * t, .07], w * .8), q(b, w), q(b + [0, .07 * t, -.10], w * .62)]), .008)

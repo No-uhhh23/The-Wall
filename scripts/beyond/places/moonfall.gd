@@ -55,7 +55,7 @@ func build() -> void:
 		if s.angle_to(Vector3(0.10, -0.12, -1).normalized()) < 0.52 or s.angle_to(Vector3(-0.35, 0.86, -0.25).normalized()) < 0.46 or s.angle_to(Vector3(0.8, 0.15, 0.55).normalized()) < 0.24:
 			gone[k] = true
 	var outer := stone("moonshell", Color(0.76, 0.75, 0.76), Color(0.62, 0.61, 0.65), Color(0.78, 0.77, 0.78), 0.45, 1.6)
-	var inner := stone("moonshell_in", Color(0.56, 0.54, 0.58), Color(0.62, 0.50, 0.55), Color(0.7, 0.72, 0.8), 0.05, 0.3)
+	var inner := stone("moonshell_in", Color(0.235, 0.20, 0.215), Color(0.33, 0.215, 0.20), Color(0.40, 0.36, 0.36), 0.05, 0.3)      # the inside of it is the colour of old liver, so what hangs there stands out
 	outer.set_shader_parameter("cracked", 0.3)
 	inner.set_shader_parameter("cracked", 0.0)
 	var keep: Array = []

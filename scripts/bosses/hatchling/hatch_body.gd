@@ -61,6 +61,7 @@ func build(breathe: Callable) -> void:
 	var bone := _hide(1.0, Vector3(0, -1, 0), 99.0, 100.0)
 	bone.set_shader_parameter("from", Vector3(0, -0.6, 0.5))
 	bone.set_shader_parameter("reach", 1.6)
+	bone.set_shader_parameter("eye", Vector3(0.46, 0.62, -1.34))
 	_mesh(skull, _part("skull"), bone, Transform3D(Basis.from_scale(Vector3.ONE * Bones.HEAD)))
 	skull.add_child(_jaw)
 	_jaw.position = JAW * Bones.HEAD

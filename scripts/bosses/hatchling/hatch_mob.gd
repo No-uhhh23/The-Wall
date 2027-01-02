@@ -220,6 +220,8 @@ func _physics_step(delta: float) -> void:
 		body.tick(delta)
 	if state == State.DEAD or not (ai_enabled or place == null):
 		return
+	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target) and target.is_in_group("players") and not target.is_in_group("friends"):
+		PlayerCombatInput.giant_until = Engine.get_physics_frames() + 30
 	body.look_at_point = target.global_position + Vector3(0, 1.3, 0) if _valid_target(target) else Vector3.INF
 	rig.mouth.global_position = body.mouth()
 	if down:
@@ -644,7 +646,11 @@ func _boom(at: Vector3, wide: float, strong: float) -> void:
 		var d := Vector3(cos(i * TAU / 6.0), 0.05, sin(i * TAU / 6.0))
 		MobFx.dust(fx, p + d * wide * 0.8, PALE, wide * 0.6, 9)
 		MobFx.chips(fx, p + d * wide * 0.4 + Vector3(0, 0.3, 0), Color(0.62, 0.60, 0.64), 10, (d + Vector3(0, 1.2, 0)).normalized(), 5.0 + wide * 1.2, 0.6)
-	MobFx.shells(fx, p, wide * 0.9)
+	MobFx.shells(fx, p, wide * 1.15, 4.0)
+	MobFx.heave(fx, p, wide * 0.62, Color(0.30, 0.29, 0.31), 4.5)
+	for i in 10:          # and a ring of dust that runs out over the floor
+		var d := Vector3(cos(i * TAU / 10.0), 0.05, sin(i * TAU / 10.0))
+		MobFx.dust(fx, p + d * wide * 1.9, PALE, wide * 0.8, 6)
 	MobFx.plume(fx, p, PALE, wide * 0.8, 3.0 + wide * 1.5, 0.7)
 	_shake_players(strong, 50.0)
 	CombatSounds.play("slam", p, {"pitch": 0.7, "volume_db": 5.0})

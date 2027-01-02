@@ -1421,7 +1421,7 @@ const MOBS := {
 	},
 	# The two that keep Moonfall shut (scripts/beyond/places/moonfall.gd); when one falls the other goes wild.
 	&"orrun": {
-		"name": "Orrun, Keeper of the Shell", "plan": "quadruped", "biomes": [6], "size": 3.7, "boss": true,
+		"breaks": 0.8, "name": "Orrun, Keeper of the Shell", "plan": "quadruped", "biomes": [6], "size": 3.7, "boss": true,
 		"health": 2100.0, "walk": 2.2, "run": 6.0, "aggro": 27.0, "leash": 60.0,
 		"temperament": "aggressive", "poise": 420.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.19, 0.185, 0.235), "belly": Color(0.26, 0.25, 0.30), "detail": Color(0.26, 0.225, 0.29), "sheen": Color(0.16, 0.20, 0.34, 1.0),

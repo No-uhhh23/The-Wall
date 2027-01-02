@@ -350,7 +350,7 @@ func _shots(name_: String, at: Array, who: Mob = null) -> void:
 			t += 1
 		var it: Vector3 = who.global_position + Vector3(0, 2.0, 0) if who else (place.global_position + Vector3(0, 2.5, -33) if name_ == "keepers" else place.hatchling.heart.global_position)
 		var away := Mob._flat(you.global_position - it).normalized()
-		var far := 5.5
+		var far := 5.5 if who and who.def.size < 3.0 else 7.5
 		if "--side" in OS.get_cmdline_user_args():
 			away = away.rotated(Vector3.UP, 1.45)
 			far = 11.0 if who else 15.0

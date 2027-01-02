@@ -56,7 +56,7 @@ static func trunk_weights(p: Vector3) -> Dictionary:
 			near = d
 			along = i + f
 	var arm := smoothstep(0.40, 0.60, q.x + (1.62 - clampf(q.y, 1.3, 1.62)) * 0.35) * (1.0 if near < 0.10 else 0.0)
-	if along > 2.2 and near < 0.09 and q.x > 0.5:
+	if along > 2.2 and near < 0.09 and q.x > 0.5 or q.x > 0.60 and near < 0.45:      # its thorns go with it
 		arm = 1.0
 	if arm > 0.0:
 		var fore := smoothstep(3.2, 4.8, along)
