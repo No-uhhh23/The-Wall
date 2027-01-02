@@ -891,6 +891,7 @@ class Overlay extends Control:
 	var view
 	var _taken: Array[Rect2] = []
 	var _dots: Array = []
+	var _wide: FontVariation
 	var named: Array[String] = []      # what the last drawing wrote (for tests)
 
 	func _init() -> void:
@@ -902,6 +903,11 @@ class Overlay extends Control:
 		var C := UiTheme.C
 		var hf := UiTheme.font("heading_bold")
 		var bf := UiTheme.font("body_bold")
+		if _wide == null:      # the lands' names stand wide, as on any chart
+			_wide = FontVariation.new()
+			_wide.base_font = hf
+			_wide.spacing_glyph = 4
+		var rf := _wide
 		var z: float = view._zoom / (view._min_zoom * view.tall())
 		_taken.clear()
 		named.clear()
@@ -950,10 +956,10 @@ class Overlay extends Control:
 					if view._wash.visible:      # the sheet is darkened: light ink
 						_text_centered(hf, s, p.name, fs, Color(0.97, 0.93, 0.82) if not hl else C.gold_bright, Color(0.1, 0.06, 0.06, 0.75))
 					else:
-						_text_centered(hf, s, p.name, fs, Color(0.20, 0.12, 0.09) if not hl else C.crimson, Color(0.92, 0.85, 0.70, 0.85))
+						_text_centered(rf, s, p.name, fs, Color(0.20, 0.12, 0.09) if not hl else C.crimson, Color(0.92, 0.85, 0.70, 0.85))
 				"wall":
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
-					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08), Color(0.92, 0.85, 0.7, 0.85))
+					_text_centered(hf, s, p.name, fs, SIGN_INK, Color(0.92, 0.85, 0.7, 0.95))
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and not view.shows_shafts():
 						continue      # all of them lie behind the one cave

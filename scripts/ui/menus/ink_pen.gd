@@ -116,7 +116,7 @@ func dashes(a: Vector2, z: Vector2, col: Color, w: float, on: float) -> void:
 func stamp(at: Vector2, tall: float, row: int, col: int, leaf: Color, flip := false) -> void:
 	var b := v.size()
 	for q: Vector2 in [Vector2(0.01, 0.01), Vector2(0.99, 0.01), Vector2(0.99, 0.99), Vector2(0.01, 0.99)]:
-		_corner(at + Vector2(q.x - 0.5, q.y - 0.94) * tall, Vector2(100.0 + (col + (1.0 - q.x if flip else q.x)) / 8.0, 100.0 + (row + q.y) / STAMP_ROWS), leaf)
+		_corner(at + Vector2(q.x - 0.5, q.y - 0.94) * tall, Vector2((120.0 if flip else 100.0) + (col + (1.0 - q.x if flip else q.x)) / 8.0, 100.0 + (row + q.y) / STAMP_ROWS), leaf)
 	idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 
 

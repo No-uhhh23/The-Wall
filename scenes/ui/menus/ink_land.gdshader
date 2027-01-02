@@ -105,19 +105,19 @@ void fragment() {
 	float rocky = smoothstep(0.55, 1.1, steep);
 	col = mix(col, paper * vec3(0.80, 0.76, 0.72), rocky * 0.55);
 	// from afar the brush has an edge: a lit side and a dark one, meeting along the ridge
-	shade = mix(shade, 0.62 * smoothstep(0.10, 0.20, shade) + 0.25 * smoothstep(0.32, 0.42, shade) - 0.55 * smoothstep(0.08, 0.20, -shade), 0.75 * afar);
-	col *= 1.0 - (0.38 + 0.10 * afar) * clamp(shade, 0.0, 1.0) - 0.16 * clamp(shade_fine, 0.0, 1.0);
+	shade = mix(shade, 0.46 * smoothstep(0.10, 0.20, shade) + 0.14 * smoothstep(0.32, 0.42, shade) - 0.40 * smoothstep(0.08, 0.20, -shade), 0.85 * afar);
+	col *= 1.0 - 0.38 * clamp(shade, 0.0, 1.0) - 0.16 * (1.0 - 0.8 * afar) * clamp(shade_fine, 0.0, 1.0);
 	col = mix(col, col * vec3(1.04, 0.97, 0.88), clamp(shade, 0.0, 1.0));
 	col += paper * (0.20 + 0.16 * afar) * clamp(-shade, 0.0, 1.0);
 
 	// sizes that double
-	float lv = log2(px * (9.0 + 6.0 * afar)), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k);
+	float lv = log2(px * (9.0 + 3.0 * afar)), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k);
 	float near = exp2(k), far = near * 2.0;
 
 	bool sea = h < 0.0 && inside > 0.0;
 	float ink = 0.0;
 	if (!sea) {
-		float a = strokes(w, near), b = strokes(w, far);
+		float a = strokes(w, near, 1.0 + 1.3 * afar), b = strokes(w, far, 1.0 + 1.3 * afar);
 		ink = mix(a, b, turn) * 0.86;
 		// where the land breaks over into a cliff: one line of the pen
 		float r = max(6.0, (2.4 + 3.2 * afar) * px), rl = max(log2(r / 5.0), 0.0);

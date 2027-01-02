@@ -9,6 +9,7 @@ const TRAIL := preload("res://scenes/ui/menus/ink_trail.gdshader")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const GROUND := preload("res://scenes/ui/menus/town_chart_ground.gdshader")
 const LINES := preload("res://scenes/ui/menus/ink_lines.gdshader")
+const PLACE := preload("res://scenes/ui/menus/ink_place.gdshader")
 const PLACES := "res://art/map/places.json"
 const STAMPS := "res://art/map/stamps.png"
 
@@ -169,6 +170,7 @@ func _lay_drawings() -> void:
 		s.centered = false
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		s.visible = false
+		s.material = _mat(PLACE)
 		_drawings.append([s, b[nm], "res://art/map/places/%s.webp" % b[nm].file, nm])
 	_drawings.sort_custom(func(a: Array, c: Array) -> bool: return a[1].z < c[1].z)
 	for d: Array in _drawings:
@@ -233,6 +235,8 @@ func look(centre: Vector2, zoom: float) -> void:
 				var e: Dictionary = d[1]
 				var big := maxf(1.0, 68.0 * ui / (maxf(e.wide, e.high) * k))
 				d[0].scale = Vector2.ONE * (float(e.wide) / d[0].texture.get_width()) * big
+				(d[0].material as ShaderMaterial).set_shader_parameter("afar", smoothstep(1.0, 1.6, big))
+				(d[0].material as ShaderMaterial).set_shader_parameter("dot", float(e.wide) * big * k / d[0].texture.get_width() / ui)
 				d[0].position = Vector2(e.x, e.z) + Vector2(e.left, e.top) * big
 	for m in _inked:
 		m.set_shader_parameter("mpp", 1.0 / k)
@@ -257,7 +261,14 @@ static func _joined(lines: Array, which_one: int) -> PackedVector2Array:
 				break
 			on = hit
 			raw.remove_at(raw.size() - 1)
-		if on != Vector2.INF:
+		if on == Vector2.INF:
+			for n in which_one:      # two that end beside each other meet
+				for o: Vector2 in [lines[n][0][0], lines[n][0][-1]]:
+					if o.distance_to(raw[-1]) < minf(on.distance_to(raw[-1]), 30.0):
+						on = o
+			if on != Vector2.INF and on != raw[-1]:
+				raw.append(on)
+		else:
 			raw[-1] = on
 		raw.reverse()
 	return raw
@@ -282,11 +293,23 @@ static func _trail_mesh() -> ArrayMesh:
 				pts.append(raw[i].cubic_interpolate(raw[i + 1], raw[maxi(i - 1, 0)], raw[mini(i + 2, raw.size() - 1)], float(k) / n))
 		pts.append(raw[-1])
 		var s := 0.0
+		var loose := [true, true]      # its ends, if no other begins there
+		for e in 2:
+			for n in lines.size():
+				var o: PackedVector2Array = lines[n][0]
+				for i in o.size() - 1:
+					if n != n_line and Geometry2D.get_closest_point_to_segment(pts[-e], o[i], o[i + 1]).distance_to(pts[-e]) < 8.0:
+						loose[e] = false
+						break
+		var long := 0.0
+		for i in range(1, pts.size()):
+			long += pts[i].distance_to(pts[i - 1])
 		for i in pts.size():
 			if i > 0:
 				s += pts[i].distance_to(pts[i - 1])
 			var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal() * 0.5
-			var col := Color(d.x + 0.5, d.y + 0.5, 1.0 if float(line[1]) > 0.6 else 0.0)
+			var col := Color(d.x + 0.5, d.y + 0.5, 1.0 if float(line[1]) > 0.6 else 0.0,
+				minf(clampf(s / 90.0, 0.0, 1.0) if loose[0] else 1.0, clampf((long - s) / 90.0, 0.0, 1.0) if loose[1] else 1.0))
 			if i > 0:
 				var b := v.size()
 				idx.append_array([b - 2, b - 1, b, b, b - 1, b + 1])

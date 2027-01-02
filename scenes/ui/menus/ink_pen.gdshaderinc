@@ -21,7 +21,8 @@ float over(float px) { return 1.0 - smoothstep(-0.7, 0.7, px); }      // covers 
 
 // Strokes down the slopes, as an engraver lays them: short, along the fall of the land, heavier where it is steep
 // and turned from the sun.
-float strokes(vec2 w, float cell) {
+// `tall` draws the land that much steeper than it is.
+float strokes(vec2 w, float cell, float tall) {
 	vec2 q = w / cell, base = floor(q);
 	float lod = log2(max(cell / GRID, 1.0)), e = max(cell * 0.7, GRID), ink = 0.0;
 	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
@@ -30,8 +31,8 @@ float strokes(vec2 w, float cell) {
 		vec2 c = id + 0.5 + (r - 0.5) * 0.55;
 		vec2 at = c * cell;
 		vec2 g = vec2(high(at + vec2(e, 0), lod) - high(at - vec2(e, 0), lod), high(at + vec2(0, e), lod) - high(at - vec2(0, e), lod)) / (2.0 * e);
-		float s = length(g);
-		vec2 down = -g / max(s, 0.001);
+		float s = length(g) * tall;
+		vec2 down = -g * tall / max(s, 0.001);
 		float shade = dot(down, TO_SHADE);
 		float force = smoothstep(0.34, 1.05, s * (1.0 + 0.45 * shade) + (r.x - 0.5) * 0.16);
 		if (force <= 0.0) continue;

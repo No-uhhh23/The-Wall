@@ -171,7 +171,8 @@ def heart_tree(W, H):
     # heaps of blossom, the back ones first; the low middle is left open, so that the trunk and its boughs show
     heaps = [(0, -62, 15), (-17, -58, 14), (17, -59, 14), (-30, -48, 13.5), (31, -49, 13.5), (-8, -50, 15), (11, -49, 15), (-40, -37, 10.5), (41, -38, 10.5),
              (-23, -40, 13), (24, -41, 13), (1, -40, 13), (-33, -29, 10), (34, -30, 10), (-15, -32, 8.5), (17, -32, 8.5)]
-    ROSE = PAPER * [1.06, .79, .82]
+    heapy = np.zeros((H, W), bool)
+    ROSE = PAPER * [.99, .80, .79]
     for n, (hx, hy, hr) in enumerate(heaps):
         cx, cy, R = X + hx * .96 * w, Y + (hy * .93 + 1) * h, hr * w * .98
         r0 = R * .30; bits = []
@@ -192,7 +193,10 @@ def heart_tree(W, H):
             shut = .20 + .55 * low * (1.1 - light) * 2.0 + .45 * outer
             rim = np.clip(1.25 - np.abs(far - edge) * r / (1.15 * u), 0, 1) * np.clip(shut, 0, 1)
             line[b] = np.where(inn, rim, np.maximum(line[b] * (far > edge), rim * (far < edge + .12)))
-            m[b] |= inn
+            m[b] |= inn; heapy[b] |= inn
+    lum = (wash @ [.3, .59, .11]); dark = np.median(lum[heapy]) - lum if heapy.any() else lum * 0      # fine hatching in the shade
+    h1 = np.abs(((xx + yy * .55 + grain * 14 * u) / (5.2 * u)) % 1 - .5) * 5.2 * u < .55 * u
+    line = np.where(heapy & h1, np.maximum(line, .55 * soft(nd.gaussian_filter(dark, 3 * u), .03, .12) * soft(noise((H, W), 7 * u, 31), .25, .5)), line)
     for i in range(70):      # petals on the paving
         a = dice.uniform(0, 6.28); f = np.sqrt(dice.random()); x, y = X + np.cos(a) * f * 30 * w, Y + 5 * h + np.sin(a) * f * 9 * h
         b = np.hypot(xx - x, (yy - y) * 1.5) < dice.uniform(1.6, 3.0) * u; b &= ~m

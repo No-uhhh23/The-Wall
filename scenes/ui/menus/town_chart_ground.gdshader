@@ -67,16 +67,16 @@ void fragment() {
 	c = mix(c, paper * mix(vec3(0.84, 0.88, 0.68), vec3(0.64, 0.71, 0.55), clamp(smoothstep(edge_z, wall_z, w.y) + (rough(w / 30.0) - 0.5) * 0.9, 0.0, 1.0)), wood);
 	float shady = smoothstep(0.12, 0.62, kept.g + (rough(w / 6.0) - 0.5) * 0.40);      // and wherever trees stand close
 	c = mix(c, paper * vec3(0.60, 0.69, 0.50), shady * mix(0.62, 0.80, wood));
-	c *= 0.66 + 0.48 * shade;
+	c *= 0.80 + 0.28 * shade;
 	// strokes down the slopes, in sizes that double as you go closer
 	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
 	vec2 hand = (vec2(rough(w / (px * 26.0)), rough(w / (px * 26.0) + 17.0)) - 0.5) * px * 16.0;      // not as a comb lays them
-	float ink = (turn < 1.0 ? strokes(w + hand, near) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0) * turn : 0.0);
+	float ink = (turn < 1.0 ? strokes(w + hand, near, 1.25) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0, 1.25) * turn : 0.0);
 	ink *= smoothstep(0.22, 0.52, noise(w / (px * 21.0)));
 	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
 	float blades = lush * smoothstep(0.60, 0.74, noise(vec2(w.x / max(px * 1.6, 0.16), w.y / max(px * 8.0, 0.8)))) * smoothstep(0.35, 0.6, noise(w / (px * 30.0)));
 	ink = max(ink, blades * 0.30);
-	ink = max(ink * 0.8, (1.0 - foot) * ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
+	ink = max(ink, (1.0 - foot) * ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
 	c = mix(c, INK, ink * 0.85);
 	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;

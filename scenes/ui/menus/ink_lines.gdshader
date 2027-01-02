@@ -13,6 +13,11 @@ void vertex() {
 	thin = 1.0;
 	at = VERTEX;
 	fills = UV.x > 50.0 || length(UV) > 0.0 ? 0.0 : 1.0;
+	if (UV.x > 50.0 && UV.x < 150.0) {      // a tree: from far off fewer details and larger crowns, so that they close up to a wood
+		vec2 q = fract((UV - 100.0) * vec2(8.0, 12.0)) - vec2(0.5, 0.94);      // from its foot
+		if (UV.x > 110.0) q.x = -q.x;      // this one is drawn the other way round
+		VERTEX += q * 7.0 * smoothstep(0.20, 0.55, mpp * ui);
+	}
 	if (UV.x < 50.0) {
 		float w = length(UV) * 2.0;
 		VERTEX += UV * ui * mpp;
@@ -40,7 +45,7 @@ void fragment() {
 	if (UV.x > 150.0) {
 		COLOR = texture(houses, UV - 200.0);
 	} else if (UV.x > 50.0) {
-		vec3 s = texture(stamps, UV - 100.0).rgb;
+		vec3 s = texture(stamps, UV - vec2(UV.x > 110.0 ? 120.0 : 100.0, 100.0)).rgb;
 		COLOR = vec4(mix(COLOR.rgb * (0.42 + 0.72 * s.b), INK, s.r), max(s.g, s.r) * COLOR.a);
 	} else COLOR.a *= thin;
 }
