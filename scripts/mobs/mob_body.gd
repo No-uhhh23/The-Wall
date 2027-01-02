@@ -16,7 +16,7 @@ const BRIGHT := Color(0.86, 0.85, 0.84)
 
 static var enabled := true    # off: the old bodies built from parts (tests/mob_pack_perf.gd)
 static var _shades := {}     # id -> the body without its small parts, for shadows
-static var _sheet: StandardMaterial3D
+static var _sheet: ShaderMaterial
 static var _skins := {}      # id -> Skin, shared by every monster of a kind
 
 var rig: MobRig
@@ -115,8 +115,8 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	for i in shade.get_surface_count():
 		if shade.surface_get_name(i) == "wing":     # a sheet of skin has two sides to the sun
 			if _sheet == null:
-				_sheet = StandardMaterial3D.new()
-				_sheet.cull_mode = BaseMaterial3D.CULL_DISABLED
+				_sheet = ShaderMaterial.new()
+				_sheet.shader = preload("res://scenes/characters/materials/wing_shade.gdshader")
 			sh.set_surface_override_material(i, _sheet)
 	add_child(sh)
 	sh.skeleton = NodePath("..")

@@ -13,7 +13,7 @@ extends SceneTree
 ## far the coat stands off the skin there (metres).
 const FIT := {
 	"aldervane": {"z": -0.55, "size": 2.3, "long": 0.86, "lift": 0.055},
-	"azkar": {"z": -0.38, "size": 1.65, "long": 0.86, "lift": 0.03, "rope": 0.12, "rope_color": [0.20, 0.12, 0.08]},
+	"azkar": {"z": -0.38, "size": 1.65, "long": 0.86, "lift": 0.03, "rope": 0.12, "rope_wide": true, "rope_color": [0.20, 0.12, 0.08]},
 	"hoarking": {"z": -0.02, "size": 1.45, "lift": 0.022},
 	"umbrel": {"z": -0.08, "size": 1.7, "rope": 0.10, "rope_wide": true, "rope_color": [0.30, 0.28, 0.42]},
 	"griffin": {"z": -0.30, "size": 1.55, "long": 0.86, "lift": 0.012},
@@ -184,7 +184,7 @@ func _neck_rope(mesh: ArrayMesh, f: Dictionary) -> Dictionary:
 			if absf((v[k] - here).dot(axis)) > 0.05:
 				continue
 			for j in per:
-				if w[k * per + j] > 0.3 and (f.get("rope_wide", false) or String(names[b[k * per + j]]).begins_with("neck")):
+				if w[k * per + j] > 0.3 and ((f.get("rope_wide", false) and not String(names[b[k * per + j]]).begins_with("wing")) or String(names[b[k * per + j]]).begins_with("neck")):
 					on.append(v[k] - here)
 					break
 	var pts := []

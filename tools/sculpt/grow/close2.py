@@ -1,8 +1,8 @@
-"""close2.py in.npz out.npz [x0 solid from here]: a bust that came out as a thin shell, looking along +x, made even, closed and filled. Writes the field G and the skin out_c.npz."""
+"""close2.py in.npz out.npz [x0 solid from here, level behind it, level before it]: a bust that came out as a thin shell, looking along +x, made even, closed and filled. Writes the field G and the skin out_c.npz."""
 import numpy as np,scipy.ndimage as nd,itertools,sys
 from skimage import measure
 F=np.load(sys.argv[1])["F"].astype('f4'); x0=float(sys.argv[3]) if len(sys.argv)>3 else .55; n=F.shape[0]-1; F=np.minimum(F,F[:,:,::-1]); print("out",np.percentile(F[F>0],[1,5,50,95]),"in",np.percentile(F[F<0],[5,50]))
-F=nd.gaussian_filter(F,.55); xx=np.arange(n+1)/n*2.01-1.005; top=float(sys.argv[4]) if len(sys.argv)>4 else 5.; dl=top-(top-.8)*np.clip((xx-x0)/.12,0,1); F=F-dl[:,None,None]; S=F<0
+F=nd.gaussian_filter(F,.55); xx=np.arange(n+1)/n*2.01-1.005; top=float(sys.argv[4]) if len(sys.argv)>4 else 5.; low=float(sys.argv[5]) if len(sys.argv)>5 else .8; dl=top-(top-low)*np.clip((xx-x0)/.12,0,1); F=F-dl[:,None,None]; S=F<0
 Sc=nd.distance_transform_edt(~S[::2,::2,::2])<=3.2; m=Sc.shape[0]; votes=np.zeros(Sc.shape,'f4')
 for d in itertools.product((-1,0,1),repeat=3):
     if d==(0,0,0): continue

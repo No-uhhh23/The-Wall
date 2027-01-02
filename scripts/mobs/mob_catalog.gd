@@ -1800,7 +1800,7 @@ const MOBS := {
 		"loot": [["drake_scale", 1.0], ["cinder_heart", 0.4]],
 	},
 	&"azkar": {
-		"name": "Azkar, the Red Mane", "plan": "quadruped", "biomes": [3], "size": 2.1, "boss": true, "yields": true,
+		"name": "Azkar, the Red Mane", "sleek": 0.4, "rim": 0.12, "plan": "quadruped", "biomes": [3], "size": 2.1, "boss": true, "yields": true,
 		"health": 2500.0, "walk": 2.0, "run": 9.0, "aggro": 28.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 340.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.55, 0.30, 0.17), "belly": Color(0.78, 0.60, 0.40),

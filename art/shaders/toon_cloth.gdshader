@@ -67,11 +67,12 @@ void fragment() {
 		float main_ = abs(fract(UV.y * 6.0 - off * 3.4 + wander * 0.7) - 0.5);              // from the middle of the panel out to both fingers
 		float side = abs(fract(UV.x * 9.0 + UV.y * 5.0 + wander * 1.9) - 0.5);
 		float fine = abs(sn_noise(UV * vec2(26.0, 60.0)) - 0.5);
-		float line = max(smoothstep(0.455, 0.492, main_), 0.65 * smoothstep(0.45, 0.495, side));
-		line = max(line, 0.35 * (1.0 - smoothstep(0.0, 0.05, fine)));
+		vec3 thin = fwidth(vec3(main_, side, fine));      // how much of each a pixel covers: what is thinner than a pixel fades, or it breaks up into dots
+		float line = max(smoothstep(0.455 - thin.x, 0.492, main_) * (1.0 - smoothstep(0.04, 0.16, thin.x)), 0.65 * smoothstep(0.45 - thin.y, 0.495, side) * (1.0 - smoothstep(0.05, 0.18, thin.y)));
+		line = max(line, 0.35 * (1.0 - smoothstep(0.0, 0.05 + thin.z, fine)) * (1.0 - smoothstep(0.03, 0.12, thin.z)));
 		float blotch = sn_noise(UV * vec2(5.0, 9.0) + 7.0) * 0.6 + sn_noise(UV * vec2(17.0, 34.0)) * 0.4;
 		c *= mix(1.0, (0.62 + 0.72 * blotch) * (1.0 - 0.62 * line) * mix(1.0, 0.45, smoothstep(0.86, 1.0, UV.y)), veins);
-		float hs = (line * 0.006 + blotch * 0.010 + sn_noise(UV * vec2(40.0, 12.0)) * 0.003) * veins;      // it stands in ridges and sags between them
+		float hs = (smoothstep(0.30, 0.5, main_) * 0.006 + sn_noise(UV * vec2(5.0, 9.0) + 7.0) * 0.008 + sn_noise(UV * vec2(40.0, 12.0)) * 0.002) * veins * (1.0 - smoothstep(0.03, 0.14, thin.x));      // it stands in ridges and sags between them
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
