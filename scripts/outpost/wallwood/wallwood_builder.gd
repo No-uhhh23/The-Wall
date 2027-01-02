@@ -188,7 +188,7 @@ func _place_trees() -> void:
 
 ## Something to bump into, kept in bodies of 40 m of the wood each.
 ## Toward the great maw every leaf is duller and darker, as the grass is (tp_sombre in turf_paint).
-func _gloom(c: Color, p: Vector2) -> Color:
+static func _gloom(c: Color, p: Vector2) -> Color:
 	var k := smoothstep(-172.0, -226.0, p.y) * (1.0 - smoothstep(150.0, 420.0, absf(p.x)))
 	var g := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
 	return c.lerp(c.lerp(Color(g * 0.88, g, g * 0.92), 0.5) * 0.6, k)
