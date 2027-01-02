@@ -11,7 +11,7 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const FALLS_SHADER := preload("res://scenes/beyond/materials/beyond_falls.gdshader")
+const Falls := preload("res://scripts/beyond/falls.gd")
 
 static var _rock_mat: ShaderMaterial
 static var _grass_mat: ShaderMaterial
@@ -63,8 +63,7 @@ static func _make_mats() -> void:
 		return
 	_rock_mat = ArtStyle.toon(Color(1, 1, 1), {"use_vertex_color": true, "paint_strength": 0.18, "paint_scale": 0.12})
 	_grass_mat = ArtStyle.toon(Color(1, 1, 1), {"use_vertex_color": true, "paint_strength": 0.2, "paint_scale": 0.25})
-	_falls_mat = ShaderMaterial.new()
-	_falls_mat.shader = FALLS_SHADER
+	_falls_mat = Falls.material(3.2)
 
 
 ## One island of radius r at root's origin (origin = middle of the grass top).
@@ -343,7 +342,8 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 		var dir := Vector3(cos(a), 0, sin(a))
 		var fall := MeshInstance3D.new()
 		fall.name = "Waterfall"
-		fall.mesh = _falls_mesh(edge + dir * 0.6, dir, r * 0.16 + 2.0, r * 4.0)
+		fall.mesh = Falls.sheet(r * 0.16 + 2.0, r * 4.0, 2.2, i0 * 31 + int(r), 1.1, 0.72)
+		fall.transform = Transform3D(Basis(Vector3.UP.cross(dir), Vector3.UP, dir), edge + dir * 0.6)
 		fall.material_override = _falls_mat
 		fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(fall)
@@ -356,30 +356,3 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 
 static func _crystal(tm: TownMesh, at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
 	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
-
-
-## A ribbon that leaves the lip, arcs out and falls, widening as it goes.
-static func _falls_mesh(start: Vector3, out: Vector3, width: float, drop: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var side := out.cross(Vector3.UP).normalized()
-	var steps := 18
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	for k in steps + 1:
-		var t := float(k) / steps
-		var y := -drop * t
-		var o := out * (2.5 * sqrt(t) + t * 6.0)
-		var w := width * (1.0 + t * 1.6)
-		var c := start + o + Vector3(0, y, 0)
-		var l := c - side * w * 0.5
-		var rr := c + side * w * 0.5
-		if k > 0:
-			for q in [[prev_l, 0.0, t - 1.0 / steps], [prev_r, 1.0, t - 1.0 / steps], [rr, 1.0, t],
-					[prev_l, 0.0, t - 1.0 / steps], [rr, 1.0, t], [l, 0.0, t]]:
-				st.set_uv(Vector2(q[1], q[2]))
-				st.set_normal(out)
-				st.add_vertex(q[0])
-		prev_l = l
-		prev_r = rr
-	return st.commit()

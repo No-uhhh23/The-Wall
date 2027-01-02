@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 29
+const VERSION := 30
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -977,6 +977,13 @@ func _shape_places() -> void:
 		foot = lerpf(maxf(foot, 34.0 + 26.0 * _n_hills.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4)), foot + 340.0, clampf((x - 215.0 + 60.0 * _n_hills.get_noise_2d(p.x * 0.9, p.y * 0.9 + 500.0)) / 330.0, 0.0, 1.0))      # the ridge beside it climbs from there, in no hurry
 		low = minf(low, foot + maxf(low - foot, 0.0) * 0.16)
 		return lerpf(h, low, smoothstep(-90.0, 30.0, out)))
+	# So do those under its long shoulder in the west: a white peak stood before its back there, seen from the red woods, and another looked over its crest.
+	_reshape(Vector2(-1290.0, -2220.0), 620.0, func(p: Vector2, h: float) -> float:
+		var hills := 40.0 * _n_hills.get_noise_2d(p.x, p.y) + 14.0 * _n_ridge.get_noise_2d(p.x * 2.0 + 300.0, p.y * 2.0) + 4.0 * _n_detail.get_noise_2d(p.x, p.y)
+		var low := lerpf(74.0, 165.0, smoothstep(-60.0, 130.0, p.y)) + hills      # in the open before its back, higher behind it
+		low = minf(h, low + maxf(h - low, 0.0) * 0.10)
+		var bent := p.x + 1.4 * hills
+		return lerpf(h, low, smoothstep(-440.0, -190.0, bent) * smoothstep(470.0, 380.0, p.x) * smoothstep(390.0, 300.0, absf(p.y))))
 	var at: Dictionary = BeyondPlaces.PLACES
 	# Listening Bowl: a hollow with broad stone-step sides, open to the south.
 	_reshape(at[&"listening_bowl"].xz, 230.0, func(p: Vector2, h: float) -> float:
