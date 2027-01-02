@@ -113,7 +113,7 @@ def main(spp=24, area=None, draft=False):
         v = np.array(l['p']) - P; d2 = (v * v).sum(1) + .3; u = v / np.sqrt(d2)[:, None]; D += u * (l['e'] / d2 * np.clip((u * Nn).sum(1) + .1, 0, 1))[:, None]
     D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); th.solid += coarse; solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
-    json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, fungi=th.fungi, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
+    json.dump(dict(outs=[[d['out'][0], d['out'][2]] for d in p['doors']], lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, fungi=th.fungi, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
     for i, q in enumerate([] if draft else pools): pano(q['p'], A, obs, f'{OUT}/pool_{i}.png')
     say('done')
 

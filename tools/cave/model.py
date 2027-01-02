@@ -179,8 +179,10 @@ class Things:
                     y = s.ground([(x, z)])[0]
                     if np.isnan(y) or y > q[1] + 1.2: continue
                     P, T = boulder(r, z0, 2 if z0 > .22 else 1 if z0 > .075 else 0); s.parts.append(Part(P + [x, y - z0 * .16, z], T, flow=.0, wet=.15 + .3 * r.random()))
-                for _ in range(int(r.integers(2, 5))):      # blocks of the arch itself, long since down and half in the ground
-                    u, w, z0 = r.uniform(2.75, 4.5), r.uniform(.35, .95), r.uniform(.26, .50) * (1.5 if doors.index(d) % 4 == 1 else 1); x, _, z = q + side * sx * u + o * w
+                for n_ in range(int(r.integers(2, 5)) + 4):      # blocks of the arch itself, long since down and half in the ground
+                    u, w, z0 = r.uniform(2.75, 4.5), r.uniform(.35, .95), r.uniform(.26, .50) * (1.5 if doors.index(d) % 4 == 1 else 1)
+                    if n_ < 4: u, w, z0 = r.uniform(4.5, 6.1), r.uniform(.15, .75), r.uniform(.24, .55)      # and where the worked face sinks into the ground
+                    x, _, z = q + side * sx * u + o * w
                     if not s.inside(x, z): continue
                     y = s.ground([(x, z)])[0]
                     if np.isnan(y) or y > q[1] + 1.2: continue
