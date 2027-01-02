@@ -1370,7 +1370,10 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   Most triangles: Swiftfang, 60,000 body and 135,000 hair (fewer locks further off, `_fewer_locks`). Not timed on a real graphics card.
 - **A grown body (Jan 2, trial on the Starfire Kirin)**: its skin, head, antlers and ears come from a painted picture through TripoSG (MIT), put on our joints by
   `tools/sculpt/grown.py`; recipe and traps in `tools/sculpt/grow/README.md`, about an hour and a half of computing for one animal. Everything after the skin (paint, hair, tack, gait)
-  is as before. `sleek` in `mob_hide.gdshader` is its short satin coat. Two blind critics: 5.6 against 4.6, then 5.5 against 4.1 for the sculpted one. Hair is now the weakest part.
+  is as before. `sleek` in `mob_hide.gdshader` is its short satin coat. Two blind critics: 5.6 against 4.6, then 5.5 against 4.1 for the sculpted one.
+  **Hair (Jan 2)**: `Steed.lock()` makes each lock of five thin ribbons (two triangles a ring) that wave, roll and narrow on their own; all maned mounts use it. Blind critic: hair 5.5
+  against 4.3, whole stag 6.3 against 5.8. **Old mounts are kept in git**: the sculpted stag and the old hair are `models/mounts/*.res` and `tools/sculpt/steeds.py` at commit `1093a57d`
+  (stag) and at the merge of PR 689 (hair); `git checkout <commit> -- models/mounts/starfire.res models/mounts/backs.res` brings one back (drop `sleek` in `mount_catalog.gd` for the old stag).
   Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,face,profile,feet,saddle,back,side`, `tests/feet_shots.gd`. Critics, second pass: 5.5, 5.5, 5.5 (scenes 7.5,
   faces 4.5 to 5, drake 7, lowest tide ray 4, wolf, stag and manticore 4.5). Still missing for a 9: heads of stag, tide ray and manticore, soft layered fur, courser's and wolf's necks.
 
