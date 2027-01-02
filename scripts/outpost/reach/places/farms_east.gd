@@ -20,6 +20,7 @@ const HullHome := preload("res://scripts/outpost/reach/places/hull_home.gd")
 const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
 const HomeBits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 const Things := preload("res://scripts/outpost/reach/places/yard_things.gd")
+const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
 ## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field).
@@ -256,18 +257,31 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var r := J.dice(4900 + k)
 	var c: Vector2 = YARD[k][0]
 	var at := _at(h, k, c.x, c.y)
-	if k == 3:      # the root-washers: what is clean and waits for the cart, heaped keel up on a bed of driftwood, the mud of it drying all round
+	if k == 3:      # the root-washers: two stones a day go through that field, so the wheel stands out all summer and the hoes wait their turn
 		tm.push_at(at, 24.0)
-		for s: float in [-0.62, 0.0, 0.62]:
-			Kit.limb(tm, [Vector3(s, 0.03, -0.72), Vector3(s + 0.03, 0.05, 0), Vector3(s, 0.03, 0.74)], 0.056, 0.044, "timber_old", 4960 + int(s * 3.0), 9, 0.14, 0.3)
-		for q in 8:
-			J.beam(tm, Vector3(-1.02 + r.randfn(0, 0.05), 0.105, -0.62 + q * 0.177), Vector3(1.02 + r.randfn(0, 0.05), 0.105 + r.randfn(0, 0.006), -0.62 + q * 0.177 + r.randfn(0, 0.012)), 0.150, 0.026, ["timber_old", "timber_fresh", "wood"][q % 3], 4963 + q, {"arris": 0.008})
-		for row in 3:
-			for q in 5 - row:
-				for side: float in [-1.0, 1.0] if row < 2 else [0.0]:
-					_note(3, "keel", tm.xf * _turned(Vector3((q - (4.0 - row) * 0.5) * 0.42 + r.randfn(0, 0.02), 0.17 + row * 0.155 + r.randfn(0, 0.01), side * (0.36 - 0.06 * row) + r.randfn(0, 0.03)), r.randfn(0, 9.0) + (180.0 if r.randf() < 0.5 else 0.0), r.randf_range(0.74, 0.92), Vector2(r.randfn(0, 7), r.randfn(0, 7))))
-		W.bucket(tm, Vector3(1.50, 0.0, 0.35), true)
-		tm.add_shape(TownMesh.box_shape(Vector3(2.1, 0.55, 1.5)), Transform3D(Basis(), Vector3(0, 0.27, 0)), "timber")
+		Trade.grindstone(tm, Vector3.ZERO, 0.0)
+		for s: float in [-1.0, 1.0]:      # a rail to lean things on, and he sits on the plank
+			Kit.limb(tm, [Vector3(s * 0.62, -0.3, -0.92), Vector3(s * 0.60, 0.4, -0.90), Vector3(s * 0.63, 0.86, -0.92)], 0.050, 0.038, "timber_old", 4960 + int(s), 9, 0.14, 0.4)
+			for z: float in [0.66, 0.90]:
+				Kit.limb(tm, [Vector3(s * 0.40, -0.1, z + s * 0.02), Vector3(s * 0.34, 0.42, z)], 0.030, 0.026, "timber_old", 4964 + int(s * 2.0 + z * 9.0), 7, 0.1)
+		Kit.limb(tm, [Vector3(-0.80, 0.80, -0.88), Vector3(0, 0.77, -0.87), Vector3(0.84, 0.81, -0.88)], 0.034, 0.028, "timber_old", 4970, 8, 0.1, 0.2)
+		J.beam(tm, Vector3(-0.56, 0.44, 0.78), Vector3(0.58, 0.45, 0.78), 0.30, 0.045, "timber_old", 4971, {"arris": 0.012})
+		for q in 4:      # hoes and a root-fork, every handle another length of driftwood
+			var x := -0.48 + q * 0.31 + r.randfn(0, 0.03)
+			var foot := Vector3(x + r.randfn(0, 0.05), 0.02, -0.48 + r.randfn(0, 0.05))
+			var head := foot + (Vector3(x, 0.86, -0.83) - foot) * r.randf_range(1.45, 1.75)
+			Kit.limb(tm, [foot, foot.lerp(head, 0.5) + Vector3(r.randfn(0, 0.015), 0.012, 0), head], 0.019, 0.015, "timber_old", 4974 + q, 7, 0.08)
+			var run := (head - foot).normalized()
+			tm.tube([foot - run * 0.01, foot + run * 0.13], [0.026, 0.021], "iron_rust", 9)
+			if q == 2:
+				for w: float in [-0.055, 0.0, 0.055]:
+					tm.tube([foot + run * 0.03, foot + Vector3(w, 0.015, 0.05), foot + Vector3(w * 1.15, -0.012, 0.21)], [0.011, 0.010, 0.004], "iron_rust", 6)
+			else:
+				var wide := r.randf_range(0.055, 0.085)
+				J.sheet(tm, 6, 5, "iron_rust", Vector3.UP, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
+					var half := lerpf(0.022, wide, smoothstep(0.0, 0.55, v))
+					return foot + Vector3((u - 0.5) * 2.0 * half, 0.022 - 0.030 * v * v, 0.19 * v + 0.012 * absf(u - 0.5)), true)
+		W.bucket(tm, Vector3(0.86, 0.0, 0.42), true)
 		tm.pop()
 	elif k == 0:
 		tm.push_at(at, r.randf() * 360.0)
@@ -499,7 +513,7 @@ static func _sail_screen(tm: TownMesh, h: Callable, line: Array) -> void:
 			var low := 0.16 + 0.10 * sin(u * 17.0) + 0.06 * sin(u * 53.0) + 0.34 * smoothstep(0.80, 1.0, u)      # its foot is in rags
 			return (posts[k] as Vector3).lerp(posts[k + 1], f) + Vector3(0.0, lerpf(1.48 - 0.13 * slack, low, v), 0.10 * slack * (0.4 + sin(v * PI)) + 0.02 * sin(u * 40.0 + v * 3.0)), true)
 	for k in 5:
-		for y: float in [1.44, 0.62]:
+		for y: float in [1.44, 0.62] if k in [0, 4] else [1.44]:
 			Stall.lash(tm, (posts[k] as Vector3) + Vector3(0, y, -0.05), Vector3.UP, 0.098, r, 2, 0.009, false)
 
 

@@ -52,7 +52,7 @@ void fragment() {
 	float r1 = sn_noise(vec2(along * 1.7, across * 46.0) + own);
 	float r2 = sn_noise(vec2(along * 4.6, across * 140.0) + own * 2.0);
 	float r3 = sn_noise(vec2(along * 15.0, across * 420.0));
-	float ridge = r1 * 0.46 + mix(0.5, r2, near) * 0.37 + mix(0.5, r3, fine) * 0.17;
+	float ridge = r1 * 0.34 + mix(0.5, smoothstep(0.18, 0.82, r2), near) * 0.42 + mix(0.5, smoothstep(0.15, 0.85, r3), fine) * 0.24;
 	// kept indoors the pores stay sharp: thin dark hairs along the grain, in bands where a year grew fast
 	float kept = 1.0 - smoothstep(0.25, 0.45, age);
 	float hair = smoothstep(0.56, 0.74, sn_noise(vec2(along * 5.5 + 9.0, across * 330.0) + own)) * smoothstep(0.30, 0.62, sn_noise(vec2(along * 1.1, across * 27.0) + own + 11.0));
@@ -70,13 +70,16 @@ void fragment() {
 	float b1 = 1.0 - smoothstep(0.0050, 0.0130, pa);
 	float b2 = 1.0 - smoothstep(0.0014, 0.0042, pa);
 	float b3 = 1.0 - smoothstep(0.0004, 0.0014, pa);
-	float b4 = 1.0 - smoothstep(0.0006, 0.0017, pa);      // (the years lie 6 mm apart and end in a step; from farther than this they came out as the teeth of a comb)
+	float b4 = 1.0 - smoothstep(0.00015, 0.0005, pa);      // (the years lie 6 mm apart and end in a step; from farther than this they came out as the teeth of a comb)
 	float stand = 0.5 + (r1 - 0.5) * 0.46 * b1 + (r2 - 0.5) * 0.37 * b2 + (r3 - 0.5) * 0.17 * b3;
 	stand = mix(stand, 0.5 + (r1 - 0.5) * 0.16 * b1 + (r3 - 0.5) * 0.14 * b3 + (0.34 - year) * 0.16 * b4, kept);
 	// splits: long, dark, opening and closing
-	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
+	// (told in metres from the crack's own middle: where the noise lies flat a crack once spread into a soft black smear)
+	float lie = sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0);
+	float steep = abs(sn_noise(vec2(along * 0.42, across * 11.0 + 0.05) + own + 20.0) - lie) * 220.0;
+	float line = abs(lie - 0.5) / max(steep, 7.0);
 	float open_ = smoothstep(0.40, 0.75, sn_noise(vec2(along * 0.8, across * 4.0) + own + 60.0));
-	float split = (1.0 - smoothstep(0.012 * open_, 0.012 * open_ + 0.022 + px * 3.0, line)) * open_ * near;
+	float split = (1.0 - smoothstep(0.0011 * open_, 0.0011 * open_ + 0.0009 + px * 0.7, line)) * open_ * near;
 	float line2 = abs(sn_noise(vec2(along * 1.2, across * 33.0) + own + 40.0) - 0.5);
 	float cut = split;
 	split = max(split, (1.0 - smoothstep(0.0, 0.05, line2)) * 0.55 * smoothstep(0.5, 0.8, sn_noise(vec2(along * 1.7, across * 9.0) + 90.0)) * near);
@@ -91,7 +94,7 @@ void fragment() {
 	// an old coat of paint, hanging on where the wood is smooth
 	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
 	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
-	c *= mix(1.0, 1.05 - 0.30 * hair, kept * clear_);
+	c *= mix(1.0, 1.05 - mix(0.46, 0.30, kept) * hair, clear_);      // out of doors these are open: rain has washed the pores out
 	c *= mix(1.0, 0.96 + 0.08 * smoothstep(0.35, 0.65, r1), kept * near);
 	// water: runs down upright faces, stands on level ones
 	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
