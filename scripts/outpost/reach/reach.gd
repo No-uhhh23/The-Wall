@@ -496,9 +496,9 @@ func _strew(side: float, k: int) -> void:
 				mmi.material_override = _crag_look
 				mmi.lod_bias = clampf(some.map(func(t: Transform3D) -> float: return t.basis.y.length()).max(), 0.01, 1.0)
 		for t: Transform3D in mine:
-			var cs := CollisionShape3D.new()
 			if t.basis.y.length() < 0.12:
 				continue      # one steps over it
+			var cs := CollisionShape3D.new()
 			cs.shape = _crags[q][1]
 			cs.transform = t
 			body.add_child(cs)
