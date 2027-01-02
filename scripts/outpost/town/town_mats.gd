@@ -422,6 +422,10 @@ static func get_mat(key: String) -> Material:
 		m = rm
 	elif key == "water":
 		m = load("res://art/materials/water_lake.tres")
+	elif key == "well_shaft":
+		m = ShaderMaterial.new()
+		m.shader = load("res://art/shaders/well_shaft.gdshader")
+		m.set_shader_parameter("face_paint", load("res://art/textures/stone/face_paint.png"))
 	elif key == "stream":
 		# the lake's water for a brook three metres wide
 		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()
