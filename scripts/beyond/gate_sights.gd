@@ -243,7 +243,7 @@ const GLOWS := {
 	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
 	"shimmer": {"wonder_sky_stone": [Vector3(0.4, -6.3, 0.3), Vector2(0.9, 3.0), Color(0.80, 0.62, 1.0), 0.55, true],
 		"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false],
-		"wonder_weeper": [Vector3(-0.02, 1.80, 0.5), Vector2(1.05, 1.05), Color(1.0, 0.72, 0.90), 1.0, false],
+		"wonder_weeper": [Vector3(-0.02, 1.80, 0.5), Vector2(1.05, 1.05), Color(1.0, 0.72, 0.90), 0.45, false],
 		"wonder_broken_ring": [Vector3.ZERO, Vector2(0.95, 0.95), Color(1.0, 0.72, 0.42), 0.16, true],
 		"wonder_dead_city": [Vector3(0, 0.42, 0.6), Vector2(1.5, 1.1), Color(1.0, 0.62, 0.34), 0.9, false]},
 	"ashen": {"place_ash_kneel": [Vector3(0, 1.12, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 0.55, false]},
@@ -618,7 +618,7 @@ static func _material(what: String, region: String) -> Material:
 				fallen.set_shader_parameter(k[0], k[1])
 			_stones["scree"] = fallen
 		return _stones["scree"]
-	if region == "sunscar" and (what == "wonder_pillar" or what.begins_with("wonder_onlooker")):      # the lion's own warm stone
+	if region == "sunscar" and (what in ["wonder_pillar", "wonder_crag", "wonder_keep"] or what.begins_with("wonder_onlooker") or what.begins_with("place_ash")):      # the lion's own warm stone
 		if not _stones.has("court"):
 			var court: ShaderMaterial = stone("sunscar").duplicate()
 			for k: Array in [["carved", 1.0], ["eroded", 0.0], ["base", Color(0.70, 0.54, 0.38)], ["band", Color(0.46, 0.33, 0.23)], ["deep", Color(0.05, 0.016, 0.010)], ["dust", Color(0.68, 0.50, 0.33)], ["dust_amount", 0.5], ["bed_size", 3.0], ["buried", 1.4], ["rock", 0.45], ["rock_size", Vector2(4.0, 1.4)], ["cracked", 0.4], ["weathered", 0.6]]:
@@ -660,7 +660,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "wonder_forge_king":      # iron that rusted for an age, black where the heat still reaches it
 		if not _stones.has("king"):
 			var king: ShaderMaterial = Monuments.iron_material(Color(0.20, 0.16, 0.14)).duplicate()
-			for k: Array in [["metal", 0.55], ["rock", 0.6], ["tint", 0.6], ["rock_size", Vector2(12.0, 3.2)], ["cracked", 0.35], ["molten", 1.0], ["base", Color(0.105, 0.10, 0.108)], ["band", Color(0.17, 0.075, 0.035)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
+			for k: Array in [["fevered", 1.0], ["dust", Color(0.10, 0.085, 0.085)], ["metal", 0.45], ["rock", 0.6], ["tint", 0.6], ["rock_size", Vector2(12.0, 3.2)], ["cracked", 0.35], ["molten", 1.0], ["base", Color(0.105, 0.10, 0.108)], ["band", Color(0.17, 0.075, 0.035)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
 				king.set_shader_parameter(k[0], k[1])
 			_stones["king"] = king
 		return _stones["king"]
@@ -903,18 +903,18 @@ const STAGE := {
 	&"ashen_verge": [0.9, 0.95, Vector2(2.1, 1.6), Color(1.0, 0.42, 0.18), 0.82],
 	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.165, -0.06, 0.16, 1.64)],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
-	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.62, 0.50, 0.40), 0.66, Color(0.15, 0.20, 0.31), 1.0],      # a storm behind him, and the last sun on his iron
+	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.37, 0.37, 0.43), 0.74, Color(0.085, 0.125, 0.225), 1.0],      # a storm behind him, and the last sun on his iron
 }
 
 
 ## The light of that air round its edge.
-const RIM := {&"frostpeak_ledge": Color(0.13, 0.30, 0.52), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.09, 0.13, 0.21), &"ashen_verge": Color(0.75, 0.22, 0.05),
+const RIM := {&"glasswind_steppe": Color(0.05, 0.03, 0.06), &"frostpeak_ledge": Color(0.13, 0.30, 0.52), &"mirefen_shallows": Color(0.22, 0.36, 0.27), &"stonehorn_rise": Color(0.09, 0.13, 0.21), &"ashen_verge": Color(0.75, 0.22, 0.05),
 	&"sunscar_mesa": Color(0.16, 0.10, 0.06), &"verdant_gate": Color(0.20, 0.16, 0.10), &"old_root_grove": Color(0.42, 0.36, 0.14)}
 
 
 ## The low light caught along the edge that is turned to it (linear).
-const EDGE := {&"frostpeak_ledge": Color(0.30, 0.62, 1.0), &"stonehorn_rise": Color(1.5, 0.56, 0.16), &"ashen_verge": Color(1.5, 0.45, 0.10), &"sunscar_mesa": Color(1.7, 0.80, 0.28),
-	&"verdant_gate": Color(1.5, 0.95, 0.42), &"old_root_grove": Color(0.75, 0.80, 0.34)}
+const EDGE := {&"glasswind_steppe": Color(1.5, 0.85, 0.50), &"frostpeak_ledge": Color(0.30, 0.62, 1.0), &"stonehorn_rise": Color(1.5, 0.56, 0.16), &"ashen_verge": Color(2.4, 0.85, 0.22), &"sunscar_mesa": Color(2.8, 1.35, 0.48),
+	&"verdant_gate": Color(0.95, 0.72, 0.42), &"old_root_grove": Color(0.75, 0.80, 0.34)}
 
 
 ## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
@@ -1046,13 +1046,14 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 
 ## The one great light each giant stands in: [from where (its own axes, front -z), its shade, its bright side, and the air over its far parts: colour (linear) and how thick].
 const LIGHT := {
-	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.5), Vector3(0.10, 0.17, 0.36), Vector3(1.20, 1.30, 1.42), Vector4(0.020, 0.060, 0.170, 0.55)],
+	&"glasswind_steppe": [Vector3(2.1, 1.2, -1.5), Vector3(0.50, 0.44, 0.64), Vector3(2.05, 1.74, 1.42), Vector4(0.0, 0.0, 0.0, 0.0)],
+	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.5), Vector3(0.055, 0.105, 0.27), Vector3(1.10, 1.22, 1.38), Vector4(0.020, 0.060, 0.170, 0.55)],
 	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.16, 0.21, 0.36), Vector3(1.15, 0.92, 0.72), Vector4(0.085, 0.125, 0.200, 0.24)],
-	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
-	&"sunscar_mesa": [Vector3(-2.25, 1.0, -1.36), Vector3(0.17, 0.12, 0.14), Vector3(1.05, 0.80, 0.56), Vector4(0.34, 0.165, 0.065, 0.40)],
+	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.11, 0.065, 0.06), Vector3(1.10, 0.74, 0.50), Vector4(0.42, 0.095, 0.018, 0.20)],
+	&"sunscar_mesa": [Vector3(-2.25, 1.0, -1.36), Vector3(0.17, 0.12, 0.14), Vector3(1.05, 0.80, 0.56), Vector4(0.34, 0.165, 0.065, 0.26)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
-	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.15, 0.19, 0.30), Vector3(1.95, 1.60, 1.12), Vector4(0.30, 0.22, 0.13, 0.24)],
+	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.13, 0.18, 0.30), Vector3(1.55, 1.42, 1.18), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
 
 
@@ -1465,6 +1466,22 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		var lean := Basis.from_euler(Vector3(0.22 * (f - 0.5), 0, 0.30 * (fposmod(f * 5.7, 1.0) - 0.5)))
 		poles.append(Transform3D(lean.scaled_local(Vector3(0.14, tall, 0.14)), at + lean.y * (tall * 0.5 - 0.6)))
 		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.215, 0.012, 0.012) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
+	var ribs: Array[Transform3D] = []      # the hill's own rock breaks out of the turf, and the blades of giants stand by it
+	for i in range(5, turf.size(), 17):
+		var at := turf[i].origin
+		var near := Vector2(at.x - it.origin.x, at.z - it.origin.z).length() < 34.0
+		for o in ribs:
+			near = near or Vector2(o.origin.x - at.x, o.origin.z - at.z).length() < 27.0
+		if near:
+			continue
+		var f := fposmod(i * 0.618, 1.0)
+		var big := 4.5 + 5.0 * f
+		ribs.append(Transform3D((Basis(Vector3.UP, i * 2.4) * Basis.from_euler(Vector3(0.24 * (f - 0.5), 0, 0.3 * (fposmod(f * 3.7, 1.0) - 0.5)))).scaled_local(Vector3(1.5, 0.85, 1.0) * big), at - Vector3.UP * big * 0.30))
+		if ribs.size() % 3 == 1:
+			swords.append(Transform3D((Basis(Vector3.UP, i * 1.7) * Basis.from_euler(Vector3(0.34 * (f - 0.5), 0, 0.5 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * (5.0 + 2.5 * f)), at + Vector3(big * 0.9, -2.2, 0)))
+		if ribs.size() >= 15:
+			break
+	_lay(load(DIR % "wonder_crag"), ribs, _material("wonder_crag", "verdant"), "HisRock", SEEN)
 	_lay(load(DIR % "giant_sword"), swords, _nail(), "Swords", 380.0)
 	var pole := CylinderMesh.new()
 	pole.top_radius = 0.7
@@ -1687,7 +1704,7 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				cs.shape = box
 				cs.transform = Transform3D(Basis(Vector3.UP, f * TAU), at)
 			else:
-				var deep := size * lerpf(0.05, 0.75, fposmod(f * 3.3, 1.0))
+				var deep := size * maxf(lerpf(0.05, 0.75, fposmod(f * 3.3, 1.0)), 0.85 if d < 26.0 else 0.0)      # (the nearest two are low, or they stand as tall as the lion)
 				stand.append(Transform3D((Basis.from_euler(Vector3(0.13 * sin(i * 2.1), 0, 0.15 * sin(i * 1.3))) * Basis(Vector3.UP, f * TAU)).scaled_local(Vector3.ONE * size), at - Vector3.UP * deep))
 				if i % 2 == 0 or d < 26.0:      # someone still tends the fires on them
 					var top := (stand.back() as Transform3D) * Vector3(0, 1.80, 0)

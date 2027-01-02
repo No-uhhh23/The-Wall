@@ -38,6 +38,7 @@ uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_en
 uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
 uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
 uniform vec4 face_at = vec4(0.0);           // where his face is (his own units), and its radius
+uniform float fevered = 0.0;      // the forge king: hammered by hand, and what boils in him shows through the splits of his skin
 uniform vec3 edge_light = vec3(0.0);      // the low light behind it, caught along the edge that is turned to it: this is what parts a giant from the sky
 uniform vec3 shade_tint = vec3(0.20, 0.24, 0.34);      // its dark side and its bright one
 uniform vec3 light_tint = vec3(1.42, 1.30, 1.14);
@@ -483,6 +484,14 @@ void fragment() {
 		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
 		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
 		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
+		if (fevered > 0.0) {
+			float blows = tri(v_o * 1.15 + 13.0, w);
+			float soot = tri(v_o * vec3(0.30, 0.10, 0.30) + 29.0, w);
+			ALBEDO *= mix(1.0, (0.45 + 1.05 * smoothstep(0.30, 0.70, blows)) * mix(0.35, 1.25, smoothstep(0.36, 0.62, soot)), fevered * see_mid);
+			ROUGHNESS = clamp(ROUGHNESS + 0.35 * (blows - 0.4) * fevered, 0.25, 1.0);
+			float near_ = exp(-abs(v_m.x + 0.05) * 2.6) * smoothstep(0.02, 0.10, v_m.y);
+			EMISSION += vec3(1.0, 0.26, 0.045) * 2.2 * fevered * near_ * max(1.0 - smoothstep(0.0, 0.020 + px * 0.05, s1), 0.0) * smoothstep(0.34, 0.60, blows * 0.5 + soot * 0.5);
+		}
 		float broadly = smoothstep(-0.22, 0.58, dot(n, k_));
 		float closely = smoothstep(-0.35, 0.80, dot(turned, k_));
 		closely = mix(closely, 0.6, sanded * 0.5);
@@ -497,8 +506,8 @@ void fragment() {
 		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
-		float turned_ = smoothstep(-0.10, 0.55, dot((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, side_)) * 0.5 + smoothstep(-0.10, 0.55, dot(n, side_)) * 0.5;
-		EMISSION += edge_light * hour * smoothstep(0.52, 0.90, edge_) * turned_ * mix(0.35, 1.0, cav);
+		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {
