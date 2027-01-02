@@ -103,7 +103,7 @@ static func field_soil(_tm: TownMesh, h: Callable, plot: Dictionary) -> void:
 					var in_ := _inside(plot, p)
 					var f := _furrow(plot, p, r)
 					v.append(Vector3(w.x, h.call(w.x, w.y) + lerpf(0.025, maxf(f.x, 0.025), smoothstep(0.0, 0.8, in_)), w.y))
-					c.append(Color(f.y * in_, 0, 0, in_))
+					c.append(Color(lerpf(0.72, f.y, in_), 0, 0, in_))      # (not dark where it runs out: that is no trench)
 			var wide := nx + 3
 			var nv := PackedVector3Array()
 			var nn := PackedVector3Array()

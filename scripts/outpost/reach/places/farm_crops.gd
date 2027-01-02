@@ -11,17 +11,17 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const SHADER := preload("res://art/shaders/farm_crops.gdshader")
 const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
-	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
+	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3, "clod": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
 	"pennon": [Color(0.63, 0.66, 0.77), Color(0.93, 0.56, 0.53)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
-	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
+	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "clod": [Color(0.78, 0.76, 0.74), Color(1.0, 0.94, 0.86)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.22, "translucency_color": Color(0.95, 0.66, 0.60), "supple": 2.2, "sheer": 1.0},
 	"keelroot": {"mottle": 0.6, "rough": 1.0, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
-	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}}
+	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}, "clod": {"mottle": 0.9, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
 
@@ -480,6 +480,22 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var lump := 1.0 + 0.16 * sin(b * 2.0 + ph) + 0.10 * sin(b * 3.0 + ph * 2.0)
 				return p + turn * (Vector3(cos(b) * cos(h) * long * lump, (sin(h) - 0.15) * flat, sin(b) * cos(h) * lump) * s),
 				func(_u: float, w: float) -> Color: return shade(tone, 1.0 + 0.45 * w), 0.0, p - Vector3(0, s, 0))
+
+	## Earth the share has thrown out at the end of a furrow, baked hard: one great lump, smaller ones broken off it.
+	func clod(kind: int) -> void:
+		for k: int in ([8, 6, 10][kind] if not far else 3):
+			var a := k * 2.4 + rng.randf()
+			var p := Vector3(cos(a), 0, sin(a)) * (0.11 * sqrt(float(k)) + rng.randf() * 0.07)
+			var s := (0.105 if k == 0 else rng.randf_range(0.022, 0.066)) * rng.randf_range(0.8, 1.2)
+			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.3), rng.randf() * TAU, rng.randfn(0, 0.3)))
+			var ph := rng.randf() * TAU
+			var tone := Color(0.36, 0.295, 0.235, 1.0).lerp(Color(0.47, 0.39, 0.31, 1.0), rng.randf())
+			skin(8 if not far else 4, 4 if not far else 2, func(u: float, w: float) -> Vector3:
+				var b := u * TAU
+				var h := w * PI * 0.5
+				var lump := 1.0 + 0.17 * sin(b * 2.0 + ph) + 0.13 * sin(b * 3.0 + ph * 2.0 + w * 4.0) + 0.09 * sin(b * 5.0 - ph + w * 7.0)
+				return p + turn * (Vector3(cos(b) * cos(h) * 1.25 * lump, (sin(h) - 0.22) * 0.72 * (1.0 + 0.12 * sin(b * 2.0 + ph * 3.0)), sin(b) * cos(h) * lump) * s),
+				func(u: float, w: float) -> Color: return shade(tone, 0.62 + 0.46 * w + 0.10 * sin(u * 31.0 + ph + w * 9.0)), 0.0, p - Vector3(0, s, 0))
 
 	## What the wind leaves in a yard: broken straw, a twig or two, lying where it fell.
 	func wisp(kind: int) -> void:

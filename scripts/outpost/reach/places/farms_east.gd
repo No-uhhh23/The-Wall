@@ -112,7 +112,7 @@ static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
 		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
-		var small: bool = e[0] in ["wild_tuft", "shingle", "wisp"]
+		var small: bool = e[0] in ["wild_tuft", "shingle", "wisp", "clod"]
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 66.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
 	_later.erase(k)
 	for e: Array in _homes(k):
@@ -266,7 +266,13 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 0.0, PI][r.randi() % 3] + r.randfn(0, 0.12), r)
 		tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
 		tm.pop()
-		Things.chips(tm, at, 0.55, 46, 4930 + k)
+		for q in 90:      # chips, thickest round the block
+			var a := r.randf() * TAU
+			var d := Vector3(cos(a), 0, sin(a)) * (0.30 + absf(r.randfn(0, 0.34)))
+			var b := r.randf() * TAU
+			var l := r.randf_range(0.014, 0.05)
+			var p := Kit.on(h, at.x + d.x, at.z + d.z, 0.010)
+			J.beam(tm, p - Vector3(cos(b), 0, sin(b)) * l, p + Vector3(cos(b), r.randfn(0, 0.15), sin(b)) * l, r.randf_range(0.012, 0.034), r.randf_range(0.005, 0.012), "log_cleft", 4930 + q, {"arris": 0.002, "parts": 1})
 	elif k == 1:      # a winter's wood stacked between two stakes, and not yet finished
 		tm.push_at(at, 62.0)
 		for s: float in [-1.0, 1.0]:
@@ -315,7 +321,7 @@ static func _edges(k: int, h: Callable) -> void:
 	var drift := FastNoiseLite.new()
 	drift.seed = 77 + k
 	drift.frequency = 0.16
-	var n := [0, 0, 0]
+	var n := [0, 0, 0, 0]
 	for q in 21000:
 		var p := c + Vector2(r.randf_range(-24.0, 26.0), r.randf_range(-27.0, 16.0))
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
@@ -326,7 +332,11 @@ static func _edges(k: int, h: Callable) -> void:
 		var thick := drift.get_noise_2d(p.x, p.y)
 		var at := Vector3(p.x, h.call(p.x, p.y), p.y)
 		var tilt := Basis.from_euler(Vector3(r.randfn(0, 0.06), r.randf() * TAU, r.randfn(0, 0.06)))
-		if bare < 0.62 and n[0] < 2400 and r.randf() < 0.62 + 1.4 * thick:
+		var headland := ReachPlaces.in_field(p, 4.6)      # nobody hoes the strip the beast is turned on
+		if headland and n[3] < 1700 and r.randf() < smoothstep(-0.06, 0.20, drift.get_noise_2d(p.x * 1.9 - 50.0, p.y * 1.9)):
+			n[3] += 1
+			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at))
+		elif bare < 0.62 and n[0] < 2400 and r.randf() < 0.62 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
 		elif bare > 0.25 and n[2] < 420 and r.randf() < 0.10 + 0.9 * smoothstep(0.10, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
@@ -335,6 +345,25 @@ static func _edges(k: int, h: Callable) -> void:
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
 			n[1] += 1
 			_note(k, "shingle", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at - Vector3(0, 0.004, 0)))
+	for e: Array in _plots(k):
+		var plot: Dictionary = e[1]
+		for q in 900:      # lumps the share has thrown out where it was lifted and turned
+			var ends := r.randf() < 0.72
+			var p := Vector2(r.randf_range(-1.0, 1.0) * (plot.half.x + 0.6), (1.0 if r.randf() < 0.5 else -1.0) * (plot.half.y + r.randf_range(-1.6, 0.9)))
+			if not ends:
+				p = Vector2((1.0 if r.randf() < 0.5 else -1.0) * (plot.half.x + r.randf_range(-1.2, 0.8)), r.randf_range(-1.0, 1.0) * plot.half.y)
+			var in_ := Farm._inside(plot, p)
+			if in_ > 0.62 or r.randf() > (0.42 if in_ > 0.0 else 0.10):
+				continue
+			var w := Farm._in(plot, p)
+			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) + 0.02, w.y)))
+		for q in 60:      # and what has seeded itself outside the rows
+			var s := 1.0 if r.randf() < 0.5 else -1.0
+			var p := Vector2(r.randf_range(-1.0, 1.0) * plot.half.x, s * (plot.half.y + r.randf_range(0.5, 1.7))) if r.randf() < 0.6 else Vector2(s * (plot.half.x + r.randf_range(0.3, 1.0)), r.randf_range(-0.9, 0.9) * plot.half.y)
+			if e[0] == "sailleaf" or q % 6 or Farm._inside(plot, p) > 0.0:
+				continue
+			var w := Farm._in(plot, p)
+			_note(k, e[0], Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.42, 0.8)), Vector3(w.x, h.call(w.x, w.y) - 0.02, w.y)))
 
 
 ## Stones off the field, thrown on a heap at its corner year after year.
@@ -627,8 +656,15 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
 		Kit.limb(tm, [Vector3(0.5 * s, -0.25, s * 1.16), Vector3(0.48 * s, 0.25, s * 0.90), Vector3(0.45 * s, 0.62, s * 0.765)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
-	for x: float in [-1.0, 0.9]:
-		Stones.block(tm, Vector3(x, -0.03, 0), Vector3(0.45, 0.24, 0.62), "boulder", Vector3(0, r.randf() * 30.0, 0), 4, 0.18)
+	for x: float in [-1.12, 1.02]:      # she sits in two cradles knocked together from wreck timber
+		J.beam(tm, Vector3(x, -0.045, -1.02 + r.randfn(0, 0.05)), Vector3(x + r.randfn(0, 0.03), -0.045, 1.02 + r.randfn(0, 0.05)), 0.20, 0.17, "timber_old", seed_value + 80 + int(x * 3.0), {"arris": 0.016, "up": Vector3.UP})
+		var at_side: Vector3 = hull.call(0.62, x / half)
+		for s: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(x, 0.02, s * (at_side.z + 0.24)), Vector3(x + r.randfn(0, 0.02), at_side.y + 0.20, s * (at_side.z + 0.10)), 0.15, 0.11, "timber_old", seed_value + 90 + int(x * 5.0 + s), {"arris": 0.014, "up": Vector3.RIGHT})
+			J.beam(tm, Vector3(x + 0.07, 0.05, s * (at_side.z - 0.26)), Vector3(x + 0.07, at_side.y - 0.04, s * (at_side.z + 0.13)), 0.10, 0.06, "timber_fresh", seed_value + 96 + int(x * 5.0 + s), {"arris": 0.01, "up": Vector3.RIGHT})
+			tm.blob(Vector3(x + 0.085, at_side.y - 0.07, s * (at_side.z + 0.11)), Vector3(0.018, 0.016, 0.016), "iron_rust", 6, 4)
+	for x: float in [-0.1, 1.75]:
+		Stones.block(tm, Vector3(x, -0.05, 0), Vector3(0.45, 0.24, 0.62), "boulder", Vector3(0, r.randf() * 30.0, 0), 4, 0.18)
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.8, 1.35)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "timber")
 	tm.pop()
 

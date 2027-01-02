@@ -41,6 +41,8 @@ static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: fl
 	_boards(tm, seed_value)
 	_roofing(tm, seed_value, o, laid)
 	_windows(tm, room, seed_value)
+	if o.get("afloat", false):
+		_gable(tm, seed_value)
 	if o.get("loft", false):
 		_loft(tm, room, seed_value, lift(o))
 	_door(tm, seed_value)
@@ -226,6 +228,43 @@ static func _windows(tm: TownMesh, room: TownMesh, seed_value: int) -> void:
 	J.beam(tm, Vector3(float(SIDE[0]) - 0.1, float(SIDE[2]) - 0.02, HZ + 0.13), Vector3(float(SIDE[1]) + 0.1, float(SIDE[2]) - 0.02, HZ + 0.13), 0.19, 0.04, "timber_old", seed_value + 390, {"arris": 0.008, "up": Vector3.UP})
 	for k in 3:
 		tm.pot(["bowl", "planter", "jug"][k], Vector3(float(SIDE[0]) + 0.10 + 0.24 * k, float(SIDE[2]) + 0.0, HZ + 0.14), seed_value + 391 + k, 0.36)
+
+
+## What a gourd-keeper hangs under the window: an old net over an oar on two pegs, floats in it, a gaff and a coil beside it.
+static func _gable(tm: TownMesh, seed_value: int) -> void:
+	var r := J.dice(seed_value + 640)
+	var x := HX + 0.20
+	for z: float in [-0.78, 0.74]:
+		J.beam(tm, Vector3(HX + 0.02, 0.60, z), Vector3(HX + 0.27, 0.64, z), 0.05, 0.05, "timber_old", seed_value + 641 + int(z * 3.0), {"arris": 0.008, "up": Vector3.UP})
+	var bar := func(u: float) -> Vector3: return Vector3(x, 0.665 + 0.02 * sin(u * 3.0), lerpf(-1.45, 1.30, u))
+	Kit.limb(tm, [bar.call(0.0), bar.call(0.5), bar.call(1.0)], 0.030, 0.026, "timber_old", seed_value + 645, 8, 0.05, 0.1)
+	J.beam(tm, Vector3(x, 0.665, -1.95), Vector3(x, 0.665, -1.40), 0.15, 0.026, "timber_fresh", seed_value + 646, {"arris": 0.010, "up": Vector3.RIGHT})
+	var net := func(u: float, v: float) -> Vector3:      # bunched on the oar, hanging in three bellies, longer at one end
+		var low := lerpf(0.34, 0.66, u) * (0.80 + 0.26 * absf(sin(u * PI * 2.6 + 0.4)))
+		return Vector3(x + 0.035 + 0.055 * sin(v * PI) + 0.030 * sin(u * 21.0 + v * 4.0), 0.685 - v * low, lerpf(-0.98, 0.92, u) + 0.05 * sin(v * 5.0 + u * 9.0)) + Vector3(0, sin(u * 37.0 + v * 23.0), sin(u * 29.0 - v * 31.0)) * 0.010
+	var nu := 24
+	var nv := 9
+	for way in 2:
+		for q in range(-nv, nu + 1):
+			var pts := []
+			for e in nv + 1:
+				var i := q + e if way == 0 else q + nv - e
+				if i >= 0 and i <= nu and Vector2(i - 17, e - 6).length() > 1.5:      # (a hole nobody has mended yet)
+					pts.append(net.call(float(i) / nu, float(e) / nv))
+				elif pts.size() > 1:
+					break
+				else:
+					pts.clear()
+			if pts.size() > 1:
+				tm.tube(pts, pts.map(func(_p: Vector3) -> float: return 0.0052), "rope", 3)
+	var hem := range(25).map(func(q: int) -> Vector3: return net.call(q / 24.0, 1.0))
+	tm.tube(hem, hem.map(func(_p: Vector3) -> float: return 0.010), "rope", 5)
+	for q in 7:      # floats of cork along it
+		var p: Vector3 = net.call((q + 0.5) / 7.0, 1.0)
+		J.turned(tm, p - Vector3(0, 0.035, 0), [Vector2(0.016, 0.0), Vector2(0.036, 0.012), Vector2(0.038, 0.050), Vector2(0.018, 0.066)], 9, "timber_fresh")
+	for z: float in [-0.60, 0.05, 0.62]:      # seized to the oar
+		for q in 3:
+			tm.tube(range(9).map(func(i: int) -> Vector3: return (bar.call((z + 1.45) / 2.75) as Vector3) + Vector3(cos(i * TAU / 8.0) * 0.038, sin(i * TAU / 8.0) * 0.038, 0.016 * q)), range(9).map(func(_i: int) -> float: return 0.008), "rope", 4)
 
 
 ## On the leaf farm her lookout's hutch still stands on the roof, and somebody sleeps in it: a ladder goes up to its hatch.
@@ -900,4 +939,5 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, o := {}) 
 	TownFx.light(root, xf * (LAMP + Vector3(0, -0.12, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
 	var smoke := TownFx.smoke(xf * Vector3(STOVE.x, _roof(STOVE.z) + 1.5, STOVE.z))
 	smoke.visibility_range_end = 220.0
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # or it lies on the gable in stripes
 	root.add_child(smoke)

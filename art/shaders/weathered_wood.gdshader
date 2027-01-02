@@ -49,10 +49,10 @@ void fragment() {
 	float across = UV.y + 0.035 * (sn_noise(vec2(along * 0.55, UV.y * 2.0) + own) - 0.5) + sign(k.y) * swirl * kr * 0.9;
 
 	// ridges and furrows
-	float r1 = sn_noise(vec2(along * 1.1, across * 46.0) + own);
-	float r2 = sn_noise(vec2(along * 2.6, across * 140.0) + own * 2.0);
-	float r3 = sn_noise(vec2(along * 7.0, across * 420.0));
-	float ridge = r1 * 0.55 + mix(0.5, r2, near) * 0.33 + mix(0.5, r3, fine) * 0.12;
+	float r1 = sn_noise(vec2(along * 1.7, across * 46.0) + own);
+	float r2 = sn_noise(vec2(along * 4.6, across * 140.0) + own * 2.0);
+	float r3 = sn_noise(vec2(along * 15.0, across * 420.0));
+	float ridge = r1 * 0.46 + mix(0.5, r2, near) * 0.37 + mix(0.5, r3, fine) * 0.17;
 	// splits: long, dark, opening and closing
 	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
 	float open_ = smoothstep(0.40, 0.75, sn_noise(vec2(along * 0.8, across * 4.0) + own + 60.0));
@@ -73,10 +73,10 @@ void fragment() {
 	// water: runs down upright faces, stands on level ones
 	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
 	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));
-	float runs = mix(sn_noise(vec2(v_w.x * 6.5, v_w.y * 0.45)), sn_noise(vec2(v_w.z * 6.5 + 31.0, v_w.y * 0.45)), sideways);
+	float runs = mix(sn_noise(vec2(v_w.x * 8.5 + 0.9 * spot, v_w.y * 0.8)), sn_noise(vec2(v_w.z * 8.5 + 31.0 + 0.9 * spot, v_w.y * 0.8)), sideways);
 	float run = smoothstep(0.52, 0.80, runs * 0.7 + spot * 0.38) * (1.0 - up);
 	float pool = smoothstep(0.50, 0.68, spot) * up;
-	c = mix(c, c * vec3(0.36, 0.34, 0.33), max(run, pool) * 0.80 * age);
+	c = mix(c, c * vec3(0.36, 0.34, 0.33), max(run * 0.72, pool) * 0.80 * age);
 	// damp: a green film on the shaded side and underneath, moss in the furrows on top
 	float low = 1.0 - smoothstep(0.05, 0.85 + 0.5 * drift, v_w.y - ground_y);
 	low *= step(-900.0, ground_y);
@@ -86,7 +86,7 @@ void fragment() {
 	c = mix(c, moss * (0.6 + 0.8 * sn_noise(v_w.xz * 60.0 + v_w.y * 47.0)), tuft * 0.85);
 	// lichen: pale crusts, out of doors only (laid flat on the face they grow on, or they smear into slanting streaks)
 	vec2 face = mix(mix(v_w.xy, v_w.zy, step(0.5, sideways)), v_w.xz, step(0.6, abs(v_wn.y)));
-	float crust = smoothstep(0.30, 0.50, age) * smoothstep(0.66, 0.74, sn_noise(face * 34.0 + 31.0) * 0.50 + sn_noise(face * 97.0) * 0.30 + sn_noise(face * 210.0 + 7.0) * 0.20) * smoothstep(0.5, 0.66, drift);
+	float crust = smoothstep(0.30, 0.50, age) * smoothstep(0.66, 0.74, sn_noise(face * 34.0 + 31.0) * 0.50 + sn_noise(face * 97.0) * 0.30 + sn_noise(face * 210.0 + 7.0) * 0.20) * smoothstep(0.5, 0.66, drift) * smoothstep(0.52, 0.66, sn_noise(face * 5.5 + 3.0));      // in colonies, not all over
 	c = mix(c, vec3(0.27, 0.28, 0.22) * (0.7 + 0.5 * r2), crust * 0.45 * age * near);
 	// mud up from the ground
 	c = mix(c, mud * (0.65 + 0.55 * spot), smoothstep(0.35, 0.85, low * 0.95 + (spot - 0.5) * 0.7) * 0.85);

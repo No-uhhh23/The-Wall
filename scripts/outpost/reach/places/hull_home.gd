@@ -749,4 +749,5 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, seed_valu
 	TownFx.light(root, xf * (LAMP + Vector3(0, -0.10, 0)), Color(1.0, 0.74, 0.44), 1.7, 5.0)
 	var smoke := TownFx.smoke(xf * Vector3(HEARTH.x, 4.75, HEARTH.y + 0.2))
 	smoke.visibility_range_end = 220.0
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(smoke)

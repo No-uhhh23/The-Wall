@@ -151,6 +151,8 @@ func _paint(name: String) -> void:
 			while t <= e[0]:
 				for s: float in [-1.0, 1.0]:
 					q += 1
+					if 0.5 + 0.5 * sin(t * 0.55 + s * 2.0 + c.x) * sin(t * 0.23 + c.y + float(e[2])) < 0.36:      # here the grass has taken it back
+						continue
 					var out := Vector2(t, s * (float(e[1]) + 0.9 + 0.5 * sin(t * 1.3 + s)))
 					if int(e[2]) == 1:
 						out = Vector2(out.y - s * 0.3, t)
@@ -206,7 +208,7 @@ func _paint(name: String) -> void:
 			var was := paint.duplicate()
 			for j in range(maxi(int(c.y - S.BACK) - 44, 2), mini(int(c.y - S.BACK) + 44, d - 2)):
 				for i in range(maxi(int(absf(c.x) - S.FROM) - 44, 2), mini(int(absf(c.x) - S.FROM) + 44, w - 2)):
-					if ReachPlaces.in_field(Vector2(side * (S.FROM + i), S.BACK + j), 2.0):
+					if ReachPlaces.in_field(Vector2(side * (S.FROM + i), S.BACK + j), 0.7):
 						continue
 					var sum := 0
 					for q in 25:
@@ -215,7 +217,7 @@ func _paint(name: String) -> void:
 		for j in range(maxi(int(c.y - S.BACK) - 46, 0), mini(int(c.y - S.BACK) + 46, d)):
 			for i in range(maxi(int(absf(c.x) - S.FROM) - 46, 0), mini(int(absf(c.x) - S.FROM) + 46, w)):
 				var p := Vector2(side * (S.FROM + i), S.BACK + j)
-				if ReachPlaces.in_field(p, 2.0):
+				if ReachPlaces.in_field(p, 0.7):
 					continue
 				var k := (j * w + i) * 4
 				var v := paint[k] / 255.0
