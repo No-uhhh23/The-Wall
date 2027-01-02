@@ -423,7 +423,7 @@ func sync_with_scene() -> void:
 		if sky and sky.get_shader_parameter("horizon_color") is Color and sky.get_shader_parameter("zenith_color") is Color:
 			air = [sky.get_shader_parameter("horizon_color"), sky.get_shader_parameter("zenith_color"), env.fog_aerial_perspective]
 	if not is_instance_valid(_sun):
-		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
+		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false).filter(func(l: Node) -> bool: return (l as Node3D).get_world_3d() == w3d)      # not the one in the bag's picture
 		_sun = suns[0] if suns else null
 	# Light off the sunny ground: the sun's colour, a little greener and duller.
 	var glow := Vector3(0.02, 0.022, 0.03) * k
@@ -822,21 +822,22 @@ func _build_foot_mist() -> void:
 		await Pace.rest("wall: foot mist")
 	if is_nan(fissure_x):
 		return
-	# On both sides of the great maw it lies high and thick, at any hour.
+	# On both sides of the great maw it lies thicker, at any hour: no higher than the firs, and before the pillars, not between them
+	# (at 118 m it stood between the pillars like pale columns with cut edges).
 	_bank_mat = m.duplicate()
-	_bank_mat.set_shader_parameter("density", 1.0)
+	_bank_mat.set_shader_parameter("density", 0.65)
 	_bank_mat.set_shader_parameter("bank", 1.0)
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.25)
-	_bank_mat.set_shader_parameter("soft", 9.0)
+	_bank_mat.set_shader_parameter("soft", 26.0)      # a pillar that stands out of it does not cut it off like a knife
 	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 8, 46))
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
 	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)
-		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [34.0, 74.0, 118.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
+		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [16.0, 25.0, 35.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for k in vs.size():
-			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + [30.0, 16.0, 7.0][layer]
+			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + [48.0, 40.0, 32.0][layer]
 		arr[Mesh.ARRAY_VERTEX] = vs
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

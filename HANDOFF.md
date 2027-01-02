@@ -16,6 +16,16 @@ any person or place, hour, weather, gates.
 - **A story step that gives or takes a thing, or sets a flag or a choice, needs its line in `GIVES`** (`test_journey.gd`), or a jump past it leaves you without.
 - Test: `tests/test_menu_test.gd` (its head says how): `-- paper` about a minute after a quest change; `-- places` goes everywhere, 15 minutes;
   `-- --pictures=DIR` draws every page. Tests given to `--script` can't name autoloads, so the checks sit in `test_menu_checks.gd`.
+## West of the town: gentler land, carved name stones, a crofter's home (Jan 2)
+- Hills west of the town are 5 m high, not 15 (`ReachShape.HILLS_WEST`); the royal barrows keep their height. Bake again after any change: `tools/reach/bake_reach.gd -- west`.
+- Name stones outside the town (`Carving.old_stone`): shape and letters are carved by `tools/reach/name_stones.py <cairns|kindled|crowns>`, packed by `tools/reach/pack_name_stones.gd`, then `--import`. Shader `name_stone.gdshader`.
+- `places/steading.gd` draws a small home with its room: `draw()` on the worker, `finish()` for door, lights and smoke. Kind "croft" so far; not set down anywhere yet, farms follow.
+  A new kind uses `_wall`, `_floor`, `_hearth`, `_pallet`, `_stone`, then `_settle()` (gives limewash, mud and floor their metres, so damp, soot and cracks run on) and `_handle()` (old dark wood).
+- `places/straw_roof.gd`: thatch straw by straw with ropes and weights. Material keys in `town_mats.gd`: `hand_straw` (`_in`, `_new`), `hand_hay`, `croft_wash`, `clay_daub`, `earth_floor`, `field_stone`, `house_stone`,
+  `hessian`, `roof_moss`, `house_wood` (`_dark`). Shaders `croft`, `straw`, `roof_moss`. A door look may carry `iron`, a colour for rusty fittings.
+- One piece alone, a few seconds a picture: `tests/west_studio.gd --what=home:croft:3` or `stone:cairns`. Critic: land 8, stones 8, home 8 outside and inside. About 300,000 triangles and 220 draws close by.
+
+
 ## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
 - Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
   `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
@@ -119,18 +129,13 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
 - **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
   the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
-- **Third and fourth pass, Jan 1.** The keepers are bodies now (`gates.figure`: the distance field of `_keeper`, meshed, 9,000 triangles each, needs
-  `pip install scikit-image fast-simplification`), part of their gate's mesh, so the bake lights them; they stand in niches 0.47 m deep.
-  UV2.y = -1 marks them for the shader (`figure`). `art/cave/keepers.webp` (`gates.py keepers`) holds only what is finer than the body (8 layers:
-  four kinds, without and with the tablet; the formula for which stands where is in `gates.kind_of` and the shader, keep them alike). `BARE` (jambs
-  without a keeper, also a bit mask in the shader) and `ROBBED` (only feet left). Changing a keeper or a niche = new bake and new pictures.
-  Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
+- **The guardians' place**: part of their gate's mesh, so the bake lights them (needs `pip install scikit-image fast-simplification`); niches `gates.SUNK` deep. UV2.y = -1 minus 1.5 times the height over the niche's ground marks them for the shader (`figure`, `out_of`). `BARE` (jambs without one, also a bit mask in the shader), `ROBBED` (only feet left). Changing a guardian or a niche = gates.py, build.py, pack.gd. Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
 - **The seal**: an inner arch stands out into every passage 1.5 m in (`STEP` in gates.py; `paced` counts its depth, so the picture isn't stretched on its
   front). On that front the outer runes are cut (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own` turns them
   differently at each gate. A second, plain arch stands 4.1 m in.
-- UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
 - Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
   a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- **Guardians from scans (Jan 2)**: `tools/cave/keepers.py` makes the eight who stand at the gates from free scans of real statues (makers in `models/cave/CREDITS.md`; fetched into /tmp/scans by `tools/sculpt/statues.py`), cut, worn, scaled; the lantern, antlers, slabs and pedestals are made there too. `python3 tools/cave/keepers.py [kinds]` writes /tmp/keepers/N.npz (body of 16,000 triangles and one picture seen from the front: normal RG, hollows B, depth A) and look.png; it must have run before `gates.py` (packs them into art/cave/keepers.webp) and `build.py`. 0 lantern bearer, 1 king with a keep, 2 antlered with a sword, 3 helmed with a banner; 4 veiled, 5 king with a banner, 6 antlered with keys, 7 with a lion: these four stand on a pedestal with the land's sign (`gates.sign`). Who stands where: `keepers.KIND`, mirrored by `TURNED`; `cave_rock.gdshader` repeats both formulas and `gates.BARE`. The shader takes the picture's normal where the body is seen from the front and its depth agrees, and models the faces with a light from the way. `out_way` (which way a gate faces) comes from cave.json `outs`. Close views: `tests/cave_shots.gd` c, d, q + gate number. Worn steps behind the seal at 5.5 m. Judged: 6 of 8 blind pairs won against PR 635, strict critic 6 to 7 before the last light on the faces. cave_walk_test needs `--fixed-fps 60` or it takes ten minutes.
 - Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
 - FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
   combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
@@ -179,8 +184,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
-Lily's shop kept by the real Lily, duels, quests) is not begun.
+Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, step 2, fighting together, and of step 3, sharing the town,
+trading, Lily's shelf and duels are built.** Still each player's own: townspeople, chests, quests.
 - **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
   the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
@@ -206,9 +211,18 @@ Lily's shop kept by the real Lily, duels, quests) is not begun.
 - `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
   it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
 - Quest and story monsters are seen and hit by both but count only for their owner.
-- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop` and `=fight,hand,leave`, each under ten minutes, one after the other;
+- **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. Once both
+  agree the guest's pile is put aside in its save, the host settles and saves, then the guest does. A line that breaks or a game shut at any moment neither loses nor
+  doubles anything: it is settled when the same two characters meet again (`met`). Quest things and favourites can't be given. What comes is checked by `pile_of`.
+- **Lily's shelf** (`shelf.gd`, `shelf_panel.gd`): at her counter the other sees the bottles on the real Lily's shelf (`Brewing`) at her price, and the gold goes to
+  her. On her Friends page she picks full price, half or a gift. The counter's own goods are one button further. The gold is put aside the same way until she has answered.
+- **Duels** (`net_duel.gd`): the usual key (G) while you look at them, or the Friends page. `RingDuel` in town (each game places only its own player; it begins once both
+  have chosen a weapon), on the spot beyond. Blows go over as a share of full health, so levels don't decide it, and land in the other's own game
+  (`Combat.from_their_game`); whoever falls says so. `Combat.call_off`: the line broke, nobody has lost.
+- A trade and a bottle bought are the only things from the other side that reach a save.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel) and `=fight,hand,leave`, each under ten minutes, one after the other;
   `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
-  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`). Never tried yet on two real computers.
+  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`), `tests/deal_page_shots.gd` (the two pages). Never tried yet on two real computers.
 
 ## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
 
@@ -370,6 +384,16 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
   Draws (Vulkan): from town (7,-121) 1402 before, 1460 now; on the trail (-7,-239) 890 before, 1020 now.
 - Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
   pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
+
+## Light, fog and puddles (Jan 1, thread "Improve the lighting and fog")
+- **White mountains at night**: while a scene is being changed no scene is current, and `CliffVista` and `TheWall` then took the first light and air in the whole tree: the bag
+  menu's own little picture (always day, no sky). Anything that looks for the sun or the air must ask for its own `get_world_3d()`. Check: `tests/town_far_shots.gd -- --land --bag`.
+- **Town**: `day_night.gd` has an `AFTERGLOW`: until the sun is at -0.20 the bright sky still lights one side of things (never flatter than `LOWEST`), then the moon takes over;
+  `moon_energy` is stronger in town than beyond (`BeyondAtmosphere` sets its own). `town_surface.gdshaderinc` sets AO by direction (open sky above and away from the Wall), so walls and statues have shape in shade.
+- **Mist at the Wall's foot** (`MawBank`): 16 to 35 m high and before the pillars. At 118 m and between them it stood like pale columns with cut edges.
+- **Rain beyond**: `depth` in `weather.gd` KINDS: thinner grey air, darker than the sky's bright edge, so ridges stand in layers. `_evening()` in `beyond_atmosphere.gd` lifts the shade when the sun is low.
+- **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
+- Not timed on a real graphics card; no new pass, light or texture was added.
 
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.

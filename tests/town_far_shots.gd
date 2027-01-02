@@ -8,6 +8,7 @@ extends SceneTree
 ## --serve=DIR stays open: write more views (one a line) to DIR/views.txt, DIR/done appears after them, DIR/quit ends it.
 ## --land leaves the town, the wood and the caves out: the land on both sides, the Wall and the view, up in seconds.
 ## "cast=x0,x1,z" there says what throws a shadow on the line from x0 to x1 at z, at the hour of the last picture.
+## --bag: a second world with its own light stands first in the tree, as the menus' does; the far views must not take theirs from it.
 ## Shaders named in DIR/views.txt as "shader=res://..." are read again from disk first.
 
 var cam: Camera3D
@@ -58,6 +59,16 @@ func _run() -> void:
 	sun.directional_shadow_max_distance = 200.0
 	root.add_child(world)
 	current_scene = world
+	if "--bag" in OS.get_cmdline_user_args():      # as in the game: the bag's picture with its own light comes first in the tree, and no scene is current while it loads
+		var bag := SubViewport.new()
+		bag.own_world_3d = true
+		var own := WorldEnvironment.new()
+		own.environment = Environment.new()
+		bag.add_child(own)
+		bag.add_child(DirectionalLight3D.new())
+		root.add_child(bag)
+		root.move_child(bag, 0)
+		current_scene = null
 	var dn := DayNight.attach(world)
 	cam = Camera3D.new()
 	cam.fov = 65.0
@@ -212,7 +223,11 @@ func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	vista._sync_with_scene()
 	var t := Time.get_ticks_msec()
 	root.disable_3d = false
-	for i in 12:         # the sky's light takes a few frames
+	root.scaling_3d_scale = 0.25      # the sky's light takes a few frames: drawn small, they cost little
+	for i in 10:
+		await process_frame
+	root.scaling_3d_scale = 1.0
+	for i in 2:
 		await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.offset = Vector2(9999, 0)          # (the clock shows itself again if hidden)

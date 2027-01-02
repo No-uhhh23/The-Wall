@@ -47,13 +47,14 @@ void fragment() {
 	float tuft = sn_noise(p * 38.0) * 0.6 + sn_noise(p * 90.0) * 0.4;
 	stone = mix(stone, mix(vec3(0.040, 0.060, 0.022), vec3(0.19, 0.22, 0.075), tuft) * (0.7 + 0.6 * cloud), cushion * 0.88 * (1.0 - cut));
 	float pool = rain(p, h, f.y);
-	float wet = smoothstep(0.500, 0.580, pool + (fine - 0.5) * 0.05);      // rain stands in the hollows, with a damp edge
-	stone *= mix(1.0, 0.42, smoothstep(0.42, 0.52, pool));
+	float wet = smoothstep(0.515, 0.600, pool + (fine - 0.5) * 0.06);      // rain stands in the hollows, a finger deep
+	stone *= mix(1.0, 0.50, smoothstep(0.40, 0.535, pool + (fine - 0.5) * 0.10));      // with a broad damp edge
 	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
-	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
-	ROUGHNESS = mix(0.95, 0.05, smoothstep(0.82, 1.0, wet));
-	SPECULAR = mix(0.04, 0.8, smoothstep(0.82, 1.0, wet));      // (glossy sooner, its damp edge caught the lamp as a gold wire)
+	// The flags show through it, browner where it is deeper.
+	ALBEDO = mix(stone, vec3(0.040, 0.040, 0.038), wet * mix(0.10, 0.50, smoothstep(0.56, 0.74, pool)));
+	ROUGHNESS = mix(mix(0.95, 0.62, smoothstep(0.40, 0.535, pool)), 0.30, smoothstep(0.70, 1.0, wet));
+	SPECULAR = mix(0.04, 0.20, smoothstep(0.70, 1.0, wet));      // (glossy sooner, its damp edge caught the lamp as a gold wire)
 	EMISSION = colour * (cut * cut + 0.10 * smoothstep(1.4, 0.0, abs(length(p - vec2(-1.44, 2.20)) - 1.78))) * broken * pulse * strength * step(-0.45, at.y);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	if (she.w > 0.0 && wet > 0.01) {
@@ -69,7 +70,7 @@ void fragment() {
 		float strips = mix(0.78, 1.0, smoothstep(0.20, 0.72, sn_noise(vec2(p.x * 1.3 + 8.0, p.y * 19.0 - TIME * 0.3))));
 		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y) * strips;
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-		EMISSION += (colour * pour * 1.5) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 1.25;
+		EMISSION += (colour * pour * 1.5) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.55;
 	}
 	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.30 * (1.0 - wet);
 	float level = step(0.6, dot(NORMAL, up));

@@ -33,7 +33,7 @@ const MOODS := {
 	B.ASHEN: {"fog": Color(0.20, 0.19, 0.26), "density": 0.0021, "horizon": Color(0.50, 0.42, 0.48),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.45, "ambient": 0.50, "fx": {"ash": 0.9, "embers": 0.6}},
 	B.SHIMMER: {"fog": Color(0.33, 0.45, 0.70), "density": 0.0013, "horizon": Color(0.86, 0.74, 0.74),
-		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.42},
+		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.4, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.42},
 	B.HIGHLANDS: {"fog": Color(0.44, 0.49, 0.56), "density": 0.0009, "horizon": Color(0.98, 0.72, 0.46),
 		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.55, "fx": {"pollen": 0.25}, "moonlit": 0.45},
 	# North of the Hushback Mountains.
@@ -70,7 +70,7 @@ const AIR := {
 
 ## By day the sun is this much stronger and the light in the shade this much weaker than the hour's
 ## plain look: the two were so alike that nothing had a lit side and a dark one.
-const SUN_PUNCH := 1.35
+const SUN_PUNCH := 1.25
 const SHADE_DEPTH := 1.0
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
@@ -292,11 +292,23 @@ func _moonlit() -> float:
 	return lerpf(1.0, lift, WorldTime.night_amount(WorldTime.hour()) * (1.0 - clampf(_cur.dark, 0.0, 1.0)))
 
 
+## With the sun low nearly everything near you lies in shade, and under rain the ground there was almost black
+## before a pale distance: then the eye opens up. 1 by day and by night.
+const LOW_SUN_LIFT := 1.5
+func _evening() -> float:
+	if _clock == null:
+		return 1.0
+	var hour := WorldTime.hour()
+	var low := maxf(smoothstep(16.6, 18.4, hour), smoothstep(7.8, 6.4, hour)) * (1.0 - WorldTime.night_amount(hour)) * (1.0 - clampf(_cur.dark, 0.0, 1.0))
+	return 1.0 + low * LOW_SUN_LIFT * (1.0 + 1.3 * float(weather.get("depth", 0.0)))
+
+
 func _apply() -> void:
 	if _clock == null:
 		_clock = scene.get_node_or_null("DayNight")
 	if _clock:
 		_clock.set("gloom", _cur.dark)
+		_clock.set("moon_energy", 0.46)      # (the town's is stronger: the Wall hides half its sky)
 		_stamp = int(_clock.get("stamp"))
 	# Black sand and red leaves throw little moonlight back: more of it there, at night only.
 	var moonlit := lerpf(1.0, _cur.moonlit, WorldTime.night_amount(WorldTime.hour()))
@@ -309,6 +321,7 @@ func _apply() -> void:
 		# After dark the far land melts into the sky behind it, and the moon does not light up the fog.
 		var night := maxf(WorldTime.night_amount(WorldTime.hour()), _cur.dark) if _clock else 0.0
 		var veil := float(weather.get("veil", 0.0)) * night
+		var grey := float(weather.get("depth", 0.0)) * (1.0 - night)
 		var fog_color: Color = _base("fog", env.fog_light_color)
 		var fog_light := fog_tint
 		var thick: float = (_cur.density + float(weather.get("fog", 0.0))) / NEUTRAL.density
@@ -323,9 +336,9 @@ func _apply() -> void:
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
-		env.fog_aerial_perspective = lerpf(lerpf(0.65, 0.95, night), 0.1, veil)
-		env.fog_sun_scatter = 0.20 * (1.0 - smoothstep(0.0, 0.45, night))
-		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
+		env.fog_aerial_perspective = lerpf(lerpf(lerpf(0.65, 0.95, night), 0.42, grey), 0.1, veil)
+		env.fog_sun_scatter = 0.20 * (1.0 - smoothstep(0.0, 0.45, night)) * (1.0 - 0.8 * grey)      # under a closed lid the sun does not set the air on fire
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night) * _evening())
 		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
 		var by_day := 1.0 - night
 		env.ambient_light_sky_contribution = _put("ambient_sky", _base("ambient_sky", env.ambient_light_sky_contribution), lerpf(1.0, 0.55, by_day))
