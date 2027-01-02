@@ -124,5 +124,12 @@ func _run() -> void:
 		n += LootTables.monster_bonus(m, rng).size()
 	print("rimeclaw lvl 8: %.2f bonus drops per kill" % (n / 400.0))
 	ok(n > 0, "monster bonus drops")
+	# A monster killed while a habit steers it (MobHabits stands in as its brain, and has no purse) still drops its things.
+	m.brain = MobHabits.new()
+	m.holds_gold = 7
+	var lying := get_nodes_in_group("loot_bags").size()
+	Combat.on_monster_death(m, null)
+	ok(get_nodes_in_group("loot_bags").size() == lying + 1, "killed in a habit: it still drops")
+	m.brain.free()
 	print("loot_test: %d checks, %d failures, %d items, %d shapes" % [checks, fails, LootCatalog.all_ids().size(), shapes.size()])
 	quit(1 if fails > 0 else 0)
