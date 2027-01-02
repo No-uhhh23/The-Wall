@@ -198,7 +198,7 @@ func _noise(offset: int, freq: float, octaves: int) -> FastNoiseLite:
 func generate(passes := true) -> void:
 	rim.unfold()
 	_rows.resize(ROWS)
-	var task := WorkerThreadPool.add_group_task(_generate_row, ROWS, Pace.crew(), true, "beyond terrain")
+	var task := WorkerThreadPool.add_group_task(Pace.primed(_generate_row, ROWS, "beyond terrain"), ROWS, Pace.crew(), true, "beyond terrain")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	heights = PackedFloat32Array()
 	ground = PackedByteArray()
@@ -556,7 +556,7 @@ static func carved(src: PackedFloat32Array, w: int, n: int, at: Vector2, sp: flo
 		lock.lock()
 		made[zi] = row
 		lock.unlock()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, n, Pace.crew(), true, "beyond passes"))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(Pace.primed(job, n, "beyond passes"), n, Pace.crew(), true, "beyond passes"))
 	var out := PackedFloat32Array()
 	for row: PackedFloat32Array in made:
 		out.append_array(row)
@@ -688,7 +688,7 @@ func _round_row(zi: int, src: PackedFloat32Array) -> void:
 func _by_rows(job: Callable, what: String) -> void:
 	var src := heights
 	_rows.resize(ROWS)
-	var task := WorkerThreadPool.add_group_task(job.bind(src), ROWS, Pace.crew(), true, what)
+	var task := WorkerThreadPool.add_group_task(Pace.primed(job.bind(src), ROWS, what), ROWS, Pace.crew(), true, what)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var out := PackedFloat32Array()
 	for row: PackedFloat32Array in _rows:

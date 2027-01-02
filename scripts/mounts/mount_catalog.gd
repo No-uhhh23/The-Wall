@@ -52,7 +52,7 @@ const MOUNTS := [
 	{"id": "starfire", "name": "Starfire Kirin", "price": 3800, "tag": "Fastest on the ground",
 		"blurb": "Night-blue, with a mane of living starlight and antlers like pale branches. It runs like a falling star and its hooves leave light behind.",
 		"walk": 10.0, "gallop": 30.0, "jump": 8.0, "ability": "",
-		"look": {"id": "starfire", "tint": Color(0.85, 1.0, 1.55), "sheen": Color(0.07, 0.06, 0.18), "kind": "kirin", "model": "res://models/mounts/starfire.res", "size": 1.05, "mane_glow": 0.22}},
+		"look": {"id": "starfire", "tint": Color(0.85, 1.0, 1.55), "sheen": Color(0.07, 0.06, 0.18), "kind": "kirin", "model": "res://models/mounts/starfire.res", "size": 1.05, "sleek": 1.0, "mane_glow": 0.22}},
 	{"id": "griffin", "name": "Skyreaver Griffin", "price": 6000, "tag": "Flies",
 		"blurb": "Eagle before, lion behind, and wings that blot out the sun. Jump to climb, dodge to dive, steer with the camera.",
 		"walk": 8.5, "gallop": 18.0, "jump": 7.0, "ability": "fly", "fly": {"speed": 16.0, "boost": 30.0, "climb": 9.0},

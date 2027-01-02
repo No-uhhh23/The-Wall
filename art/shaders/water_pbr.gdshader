@@ -317,7 +317,7 @@ void fragment() {
 		float seam = smoothstep(0.055 + px_, 0.0, split_) * 0.055 / (0.055 + px_) * smoothstep(0.30, 0.56, n1) * deep_;
 		float warm_ = smoothstep(0.13, 0.01, split_) * smoothstep(0.22, 0.60, n1) * (0.55 + 0.9 * n3) * deep_;      // the crust beside a tear still glows, and dies to black away from it
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.010, 0.014), black * 0.95);
-		EMISSION = mix(EMISSION, mix(vec3(0.02, -0.085, -0.095) + vec3(0.95, 0.125, 0.015) * warm_ * warm_ + vec3(0.02, 0.002, 0.0) * deep_, vec3(1.0, 0.30, 0.04) * 4.0, seam), black);
+		EMISSION = mix(EMISSION, mix(vec3(mix(-0.15, -0.045, smoothstep(45.0, 130.0, view_dist)), -0.100, -0.105) + vec3(0.95, 0.125, 0.015) * warm_ * warm_ + vec3(0.02, 0.002, 0.0) * deep_, vec3(1.0, 0.30, 0.04) * 4.0, seam), black);
 		SPECULAR *= 1.0 - black;      // no sky in it: at a glance it would be all sky
 		ROUGHNESS = mix(ROUGHNESS, 0.9, black);
 	}

@@ -39,6 +39,7 @@ uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the
 uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
 uniform vec4 face_at = vec4(0.0);           // where his face is (his own units), and its radius
 uniform float fevered = 0.0;      // the forge king: hammered by hand, and what boils in him shows through the splits of his skin
+uniform vec4 face_in_light = vec4(0.0);    // the same for the others: the light gathers there and the rest falls back
 uniform vec3 edge_light = vec3(0.0);      // the low light behind it, caught along the edge that is turned to it: this is what parts a giant from the sky
 uniform vec3 shade_tint = vec3(0.20, 0.24, 0.34);      // its dark side and its bright one
 uniform vec3 light_tint = vec3(1.42, 1.30, 1.14);
@@ -408,7 +409,7 @@ void fragment() {
 		vec3 q = v_o * vec3(0.42, 0.30, 0.42) + (vec3(mid, fine, broad) - 0.5) * 0.55;
 		float a = abs(tri(q, w) - 0.5);
 		float b = abs(tri(q * 2.3 + 11.0, w) - 0.5);
-		float alive = smoothstep(0.40, 0.66, tri(v_o * 0.11 + 31.0, w) + (0.6 - cav) * 0.25);
+		float alive = smoothstep(0.40 + 0.10 * giant, 0.66 + 0.08 * giant, tri(v_o * 0.11 + 31.0, w) + (0.6 - cav) * 0.25);
 		float wide = max(1.0 - smoothstep(0.0, 0.050, a), (1.0 - smoothstep(0.0, 0.045, b)) * 0.7);
 		seam = wide * embers;
 		float hot = pow(wide, 2.5) * alive * embers * (0.75 + 0.25 * sin(TIME * 0.7 + broad * 20.0));
@@ -498,6 +499,10 @@ void fragment() {
 		float lit_ = broadly * 0.55 + closely * 0.45;
 		ALBEDO *= mix(shade_tint, light_tint * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
 		if (face_at.w > 0.0) ALBEDO *= mix(mix(0.62, 1.0, smoothstep(0.45, 0.10, v_m.y)), 1.22, smoothstep(face_at.w * 1.15, face_at.w * 0.75, distance(v_m, face_at.xyz)));      // the mane a shade darker than the face in it
+		if (face_in_light.w > 0.0) {
+			vec3 off_ = (v_m - face_in_light.xyz) / face_in_light.w;
+			ALBEDO *= mix(0.70, 1.45, exp(-dot(off_, off_)));
+		}
 		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
@@ -507,7 +512,7 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
 		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
-		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.7 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {

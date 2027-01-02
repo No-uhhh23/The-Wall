@@ -277,7 +277,7 @@ def masonry():
         back = .86 + .10 * t; mid = (d - back) / 2; deep = (d + back) / 2
         for out, right, half, far in (((0, 0, 1), (1, 0, 0), w, deep), ((1, 0, 0), (0, 0, -1), deep, w), ((0, 0, -1), (-1, 0, 0), w, deep), ((-1, 0, 0), (0, 0, 1), deep, w)):
             out, right = np.array(out, float), np.array(right, float); o = np.array([0, top - 3 * H, mid]) + out * far
-            bays = [] if t in (0, 6) else [x for x in (np.arange(-12, 13) + .5 * (t % 2)) * BAY if abs(x) < half - .14 and not (out[2] > 0 and (abs(x - .04) < .19 or abs(x - .48) < .28)) and rng.random() > .12]
+            bays = [] if t in (0, 6) else [x for x in (np.arange(-12, 13) + .5 * (t % 2)) * BAY if abs(x) < half - .14 and not (out[2] > 0 and (abs(x - .04) < .19 or abs(x - .48) < .28)) and rng.random() > .03]
             for row in range(3):
                 x = -half
                 while x < half - 1e-6:
@@ -287,14 +287,14 @@ def masonry():
                         b = hole[0]
                         if x < b - .078 - .02: e = b - .078
                         else: x = b + .078; continue
-                    edge = min(abs(x + half), abs(half - e)); gone = (.16 if row == 2 else .03) + (.30 if edge < .16 and row == 2 else 0) + .25 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
+                    edge = min(abs(x + half), abs(half - e)); gone = (.07 if row == 2 else .01) + (.34 if edge < .16 and row == 2 else 0) + .12 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
                     if rng.random() > gone:
                         y0, y1 = beds[row], beds[row + 1]; drop = rng.uniform(0, .012) if row == 2 else 0; g = .0011; wry = lambda: rng.uniform(0, .0042)
                         poly = [(x + g + wry(), y0 + g), (e - g - wry(), y0 + g), (e - g - wry(), y1 - g - wry() - drop * rng.random()), (x + g + wry(), y1 - g - wry() - drop)]
                         bite = rng.uniform(.005, .5 * (y1 - y0)) if rng.random() < (.7 if row == 2 else .4) else 0      # corners struck off
                         if bite: poly[2:3] = [(e - g - wry(), y1 - bite), (e - g - bite * rng.uniform(.3, .6), y1 - bite * .28 - g), (e - g - bite * rng.uniform(.9, 1.5), y1 - g - drop)]
                         if rng.random() < .35: k = rng.uniform(.005, .018); poly[0:1] = [(x + g, y0 + k), (x + k * 1.4, y0 + g)]
-                        prism(poly, o + out * rng.normal(0, .0062), right, Y, out, .26 if row == 2 else .085, rng.uniform(.42, 1.), .0075)
+                        prism(poly, o + out * (rng.normal(0, .0034) + .010 * (row == 2)), right, Y, out, .26 if row == 2 else .085, rng.uniform(.42, 1.), .0075)
                     x = e
             for b in bays:      # an arch of seven stones on two posts
                 a = np.linspace(0, np.pi, 8); q = np.stack([np.cos(a) * .048, .040 + np.sin(a) * .042], -1); r = np.stack([np.clip(np.cos(a) * 1.55, -1, 1) * .077, np.clip(.040 + np.sin(a) * .10, .040, 3 * H - .001)], -1)
@@ -313,8 +313,11 @@ def masonry():
         for i in range(9):
             z = Z0 + .03 + i * .155; y = .030 - (z - Z0) * FALL
             if rng.random() > .10: prism([(-.030, -.20), (.030, -.20), (.030, .012), (-.030, .012)], np.array([side, y, z + .080]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .160, rng.uniform(.5, .95), .004, True)
-            if i % 2 == 0: prism([(-.038, -.1), (.038, -.1), (.038, .058), (-.038, .058)], np.array([side, y, z + .112]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .076, rng.uniform(.7, 1.), .005, True)
-    for i in range(70):      # and what has fallen lies on the treads and at the foot
+            if i % 2 == 0:      # a pillar in courses: plinth, tapering shaft with a sunk panel, a cap that stands out, a bowl for its fire
+                for y0, y1, h, c in ((-.10, -.030, .047, .8), (-.030, .002, .040, 1.), (.002, .034, .037, .75), (.034, .044, .042, .95), (.044, .058, .050, 1.)):
+                    w_ = h - rng.uniform(0, .0015); prism([(-w_, y0 + .0008), (w_, y0 + .0008), (w_ - (.002 if y1 < .04 else -.001), y1), (-w_ + (.002 if y1 < .04 else -.001), y1)], np.array([side, y, z + .074 + h]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), h * 2, rng.uniform(.75, 1.) * c, .004, True)
+                prism([(-.016, -.020), (.016, -.020), (.016, .016), (0, .027), (-.016, .016)], np.array([side, y, z + .074 + .0795]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .004, .30, .002)
+    for i in range(38):      # and what has fallen lies on the treads and at the foot
         t = rng.integers(1, 7); top, w, d = TIERS[t]; s_ = rng.choice([-1, 1]); x = s_ * rng.uniform(.10, w - .05)
         if abs(x - .48) < .24: continue
         o = np.array([x, top + .012, d - rng.uniform(.02, .09)]); R = np.linalg.qr(rng.normal(size=(3, 3)))[0]; R = R if np.linalg.det(R) > 0 else -R; a, b = rng.uniform(.016, .042), rng.uniform(.012, .020)
@@ -415,8 +418,10 @@ def sleeper():
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -5.).any(1)])
+    body = lambda m: (m[:, 1] > g + 1.6).astype(float) * (1 - .8 * (m[:, 1] > g + 7.6))      # moss hangs in beards from his arms, his skirts and the hilt
+    B, K = join(icicles(P, I, 620, 11, .30, 1.7, .030, body, face=-.30), icicles(P, I, 110, 12, .9, 2.6, .034, body, face=-.45)); P, I = join((P, I), (B, K)); hung = man; man = len(P)
     P, I = join((P, I), (Q, J)); P = P / 9.6
-    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:man] = np.minimum(cav[:man], deep); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
+    P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:hung] = np.minimum(cav[:hung], deep); cav[hung:man] = .34; cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P * [1, 1, -1], N * [1, 1, -1], I[:, ::-1], cav      # (the bake turns z about: what was made toward -z is seen from the gate)
 
 
@@ -429,6 +434,8 @@ def sand_lion(turn=1.2):
     P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=230000); P = crisp(P.astype(float), I.astype(int), .5)
     c, s_ = np.cos(turn), np.sin(turn); P = np.stack([P[:, 0] * c + P[:, 2] * s_, P[:, 1], P[:, 2] * c - P[:, 0] * s_], -1)
     P = P * [-1.12, 1.12, -1.12] + [0., .42, -.15]                                                            # it looks into the setting sun
+    w = .80 * ss(.48, .92, P[:, 1]); c, s_ = np.cos(w), np.sin(w); at = np.median(P[P[:, 1] > .9], 0); x, z = P[:, 0] - at[0], P[:, 2] - at[2]; P = np.stack([at[0] + x * c + z * s_, P[:, 1], at[2] + z * c - x * s_], -1)      # and its head is turned back toward whoever comes
+    f = np.array([-.237, 0, .971]); k = .38 * ss(.58, 1.02, P[:, 1]); c, s_ = np.cos(k), np.sin(k); u, v = (P - at) @ f, P[:, 1] - .85; P = P + f * (u * c + v * s_ - u)[:, None]; P[:, 1] += v * c - u * s_ - v      # and bent down to them
     return done(P, I)
 
 
@@ -463,9 +470,9 @@ def fire_horse():
     leg = (P[:, 0] > .40) & (P[:, 1] < .90) & (P[:, 2] > .05); k = 1.35 * ss(.47, .60, P[:, 0]) * leg; x, y = P[:, 0] - .545, P[:, 1] - .755      # its far foreleg, stretched out like a trunk, bent at the knee
     P[:, 0], P[:, 1] = .545 + x * np.cos(k) + y * np.sin(k), .755 + y * np.cos(k) - x * np.sin(k); P = crisp(P, I, .5)
     # The rider himself half as large again, so that he stands over his horse's head
-    seat = np.array([-.19, .74, .03]); w = ss(.74, .98, P[:, 1]) * ss(.02, -.10, P[:, 0] + .18 * ss(1.02, .80, P[:, 1])); P = P + (P - seat) * (.42 * w)[:, None]
-    top = np.array([-.172, 1.305, -.112]); a = P[I].mean(1)
-    P, I = tidy(P, I[~((a[:, 1] > 1.305) & (np.abs(a[:, 0] + .172) < .15) & (np.abs(a[:, 2] + .112) < .19) & ~((a[:, 0] < -.27) & (a[:, 2] > -.07)))]); P, I = join((P, I), ball(top - [0, .035, 0], np.array([.098, .095, .120])))      # (without the wings on his helmet)
+    seat = np.array([-.19, .74, .03]); w = ss(.74, .98, P[:, 1]) * ss(.02, -.10, P[:, 0] + .18 * ss(1.02, .80, P[:, 1])); P = P + (P - seat) * (.60 * w)[:, None]
+    top = np.array([-.170, 1.377, -.130]); a = P[I].mean(1)
+    P, I = tidy(P, I[~((a[:, 1] > 1.377) & (np.abs(a[:, 0] + .170) < .169) & (np.abs(a[:, 2] + .130) < .214) & ~((a[:, 0] < -.28) & (a[:, 2] > -.083)))]); P, I = join((P, I), ball(top - [0, .035, 0], np.array([.110, .107, .135])))      # (without the wings on his helmet)
     return rider_dress(P, I, top)
 
 
