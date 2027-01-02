@@ -466,9 +466,9 @@ def fire_horse():
     leg = (P[:, 0] > .40) & (P[:, 1] < .90) & (P[:, 2] > .05); k = 1.35 * ss(.47, .60, P[:, 0]) * leg; x, y = P[:, 0] - .545, P[:, 1] - .755      # its far foreleg, stretched out like a trunk, bent at the knee
     P[:, 0], P[:, 1] = .545 + x * np.cos(k) + y * np.sin(k), .755 + y * np.cos(k) - x * np.sin(k); P = crisp(P, I, .5)
     # The rider himself half as large again, so that he stands over his horse's head
-    seat = np.array([-.19, .74, .03]); w = ss(.74, .98, P[:, 1]) * ss(.02, -.10, P[:, 0] + .18 * ss(1.02, .80, P[:, 1])); P = P + (P - seat) * (.42 * w)[:, None]
-    top = np.array([-.172, 1.305, -.112]); a = P[I].mean(1)
-    P, I = tidy(P, I[~((a[:, 1] > 1.305) & (np.abs(a[:, 0] + .172) < .15) & (np.abs(a[:, 2] + .112) < .19) & ~((a[:, 0] < -.27) & (a[:, 2] > -.07)))]); P, I = join((P, I), ball(top - [0, .035, 0], np.array([.098, .095, .120])))      # (without the wings on his helmet)
+    seat = np.array([-.19, .74, .03]); w = ss(.74, .98, P[:, 1]) * ss(.02, -.10, P[:, 0] + .18 * ss(1.02, .80, P[:, 1])); P = P + (P - seat) * (.60 * w)[:, None]
+    top = np.array([-.170, 1.377, -.130]); a = P[I].mean(1)
+    P, I = tidy(P, I[~((a[:, 1] > 1.377) & (np.abs(a[:, 0] + .170) < .169) & (np.abs(a[:, 2] + .130) < .214) & ~((a[:, 0] < -.28) & (a[:, 2] > -.083)))]); P, I = join((P, I), ball(top - [0, .035, 0], np.array([.110, .107, .135])))      # (without the wings on his helmet)
     return rider_dress(P, I, top)
 
 
