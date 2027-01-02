@@ -240,13 +240,39 @@ func look(centre: Vector2, zoom: float) -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## A trail without the last few metres in which it only runs beside one laid before it: it ends upon that one.
+static func _joined(lines: Array, which_one: int) -> PackedVector2Array:
+	var raw: PackedVector2Array = (lines[which_one][0] as PackedVector2Array).duplicate()
+	for turn in 2:
+		var on := Vector2.INF
+		while raw.size() > 2:
+			var hit := Vector2.INF
+			for n in which_one:
+				var other: PackedVector2Array = lines[n][0]
+				for i in other.size() - 1:
+					var q := Geometry2D.get_closest_point_to_segment(raw[-2], other[i], other[i + 1])
+					if q.distance_squared_to(raw[-2]) < minf(hit.distance_squared_to(raw[-2]), 18.0 * 18.0):
+						hit = q
+			if hit == Vector2.INF:
+				break
+			on = hit
+			raw.remove_at(raw.size() - 1)
+		if on != Vector2.INF:
+			raw[-1] = on
+		raw.reverse()
+	return raw
+
+
 static func _trail_mesh() -> ArrayMesh:
 	var v := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
-	for line in TRAILS.map_lines():
-		var raw: PackedVector2Array = line[0]
+	var lines: Array = TRAILS.map_lines().duplicate()
+	for n_line in lines.size():
+		var line: Array = lines[n_line]
+		var raw := _joined(lines, n_line)
+		lines[n_line] = [raw, line[1]]
 		if raw.size() < 2:
 			continue
 		var pts := PackedVector2Array()

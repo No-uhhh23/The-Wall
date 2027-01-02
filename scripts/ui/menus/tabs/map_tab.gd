@@ -960,8 +960,8 @@ class Overlay extends Control:
 					var near: bool = p.get("home", false)      # the nearest to you is ringed
 					if view.aimed(p):      # stands up on a round plate of its own
 						_plate(s, 20.0)
-					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else (9.5 if hl or p.get("why", "-") == "" else 7.5), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
-					if hl or z > 1.8 or p.kind == "spawn":
+					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else ((9.5 if hl or p.get("why", "-") == "" else 7.5) * (1.0 if hl or z > 0.8 else 0.72)), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
+					if hl or z > 1.8 or (p.kind == "spawn" and z > 0.8):      # (the whole land in view: only where they are)
 						var wide := bf.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5 + 15.0
 						for o: Vector2 in [Vector2(0, -30.0 if view.aimed(p) else (-23.0 if near else -19.0)), Vector2(0, 21), Vector2(-wide, 0), Vector2(wide, 0)]:      # over it, or where no other name stands
 							if _text_centered(bf, s + o, p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):

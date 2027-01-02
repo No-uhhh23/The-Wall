@@ -290,6 +290,29 @@ func _places() -> void:
 		_disc(Vector2(10, -92), 4.4, Color(0.40, 0.68, 0.72), 0.5)
 		_disc(Vector2(10, -92), 1.5, Color(0.96, 0.82, 0.42), 0.5)
 		rims.append([Vector2(10, -92), 4.4, 6.4])
+	# the Lookout over the drop
+	pen.fill([Vector2(-8, 32), Vector2(8, 32), Vector2(8, 38), Vector2(4, 41), Vector2(-4, 41), Vector2(-8, 38)], COBBLE)
+	pen.line([Vector2(-8, 32), Vector2(-8, 38), Vector2(-4, 41), Vector2(4, 41), Vector2(8, 38), Vector2(8, 32)], INK, 0.9 * UNITS)
+	# Lily's garden and fountain court
+	_box(Vector2(-27.6, -61.8), Vector2(8.6, 7.2), 0.0, Color(0.55, 0.62, 0.36), 0.7)
+	_disc(TownBuilder.COURT_AT, TownBuilder.COURT_R - 0.6, Color(0.84, 0.80, 0.70))
+	_disc(TownBuilder.COURT_AT, 2.6, WATER, 0.5)
+	rims.append([TownBuilder.COURT_AT, 2.6, 3.5])
+	pen.ring(TownBuilder.COURT_AT, 3.5, Color(INK, 0.8), 0.5 * UNITS)
+	for r: float in [4.9, 6.3]:      # its paving, laid in rings
+		if r < TownBuilder.COURT_R - 1.0:
+			pen.ring(TownBuilder.COURT_AT, r, Color(INK, 0.5), 0.41)
+			for i in int(r * 4.0):
+				var d := Vector2.from_angle(TAU * i / int(r * 4.0) + r)
+				pen.stroke(TownBuilder.COURT_AT + d * (r - 1.4), TownBuilder.COURT_AT + d * r, Color(INK, 0.45), 0.41)
+	for i in 28:
+		var p := Vector2(-35.4 + (i % 7) * 2.6, -67.0 + (i / 7) * 3.7)
+		pen.fill(PackedVector2Array([p + Vector2(-1.1, -0.5), p + Vector2(1.1, -0.5), p + Vector2(1.1, 0.5), p + Vector2(-1.1, 0.5)]), Color(0.52, 0.42, 0.30))
+		for k in 5:
+			var q := p + Vector2(-0.9 + k * 0.45, 0.25 * sin(k * 2.4 + i))
+			pen.stroke(q, q - Vector2(0, 0.75), Color(0.22, 0.28, 0.14), 0.5)
+			pen.disc(q - Vector2(0, 0.85), 0.24, [Color(0.74, 0.36, 0.40), Color(0.90, 0.78, 0.44), Color(0.60, 0.48, 0.66), PAPER][(i * 5 + i / 7) % 4])
+			pen.ring(q - Vector2(0, 0.85), 0.24, Color(INK, 0.8), 0.4)
 	for w: Array in rims:      # the stones of their kerbs, light on the water
 		for i in 22:
 			var d := Vector2.from_angle(TAU * i / 22.0)
@@ -299,34 +322,32 @@ func _places() -> void:
 			for k in 5:
 				bit.append(w[0] + Vector2.from_angle(i * 2.4 + k * 0.16) * w[1] * (0.5 + 0.38 * (i % 2)))
 			pen.line(bit, Color(INK, 0.5), 0.45, 0.8)
-	# the Lookout over the drop
-	pen.fill([Vector2(-8, 32), Vector2(8, 32), Vector2(8, 38), Vector2(4, 41), Vector2(-4, 41), Vector2(-8, 38)], COBBLE)
-	pen.line([Vector2(-8, 32), Vector2(-8, 38), Vector2(-4, 41), Vector2(4, 41), Vector2(8, 38), Vector2(8, 32)], INK, 0.9 * UNITS)
-	# Lily's garden and fountain court
-	_box(Vector2(-27.6, -61.8), Vector2(8.6, 7.2), 0.0, Color(0.55, 0.62, 0.36), 0.7)
-	_disc(TownBuilder.COURT_AT, TownBuilder.COURT_R - 0.6, Color(0.84, 0.80, 0.70))
-	_disc(TownBuilder.COURT_AT, 2.6, WATER, 0.5)
-	for i in 28:
-		var p := Vector2(-35.4 + (i % 7) * 2.6, -67.0 + (i / 7) * 3.7)
-		pen.fill(PackedVector2Array([p + Vector2(-1.1, -0.5), p + Vector2(1.1, -0.5), p + Vector2(1.1, 0.5), p + Vector2(-1.1, 0.5)]), Color(0.52, 0.42, 0.30))
-		for k in 5:
-			var q := p + Vector2(-0.9 + k * 0.45, 0.25 * sin(k * 2.4 + i))
-			pen.stroke(q, q - Vector2(0, 0.75), Color(0.22, 0.28, 0.14), 0.5)
-			pen.disc(q - Vector2(0, 0.85), 0.24, [Color(0.74, 0.36, 0.40), Color(0.90, 0.78, 0.44), Color(0.60, 0.48, 0.66), PAPER][(i * 5 + i / 7) % 4])
-			pen.ring(q - Vector2(0, 0.85), 0.24, Color(INK, 0.8), 0.4)
 	# the manors' land: fenced squares
 	for p: Dictionary in plan.plots:
-		_box(p.at, Vector2.ONE * 14.6, 0.0, Color(0.84, 0.78, 0.56, 0.45), 0.0)
-		for i in 11:      # mown in strips, and waiting for a house
-			for k in 5:
-				var m: Vector2 = p.at + Vector2(-13.0 + k * 5.6 + 1.2 * sin(i * 2.1 + k), -12.5 + i * 2.5)
-				pen.stroke(m, m + Vector2(3.4 + sin(i * 1.3 + k * 2.0), 0.15 * sin(k + i)), Color(INK, 0.35), 0.45)
+		_box(p.at, Vector2.ONE * 14.6, 0.0, Color(0.80, 0.77, 0.52, 0.55), 0.0)
+		for i in 6:      # mown in strips, one this way and one that, and waiting for a house
+			if i % 2 == 0:
+				_box(p.at + Vector2(-12.17 + i * 4.87, 0), Vector2(2.43, 14.6), 0.0, Color(0.62, 0.66, 0.40, 0.45), 0.0)
+			for k in 26:
+				var m: Vector2 = p.at + Vector2(-14.2 + i * 4.87 + fposmod(k * 1.9 + i, 4.2), -13.8 + k * 1.1)
+				pen.stroke(m, m + Vector2(0.12 * sin(k + i), 0.9), Color(INK, 0.55), 0.41)
 		var c: Array[Vector2] = [Vector2(-14.6, -14.6), Vector2(14.6, -14.6), Vector2(14.6, 14.6), Vector2(-14.6, 14.6)]
-		for i in 24:      # stakes and a line
-			var m: Vector2 = p.at + c[i / 6].lerp(c[(i / 6 + 1) % 4], (i % 6) / 6.0)
-			pen.stroke(m, m - Vector2(0, 1.5), INK, 0.9)
-		for i in 4:
-			pen.stroke(p.at + c[i] - Vector2(0, 1.1), p.at + c[(i + 1) % 4] - Vector2(0, 1.1), Color(INK, 0.8), 0.5)
+		for i in 4:      # a paling round it, open in the middle of the south side
+			var a: Vector2 = p.at + c[i]
+			var b: Vector2 = p.at + c[(i + 1) % 4]
+			for k in 20:
+				if i == 2 and (k == 9 or k == 10):
+					continue
+				var m := a.lerp(b, k / 20.0)
+				var n := a.lerp(b, (k + 1) / 20.0)
+				pen.stroke(m, m - Vector2(0, 1.7), INK, 0.8)
+				for up: float in [0.6, 1.3]:
+					pen.stroke(m - Vector2(0, up), n - Vector2(0, up), Color(INK, 0.85), 0.45)
+		var post: Vector2 = p.at + Vector2(4.2, 13.2)      # and a board that says it is to be had
+		pen.stroke(post, post - Vector2(0, 3.2), INK, 1.0)
+		_box(post - Vector2(0, 3.2), Vector2(1.9, 1.0), 0.0, PAPER, 0.7)
+		for up: float in [3.5, 2.9]:
+			pen.stroke(post + Vector2(-1.2, -up), post + Vector2(1.2, -up), Color(INK, 0.8), 0.41)
 	# the great fissure in the Wall: the way into the cave
 	var mouth := PackedVector2Array([Vector2(-46, -297), Vector2(-38, -303), Vector2(-40, -307), Vector2(-24, -310), Vector2(-22, -316), Vector2(-9, -320), Vector2(-4, -330), Vector2(4, -330),
 		Vector2(10, -319), Vector2(21, -317), Vector2(26, -309), Vector2(41, -308), Vector2(40, -302), Vector2(47, -297)])
@@ -441,9 +462,11 @@ func _shadow(foot: PackedVector2Array, at: Vector2) -> void:
 func trodden(rect: Rect2) -> Image:
 	var w := int(rect.size.x)
 	var d := int(rect.size.y)
-	var b := PackedByteArray()
-	b.resize(w * d)
-	var spot := func(at: Vector2, r: float, most: float) -> void:
+	var worn := PackedByteArray()
+	var woods := PackedByteArray()
+	worn.resize(w * d)
+	woods.resize(w * d)
+	var spot := func(b: PackedByteArray, at: Vector2, r: float, most: float) -> void:
 		at -= rect.position
 		for z in range(maxi(int(at.y - r), 0), mini(int(at.y + r) + 1, d)):
 			for x in range(maxi(int(at.x - r), 0), mini(int(at.x + r) + 1, w)):
@@ -451,15 +474,22 @@ func trodden(rect: Rect2) -> Image:
 				if v > b[z * w + x]:
 					b[z * w + x] = v
 	for h: Dictionary in plan.houses:
-		spot.call(h.at, (h.half as Vector2).length() + 7.0, 1.3)
+		spot.call(worn, h.at, (h.half as Vector2).length() + 7.0, 1.3)
 	for r: String in plan.roads:
 		var pts: PackedVector2Array = plan.roads[r].pts
 		for i in pts.size() - 1:
 			for k in maxi(1, int(pts[i].distance_to(pts[i + 1]) / 3.0)):
-				spot.call(pts[i].lerp(pts[i + 1], k * 3.0 / maxf(pts[i].distance_to(pts[i + 1]), 3.0)), float(plan.roads[r].w) * 0.5 + 4.5, 1.1)
+				spot.call(worn, pts[i].lerp(pts[i + 1], k * 3.0 / maxf(pts[i].distance_to(pts[i + 1]), 3.0)), float(plan.roads[r].w) * 0.5 + 4.5, 1.1)
 	for s: Dictionary in plan.stalls:
-		spot.call(s.at, 7.0, 1.2)
-	return Image.create_from_data(w, d, false, Image.FORMAT_R8, b)
+		spot.call(worn, s.at, 7.0, 1.2)
+	for t: Array in plan.trees:      # where the trees stand close, the ground between them is dark
+		spot.call(woods, t[0], clampf(t[1], 1.6, 4.4) * 3.4 + 4.0, 0.9)
+	var both := PackedByteArray()
+	both.resize(w * d * 2)
+	for i in w * d:
+		both[i * 2] = worn[i]
+		both[i * 2 + 1] = woods[i]
+	return Image.create_from_data(w, d, false, Image.FORMAT_RG8, both)
 
 
 ## The drawing of a house as it really stands (tools/map/draw_places.py), if it is still built as it was drawn.

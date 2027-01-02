@@ -57,17 +57,22 @@ void fragment() {
 	float lush = smoothstep(0.42, 0.66, rough(w / 62.0 + 3.0)), dry = smoothstep(0.48, 0.70, rough(w / 41.0 + 31.0));
 	c = mix(c, paper * vec3(0.80, 0.90, 0.66), lush * 0.55);
 	c = mix(c, paper * vec3(1.05, 0.96, 0.76), dry * 0.50 * (1.0 - lush));
-	float foot = texture(trodden, UV).r;
+	vec2 kept = texture(trodden, UV).rg;      // worn bare; under trees
+	float foot = kept.r;
 	foot = smoothstep(0.18, 0.75, foot + (rough(w / 5.0) - 0.5) * 0.55);
 	c = mix(c, paper * vec3(0.94, 0.84, 0.68), foot * 0.75);
 	// the wood: darker the nearer it comes to the Wall
 	float edge_z = has_brink ? wood_z : mix(wood_z, -232.0, smoothstep(200.0, 268.0, abs(w.x)));      // as it goes on beside the town
 	float wood = smoothstep(edge_z + 7.0, edge_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0 + (rough(w / 52.0 + 8.0) - 0.5) * 52.0);
-	c = mix(c, paper * mix(vec3(0.74, 0.82, 0.62), vec3(0.58, 0.66, 0.52), smoothstep(edge_z, wall_z, w.y)), wood);
+	c = mix(c, paper * mix(vec3(0.84, 0.88, 0.68), vec3(0.64, 0.71, 0.55), clamp(smoothstep(edge_z, wall_z, w.y) + (rough(w / 30.0) - 0.5) * 0.9, 0.0, 1.0)), wood);
+	float shady = smoothstep(0.12, 0.62, kept.g + (rough(w / 6.0) - 0.5) * 0.40);      // and wherever trees stand close
+	c = mix(c, paper * vec3(0.60, 0.69, 0.50), shady * mix(0.62, 0.80, wood));
 	c *= 0.66 + 0.48 * shade;
 	// strokes down the slopes, in sizes that double as you go closer
 	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
-	float ink = (turn < 1.0 ? strokes(w, near) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w, near * 2.0) * turn : 0.0);
+	vec2 hand = (vec2(rough(w / (px * 26.0)), rough(w / (px * 26.0) + 17.0)) - 0.5) * px * 16.0;      // not as a comb lays them
+	float ink = (turn < 1.0 ? strokes(w + hand, near) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0) * turn : 0.0);
+	ink *= smoothstep(0.22, 0.52, noise(w / (px * 21.0)));
 	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
 	float blades = lush * smoothstep(0.60, 0.74, noise(vec2(w.x / max(px * 1.6, 0.16), w.y / max(px * 8.0, 0.8)))) * smoothstep(0.35, 0.6, noise(w / (px * 30.0)));
 	ink = max(ink, blades * 0.30);

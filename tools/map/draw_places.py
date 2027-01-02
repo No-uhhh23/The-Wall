@@ -3,7 +3,7 @@ drawing in ink and thin colour, art/map/places/<name>.webp, and writes art/map/p
 Run: python3 tools/map/draw_places.py DIR_OF_SHOTS [--town] [name ...]     (needs numpy, scipy, pillow)
 With --town: the Outpost's houses, all on one sheet, art/map/town.webp, and where each lies on it, art/map/town.json.
 """
-import json, os, sys
+import json, math, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -133,13 +133,87 @@ def draw(name, info):
     return small.size
 
 
+def heart_tree(W, H):
+    """The Heart Tree the way a mapmaker draws the one tree everyone knows: trunk, boughs and heaps of blossom.
+    Seen from above as it stands it is one shapeless heap. Its foot stays where it is: 49 % across, 74 % down."""
+    k = 2; W, H = W * k, H * k; u = k * 1.0
+    yy, xx = np.mgrid[:H, :W].astype(float); dice = np.random.default_rng(11)
+    wash = np.ones((H, W, 3)) * PAPER; line = np.zeros((H, W)); m = np.zeros((H, W), bool)
+    X, Y = .49 * W, .735 * H
+    BARK = PAPER * [.66, .53, .43]
+    grain = noise((H, W), 14 * u, 21)
+
+    near, side, wide, way, along = np.full((H, W), 1e9), np.zeros((H, W)), np.ones((H, W)), np.zeros((H, W)), np.zeros((H, W))
+
+    def limb(pts, r0, r1):      # one bough, thick to thin; where they meet they are one piece of wood
+        n = 90; t = np.linspace(0, 1, n); q = np.array(pts, float); deg = len(q) - 1
+        c = sum(math.comb(deg, i) * (t ** i * (1 - t) ** (deg - i))[:, None] * q[i] for i in range(deg + 1))
+        for i in range(n):
+            r = r1 + (r0 - r1) * (1 - t[i]) ** 1.5
+            d = c[min(i + 1, n - 1)] - c[max(i - 1, 0)]; d /= np.hypot(*d) + 1e-9
+            x0, x1, y0, y1 = (int(np.clip(v, 0, w)) for v, w in ((c[i, 0] - r * 1.3 - 4, W), (c[i, 0] + r * 1.3 + 5, W), (c[i, 1] - r * 1.3 - 4, H), (c[i, 1] + r * 1.3 + 5, H)))
+            b = np.s_[y0:y1, x0:x1]; dx, dy = xx[b] - c[i, 0], yy[b] - c[i, 1]
+            f = np.hypot(dx, dy) / r; hit = f < near[b]
+            for to, v in ((near, f), (side, (dx * .8 + dy * .25) / r), (wide, r), (way, (dx * -d[1] + dy * d[0]) / r), (along, t[i] * n)): to[b] = np.where(hit, v, to[b])
+
+    w, h = W / 100, H / 100
+    for dx, dy, r in ((-19, 2.5, 0), (18, 3.5, 0), (-11, 7.5, 0), (11, 8, 0), (-2, 9, 0)):      # roots over the paving
+        limb([(X + dx * .1 * w, Y - 5 * h), (X + dx * .45 * w, Y + dy * .5 * h), (X + dx * w, Y + dy * h)], 4.6 * w, .5 * w)
+    for to, via, r in (((-31, -27), (-7, -22), 3.2), ((31, -28), (8, -21), 3.2), ((-17, -40), (-5, -24), 3.4), ((18, -42), (5, -25), 3.4), ((1, -50), (-2, -26), 4.0)):
+        limb([(X, Y - 10 * h), (X + via[0] * w, Y + via[1] * h), (X + to[0] * w, Y + to[1] * h)], r * w, 1.0 * w)
+    limb([(X - .5 * w, Y + 1 * h), (X + 1.6 * w, Y - 9 * h), (X - .6 * w, Y - 24 * h)], 7.0 * w, 4.0 * w)
+    m = near < 1
+    wash[m] = (BARK * (1.14 - .22 * soft(side, -.15, .25) - .24 * soft(side, .3, .7))[..., None])[m]
+    furrow = np.clip(1.2 - np.abs((way * 3.2 + grain * 1.3) % 1 - .5) * wide / 3.2 / (.9 * u), 0, 1) * (wide > 5 * u) * soft(noise((H, W), 9 * u, 22), .42, .6)
+    line[m] = (furrow * .7)[m]
+    line = np.maximum(line, np.clip(1.4 - np.abs(near - 1) * wide / (1.5 * u), 0, 1) * (near < 1.25))
+
+    # heaps of blossom, the back ones first; the low middle is left open, so that the trunk and its boughs show
+    heaps = [(0, -62, 15), (-17, -58, 14), (17, -59, 14), (-30, -48, 13.5), (31, -49, 13.5), (-8, -50, 15), (11, -49, 15), (-40, -37, 10.5), (41, -38, 10.5),
+             (-23, -40, 13), (24, -41, 13), (1, -40, 13), (-33, -29, 10), (34, -30, 10), (-15, -32, 8.5), (17, -32, 8.5)]
+    ROSE = PAPER * [1.06, .79, .82]
+    for n, (hx, hy, hr) in enumerate(heaps):
+        cx, cy, R = X + hx * .96 * w, Y + (hy * .93 + 1) * h, hr * w * .98
+        r0 = R * .30; bits = []
+        for a in range(60):
+            g = a * 2.39996; f = np.sqrt((a + .5) / 60) * .93
+            bits.append((cy + f * np.sin(g) * R * .84 + dice.normal() * r0 * .12, cx + f * np.cos(g) * R + dice.normal() * r0 * .12))
+        for y, x in sorted(bits):
+            nx, ny = (x - cx) / R, (y - cy) / (R * .84)
+            light = .97 - .30 * (nx * .62 + ny * .78) - .05 * (hy + 45) / 20 * 1      # the whole heap is a ball in the sun
+            r = r0 * dice.uniform(.85, 1.2); Q = int(r * 1.4) + 2; iy, ix = int(y), int(x)
+            b = np.s_[max(iy - Q, 0):min(iy + Q, H), max(ix - Q, 0):min(ix + Q, W)]
+            dy, dx = (yy[b] - y) / r, (xx[b] - x) / r; ang = np.arctan2(dy, dx); far = np.hypot(dx, dy * 1.1)
+            edge = .95 + .13 * np.abs(np.sin(ang * 3.5 + x)); inn = far < edge
+            lit = np.hypot(dx + .3, dy + .42); t = np.where(lit < .5, 1.05, np.where(lit < .95, 1.0, .90))
+            c = ROSE * light; c = c * (1 - .35 * max(0, .92 - light) * np.array([.2, .9, .3]))
+            wash[b] = np.where(inn[..., None], c * t[..., None], wash[b])
+            low = soft(dx * .5 + dy, -.1, .7); outer = soft(np.hypot(nx, ny), .62, .9)      # ink where it turns from the sun, and round the heap
+            shut = .20 + .55 * low * (1.1 - light) * 2.0 + .45 * outer
+            rim = np.clip(1.25 - np.abs(far - edge) * r / (1.15 * u), 0, 1) * np.clip(shut, 0, 1)
+            line[b] = np.where(inn, rim, np.maximum(line[b] * (far > edge), rim * (far < edge + .12)))
+            m[b] |= inn
+    for i in range(70):      # petals on the paving
+        a = dice.uniform(0, 6.28); f = np.sqrt(dice.random()); x, y = X + np.cos(a) * f * 30 * w, Y + 5 * h + np.sin(a) * f * 9 * h
+        b = np.hypot(xx - x, (yy - y) * 1.5) < dice.uniform(1.6, 3.0) * u; b &= ~m
+        wash[b] = ROSE * 1.02; m |= b
+    hull = m & ~nd.binary_erosion(m, iterations=max(1, int(u)))
+    line = np.maximum(line, nd.gaussian_filter((hull & (line > .05)).astype(float), .5 * u) * 1.2)
+    ln = np.clip(line, 0, 1)[..., None] * .93
+    a = np.maximum(nd.gaussian_filter(m.astype(float), .4 * u), np.clip(line, 0, 1))
+    rgb = (wash * (.96 + .08 * noise((H, W), 40 * u, 6))[..., None]) * (1 - ln) + INK * ln
+    rgb = np.where((a > .02)[..., None], rgb, INK)
+    return Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype("uint8"), "RGBA").resize((W // k, H // k), Image.LANCZOS)
+
+
 if __name__ == "__main__":
     from multiprocessing import Pool
     index = json.load(open(f"{SRC}/index.json"))
     todo = [(n, i) for n, i in index.items() if not ONLY or n in ONLY]
     if TOWN:      # one sheet: rows of houses, the tallest first
         with Pool(3) as pool:
-            made = sorted(zip(todo, pool.starmap(draw, todo, 1)), key=lambda e: -e[1].height)
+            made = zip(todo, pool.starmap(draw, todo, 1))
+        made = sorted([(e, heart_tree(*im.size) if e[1]["name"] == "HeartTree" else im) for e, im in made], key=lambda e: -e[1].height)
         sheet = Image.new("RGBA", (4096, 4096)); x = y = row = 0; book = {}
         for (name, info), im in made:
             if x + im.width + 8 > sheet.width: x, y, row = 0, y + row, 0
@@ -149,6 +223,8 @@ if __name__ == "__main__":
             x += im.width + 8
         sheet = sheet.crop((0, 0, 4096, -(-(y + row) // 64) * 64)); print(len(book), "houses on", sheet.size)
         sheet.save("art/map/town.webp", quality=86, method=6, exact=True)
+        if "HeartTree" in book:      # a little smaller than it is, or it hides its neighbours
+            book["HeartTree"] |= {k: round(book["HeartTree"][k] * .84, 2) for k in ("left", "top", "wide", "high")}
         book["sheet"] = sheet.size
         json.dump(dict(sorted(book.items())), open("art/map/town.json", "w"), indent=1)
         sys.exit()

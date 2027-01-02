@@ -83,7 +83,7 @@ void fragment() {
 	vec2 grad = vec2(hr - hl, hd - hu) / (2.0 * e);
 	float steep = length(grad);
 	// the broad shape of the hills, for the washes of shade
-	float e2 = max(14.0, 5.0 * px), lod2 = log2(e2 / 4.0);
+	float e2 = max(14.0, (5.0 - 1.5 * afar) * px), lod2 = log2(e2 / 4.0);
 	vec2 broad = vec2(high(w + vec2(e2, 0), lod2) - high(w - vec2(e2, 0), lod2), high(w + vec2(0, e2), lod2) - high(w - vec2(0, e2), lod2)) / (2.0 * e2);
 	float shade = dot(-broad, TO_SHADE) / sqrt(1.0 + dot(broad, broad));
 	float shade_fine = dot(-grad, TO_SHADE) / sqrt(1.0 + dot(grad, grad));
@@ -104,7 +104,9 @@ void fragment() {
 	// bare rock shows where it is steep: cold grey-brown
 	float rocky = smoothstep(0.55, 1.1, steep);
 	col = mix(col, paper * vec3(0.80, 0.76, 0.72), rocky * 0.55);
-	col *= 1.0 - (0.38 + 0.30 * afar) * clamp(shade, 0.0, 1.0) - 0.16 * clamp(shade_fine, 0.0, 1.0);
+	// from afar the brush has an edge: a lit side and a dark one, meeting along the ridge
+	shade = mix(shade, 0.62 * smoothstep(0.10, 0.20, shade) + 0.25 * smoothstep(0.32, 0.42, shade) - 0.55 * smoothstep(0.08, 0.20, -shade), 0.75 * afar);
+	col *= 1.0 - (0.38 + 0.10 * afar) * clamp(shade, 0.0, 1.0) - 0.16 * clamp(shade_fine, 0.0, 1.0);
 	col = mix(col, col * vec3(1.04, 0.97, 0.88), clamp(shade, 0.0, 1.0));
 	col += paper * (0.20 + 0.16 * afar) * clamp(-shade, 0.0, 1.0);
 
@@ -123,7 +125,7 @@ void fragment() {
 		float press = 0.55 + 0.9 * noise(w / (px * 14.0));
 		float from_afar = smoothstep(0.75, 1.7, crest * press) * (0.35 + 0.4 * clamp(shade_fine + 0.4, 0.0, 1.0));
 		float brow = abs(steep - 0.80) / max(length(vec2(dFdx(steep), dFdy(steep))), 0.0005);      // pixels from it
-		float from_near = over(brow - (0.45 + 0.75 * press) * ui) * smoothstep(0.02, 0.25, crest) * smoothstep(0.25, 0.45, noise(w / (px * 30.0)) + 0.12);
+		float from_near = over(brow - (0.30 + 0.55 * press) * ui) * smoothstep(0.10, 0.40, crest) * smoothstep(0.50, 0.72, length(broad)) * smoothstep(0.25, 0.45, noise(w / (px * 30.0)) + 0.12);
 		ink = max(ink, close_by ? mix(from_near, from_afar, smoothstep(1.4, 3.0, mpp)) : from_afar);
 		col *= 1.0 - 0.28 * smoothstep(0.35, 1.3, -crest) * smoothstep(0.5, 3.0, mpp);      // gullies
 	}
