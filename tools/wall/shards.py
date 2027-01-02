@@ -287,7 +287,7 @@ def ridges(face, stones):
         up = float(np.interp(y, [-5, 25, 58, 95, 135], [1.25, .55, .10, -.62, -1.45])) + (r.normal(0, .07) if row else 0.); q = np.array([-s, up, 0.]); q /= np.linalg.norm(q)
         b = np.array([brimx(s, y), y, 0.]); over = max(float(maw.hole_half(np.array(y))), 14.) * reach * 1.02 / max(abs(q[0]), .55)
         back = T * r.uniform(2.9, 3.6) + (12. if row < 2 else 6.); R = b - q * back; side = np.array([-q[1], q[0], 0.]); side *= np.sign(side[1]) or 1.
-        ht = T * r.uniform(.85, 1.05); zb = deep(b, False); R[2] = min(deep(R - q * k) for k in (0., 6., 12., 18.)) - ht - r.uniform(1., 2.5) - (T * .6 if row == 1 else 0.)
+        ht = T * r.uniform(.85, 1.05); zb = deep(b, False); R[2] = (min(deep(R - q * k) for k in (0., 6., 12., 18.)) + min(deep(R - q * k, False) for k in (0., 9., 18.))) / 2. - ht - r.uniform(1., 2.5) - (T * .6 if row == 1 else 0.)
         tip = b + q * over; tip[2] = zb + (over + T) * .32 + (4. if row == 0 else 0.) - (T * .8 if row == 1 else 0.)
         # a pyramid: its broad foot deep in the cliff, its point free
         n = 6; a0 = r.uniform(-.25, .25); foot = []
@@ -303,13 +303,13 @@ def ridges(face, stones):
             z = r.uniform(.25, .68); k = int(r.integers(0, n)); A = foot[k] + (tip - foot[k]) * z; m = A - (R + ax * ((A - R) @ ax)); w = np.linalg.norm(m); m = m / w + ax * w / ((1. - z) * L) * r.uniform(.55, .85); m /= np.linalg.norm(m); wedge.append((m, A - m * w * r.uniform(.03, .14)))      # (flatter than the ridge itself, never so flat that it takes the root off)
         # cut along the Wall's joints
         lo, hi = sorted((R[0] - s * -1.6 * T, tip[0])); lo = min(lo, hi) - 2. * T; hi = hi + 2. * T; stop = tip[0] - q[0] * min(20., over * .7)      # the last of it is one piece
-        js = [e for e in edges if lo < e < hi and (e - .035 * tip[1] - stop) * q[0] < 0.]; js = [-9e3] + js + [9e3]
+        js = [e for e in edges if lo < e < hi and (e - .035 * tip[1] - stop) * q[0] < 0. and r.random() < .62]; js = [-9e3] + js + [9e3]      # (not at every joint: like slices, otherwise)
         for a, c in zip(js[:-1], js[1:]):
-            pl = []; shift = r.uniform(-.75, .55) * min(1., T / 12.)
+            pl = []; shift = r.uniform(-1.3, .9) * min(1., T / 12.)
             for i, (m, A) in enumerate(wedge): pl.append(plane(m, A + m * (shift if m[2] > .15 else shift * .5) * (1 if i != n else 0)))
-            j = lambda: r.normal(0, .012); own = len(pl)
-            if a > -8e3: pl.append(plane([-1., -.035 + j(), j()], [a + .09 - .035 * y, y, 0.]))
-            if c < 8e3: pl.append(plane([1., .035 + j(), j()], [c - .09 - .035 * y, y, 0.]))
+            j = lambda: r.normal(0, .07); own = len(pl)
+            if a > -8e3: pl.append(plane([-1., -.035 + j(), j()], [a + .03 - .035 * y, y, 0.]))
+            if c < 8e3: pl.append(plane([1., .035 + j(), j()], [c - .03 - .035 * y, y, 0.]))
             pl = np.array([np.concatenate([u[:3], [u[3]]]) / np.linalg.norm(u[:3]) for u in pl])
             # a point inside, as deep as can be
             from scipy.optimize import linprog
