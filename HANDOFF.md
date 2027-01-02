@@ -41,6 +41,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   walking and striking, and fails below 95% of the skin). A new kind without a bake can only be hit in the trunk. Real arrows: `tests/head_shot_test.gd` (20 s).
 - Cost: nothing until the aim or a shot passes near. 60 in line with the aim at once: about 2 ms, aside: 0.05 ms (cloud).
 
+## Small homes and farms on the outpost's west side (Jan 2, thread "Polish the outpost's west side")
+
+- **Farms:** `scripts/outpost/reach/places/farms.gd`, all in one table, `FARMS`: Wick Garth (x -792, lantern gourds for the graves, an honesty table by the path), the Listening Acre (x -1540, earleaf, five seats facing the Wall and a wooden ear), Knucklefield (x -1758, bonegrain, a climber's coat on poles, a gate hung with sheaves, a threshing cloth). Homes, fields, fences, trodden earth (`worn`, a stamp for the baked land), where grass and stones keep out (`tilled`). Spots, names, level ground and ways are in `reach_places.gd`; people in `reach_folk.gd`; the map draws them from the same table. **Anything moved there: bake the land again** (`bake_reach.gd -- west`).
+- **Homes:** `steading.gd` (`draw`, `finish`; kinds croft, mound, tree, barn, byre; any seed gives another one). Each is open and furnished. The mound is `mound_home.gd`, the hollow tree `tree_home.gd`, barn and byre `farm_houses.gd`, the thatch `straw_roof.gd`.
+- **Crops:** `west_crops.gd` + `west_crops.gdshader`. Noah: no crop may be recognizable. Ears and gourds face the Wall (-z). Three finenesses a plant, a plain one throws the shade.
+- **A lamp with a shadow draws the whole farm six times more.** The hearth's shadow is only there within 10 m (`Steading._fire`); before that one farm cost 11M triangles a frame.
+- Pictures: `tests/west_studio.gd -- --what=home:croft:5 | crop:earleaf | bed:bonegrain | stone:...` (one thing alone, half a minute), `tests/town_far_shots.gd -- --land` (in the land; centres are at x above, z -79, -217 and about -174).
+- Critic: every home, outbuilding and crop 8 or more.
+
 ## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
 
 - **Map.** `reach_chart.gd` draws the whole outpost as one drawing: the town (`town_chart.gd`, its base) and the land on both sides; the Map tab shows it live (section above), the corner map has three pictures of it at one sharpness. Ground and wood edge come from the place in the world alone (`town_chart_ground.gdshader`).
