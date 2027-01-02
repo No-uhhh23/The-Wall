@@ -125,7 +125,7 @@ static func lay(tm: TownMesh, hx: float, hz: float, eave: float, ridge: float, s
 		var poles := roundi(ox * 2.0 / 0.86)
 		for k in poles:
 			var x := lerpf(-ox + 0.12, ox - 0.12, float(k) / (poles - 1)) + r.randfn(0, 0.06)
-			Kit.limb(tm, [spot.call(x, -0.02, side, -0.15), spot.call(x + r.randfn(0, 0.07), 0.3, side, -0.14), spot.call(x + r.randfn(0, 0.07), 0.66, side, -0.14), spot.call(x + r.randfn(0, 0.04), 0.97, side, -0.11)], r.randf_range(0.042, 0.06), r.randf_range(0.06, 0.082), o.get("poles", "timber"), seed_value + k * 3 + int(side), 8, 0.12, 0.6)
+			Kit.limb(tm, [spot.call(x, -0.02, side, -0.15), spot.call(x + r.randfn(0, 0.07), 0.3, side, -0.14), spot.call(x + r.randfn(0, 0.07), 0.66, side, -0.14), spot.call(x + r.randfn(0, 0.04), 0.90, side, -0.11)], r.randf_range(0.042, 0.06), r.randf_range(0.06, 0.082), o.get("poles", "timber"), seed_value + k * 3 + int(side), 8, 0.12, 0.6)
 		for k in 8:
 			var s := 0.06 + k * 0.122
 			var pts := []
@@ -138,8 +138,8 @@ static func lay(tm: TownMesh, hx: float, hz: float, eave: float, ridge: float, s
 		var q := (v - 0.5) * 2.0
 		var side := 1.0 if q >= 0.0 else -1.0
 		var s := absf(q) * (0.21 + 0.05 * noise.get_noise_2d(x * 5.0, side * 70.0) + 0.02 * noise.get_noise_2d(x * 22.0, side * 70.0))
-		var p: Vector3 = spot.call(x, s, side, float(skin.call(x, s, side)) + 0.07 * (1.0 - pow(absf(q), 3.0)) + 0.005)
-		p.y += 0.05 * (1.0 - absf(q)) + 0.03 * noise.get_noise_2d(x * 6.0, q * 3.0)
+		var p: Vector3 = spot.call(x, s, side, float(skin.call(x, s, side)) + 0.03 * (1.0 - pow(absf(q), 3.0)) - 0.012)
+		p.y += 0.02 * (1.0 - absf(q)) + 0.02 * noise.get_noise_2d(x * 6.0, q * 3.0)
 		return p)
 	for k in int(ox * 9.0):
 		var x := r.randf_range(-ox, ox)
@@ -189,8 +189,8 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			var pts := []
 			for q in 29:
 				var s := q / 28.0
-				var px := clampf(x + shift * s + 0.03 * sin(s * 7.0 + ph), -ox, ox)
-				pts.append(spot.call(px, s, side, float(skin.call(px, s, side)) + (0.115 if s < 0.13 else 0.055)))
+				var px := clampf(x + (shift + 0.03 * sin(s * 7.0 + ph)) * minf(1.0, s * 4.0), -ox, ox)
+				pts.append(spot.call(px, s, side, float(skin.call(px, s, side)) + (0.05 if s < 0.13 else 0.055) + (0.02 if s < 0.01 else 0.0)))
 			# over the edge it bends under its own weight
 			var way := ((pts[-1] as Vector3) - (pts[-3] as Vector3)).normalized()
 			var end: Vector3 = pts[-1]
@@ -206,8 +206,6 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			rad.resize(pts.size())
 			rad.fill(0.015)
 			tm.tube(pts, rad, "rope", 5)
-			if r.randf() < 0.04:
-				continue
 			var big := r.randf_range(0.13, 0.30)
 			var c := end - Vector3(0, down + big * 0.38, 0)
 			Stones.block(tm, c, Vector3(big * r.randf_range(0.8, 1.25), big, big * r.randf_range(0.7, 0.9)), "boulder", Vector3(r.randfn(0, 14), r.randf() * 360.0, r.randfn(0, 14)), 5, 0.2)
@@ -233,7 +231,7 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			for e: float in [-1.0, 1.0]:      # round the verge and made fast to the last rafter
 				var at := pts[0 if e < 0.0 else pts.size() - 1] as Vector3
 				var s := s0 + 0.018 * sin((0.0 if e < 0.0 else 46.0) * 0.31 + ph)
-				var more := [at + Vector3(e * 0.10, -0.015, 0), at + Vector3(e * 0.155, -0.09, 0), at + Vector3(e * 0.15, -0.22, 0), at + Vector3(e * 0.03, -0.37, 0), spot.call(e * (ox - 0.10), s, side, -0.20)]
+				var more := [at + Vector3(e * 0.085, -0.012, 0), at + Vector3(e * 0.122, -0.06, 0), at + Vector3(e * 0.115, -0.19, 0), at + Vector3(e * 0.01, -0.29, 0), spot.call(e * (ox - 0.12), s, side, -0.16)]
 				if e < 0.0:
 					more.reverse()
 					pts = more + pts

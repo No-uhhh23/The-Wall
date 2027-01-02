@@ -109,11 +109,11 @@ void fragment() {
 		const float STEP = 0.004;
 		vec2 d = vec2(lime(p + vec2(STEP, 0.0)).x - h.x, lime(p + vec2(0.0, STEP)).x - h.x) / STEP;
 		vec4 fine = texture(noise_tex, p / 0.45);
-		vec3 k = cracks((p + (fine.xy - 0.5) * 0.10) * vec2(2.3, 1.9));
-		float open = smoothstep(0.50, 0.62, big.b * 0.7 + fine.r * 0.3);      // only where the wall has moved
-		float crack = (1.0 - smoothstep(0.002, 0.011, k.x)) * open;
-		vec3 under = tone * vec3(0.86, 0.80, 0.69);      // the coats of other years are yellower
-		c = mix(under, tone, h.y) * (0.90 + 0.20 * big.r) * (0.94 + 0.12 * fine.g);
+		vec3 k = cracks((p + (fine.xy - 0.5) * 0.10) * vec2(1.15, 0.85));
+		float open = smoothstep(0.54, 0.64, big.b * 0.8 + fine.r * 0.2);      // only where the wall has moved
+		float crack = (1.0 - smoothstep(0.0008, 0.0042, k.x)) * open;
+		vec3 under = tone * vec3(0.93, 0.885, 0.80);      // the coats of other years are yellower
+		c = mix(under, tone, h.y) * (0.80 + 0.40 * texture(noise_tex, p / 5.3 + 0.2).r) * (0.94 + 0.12 * fine.g);
 		c = mix(c, tone * vec3(0.27, 0.22, 0.17), crack * 0.85);
 		// wet climbs out of the ground and leaves its line
 		float damp = UV.y + (big.g - 0.5) * 0.55 + (fine.b - 0.5) * 0.12;
@@ -142,15 +142,19 @@ void fragment() {
 		float bit = smoothstep(0.050, 0.025, abs(f.y + 0.10 * f.x * f.x)) * smoothstep(0.42, 0.36, abs(f.x)) * step(kind == 1 ? 0.45 : 0.86, o.y);
 		c = mix(c, vec3(0.42, 0.33, 0.185) * (0.6 + 0.6 * o.y), bit * 0.65);
 		vec3 k = cracks((UV + (fine.xy - 0.5) * 0.06) * (kind == 1 ? 9.0 : 4.2));
-		float crack = (1.0 - smoothstep(0.01, kind == 1 ? 0.06 : 0.035, k.x)) * smoothstep(kind == 1 ? 0.48 : 0.56, kind == 1 ? 0.60 : 0.66, big.b * 0.6 + fine.g * 0.4);
+		float crack = (1.0 - smoothstep(0.01, kind == 1 ? 0.06 : 0.035, k.x)) * smoothstep(kind == 1 ? 0.48 : 0.63, kind == 1 ? 0.60 : 0.72, big.b * 0.6 + fine.g * 0.4);
 		c *= 1.0 - 0.6 * crack;
 		shade = 1.0 - 0.5 * crack;
 		float keep = 1.0;
 		if (kind == 2) {
 			// where feet go it is hard, dark and nearly polished; dust lies by the walls
-			float worn = smoothstep(0.30, 0.62, big.r * 0.45 + big.b * 0.35 + 0.12);
+			// (from the door to the fire, and round the table)
+			vec2 way = vec2(-3.2, -1.7);
+			vec2 o2 = UV - vec2(0.95, 1.9);
+			float path = length(o2 - way * clamp(dot(o2, way) / dot(way, way), 0.0, 1.0));
+			float worn = smoothstep(1.15, 0.25, path + (big.r - 0.5) * 0.9);
 			c *= mix(vec3(1.22, 1.17, 1.05), vec3(0.78, 0.73, 0.66), worn);
-			c = mix(c, vec3(0.27, 0.235, 0.19) * (0.7 + 0.5 * l), smoothstep(0.50, 0.80, fine.b * 0.4 + big.g * 0.6) * 0.4);      // ash, carried about
+			c = mix(c, vec3(0.25, 0.20, 0.145) * (0.7 + 0.5 * l), smoothstep(0.45, 0.85, fine.b * 0.3 + big.g * 0.7) * 0.3);      // ash, carried about
 			rough = mix(0.96, 0.66, worn * (1.0 - smoothstep(1.0, 1.5, l)));
 			shine = 0.3;
 			keep = mix(0.9, 0.45, worn);

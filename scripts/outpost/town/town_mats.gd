@@ -354,13 +354,15 @@ const STRAWS := {
 ## What the farms outside the town are made of (art/shaders/croft.gdshader): [kind, colour]
 const CROFT := {
 	"croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
-	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.5, 0.48, 0.45)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)],
+	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)],
 }
 
 const WEATHERED := {
 	"weathered": {},
 	"weathered_dark": {"core": Color(0.30, 0.205, 0.14), "silver": Color(0.40, 0.365, 0.32), "age": 0.85},
 	"weathered_new": {"core": Color(0.47, 0.36, 0.245), "silver": Color(0.52, 0.475, 0.40), "age": 0.6},      # put in a few winters ago
+	"house_wood": {"core": Color(0.40, 0.285, 0.18), "silver": Color(0.43, 0.34, 0.235), "algae": Color(0.17, 0.125, 0.085), "moss": Color(0.10, 0.075, 0.052), "age": 0.28},      # handled, scrubbed and smoked for three lifetimes (steading.gd)
+	"house_wood_dark": {"core": Color(0.24, 0.165, 0.11), "silver": Color(0.285, 0.215, 0.15), "algae": Color(0.11, 0.08, 0.055), "moss": Color(0.075, 0.055, 0.04), "age": 0.28},
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 

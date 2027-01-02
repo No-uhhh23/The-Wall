@@ -47,9 +47,20 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, kind: Str
 			_door(home, Vector3(c.door, 0, c.hz), seed_value, Rect2(-c.hx + T, -c.hz + T, (c.hx - T) * 2.0, (c.hz - T) * 2.0))
 			_fire(home, Vector3(-c.hx + T + 0.75, 0.75, 0))
 			TownFx.light(home, Vector3(0.9, 1.75, -0.7), Color(1.0, 0.76, 0.48), 0.45, 4.5)
-			home.add_child(TownFx.smoke(Vector3(-c.hx + 0.42, 5.8, 0)))
+			var smoke := TownFx.smoke(Vector3(-c.hx + 0.42, 5.8, 0))
+			if _haze == null:      # damp wood in a small hearth: thinner than the town's
+				_haze = smoke.mesh.surface_get_material(0).duplicate()
+				_haze.set_shader_parameter("thick", 0.34)
+				_haze.set_shader_parameter("by_day", 1.0)
+				_haze.set_shader_parameter("full", 0.06)
+				_haze.set_shader_parameter("color", Color(0.66, 0.65, 0.64))
+			smoke.material_override = _haze
+			smoke.scale = Vector3(1.0, 0.62, 1.0)
+			home.add_child(smoke)
 	return home
 
+
+static var _haze: ShaderMaterial
 
 static func _fire(home: Node3D, at: Vector3) -> void:
 	var l := TownFx.light(home, at, Color(1.0, 0.58, 0.28), 1.3, 5.5)
@@ -69,6 +80,7 @@ static func _door(home: Node3D, at: Vector3, seed_value: int, room: Rect2, swing
 	look.trim = Color(0.27, 0.22, 0.175)
 	look.size = 0.5
 	look.metal = "iron"
+	look.iron = Color(0.115, 0.078, 0.058)
 	look.wood = [Color(0.40, 0.33, 0.26), Color(0.36, 0.28, 0.21), Color(0.43, 0.38, 0.32)][seed_value % 3]
 	look.paint = [null, Color(0.24, 0.31, 0.33), null, Color(0.36, 0.20, 0.16)][seed_value % 4]
 	TownDoor.make(home, "Door", Transform3D(Basis.IDENTITY, at), look, {"c": 0.60, "h": 2.02, "outer": 0.64, "top": 2.08, "back": -0.34, "front": -0.05, "hang": -0.28, "swing": swing, "room": room})
@@ -115,6 +127,19 @@ static func _settle(tm: TownMesh, was: Dictionary, hearth: float) -> void:
 		s.uv = uv
 
 
+## Its wood is as old as the house: what was drawn since `was` in clean wood is that, darkened by hands and smoke.
+const HANDLED := {"wood": "house_wood", "wood_dark": "house_wood_dark", "timber": "house_wood_dark", "timber_old": "house_wood_dark"}
+static func _handle(tm: TownMesh, was: Dictionary) -> void:
+	for key: String in was:
+		var s := tm._surf(key)
+		var to := tm._surf(HANDLED[key])
+		for part: String in ["v", "n", "uv"]:
+			to[part].append_array(s[part].slice(was[key]))
+			s[part] = s[part].slice(0, was[key])
+		if s.v.is_empty():
+			tm._surfaces.erase(key)
+
+
 ## One side of a house, seen from outside: x along it, y up, +Z out. Field stones in clay outside, limewash inside.
 ## top.call(x): how high it stands. holes: [x0, x1, y0, y1]. inner: half its length inside.
 static func _wall(tm: TownMesh, half: float, inner: float, top: Callable, holes: Array, seed_value: int, wash := "croft_wash") -> void:
@@ -123,7 +148,7 @@ static func _wall(tm: TownMesh, half: float, inner: float, top: Callable, holes:
 	noise.seed = seed_value
 	noise.frequency = 0.55
 	# the clay they lie in
-	_face(tm, half - 0.02, -0.7, top, holes, "clay_daub", 0.2, func(x: float, y: float) -> float: return CLAY + 0.03 * noise.get_noise_2d(x * 9.0, y * 9.0), 1.0)
+	_face(tm, half - 0.02, -0.7, top, holes, "clay_daub", 0.2, func(x: float, y: float) -> float: return CLAY + 0.018 * noise.get_noise_2d(x * 9.0, y * 9.0), 1.0)
 	var was := {"field_stone": tm._surf("field_stone").v.size()}
 	var y := -0.62
 	var high := 0.0
@@ -144,7 +169,8 @@ static func _wall(tm: TownMesh, half: float, inner: float, top: Callable, holes:
 			x = x1
 			var wave := 0.05 * noise.get_noise_2d((x0 + x1) * 0.5 * 1.3, course * 0.4)
 			var mid := y + high * 0.5 + wave
-			for q: Array in holes:
+			for hole: Array in holes:
+				var q := hole if float(hole[2]) > 0.3 else ([hole[0] - 0.01, hole[1] + 0.01, hole[2], hole[3] - 0.14] if mid < 2.05 else [hole[0] - 0.34, hole[1] + 0.34, 2.05, hole[3] + 0.42])      # (a door has posts and a lintel)
 				if mid > float(q[2]) - 0.05 and mid < float(q[3]) + 0.02:
 					if x0 < q[0] and x1 > q[0]:
 						x1 = float(q[0]) - 0.035
@@ -172,7 +198,7 @@ static func _wall(tm: TownMesh, half: float, inner: float, top: Callable, holes:
 		while gx < half - 0.05:
 			var p := Vector2(gx + r.randfn(0, 0.015), gy + r.randfn(0, 0.015))
 			gx += 0.085
-			if p.y > float(top.call(p.x)) - 0.08 or laid.any(func(b: Rect2) -> bool: return b.has_point(p)) or holes.any(func(q: Array) -> bool: return Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2]).grow(0.06).has_point(p)):
+			if p.y > float(top.call(p.x)) - 0.08 or laid.any(func(b: Rect2) -> bool: return b.has_point(p)) or holes.any(func(q: Array) -> bool: return Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2]).grow(0.06 if float(q[2]) > 0.3 or p.y < 2.0 else 0.34).has_point(p)):
 				continue
 			var s := Vector2(r.randf_range(0.10, 0.19), r.randf_range(0.07, 0.12))
 			laid.append(Rect2(p - s * 0.5, s).grow(0.02))
@@ -217,7 +243,7 @@ static func _open_side(tm: TownMesh, was: Dictionary) -> void:
 			var p: Vector3 = back * s.v[i]
 			var q: Vector3 = back * s.v[i + 1]
 			var o: Vector3 = back * s.v[i + 2]
-			if maxf(p.z, maxf(q.z, o.z)) < CLAY or (o - p).cross(q - p).normalized().z < -0.15:
+			if maxf(p.z, maxf(q.z, o.z)) < CLAY - 0.018 or (o - p).cross(q - p).normalized().z < -0.15:
 				continue
 			for k in 3:
 				v.append(s.v[i + k])
@@ -334,12 +360,12 @@ static func _scar(tm: TownMesh, p: Vector3, big: float, seed_value: int) -> void
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 0.8
-	var rim := func(a: float) -> float: return big * (0.85 + 0.55 * noise.get_noise_2d(cos(a) * 1.3 + 5.0, sin(a) * 1.3) + 0.22 * noise.get_noise_2d(cos(a) * 3.6, sin(a) * 3.6 + 9.0) + 0.05 * noise.get_noise_2d(cos(a) * 14.0, sin(a) * 14.0))
+	var rim := func(a: float) -> float: return big * (0.85 + 0.60 * noise.get_noise_2d(cos(a) * 0.9 + 5.0, sin(a) * 0.9) + 0.07 * noise.get_noise_2d(cos(a) * 2.6, sin(a) * 2.6 + 9.0) + 0.05 * noise.get_noise_2d(cos(a) * 14.0, sin(a) * 14.0))
 	tm.push_at(p)
-	J.sheet(tm, 44, 3, "clay_daub", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 72, 3, "clay_daub", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:
 		var q: float = (float(rim.call(u * TAU)) + 0.01) * v
 		return Vector3(cos(u * TAU) * q * 1.25, sin(u * TAU) * q, 0.026 + 0.008 * noise.get_noise_2d(q * 20.0, u * 30.0)))
-	J.sheet(tm, 60, 6, "croft_wash", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:      # it has come away from the wall here, and broken
+	J.sheet(tm, 72, 6, "croft_wash", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:      # it has come away from the wall here, and broken
 		var q: float = float(rim.call(u * TAU)) + [-0.004, 0.0, 0.008, 0.04, 0.09, 0.15, 0.22][roundi(v * 6.0)]
 		return Vector3(cos(u * TAU) * q * 1.25, sin(u * TAU) * q, [0.020, 0.050, 0.055, 0.048, 0.031, 0.012, -0.03][roundi(v * 6.0)]))
 	var y := -big * 1.2
@@ -372,8 +398,9 @@ static func _chimney(tm: TownMesh, at: Vector3, top: float, seed_value: int) -> 
 			var c := Vector2(clampf(cos(a) * 1.35, -1, 1) * hx, clampf(sin(a) * 1.35, -1, 1) * hz)
 			_stone(tm, Vector3(at.x + c.x * 0.86, y + high * 0.5, at.z + c.y * 0.86), Vector3(r.randf_range(0.26, 0.38), high * 1.1, r.randf_range(0.24, 0.32)), Vector3(r.randfn(0, 4), r.randi() % 4 * 90.0 + r.randfn(0, 8), r.randfn(0, 4)), 4)
 		y += high
-	for sz: float in [-1.0, 1.0]:
-		_stone(tm, Vector3(at.x, top + 0.17, at.z + sz * 0.33), Vector3(0.2, 0.3, 0.15), Vector3(0, r.randf() * 30.0, 0), 4)
+	for k in 5:      # the cap stands on what was at hand, and the smoke goes out between
+		var c: Vector2 = [Vector2(-0.24, -0.31), Vector2(0.23, -0.33), Vector2(0.25, 0.30), Vector2(-0.22, 0.33), Vector2(-0.26, 0.02)][k]
+		_stone(tm, Vector3(at.x + c.x, top + 0.16, at.z + c.y), Vector3(r.randf_range(0.16, 0.26), 0.36, r.randf_range(0.15, 0.22)), Vector3(r.randfn(0, 4), r.randf() * 90.0, r.randfn(0, 4)), 4)
 	_stone(tm, Vector3(at.x + 0.02, top + 0.36, at.z), Vector3(0.86, 0.10, 0.98), Vector3(4, 7, -5), 6)
 	tm.add_shape(TownMesh.box_shape(Vector3(0.8, top - at.y, 0.95)), Transform3D(Basis(), Vector3(at.x, (top + at.y) * 0.5, at.z)), "stone")
 
@@ -418,6 +445,9 @@ static func _croft(tm: TownMesh, seed_value: int) -> void:
 	var was := {}
 	for key: String in ["croft_wash", "clay_daub", "earth_floor"]:
 		was[key] = tm._surf(key).v.size()
+	var wood := {}
+	for key: String in HANDLED:
+		wood[key] = tm._surf(key).v.size()
 	var c := CROFT
 	var hx: float = c.hx
 	var hz: float = c.hz
@@ -453,7 +483,7 @@ static func _croft(tm: TownMesh, seed_value: int) -> void:
 		tm.pop()
 	StrawRoof.lay(tm, hx, hz, eave, ridge, seed_value * 17 + 3)
 	_chimney(tm, Vector3(-hx + 0.42, ridge - 0.9, 0), 5.55, seed_value * 7 + 2)
-	_floor(tm, ix, iz, seed_value, [[door, iz - 0.3, 0.95], [-ix + 1.0, 0.0, 1.15]])
+	_floor(tm, ix, iz, seed_value, [[door, iz - 0.3, 0.95], [-ix + 0.85, 0.0, 0.92]])
 	# two tie beams from wall to wall, and what hangs from them
 	for x: float in [-1.15, 1.35]:
 		Kit.limb(tm, [Vector3(x, 2.50, -iz - 0.2), Vector3(x + 0.05, 2.56, 0.0), Vector3(x - 0.02, 2.52, iz + 0.2)], 0.105, 0.09, "timber_old", seed_value + int(x * 9.0), 11, 0.14, 0.5)
@@ -468,7 +498,7 @@ static func _croft(tm: TownMesh, seed_value: int) -> void:
 	tm.push_at(Vector3(-ix, 0, 1.52), 90)
 	_logs(tm, 0.95, 5, seed_value + 3)
 	tm.pop()
-	_rag_rug(tm, Vector3(-1.28, 0.0, 0.12), 0.62, seed_value)
+	_rag_rug(tm, Vector3(-1.06, 0.006, 0.12), 0.62, seed_value)
 	F.chair(tm, Vector3(-1.5, 0, -0.92), -42)
 	# a few pots on two boards, then the table under the back window
 	tm.push_at(Vector3(-1.95, 0, -iz), 0)
@@ -477,7 +507,9 @@ static func _croft(tm: TownMesh, seed_value: int) -> void:
 	F.table(tm, Vector3(0.70, 0, -1.52), 0, Vector2(1.35, 0.78), false, null)
 	_meal(tm, Vector3(0.70, 0.78, -1.52), r)
 	F.stool(tm, Vector3(0.35, 0, -0.85))
-	F.stool(tm, Vector3(1.18, 0, -0.78))
+	tm.push(Transform3D(Basis.from_euler(Vector3(0.0, 1.9, 0.0)).scaled(Vector3(0.92, 0.84, 0.95)), Vector3(1.20, 0, -0.74)))
+	F.stool(tm, Vector3.ZERO)
+	tm.pop()
 	# the bed in the far corner, a box for everything one owns at its foot
 	_pallet(tm, Vector3(ix - 0.56, 0, -iz + 1.06), seed_value)
 	_box(tm, Vector3(ix - 0.36, 0, 0.66), -90, seed_value)
@@ -495,6 +527,7 @@ static func _croft(tm: TownMesh, seed_value: int) -> void:
 	W.sack(tm, Vector3(ix - 0.34, 0, iz - 0.34), 30, "hessian", 1.1)
 	W.sack(tm, Vector3(ix - 0.78, 0, iz - 0.26), 200, "hessian", 0.85, true)
 	_trade(tm, Vector3(-1.72, 0, 1.28), seed_value, r)
+	_handle(tm, wood)
 	# outside
 	_dooryard(tm, hx, hz, door, seed_value)
 	_settle(tm, was, -ix + 0.9)
@@ -765,7 +798,7 @@ static func _bunch(tm: TownMesh, top: Vector3, r: RandomNumberGenerator) -> void
 	for k in 9:      # seed heads
 		var a := r.randf() * TAU
 		var q := top + Vector3(cos(a) * wide * r.randf_range(0.6, 1.2), -long * r.randf_range(0.78, 1.06), sin(a) * wide * r.randf_range(0.6, 1.2))
-		tm.blob(q, Vector3(0.008, 0.016, 0.008), "straw" if k % 2 else "bark", 5, 4)
+		tm.blob(q, Vector3(0.008, 0.016, 0.008), "rope" if k % 2 else "bark", 5, 4)
 
 
 ## Over the bed: a cloth against the cold of the stones, older than anyone in the house, and a board for what one keeps.
