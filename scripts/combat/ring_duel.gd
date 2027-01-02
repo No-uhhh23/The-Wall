@@ -207,6 +207,12 @@ func _choose() -> void:
 		GameMenu.sync_equipment(you)
 
 
+## The other player has called it off: the page closes, and you keep what you hold.
+static func no_need_to_choose() -> void:
+	if is_instance_valid(_now) and is_instance_valid(_now._pick) and not _now._pick.is_queued_for_deletion() and _now._afar():
+		_now._pick._done(0)
+
+
 ## What you can fight with: in your hand (first), in the other weapon slots, in the bag. [{"id", "set" or "bag"}]
 static func weapons() -> Array:
 	var out: Array = []

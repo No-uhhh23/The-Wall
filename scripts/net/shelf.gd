@@ -15,7 +15,7 @@ const Brewing := preload("res://scripts/alchemy/brewing.gd")
 const Items := preload("res://scripts/alchemy/alchemy_items.gd")
 const ASKS := [["Full price", 1.0], ["Half price", 0.5], ["A gift", 0.0]]
 const Page := preload("res://scripts/net/shelf_panel.gd")
-const OPEN := "bottle_open"     # SaveGame.extra, whoever buys: {no, bottle, price, lily}
+const OPEN := "bottle_open"     # SaveGame.extra, whoever buys: [{no, bottle, price, lily}]
 const SOLD := "bottles_sold"    # SaveGame.extra, Lily: the last numbers sold
 
 var net: Node
@@ -67,7 +67,7 @@ func forget() -> void:
 
 
 func busy() -> bool:
-	return SaveGame.extra.has(OPEN)
+	return (SaveGame.extra.get(OPEN, []) as Array).any(func(o: Dictionary) -> bool: return o.lily == _lily)
 
 
 ## "" or why not. What comes of it arrives with `changed`.
@@ -81,7 +81,7 @@ func buy(bottle: StringName) -> String:
 		return "Your bag is full."
 	PlayerData.gold -= price
 	PlayerData.notifier.changed.emit("gold")
-	SaveGame.extra[OPEN] = {"no": (randi() >> 1) + 1, "bottle": String(bottle), "price": price, "lily": _lily}
+	SaveGame.extra[OPEN] = SaveGame.extra.get(OPEN, []) + [{"no": (randi() >> 1) + 1, "bottle": String(bottle), "price": price, "lily": _lily}]
 	net.trade.save()
 	met()
 	return ""
@@ -89,16 +89,16 @@ func buy(bottle: StringName) -> String:
 
 ## Asks for what is still open: just now, or from before the line broke.
 func met() -> void:
-	var o: Dictionary = SaveGame.extra.get(OPEN, {})
-	if not o.is_empty():
+	for o: Dictionary in SaveGame.extra.get(OPEN, []):
 		net._send(net.Kind.SHELF, ["buy", o.no, o.bottle, o.price, o.lily])
 
 
 func _answered(no: int, sold: bool) -> void:
-	var o: Dictionary = SaveGame.extra.get(OPEN, {})
-	if o.is_empty() or int(o.no) != no:
+	var all: Array = SaveGame.extra.get(OPEN, [])
+	var which := all.find_custom(func(one: Dictionary) -> bool: return one.no == no)
+	if which < 0:
 		return
-	SaveGame.extra.erase(OPEN)
+	var o: Dictionary = all.pop_at(which)
 	if sold:
 		PlayerData.add_item(StringName(o.bottle))
 		UiSfx.play("coin")
@@ -124,7 +124,7 @@ func hear(m: Array) -> void:
 				stock = now
 				changed.emit()
 		"buy":
-			if m.size() == 5 and m[1] is int and m[2] is String and m[3] is int and m[4] is String and m[4] == net.trade.who_i_am():
+			if m.size() == 5 and m[1] is int and m[2] is String and m[3] is int and m[4] is String and net._me() and m[4] == net.trade.who_i_am():
 				_asked_for(m[1], StringName(m[2]), m[3])
 		"sold", "gone":
 			if m.size() == 2 and m[1] is int:

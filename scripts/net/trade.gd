@@ -15,7 +15,7 @@ extends Node
 signal changed
 
 const Page := preload("res://scripts/net/trade_panel.gd")
-const HELD := "trade_held"    # SaveGame.extra, guest: {no, host, give, get}
+const HELD := "trade_held"    # SaveGame.extra, guest: [{no, host, give, get}]
 const DONE := "trades_done"   # SaveGame.extra, host: the last numbers settled
 const NEAR := 12.0           # m to each other, to begin
 const BESIDE := 2.6          # m: near enough to hand something over
@@ -56,8 +56,6 @@ func why_not() -> String:
 		return "Get closer to %s to trade." % net.friend_name()
 	if Combat.is_dead(me) or me.has_meta(Combat.DOWN) or net.body.is_dead() or not Combat.duels.is_empty() or RingDuel.busy():
 		return "Not now."
-	if SaveGame.extra.has(HELD):
-		return "Your last trade is not settled yet."
 	return ""
 
 
@@ -276,11 +274,11 @@ func _done() -> void:
 
 ## Guest: the host has both yeses. Your pile goes out of your bag and into safe keeping, in one and the same save.
 func _hold(no: int, host: String, my_turn: int, their_turn: int) -> void:
-	if not open or not i_agree or my_turn != _turn or their_turn != _their_turn or can(mine, theirs) != "" or SaveGame.extra.has(HELD):
+	if not open or not i_agree or my_turn != _turn or their_turn != _their_turn or can(mine, theirs) != "":
 		net._send(net.Kind.TRADE, ["no", no])
 		return
 	_take(mine)
-	SaveGame.extra[HELD] = {"no": no, "host": host, "give": mine.duplicate(true), "get": theirs.duplicate(true)}
+	SaveGame.extra[HELD] = SaveGame.extra.get(HELD, []) + [{"no": no, "host": host, "give": mine.duplicate(true), "get": theirs.duplicate(true)}]
 	save()
 	net._send(net.Kind.TRADE, ["held", no])
 
@@ -301,11 +299,12 @@ func _settle(no: int) -> void:
 
 ## Guest: how it ended. Yours back, or theirs for it.
 func _resolve(no: int, done: bool) -> void:
-	var h: Dictionary = SaveGame.extra.get(HELD, {})
-	if h.is_empty() or int(h.no) != no:
+	var all: Array = SaveGame.extra.get(HELD, [])
+	var which := all.find_custom(func(h: Dictionary) -> bool: return h.no == no)
+	if which < 0:
 		return
-	SaveGame.extra.erase(HELD)
-	_put(h["get"] if done else h["give"])
+	_put(all[which]["get" if done else "give"])
+	all.remove_at(which)
 	save()
 	if done:
 		_done()
@@ -316,10 +315,9 @@ func _resolve(no: int, done: bool) -> void:
 		changed.emit()
 
 
-## You have met, perhaps again after the line broke: is there something left to settle?
+## Is there something left to settle, from before the line broke? Asked now and then while you are in the world.
 func met() -> void:
-	var h: Dictionary = SaveGame.extra.get(HELD, {})
-	if not h.is_empty():
+	for h: Dictionary in SaveGame.extra.get(HELD, []):
 		net._send(net.Kind.TRADE, ["how", h.no, h.host])
 
 
@@ -371,7 +369,7 @@ func hear(m: Array) -> void:
 			if m.size() == 2 and m[1] is int:
 				_resolve(m[1], m[0] == "done")
 		"how":
-			if m.size() == 3 and m[1] is int and m[2] is String and m[2] == who_i_am():
+			if m.size() == 3 and m[1] is int and m[2] is String and net._me() and m[2] == who_i_am():
 				net._send(net.Kind.TRADE, ["done" if m[1] in SaveGame.extra.get(DONE, []) else "never", m[1]])
 		"stop":
 			_end("%s has put their things away." % net.friend_name())
@@ -385,7 +383,7 @@ var _offers := false         # the key is ours right now
 ## Every frame while the two are connected (Together).
 func near() -> void:
 	if open:
-		if why_not() != "" and not SaveGame.extra.has(HELD):
+		if why_not() != "":
 			stop("You are too far apart to trade.")
 		elif not is_instance_valid(_panel) and not _menu_open():
 			_show()

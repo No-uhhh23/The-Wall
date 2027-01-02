@@ -76,6 +76,7 @@ var _knock_t := 0.0
 var _retry_left := 0.0
 var _retry_t := 0.0
 var _send_t := 0.0
+var _settle_t := 0
 var _slow_t := 0.0
 var _heard := 0              # msec of the last word from them
 var _told := {}              # Kind -> hash of what was sent last, so it goes only when it changed
@@ -311,6 +312,10 @@ func _process(delta: float) -> void:
 			_slow_t = 0.5
 			_tell_rest()
 			shelf.beat()
+			_settle_t += 1
+			if _settle_t % 8 == 0 and _me():      # (not from the title: which character you are is only known here)
+				trade.met()
+				shelf.met()
 		trade.near()
 	elif mobs.busy():
 		_send_t -= delta
@@ -593,8 +598,6 @@ func _met(who: Dictionary) -> void:
 	friend = now
 	lily_is_here = friend.class_id == "apothecary"
 	if new:
-		trade.met()
-		shelf.met()
 		if role == Role.HOST:
 			Notices.tell("%s has come into your world." % friend.name)
 			_say("%s is in your world." % friend.name)

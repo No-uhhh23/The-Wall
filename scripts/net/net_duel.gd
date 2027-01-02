@@ -60,6 +60,9 @@ func answer(yes: bool) -> void:
 ## In the ring, weapon in hand: true once they are too (RingDuel).
 func both_ready() -> bool:
 	net._send(net.Kind.DUEL, ["ready"])
+	while Input.is_action_pressed("ui_cancel"):      # still down from the weapon choice, where it means something else
+		await get_tree().process_frame
+	await get_tree().process_frame
 	var until := Time.get_ticks_msec() + int(WAIT * 1000)
 	while not _they_are_ready and not _called_off and net.joined and is_instance_valid(net.body) and Time.get_ticks_msec() < until:
 		Notices.ask(self, "ui_cancel", "call it off. %s is still choosing a weapon" % net.friend_name(), 9)
@@ -141,6 +144,7 @@ func _on_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 ## They are gone, or it never began: nobody has won.
 func call_off() -> void:
 	_called_off = true
+	RingDuel.no_need_to_choose()
 	_they_are_ready = false
 	if is_instance_valid(net.body):
 		for o in Combat.offers.duplicate():
