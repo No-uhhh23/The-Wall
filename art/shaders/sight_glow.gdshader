@@ -109,7 +109,8 @@ void fragment() {
 				if (disc.z > 0.0) {
 					float far_ = length((p - disc.xy) * vec2(disc.w, 1.0)) / disc.z;
 					ALPHA = mix(thick * smoke, smoothstep(0.0, 14.0, gap), smoothstep(3.0, 2.0, far_));      // the true sun behind the dust would be a second one
-					float face = smoothstep(1.03, 0.97, far_) * (0.55 + 0.45 * smoothstep(1.0, -0.8, (p.y - disc.y) / disc.z)) * (0.80 + 0.40 * streak);      // dust lies across its foot
+					float bands = smoothstep(0.42, 0.62, sn_noise(vec2(p.x * 2.6 + TIME * 0.006, p.y * 26.0)));
+					float face = smoothstep(1.10, 0.86, far_) * (0.45 + 0.55 * smoothstep(1.0, -0.8, (p.y - disc.y) / disc.z)) * (1.0 - 0.55 * bands * smoothstep(-0.5, 0.9, (p.y - disc.y) / disc.z)) * (1.0 + 0.9 * exp(-far_ * far_ * 3.0));      // dust lies across its foot
 					tint = mix(tint, disc_light, clamp(0.50 * exp(-max(far_ - 1.0, 0.0) * 0.85), 0.0, 1.0));
 					tint += disc_light * (1.5 * face + 0.35 * exp(-max(far_ - 1.0, 0.0) * 2.2));
 				}

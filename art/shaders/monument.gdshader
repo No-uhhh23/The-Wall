@@ -38,6 +38,7 @@ uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_en
 uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
 uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
 uniform vec4 face_at = vec4(0.0);           // where his face is (his own units), and its radius
+uniform vec3 edge_light = vec3(0.0);      // the low light behind it, caught along the edge that is turned to it: this is what parts a giant from the sky
 uniform vec3 shade_tint = vec3(0.20, 0.24, 0.34);      // its dark side and its bright one
 uniform vec3 light_tint = vec3(1.42, 1.30, 1.14);
 uniform vec4 haze = vec4(0.0);             // the land's air, lying over its far parts and about its feet
@@ -495,6 +496,9 @@ void fragment() {
 	if (rim_light.r + rim_light.g > 0.0) {
 		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
+		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
+		float turned_ = smoothstep(-0.10, 0.55, dot((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, side_)) * 0.5 + smoothstep(-0.10, 0.55, dot(n, side_)) * 0.5;
+		EMISSION += edge_light * hour * smoothstep(0.52, 0.90, edge_) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {
