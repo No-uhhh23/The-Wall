@@ -118,8 +118,8 @@ func _ready() -> void:
 		l.omni_range = 10.5
 		l.shadow_enabled = false
 		l.distance_fade_enabled = true
-		l.distance_fade_begin = 70.0
-		l.distance_fade_length = 25.0
+		l.distance_fade_begin = 48.0
+		l.distance_fade_length = 18.0
 		l.position = at * (JAWS + Vector3(0.85, 0.0, 0.0))
 		add_child(l)
 		_lights.append(l)
