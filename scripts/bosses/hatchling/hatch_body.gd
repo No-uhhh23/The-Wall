@@ -76,7 +76,7 @@ func build(breathe: Callable) -> void:
 	glow.position = Vector3(0, 0, -0.9)
 	heart.add_child(glow)
 	await breathe.call()
-	var palm_ := _hide(1.0, Vector3(0, 0, 1), 2.0, -1.2)
+	var palm_ := _hide(1.0, Vector3(0, 0, 1), 2.3, 0.0)
 	palm_.set_shader_parameter("from", Vector3(0, 0, 9))
 	for i in 2:
 		var h := Node3D.new()
