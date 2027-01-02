@@ -23,6 +23,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `weathered_wood.gdshader` (shared with shipyard and beacon): rain runs follow the nearer axis; before, boards far from the middle of the map wore a barcode of stripes.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
+
 ## One page at a time, and a little say in the air (Jan 2)
 - **Never two menus.** The land beyond had two `GameMenu`s (beyond.gd's and one from Journey): losing the window opened the hidden one, Esc then only reached the other. Journey's is gone, and `OneMenu`
   (`scripts/ui/one_menu.gd`, one node in Essentials) watches over every page: the game menu gives way to a talk, shop, card or scene; of two other pages the newer stays; Esc nobody took closes the newest;
