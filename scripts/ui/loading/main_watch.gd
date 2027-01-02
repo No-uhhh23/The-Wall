@@ -16,14 +16,7 @@ static var _frames := 0       # written by the main thread each frame (an int: n
 static func start(tree: SceneTree) -> void:
 	if _thread != null:
 		return
-	tree.process_frame.connect(func() -> void:
-		_frames += 1
-		# The store of drawing programs, saved too long by the engine: looked at on the main thread,
-		# and never behind a loading screen (Jan 2: the PC froze twice building the town while a
-		# thread of ours cut it; not proven to be the cause, but nothing of ours runs there now).
-		if not LoadingScreen.Pace.screen and Time.get_ticks_msec() >= _next_trim:
-			_next_trim = Time.get_ticks_msec() + 2000
-			PipelineStore.trim())
+	tree.process_frame.connect(func() -> void: _frames += 1)
 	_thread = Thread.new()
 	_thread.start(_watch)
 
@@ -41,6 +34,12 @@ static func _watch() -> void:
 	var told := 0
 	while not _stop:
 		OS.delay_msec(500)
+		# The store of drawing programs, saved too long by the engine, is cut here, on this thread:
+		# on the main thread, Windows held the game for 2 to 7.5 s at a time while it asked about
+		# the 1 GB file (PC, Jan 2; stops in play). The town freezes blamed on this were something else.
+		if Time.get_ticks_msec() >= _next_trim:
+			_next_trim = Time.get_ticks_msec() + 2000
+			PipelineStore.trim()
 		if _frames != seen:
 			if told > 0:
 				print("[main watch] frames again after %.0f s" % ((Time.get_ticks_msec() - since) / 1000.0))

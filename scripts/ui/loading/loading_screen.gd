@@ -1111,7 +1111,9 @@ static func quit_safely(tree: SceneTree) -> void:
 	if together and together.has_method("close"):
 		together.close()
 	# The store of drawing programs must be whole: never ended in the middle of writing it, and
-	# cut to size if the engine saved it too long (two looks, the second cuts).
+	# cut to size if the engine saved it too long (two looks, the second cuts). MainWatch cuts it
+	# on its thread in play; that thread stops first, so the two never cut at once.
+	MainWatch.stop()
 	for i in 100:
 		if not PipelineStore.being_written():
 			break
