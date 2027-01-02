@@ -80,9 +80,10 @@ class Quad(Beast):
     def paw(s, foot, g, q, toes, low, claw):
         """Toes one can count: each jointed and padded, its claw grown from it, and a small one on the inner side."""
         style = s.o.get("toes", "claw" if s.surf == SCALE else "paw"); cl = s.o.get("claws", 1.) * (1.05 if style == "claw" else .80); mid = (toes - 1) / 2; gap = (2.15 if style == "claw" else 2.25) / toes; fat = min((.285 if style == "claw" else .335) * (4 / toes) ** .8, .46)
+        if style == "paw" and s.rich: gap *= 1.16; fat *= .93
         s.use(mix(dark(low, .55), (.10, .075, .065), .5), SKIN, 0., 1); s.add(foot, Ball(g + V3(0, .14 * q, .62 * q), (.92 * q, .17 * q, .58 * q)), .03 * q, floor=True); s.detail.add(len(s.parts) - 1); s.use(low, s.surf)
         for k in range(toes):
-            u = k - mid; a = u * (.30 if style == "claw" else .13) * 4 / max(toes, 3); s.toe(foot, g + V3(u * gap * q, 0, (.72 - .07 * u * u) * q), V3(np.sin(a), 0, np.cos(a)), q, (1.72 if style == "claw" else 1.22) * (1 - .05 * u * u), style, fat, low, claw, cl)
+            u = k - mid; a = u * (.30 if style == "claw" else .20 if s.rich else .13) * 4 / max(toes, 3); s.toe(foot, g + V3(u * gap * q, 0, (.72 - .07 * u * u) * q), V3(np.sin(a), 0, np.cos(a)), q, (1.72 if style == "claw" else 1.50 if s.rich else 1.22) * (1 - .05 * u * u), style, fat, low, claw, cl)
         if toes > 2 and not s.o.get("squat"): s.toe(foot, g + V3(-.78 * q, 0, .12 * q), V3(-.80, 0, .55) if style == "claw" else V3(-.35, 0, 1.), q * .72, .95, style, fat * 1.05, low, claw, cl * .8, back=True)
         w = (1.1 + gap * mid + 1.1) * q; s.patch((max(g[0] - w, .004), -.012, g[2] - 1.5 * q), (g[0] + w, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), max(q * .042, .0026), 2200 if s.rich else 1300, 1.0 * q)
 

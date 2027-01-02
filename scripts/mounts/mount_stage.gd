@@ -299,13 +299,13 @@ func _place_camera() -> void:
 	var near := maxf(_tall * 0.30, 0.62) / half
 	var dist := lerpf(far, near, k)
 	# close by it looks at a hoof, the saddle or the face, and keeps it in view as it turns
-	var at := Vector3(0, _low * 0.8 + _tall * 0.5, 0)
+	var at := Vector3(0, _low * 0.8 + _tall * (0.66 if rig and rig._beast and rig._beast.poses._wings else 0.5), 0)
 	if _body:
 		at.y = (_body.global_transform * _body.get_aabb().get_center()).y - 0.25
 	var spot := _spot("foot").lerp(_spot("body"), clampf(_rise * 2.0, 0.0, 1.0)).lerp(_spot("head"), clampf(_rise * 2.0 - 1.0, 0.0, 1.0))
 	_eye = spot if _eye == Vector3.INF else _eye.lerp(spot, 0.12)
 	at = at.lerp(_eye, k)
-	_cam.position = at + Vector3(0, lerpf(_tall * (1.5 if _body else 0.24), _tall * lerpf(0.30, 0.04, _rise), k), dist)
+	_cam.position = at + Vector3(0, lerpf(_tall * (1.5 if _body else 0.13), _tall * lerpf(0.30, 0.04, _rise), k), dist)
 	_cam.look_at(at)
 	_cam.h_offset = aside * dist * half * wide * -2.0
 	_cam.v_offset = above * dist * half * -2.0
@@ -386,7 +386,7 @@ func _stand(m: Dictionary) -> void:
 		for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 			if mi.mesh and (_body == null or mi.get_aabb().size.length() > _body.get_aabb().size.length()):
 				_body = mi
-		_long *= 0.72
+		_long *= 0.95
 		_tall = 1.5
 	rig.position.z = -(box.position.z + box.size.z * 0.5)
 	_table.rotation.y = deg_to_rad(-128.0)

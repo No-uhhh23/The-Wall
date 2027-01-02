@@ -631,9 +631,9 @@ def swiftfang():
     for rows, bones, shade, kw in s.horns: hard(s, rows, bones, kw, V3(.10, .09, .085), V3(.24, .22, .20))
     ruffc = [V3(.36, .35, .34), V3(.52, .505, .48), V3(.27, .262, .262), V3(.44, .43, .41)]; tips = [V3(.60, .585, .56), silver, V3(.22, .22, .24), silver * 1.1]
     for i, (rows, bones, shade, kw) in enumerate(s.hairs):
-        if len(rows) == 4: continue                                         # not the long spines behind the legs: soft fur instead, below
+        if len(rows) == 4 and (i % 5 == 4 or r.random() < .25) and "tail" not in str(bones): continue
         b_ = str(bones); j = r.integers(4) if "neck" in b_ else r.integers(3); q0 = A(rows[0][:3])
-        rows = [tuple(q[:3]) + (q[3] * (1.0 if "tail" in b_ else .92),) for q in rows]
+        rows = [tuple(q[:3]) + (q[3] * (1.55 if "tail" in b_ else .92),) for q in rows]
         if "neck" in b_ and q0[1] > 1.36 - .0: rows = [rows[0]] + [tuple(A(q[:3]) + V3(0, .035, -.05) * k) + (q[3],) for k, q in enumerate(rows[1:], 1)]
         s.lock(rows, bones, ruffc[j], silver if "tail3" in b_ else tips[j], sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"))
     back = lambda p, n: (0, -.12, -1)                                       # everything on it lies the way the wind went

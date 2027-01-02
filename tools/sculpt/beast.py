@@ -131,9 +131,10 @@ class Beast(Animal):
         grows out of a fold of skin. q: size of the foot. style: 'claw' (a dragon's, long and jointed) or 'paw'."""
         d = unit(d); x = unit(np.cross(V3(0, 1, 0), d)); f = fat * q; at = lambda u, y: V3(b[0], 0, b[2]) + d * u * ln * q + V3(0, y * q, 0)
         if style == "claw": rows = [(-.22, .62, .30, .34), (.12, .76, .35, .36), (.34, .60, .26, .27), (.55, .60, .32, .33), (.74, .40, .24, .26), (.90, .35, .29, .30), (1.06, .27, .20, .20)]
+        elif s.rich: rows = [(-.35, .66, .30, .34), (.10, .80, .30, .32), (.34, .62, .25, .28), (.56, .66, .31, .33), (.78, .44, .25, .28), (.98, .36, .28, .30), (1.08, .30, .22, .24)]      # a great cat's: two knuckles each
         else: rows = [(-.35, .66, .34, .36), (.22, .76, .37, .36), (.52, .66, .33, .34), (.78, .46, .37, .38), (1.02, .33, .29, .30)]
         if back: rows = [(u, y * .78, w, r) for u, y, w, r in rows]
-        k = .075 * q; kind = s.kind; s.use(low, None, 0., 1); s.add(bone, L_([tuple(at(u, y)) + (w * f / .33, r * q, r * q) for u, y, w, r in rows]), k, floor=True)
+        k = (.042 if style == 'paw' and s.rich else .075) * q; kind = s.kind; s.use(low, None, 0., 1); s.add(bone, L_([tuple(at(u, y)) + (w * f / .33, r * q, r * q) for u, y, w, r in rows]), k, floor=True)
         tough = mix(dark(low, .55), (.10, .075, .065), .5); e = rows[-2]; n0 = len(s.parts)
         s.use(tough, SKIN); s.add(bone, Ball(at(e[0] - .04, .13), (.84 * f, .17 * q, .34 * q)), k * .6, floor=True)                     # the pad under its end
         if style == "claw": s.add(bone, Ball(at(.50, .22), (.70 * f, .20 * q, .26 * q)), k, floor=True)
@@ -179,7 +180,7 @@ class Beast(Animal):
                 along=np.zeros(len(p)) if along is None else A(along), open=np.broadcast_to(A(open_), (len(p),)), B=[{fix(k): v for k, v in bb(i).items()} for i in range(len(p))]))
 
     def tube(s, rows, bones, col, tip=None, kind=HORN, sides=7, n=10, flat=1., up=(0, 1, 0), ridge=0., **kw):
-        hair = kind == FUR and kw.get("surf", "extra" if s.d.get("plan") == "steed" else "hair") == "hair" and s.rich and not callable(bones)
+        hair = kind == FUR and kw.get("surf", "extra" if s.d.get("plan") == "steed" else "hair") == "hair" and s.rich and not callable(bones) and "ear" not in str(bones)
         if hair:                                                             # steed_hair.gdshader cuts it into single hairs: it stays broad, and they end one by one
             rows = A(rows).copy(); w = rows[:, 3].max(); rows[1:, 3] = np.maximum(rows[1:, 3], w * .62); rows[:, 3] *= 1.18; sides = 4 if sides < 6 or flat > 1 else 6; kind = HAIR; kw["surf"] = "hair"; s.meta["strands"] = True
         P, N, I, L = tube(rows, sides=sides, n=n, up=up, flat=flat)
