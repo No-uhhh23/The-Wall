@@ -9,13 +9,21 @@ const SILENT_MS := 20000      # no frame for this long: one line, then one every
 
 static var _thread: Thread
 static var _stop := false
+static var _next_trim := 0
 static var _frames := 0       # written by the main thread each frame (an int: no lock needed)
 
 
 static func start(tree: SceneTree) -> void:
 	if _thread != null:
 		return
-	tree.process_frame.connect(func() -> void: _frames += 1)
+	tree.process_frame.connect(func() -> void:
+		_frames += 1
+		# The store of drawing programs, saved too long by the engine: looked at on the main thread,
+		# and never behind a loading screen (Jan 2: the PC froze twice building the town while a
+		# thread of ours cut it; not proven to be the cause, but nothing of ours runs there now).
+		if not LoadingScreen.Pace.screen and Time.get_ticks_msec() >= _next_trim:
+			_next_trim = Time.get_ticks_msec() + 2000
+			PipelineStore.trim())
 	_thread = Thread.new()
 	_thread.start(_watch)
 
@@ -31,12 +39,8 @@ static func _watch() -> void:
 	var seen := -1
 	var since := Time.get_ticks_msec()
 	var told := 0
-	var looks := 0
 	while not _stop:
 		OS.delay_msec(500)
-		looks += 1
-		if looks % 4 == 0:
-			PipelineStore.trim()      # the store of drawing programs, saved too long by the engine
 		if _frames != seen:
 			if told > 0:
 				print("[main watch] frames again after %.0f s" % ((Time.get_ticks_msec() - since) / 1000.0))

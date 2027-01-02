@@ -12,7 +12,7 @@ extends RefCounted
 ## after a header saying 98,844,389, from a test that ended itself.
 ##
 ## A file of that kind is whole again once cut to its header's length (its checksum only covers that much).
-## So: while the game runs, MainWatch's thread looks every 2 s (trim()), and a file that is too long and
+## So: while the game is played (never behind a loading screen), the main thread looks every 2 s (trim()), and a file that is too long and
 ## has kept its length since the last look is cut to size there. Only a kill within those seconds slips
 ## through. (Until Jan 2 a hidden PowerShell did it after the game ended; on the PC it often could not be
 ## started at all, and virus scanners dislike games that start PowerShell.) Windows and Vulkan only.
@@ -41,7 +41,7 @@ static var _dir := ""          # set by guard(): trim() does nothing elsewhere
 static var _seen := {}          # file -> its length at the last look
 
 
-## From MainWatch's thread, every 2 s. Cuts a store that is too long once it has kept the same
+## From the main thread, every 2 s while no loading screen is up (MainWatch). Cuts a store that is too long once it has kept the same
 ## length for a whole look (the engine is not writing it); a save that begins meanwhile first
 ## empties the file, which the next look sees as short and leaves alone.
 static func trim() -> void:
