@@ -179,6 +179,8 @@ func _start_warm() -> void:
 
 
 func _exit_tree() -> void:
+	print("[closing] still out at exit: %s, reading %s, engine reads %s, town ahead %s" % [
+			Pace.out_now(), _reading(), Reads.under_way(), TownAhead.running()])
 	MainWatch.stop()
 	if _toys:
 		_toys.wait_to_finish()
@@ -1049,11 +1051,11 @@ func _notification(what: int) -> void:
 
 
 static var _quitting := false
-static var _last_word: Thread
-const LAST_WORD := 10000     # milliseconds; closing takes one to three seconds
-const WAIT_JOBS := 20000     # the most the hidden game waits for builders' jobs, in milliseconds
+# The most the hidden game waits for builders' jobs, in milliseconds. Short, as the process ends
+# itself after: every file a job writes is whole or not there (.part, then a rename; the town's
+# cache counts only with its "done" mark), so a job cut off costs its work, never a broken file.
+const WAIT_JOBS := 2500
 const WAIT_SHADERS := 5.0    # and for the engine's slow lane, in seconds
-const SOONER := 4000         # LAST_WORD when that lane didn't empty: the engine would hardly get to its end
 
 
 ## Closes the game. The window goes at once and the mouse is free, whatever is still to be
@@ -1082,23 +1084,36 @@ static func quit_safely(tree: SceneTree) -> void:
 	# finds a task there which it may not take yet is never counted as done, and the engine waits
 	# for it for good (WorkerThreadPool::_handle_runlevel, 4.8). So draw no more, which would ask
 	# for new ones, and leave once a task put in last has had its turn. Not for long: what is
-	# left then is LAST_WORD's.
+	# left then ends with the process.
 	RenderingServer.render_loop_enabled = false
 	await Pace.shaders_compiled(WAIT_SHADERS)
 	var t2 := Time.get_ticks_msec()
 	print("[closing] waited %d ms for jobs, %d ms for shaders" % [t1 - t0, t2 - t1])
-	var last := LAST_WORD if t2 - t1 < WAIT_SHADERS * 1000.0 else SOONER
-	# The save is written first thing as the tree closes. Should the engine never get to its end, this ends it.
-	_last_word = Thread.new()
-	_last_word.start(func() -> void:
-		OS.delay_msec(last)
-		# never in the middle of writing the store of pipelines: cut short, the next start throws it away
-		for i in 100:
-			if not PipelineStore.being_written():
-				break
-			OS.delay_msec(200)
-		OS.kill(OS.get_process_id()))
-	tree.quit()
+	# What the game keeps goes to disk here, and then the process ends itself: the engine's own
+	# taking down of a whole town took over 10 s on the PC, and every close from the town crashed
+	# (Jan 2: a timer thread of ours woke after the scripts were gone). TownAhead ends the same way.
+	# The old way ran what hangs on the scene leaving; only the clock stored anything there
+	# (GameClock puts the time of day into the save on tree_exiting).
+	if not tree.root.find_children("*", "GameMenu", true, false).is_empty():
+		var clock := tree.root.get_node_or_null(^"GameClock")
+		if clock and clock.has_method("store"):
+			clock.store()
+		PlayerData.save()
+	SaveGame.finish()
+	var together := tree.root.get_node_or_null(^"Together")
+	if together and together.has_method("close"):
+		together.close()
+	# The store of drawing programs must be whole: never ended in the middle of writing it, and
+	# cut to size if the engine saved it too long (two looks, the second cuts).
+	for i in 100:
+		if not PipelineStore.being_written():
+			break
+		OS.delay_msec(200)
+	PipelineStore.trim()
+	OS.delay_msec(150)
+	PipelineStore.trim()
+	print("[closing] saved; the game ends here, %d ms after closing began" % (Time.get_ticks_msec() - t0))
+	OS.kill(OS.get_process_id())
 
 
 ## The window goes, the sound stops, the mouse is let go, and nothing in the world can hurt you any more.
