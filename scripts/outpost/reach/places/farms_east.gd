@@ -21,15 +21,16 @@ const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
 const HomeBits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
-## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field)
+## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field).
+## "reaped": the corner that is in already, [side, end, metres]; "lean": how much of one long side is missing at its far end, a share of the field
 const SOWN := [
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34}, "rib", 1.5, [1, -0.62, 2.9]],
-	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, 0.30, 2.4]],
-	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.08}, "rib", 1.6, [0, 0.55, 2.9]],
-	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, -0.35, 2.3]],
-	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.06}, "rib", 1.7, [0, 0.50, 3.0]],
-	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10}, "rib", 1.5, [0, 0.45, 2.8]],
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34}, "wattle", 1.2, [0, -0.30, 2.4]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
+	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12}, "rib", 1.6, [0, 0.55, 2.9]],
+	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
+	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.08, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.15}, "rib", 1.5, [0, 0.45, 2.8]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
@@ -77,6 +78,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	for e: Array in _plots(k):
 		Farm.field_soil(tm, h, e[1])
 		Crops.meshes(e[0])
+		Crops.stubs(e[0])
 		if e[0] == "sailleaf":
 			Farm.masts(tm, h, e[1])
 		var how: Array = SOWN[e[2]]
@@ -97,11 +99,13 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	for e: Array in _later[k]:
 		Crops.meshes(e[0])
 	tm.weather(false)
+	HomeBits.handle(tm)      # the inner boards of the cabins
+	HomeBits.handle(_rooms[k])
 
 
 static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
-		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
+		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 160.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0])}, 77 + k)
 	_later.erase(k)

@@ -165,6 +165,17 @@ func _paint(name: String) -> void:
 				n += 1
 				var p := a.lerp(b, float(j) / steps) + Vector2(0.28 * sin(n * 0.9), 0.28 * sin(n * 1.3 + 1.0))
 				stamp.call(ReachPlaces.at(e[0]) + p, 0.82 + 0.20 * (n % 3), 0.74 + 0.10 * (n % 2))
+		if e[0].begins_with("farm_") and e != ReachPlaces.TRODDEN.filter(func(o: Array) -> bool: return o[0] == e[0])[1]:      # carts go to the field's gate
+			for k in on.size() - 1:
+				var a := ReachPlaces.at(e[0]) + (on[k] as Vector2)
+				var b := ReachPlaces.at(e[0]) + (on[k + 1] as Vector2)
+				var along := (b - a).normalized()
+				for j in range(maxi(int(minf(a.y, b.y) - S.BACK) - 4, 0), mini(int(maxf(a.y, b.y) - S.BACK) + 5, d)):
+					for i in range(maxi(int(minf(absf(a.x), absf(b.x)) - S.FROM) - 4, 0), mini(int(maxf(absf(a.x), absf(b.x)) - S.FROM) + 5, w)):
+						var rel := Vector2(side * (S.FROM + i), S.BACK + j) - a
+						if rel.dot(along) > -1.0 and rel.dot(along) < a.distance_to(b) + 1.0 and absf(rel.cross(along)) < 3.6:
+							off[(j * w + i) * 2] = clampi(roundi((0.5 + rel.cross(along) / 8.0) * 255.0), 0, 255)
+							off[(j * w + i) * 2 + 1] = 255
 		for q in 6:      # before a door or a gate many feet turn
 			stamp.call(ReachPlaces.at(e[0]) + (on[-1] as Vector2) + Vector2.from_angle(q * 2.4) * sqrt(float(q)) * 0.55, 0.9 + 0.2 * (q % 2), 0.8)
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
@@ -177,6 +188,28 @@ func _paint(name: String) -> void:
 		if ReachFolk.WALKS[i][0] != "" and ReachPlaces.at(ReachFolk.WALKS[i][0]).x * side > 0.0:
 			for p in ReachFolk.walk(i):
 				stamp.call(p, 0.6, 0.7)
+	# At the farms the turf comes back wherever nobody treads: the rim of a yard is eaten into, tufts stand in it, and bare spots lie outside.
+	var torn := FastNoiseLite.new()
+	torn.seed = 77
+	torn.frequency = 0.21
+	torn.fractal_octaves = 3
+	torn.fractal_gain = 0.75
+	for n: String in ReachPlaces.SPOTS:
+		var c := ReachPlaces.at(n)
+		if not n.begins_with("farm_") or c.x * side < 0.0:
+			continue
+		for j in range(maxi(int(c.y - S.BACK) - 46, 0), mini(int(c.y - S.BACK) + 46, d)):
+			for i in range(maxi(int(absf(c.x) - S.FROM) - 46, 0), mini(int(absf(c.x) - S.FROM) + 46, w)):
+				var p := Vector2(side * (S.FROM + i), S.BACK + j)
+				if ReachPlaces.in_field(p, 2.0):
+					continue
+				var k := (j * w + i) * 4
+				var v := paint[k] / 255.0
+				var t := torn.get_noise_2d(p.x, p.y)
+				if v > 0.02:
+					v -= (1.0 - smoothstep(0.55, 0.95, v)) * 0.62 * smoothstep(0.02, 0.22, t) + 0.55 * smoothstep(0.26, 0.40, torn.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4))
+					v += (1.0 - v) * 0.5 * smoothstep(-0.05, -0.25, t) * smoothstep(0.10, 0.45, v)
+				paint[k] = clampi(roundi(v * 255.0), 0, 255)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RG8, off), S.LAND + name + "_lane.res", ResourceSaver.FLAG_COMPRESS)
 

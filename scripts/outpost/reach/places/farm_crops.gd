@@ -11,7 +11,7 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const SHADER := preload("res://art/shaders/farm_crops.gdshader")
 const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
-	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
+	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
 	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
@@ -21,7 +21,12 @@ const LOOK := {
 	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
 
-const FROM := {"gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
+const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
+
+## What is left standing when a crop is cut: variants of a handful of butts, in its own colours.
+static func stubs(kind: String) -> Array:
+	return meshes({"pennon": "butt_reed", "keelroot": "butt_hole", "liftgourd": "butt_peg", "sailleaf": "butt_peg"}[kind])
+
 
 static var _made := {}
 static var _mats := {}
@@ -406,6 +411,31 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					cord([p - Vector3(0, 0.016, 0), p + Vector3(0, 0.016, 0)], 0.019, 0.015, REED.lerp(HEM, 0.35), 5)
 				_flag(p, 0.42 * big, 0.062 * big * (1.35 if far else 1.0), 0.10 * p.y * p.y)
 		swing_by = Callable()
+
+	## The butts of cut reeds, a torn flag or two trodden in beside them.
+	func butt_reed(_kind: int) -> void:
+		for k in (3 if far else 5):
+			var a := k * 2.4 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.02, 0.09)
+			var tall := rng.randf_range(0.10, 0.24)
+			cord([d - Vector3(0, 0.03, 0), d * 1.2 + Vector3(0, tall, 0)], 0.013, 0.011, REED, 3 if far else 5)
+		if not far and rng.randf() < 0.7:
+			_flag(Vector3(rng.randf_range(0.1, 0.3), 0.045, rng.randf_range(-0.2, 0.2)), 0.26, 0.05, 0.0)
+
+	## Where a root was levered out: thrown earth and its withered top.
+	func butt_hole(_kind: int) -> void:
+		for k in (3 if far else 7):
+			var a := rng.randf() * TAU
+			var s := rng.randf_range(0.10, 0.24)
+			leaf(Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.05, 0.3) + Vector3(0, 0.03, 0), _out(a + rng.randfn(0, 0.8), 0.15), Vector3.UP, s, s * 0.24, Color(0.40, 0.33, 0.20, 0.0), 0.15, 0.2)
+
+	## The stump of a vine, its leaves dying back.
+	func butt_peg(_kind: int) -> void:
+		cord([Vector3(0, -0.03, 0), Vector3(0.01, 0.10, 0), Vector3(0.05, rng.randf_range(0.16, 0.30), 0.02)], 0.022, 0.014, Color(0.40, 0.36, 0.22, 0.0), 4 if far else 6)
+		for k in (2 if far else 5):
+			var a := k * 2.4 + rng.randf()
+			var s := rng.randf_range(0.16, 0.30)
+			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.05, _out(a, 0.2), Vector3.UP, s, s * 0.5, _green(0.1).lerp(Color(0.46, 0.34, 0.18, 0.0), rng.randf_range(0.4, 0.95)), 0.3, 0.3)
 
 	## Cut and furled: the reeds bound in three places, their flags hanging limp round them like colours on a still day.
 	func sheaf(_kind: int) -> void:

@@ -7,6 +7,19 @@ const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 const J := Kit.J
 const Stones := Kit.Stones
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+## What is kept indoors is as old as the house, only dry: every piece of clean wood is darkened by hands and smoke.
+const HANDLED := {"wood": "cabin_wood", "timber_fresh": "cabin_wood", "log": "cabin_wood", "wood_dark": "cabin_wood_dark", "timber": "cabin_wood_dark", "timber_old": "cabin_wood_dark"}
+static func handle(tm: TownMesh) -> void:
+	for key: String in HANDLED:
+		if not tm._surfaces.has(key):
+			continue
+		var s := tm._surf(key)
+		var to := tm._surf(HANDLED[key])
+		for part: String in ["v", "n", "uv"]:
+			to[part].append_array(s[part])
+		tm._surfaces.erase(key)
+
+
 const CLAY := "wash_moss"      ## what the stones inside are bedded in
 const SOOT := "ancient_dark"
 

@@ -363,6 +363,8 @@ const WEATHERED := {
 	"weathered_new": {"core": Color(0.47, 0.36, 0.245), "silver": Color(0.52, 0.475, 0.40), "age": 0.6},      # put in a few winters ago
 	"house_wood": {"core": Color(0.40, 0.285, 0.18), "silver": Color(0.43, 0.34, 0.235), "algae": Color(0.17, 0.125, 0.085), "moss": Color(0.10, 0.075, 0.052), "age": 0.28},      # handled, scrubbed and smoked for three lifetimes (steading.gd)
 	"house_wood_dark": {"core": Color(0.24, 0.165, 0.11), "silver": Color(0.285, 0.215, 0.15), "algae": Color(0.11, 0.08, 0.055), "moss": Color(0.075, 0.055, 0.04), "age": 0.28},
+	"cabin_wood": {"core": Color(0.455, 0.38, 0.295), "silver": Color(0.52, 0.47, 0.395), "algae": Color(0.25, 0.20, 0.145), "moss": Color(0.16, 0.125, 0.09), "age": 0.29},      # the same in a home with windows (home_bits.gd)
+	"cabin_wood_dark": {"core": Color(0.33, 0.27, 0.21), "silver": Color(0.41, 0.365, 0.305), "algae": Color(0.18, 0.14, 0.10), "moss": Color(0.12, 0.09, 0.065), "age": 0.29},
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 

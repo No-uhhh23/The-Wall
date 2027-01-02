@@ -21,6 +21,7 @@ const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const CELL := 9.0          ## plants are drawn in squares of this size, each coarser as it is further off
 
 static var _soil := {}     ## seed -> the field's mesh, from the worker to the main thread
+static var _stubs := {}
 static var _where := {}    ## seed -> spots(), the same way
 static var _earth: ShaderMaterial
 
@@ -46,6 +47,9 @@ static func _inside(plot: Dictionary, p: Vector2) -> float:
 	var s := float(int(plot.seed) % 89)
 	var bx: float = plot.half.x - absf(p.x) + 0.35 * sin(p.y * 0.7 + s) + 0.22 * sin(p.y * 1.9 + s * 3.0)
 	var bz: float = plot.half.y - absf(p.y) + 0.45 * sin(p.x * 0.9 + s) + 0.25 * sin(p.x * 2.7 + s * 2.0)
+	var lean: float = plot.get("lean", 0.0)      # no side is as long as the other: one was never broken quite so far
+	if lean * p.x > 0.0:
+		bx -= absf(lean) * plot.half.x * smoothstep(-0.7, 1.0, p.y / float(plot.half.y))
 	var round_ := 3.4      # the beast is turned in a bow: no corners
 	var c := Vector2(maxf(round_ - bx, 0.0), maxf(round_ - bz, 0.0))
 	var edge := minf(bx, bz) if c.x <= 0.0 or c.y <= 0.0 else round_ - c.length()
@@ -147,6 +151,7 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 	var size: Vector2 = o.get("size", plot.get("size", Vector2(0.84, 1.16)))
 	var bald: float = plot.get("bald", 0.05)
 	var out: Array[Transform3D] = []
+	var stubs: Array[Transform3D] = []
 	for k in rows(plot):
 		var z: float = -plot.half.y + 0.7 + r.randf() * float(plot.step)
 		while z < plot.half.y - 0.6:
@@ -158,6 +163,13 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 			if _inside(plot, p) < 0.75 or r.randf() < bald + 0.5 * smoothstep(-0.12, -0.42, grown) or (plot.has("skip") and plot.skip.call(p)):
 				continue
 			var w := _in(plot, p)
+			if plot.has("reaped"):
+				var cut: Array = plot.reaped
+				var far := Vector2(x - float(cut[0]) * float(plot.half.x), at_z - float(cut[1]) * float(plot.half.y)).length()
+				if far + 5.0 * noise.get_noise_2d(x * 4.0, at_z * 4.0) < float(cut[2]) * 1.15:
+					if r.randf() < 0.94:
+						stubs.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), Vector3(w.x, h.call(w.x, w.y) + _furrow(plot, p, noise).x - 0.03, w.y)))
+						continue      # one or two were forgotten
 			var s := lerpf(size.x, size.y, r.randf()) * (1.0 + 0.35 * grown)
 			var yaw: float = plot.yaw + (r.randf() * TAU if turn >= 360.0 else deg_to_rad(r.randfn(0, turn)))
 			var laid := Vector2.ZERO      # where the wind has pushed a patch of them over
@@ -165,6 +177,8 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 				laid = Vector2(noise.get_noise_2d(x * 1.7 - 90.0, at_z * 1.7), noise.get_noise_2d(x * 1.7, at_z * 1.7 + 170.0)) * float(plot.laid)
 			out.append(Transform3D((Basis.from_euler(Vector3(r.randfn(0, 0.035) + laid.x, 0, r.randfn(0, 0.035) + laid.y)) * Basis(Vector3.UP, yaw)).scaled(Vector3(s, s * r.randf_range(0.92, 1.10), s)),
 				Vector3(w.x, h.call(w.x, w.y) + _furrow(plot, p, noise).x - 0.035, w.y)))
+	if not stubs.is_empty():
+		_stubs[plot.seed] = stubs
 	return out
 
 
@@ -177,6 +191,9 @@ static func plant(root: Node3D, plot: Dictionary, meshes: Array, see := 220.0, o
 	var at: Array = _where[plot.seed]
 	_where.erase(plot.seed)
 	set_out(root, at, meshes, see, o, int(plot.seed) + 5)
+	if _stubs.has(plot.seed) and o.has("stubs"):      # what was cut: butts in the rows, and what fell from the cart
+		set_out(root, _stubs[plot.seed], o.stubs, 70.0, {"mat": o.get("mat"), "from": 30.0}, int(plot.seed) + 6)
+		_stubs.erase(plot.seed)
 
 
 ## Stands the plants (or what was picked of them) where `at` says: [Transform3D, ...].

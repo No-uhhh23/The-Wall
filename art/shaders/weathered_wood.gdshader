@@ -84,8 +84,9 @@ void fragment() {
 	c = mix(c, algae * (0.55 + 0.75 * ridge), damp * 0.55 * age);
 	float tuft = smoothstep(0.60, 0.74, spot * 0.75 + up * 0.18 + low * 0.24 + (0.5 - ridge) * 0.35) * age;
 	c = mix(c, moss * (0.6 + 0.8 * sn_noise(v_w.xz * 60.0 + v_w.y * 47.0)), tuft * 0.85);
-	// lichen: pale crusts
-	float crust = smoothstep(0.62, 0.80, sn_noise(v_w.xz * 23.0 + v_w.y * vec2(19.0, 21.0) + 31.0) * 0.7 + r2 * 0.3) * smoothstep(0.5, 0.66, drift);
+	// lichen: pale crusts, out of doors only (laid flat on the face they grow on, or they smear into slanting streaks)
+	vec2 face = mix(mix(v_w.xy, v_w.zy, step(0.5, sideways)), v_w.xz, step(0.6, abs(v_wn.y)));
+	float crust = smoothstep(0.30, 0.50, age) * smoothstep(0.62, 0.80, sn_noise(face * 26.0 + 31.0) * 0.7 + r2 * 0.3) * smoothstep(0.5, 0.66, drift);
 	c = mix(c, vec3(0.33, 0.34, 0.25) * (0.7 + 0.5 * r2), crust * 0.5 * age * near);
 	// mud up from the ground
 	c = mix(c, mud * (0.65 + 0.55 * spot), smoothstep(0.35, 0.85, low * 0.95 + (spot - 0.5) * 0.7) * 0.85);

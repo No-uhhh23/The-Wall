@@ -670,10 +670,14 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 			var p := Vector3(x, y + 0.018, z + r.randfn(0, 0.012))
 			match kind:
 				0: W.jar(tm, p, "clay", r.randf_range(0.7, 0.95))
-				1: W.bottle(tm, p, ["glass_green", "glass_amber"][k % 2], 0.85)
+				1:
+					if k % 2:
+						W.jar(tm, p, "stone_dark", r.randf_range(0.5, 0.65), false)
+					else:
+						W.bottle(tm, p, "glass_green", 0.85)
 				2: W.cheese(tm, p, 0.10, k % 2 == 0)
 				3: W.jar(tm, p, "stone_warm", r.randf_range(0.6, 0.8), false)
-				4: W.goblet(tm, p, "clay")
+				4: tm.pot(["bowl", "jug", "planter"][(k + int(e[2])) % 3], p, seed_value + 590 + k, r.randf_range(0.30, 0.42))
 				_: W.round_loaf(tm, p, 0.62)
 			x += r.randf_range(0.20, 0.27)
 			k += 1
