@@ -556,7 +556,7 @@ static func get_mat(key: String) -> Material:
 			for e: Array in [["moss_low", -0.22], ["moss_most", 0.5], ["wander", 0.22], ["fineness", 1.5]]:
 				bm.set_shader_parameter(e[0], e[1])
 		if key == "bark_log":      # on firewood, under a roof since autumn
-			for e: Array in [["moss_low", -1.0], ["moss_most", 0.0], ["wander", 0.16], ["fineness", 2.6]]:
+			for e: Array in [["moss_low", -1.0], ["moss_most", 0.0], ["wander", 0.55], ["fineness", 2.0], ["furrow", Color(0.285, 0.232, 0.187)], ["plate_a", Color(0.40, 0.335, 0.27)], ["plate_b", Color(0.455, 0.395, 0.33)]]:
 				bm.set_shader_parameter(e[0], e[1])
 		if key == "bark_pale":
 			bm.set_shader_parameter("furrow", Color(0.27, 0.25, 0.23))

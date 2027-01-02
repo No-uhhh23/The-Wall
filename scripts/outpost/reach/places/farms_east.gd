@@ -185,7 +185,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 			var a: Vector3 = (rows[q][0] as Vector3).lerp(rows[q + 1][0], x - q)
 			var b: Vector3 = (rows[q][side[0]] as Vector3).lerp(rows[q + 1][side[0]], x - q)
 			var torn := 0.55 * sin(v * 17.0 + 2.5 * sin(u * 2.2 + ph)) + 0.45 * sin(v * 31.0 + u * 2.0 + ph * 3.0)
-			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.085 * torn + 0.05 * sin(u * 23.0 + v * 9.0 + ph) * sin(u * 7.0 + ph * 2.0)) * sin(v * PI))
+			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.085 * torn + 0.05 * sin(u * 23.0 + v * 9.0 + ph) * sin(u * 7.0 + ph * 2.0)) * sin(v * PI) * smoothstep(0.0, 0.07, u) * smoothstep(1.0, 0.93, u))
 	tm.aged = old
 	tm.pop()
 

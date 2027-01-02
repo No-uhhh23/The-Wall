@@ -39,6 +39,9 @@ void vertex() {
 	vec3 across = vec3(-plant_wind.y, 0.0, plant_wind.x);
 	vec3 n = NORMAL;
 	if (UV2.y > 0.0) {
+		float veer = (own - 3.1416) * 0.16;      // no two fly quite the same way
+		w = vec3(w.x * cos(veer) - w.z * sin(veer), 0.0, w.x * sin(veer) + w.z * cos(veer));
+		across = vec3(-w.z, 0.0, w.x);
 		// a ribbon: it runs out downwind from where it is tied, in waves that grow toward its end
 		float d = UV2.y;
 		float beat = d * 9.0 - t * (4.2 + 2.0 * g) + own + dot(foot.xz, w.xz) * 0.6;

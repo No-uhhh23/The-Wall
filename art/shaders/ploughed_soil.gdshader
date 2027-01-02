@@ -83,9 +83,10 @@ void fragment() {
 	float hz = (relief(p + vec2(0.0, e), near, q) - h) / e;
 	vec3 tilt = (VIEW_MATRIX * vec4(hx, 0.0, hz, 0.0)).xyz * 0.085 * mid;
 	NORMAL = normalize(NORMAL - clamp(tilt, vec3(-0.8), vec3(0.8)));
-	float wet = smoothstep(0.30, 0.72, sn_fbm(p * 0.23 + 40.0) * 0.75 + (1.0 - COLOR.r) * 0.42);
+	float torn = (sn_noise(p * 3.1 + 5.0) - 0.5) * 0.45 + (sn_noise(p * 11.0) - 0.5) * 0.40;      // earth falls in clods, not in soft bands
+	float wet = smoothstep(0.30, 0.72, sn_fbm(p * 0.23 + 40.0) * 0.75 + (1.0 - COLOR.r + torn) * 0.42);
 	vec3 c = mix(dry.rgb, damp.rgb, wet * 0.85);
-	c *= mix(0.62, 1.10, smoothstep(0.02, 0.75, COLOR.r + (h - 0.35) * 0.5));
+	c *= mix(0.62, 1.10, smoothstep(0.02, 0.75, COLOR.r + torn * 0.8 + (h - 0.35) * 0.5));
 	c *= mix(1.0, 0.46 + 0.86 * h, max(mid, 0.25));
 	c *= 0.84 + 0.32 * which;
 	c = mix(dry.rgb * vec3(1.16, 1.14, 1.10) * (0.72 + 0.50 * h), c, smoothstep(0.42, 1.0, COLOR.a + (h - 0.5) * 0.4));      // trodden into the headland
