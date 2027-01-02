@@ -252,6 +252,8 @@ static func _lay(root: Node3D, plot: Dictionary) -> void:
 	if _earth == null:
 		_earth = ShaderMaterial.new()
 		_earth.shader = preload("res://art/shaders/ploughed_soil.gdshader")
+		_earth.set_shader_parameter("shadow_tint", Color(0.56, 0.46, 0.44))      # as deep a shade as falls on the yard beside it
+		_earth.set_shader_parameter("shadow_fill", 0.34)
 	var all: ArrayMesh = _soil[plot.seed]
 	for k in all.get_meta_list():
 		var mi := MeshInstance3D.new()
@@ -559,7 +561,7 @@ static func _shell(tm: TownMesh, at_: Callable, nu: int, nv: int, mat: String, u
 			var e := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
 			var p := e.map(func(q: Array) -> Vector3: return at_.call(TAU * (q[0] % nu) / nu, float(q[1]) / nv))
 			var n := e.map(func(q: Array) -> Vector3: return nrm.call(TAU * (q[0] % nu) / nu, float(q[1]) / nv))
-			tm.quad(p[0], p[1], p[2], p[3], mat, e.map(func(q: Array) -> Vector2: return Vector2(uv.x * q[0] / nu, uv.y * q[1] / nv)), n)
+			tm.quad(p[0], p[1], p[2], p[3], mat, e.map(func(q: Array) -> Vector2: return Vector2(uv.x * q[0] / nu, -0.02 - uv.y * q[1] / nv)), n)
 
 
 ## A farm cart on two wheels, tipped on its shafts. load: func(tm, r) drawing into the bed (x -0.95..0.95, y 0.76 its floor, z -0.5..0.5).
@@ -648,6 +650,9 @@ static func trough(tm: TownMesh, at: Vector3, yaw: float, long: float, seed_valu
 static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int) -> void:
 	var r := J.dice(seed_value)
 	tm.push_at(at, yaw)
+	var had := {}
+	for key: String in ["hand_straw", "hand_straw_new"]:
+		had[key] = (tm._surf(key)["uv"] as PackedVector2Array).size()
 	var long := n * 0.62 + 0.2
 	for s: float in [-1.0, 1.0]:
 		for q in 2:
@@ -743,6 +748,11 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 			tm.blob(c + Vector3(0, high + 0.075, 0), Vector3(0.06, 0.03, 0.05), "boulder", 8, 5)
 		tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(long, 0.85, 0.45)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "straw")
+	for key: String in had:      # whole coils, not handfuls with an end (straw.gdshader cuts off what is past 1, nothing below 0)
+		var uv: PackedVector2Array = tm._surf(key)["uv"]
+		for q in range(had[key], uv.size()):
+			uv[q].y = -0.02 - absf(uv[q].y)
+		tm._surf(key)["uv"] = uv
 	tm.pop()
 
 

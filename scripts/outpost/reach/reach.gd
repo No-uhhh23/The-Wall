@@ -78,6 +78,8 @@ func build() -> void:
 		mat.set_shader_parameter("lane_tex", lane)
 		mat.set_shader_parameter("mask_rect", rect)
 		mat.set_shader_parameter("open_land", 1.0)
+		mat.set_shader_parameter("shadow_tint", Color(0.56, 0.46, 0.44))      # (the ploughed soil has the same)
+		mat.set_shader_parameter("shadow_fill", 0.34)
 		ground_mats.append(mat)
 		var grass := ShaderMaterial.new()
 		grass.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
