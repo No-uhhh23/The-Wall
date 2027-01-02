@@ -15,35 +15,53 @@ uniform float side = 9000.0;    // where the Wall's end comes round (none in the
 uniform sampler2D brink : filter_linear, repeat_disable;     // z of the edge from west to east, where it is no straight line
 uniform bool has_brink = false;
 
-const vec3 PAPER = vec3(0.86, 0.78, 0.62);
-const vec3 INK = vec3(0.25, 0.17, 0.12);
+uniform float grid = 1.0;       // metres between the heights' samples
+uniform float mpp = 0.3;        // metres a pixel
+uniform float ui = 1.0;         // pixels a unit of the pen
+uniform sampler2D stamps : filter_linear_mipmap, repeat_disable;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+float high(vec2 w, float lod) { return textureLod(heights, clamp((w - grid_pos) / grid_size, vec2(0.002), vec2(0.998)), lod).r; }
+#define GRID grid
+#include "ink_pen.gdshaderinc"
+
+// Grass, flowers and stones, sown thinner and larger as the sheet is seen from further off.
+float tufts(vec2 w, float cell, float show) {
+	vec2 q = w / cell, base = floor(q);
+	float ink = 0.0;
+	for (int j = 0; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 id = base + vec2(float(i), float(j));
+		if (hash(id + 19.7) > 0.17) continue;
+		vec2 c = id + 0.5 + (hash2(id) - 0.5) * 0.8;
+		vec2 p = vec2(q.x - c.x + 0.5, q.y - c.y + 0.94);
+		if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99) continue;
+		float n = floor(hash(id + 77.0) * 3.999) + 4.0;
+		ink = max(ink, textureLod(stamps, (vec2(n, 0.0) + p) / vec2(8.0, 12.0), max(log2(160.0 * mpp / cell) - 0.35, 0.0)).r);
+	}
+	return ink * show;
 }
-float rough(vec2 p) { return noise(p) * 0.55 + noise(p * 2.3 + 7.0) * 0.3 + noise(p * 5.1 + 3.0) * 0.15; }
-
-float high(vec2 w) { return textureLod(heights, clamp((w - grid_pos) / grid_size, vec2(0.002), vec2(0.998)), 0.0).r; }
 
 void fragment() {
 	vec2 w = rect_pos + UV * rect_size;
-	float m = rect_size.x * fwidth(UV.x);      // metres a pixel
-	const float e = 2.0;
-	float h = (high(w) * 2.0 + high(w + vec2(e, 0)) + high(w - vec2(e, 0)) + high(w + vec2(0, e)) + high(w - vec2(0, e))) / 6.0;
-	vec3 n = normalize(vec3(high(w - vec2(e, 0)) - high(w + vec2(e, 0)), 2.0 * e, high(w - vec2(0, e)) - high(w + vec2(0, e))));
+	float m = mpp;
+	float px = mpp * ui;
+	float e = max(2.0, grid);
+	float h = (high(w, 0.0) * 2.0 + high(w + vec2(e, 0), 0.0) + high(w - vec2(e, 0), 0.0) + high(w + vec2(0, e), 0.0) + high(w - vec2(0, e), 0.0)) / 6.0;
+	vec3 n = normalize(vec3(high(w - vec2(e, 0), 0.0) - high(w + vec2(e, 0), 0.0), 2.0 * e, high(w - vec2(0, e), 0.0) - high(w + vec2(0, e), 0.0)));
 	float shade = clamp(dot(n, normalize(vec3(-0.6, 0.75, -0.5))), 0.0, 1.0);
-	float blot = rough(w / 38.0);
-	vec3 c = mix(vec3(0.66, 0.66, 0.43), vec3(0.74, 0.70, 0.47), blot);
+	float blot = rough(w / 38.0) * 0.6 + rough(w / 7.0) * 0.4;
+	vec3 paper = PAPER * (0.93 + 0.10 * (rough(w / 260.0) - 0.3) + 0.05 * (blot - 0.5));
+	vec3 c = paper * mix(vec3(0.90, 0.95, 0.80), vec3(0.99, 0.98, 0.88), blot);
 	// the wood: darker the nearer it comes to the Wall
-	float wood = smoothstep(wood_z + 7.0, wood_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0);
-	c = mix(c, mix(vec3(0.50, 0.55, 0.36), vec3(0.36, 0.41, 0.31), smoothstep(wood_z, wall_z, w.y)), wood);
-	c *= 0.62 + 0.52 * shade;
-	// contour lines every two metres
-	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(length(vec2(dFdx(h), dFdy(h))) , 0.002);
-	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood));
+	float edge_z = has_brink ? wood_z : mix(wood_z, -232.0, smoothstep(200.0, 268.0, abs(w.x)));      // as it goes on beside the town
+	float wood = smoothstep(edge_z + 7.0, edge_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0);
+	c = mix(c, paper * mix(vec3(0.74, 0.82, 0.62), vec3(0.58, 0.66, 0.52), smoothstep(edge_z, wall_z, w.y)), wood);
+	c *= 0.66 + 0.48 * shade;
+	// strokes down the slopes, in sizes that double as you go closer
+	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
+	float ink = (turn < 1.0 ? strokes(w, near) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w, near * 2.0) * turn : 0.0);
+	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
+	ink = max(ink * 0.8, ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
+	c = mix(c, INK, ink * 0.85);
 	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
 	float end = has_brink ? 2236.0 - abs(w.x) + bite * 0.4 : 9000.0;      // the mountain's end
@@ -66,7 +84,7 @@ void fragment() {
 	rock = mix(rock, INK, 0.45 * hatch + 0.5 * (1.0 - smoothstep(0.03, 0.09, best.y - best.x)));
 	c = mix(c, c * 0.72, smoothstep(-9.0, 0.0, into) * step(into, 0.0));
 	c = mix(c, rock, smoothstep(-m, m, into));
-	c = mix(c, INK, 0.85 * (1.0 - smoothstep(1.0, 1.0 + 1.5 * m, abs(into))));
+	c = mix(c, INK, 0.85 * (over((abs(into) / px - 1.0) * ui)));
 	// the drop: a hatched edge that sinks into cloud
 	float past = w.y - (has_brink ? textureLod(brink, vec2(UV.x, 0.5), 0.0).r : cliff_z) + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
 	past = max(past, -end);
@@ -75,7 +93,6 @@ void fragment() {
 		vec3 cloud = mix(vec3(0.90, 0.86, 0.77), vec3(0.80, 0.77, 0.70), rough(w / vec2(46.0, 13.0)));
 		c = mix(mix(vec3(0.64, 0.55, 0.43), cloud, smoothstep(1.0, 17.0, past)), INK, strokes * 0.6);
 	}
-	c = mix(c, INK, 0.9 * (1.0 - smoothstep(0.8, 0.8 + 1.5 * m, abs(past))) * step(into, 0.0));
-	c = mix(c, PAPER * (0.5 + 0.65 * dot(c, vec3(0.299, 0.587, 0.114))), 0.22);
-	COLOR = vec4(c * (0.97 + 0.05 * hash(floor(w * 2.0))), 1.0);
+	c = mix(c, INK, 0.9 * (over((abs(past) / px - 0.9) * ui)) * step(into, 0.0));
+	COLOR = vec4(c * (0.972 + 0.05 * noise(FRAGCOORD.xy / vec2(3.1, 1.3) / ui)), 1.0);
 }

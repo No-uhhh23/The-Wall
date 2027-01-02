@@ -3,33 +3,36 @@ extends RefCounted
 const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Makes the pictures the Map tab draws on.
 ##
-## The Beyond: a painted survey of the land beyond the Wall, built from
-## BeyondWorldGen (hill shading, water, contour lines, parchment tone),
-## cached to user:// so it is only made once per world version.
-## The Outpost: drawn once from the town's own plan (town_chart.gd).
+## The Beyond: a survey of the land beyond the Wall, read from BeyondWorldGen (heights, colours, shores, woods) and
+## kept in user://, so it is only made once per world version. It is no picture: InkChart draws from it whatever
+## part of the sheet is looked at, as sharp as the screen.
+## The Outpost: drawn from the town's own plan (town_chart.gd).
 
 const BEYOND_RES := 1100             # pixels from west to east: about 10 m each
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
-const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
 const TownChart := preload("res://scripts/ui/menus/town_chart.gd")
 const ReachChart := preload("res://scripts/ui/menus/reach_chart.gd")
+const InkChart := preload("res://scripts/ui/menus/ink_chart.gd")
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
 ## The land beside the town, west and east, out past the mountain's ends. Laid over the town's own sheet.
 const SIDE_RECTS := [Rect2(-2270, -330, 2000, 410), Rect2(270, -330, 2000, 410)]
 const SIDE_PX := 1.3                # pixels a metre
 
-static var beyond_texture: Texture2D
+static var beyond_texture: Texture2D     # the land's colours; there once the whole chart is (InkChart draws it from `ink`)
+static var ink := {}                     # what the chart is drawn from: land, marks, kind, heights (Texture2D)
 static var beyond_regions: Array = []    # [{ name, xz }]
 static var life: Image                   # which land each cell belongs to, a byte each (Habitats.code_at)
 const LIFE_CELL := 3                     # pixels of the survey to a cell
-static var outpost_texture: Texture2D
+const HEIGHT_STEP := 4.0                 # metres between the chart's heights
+static var outpost_texture: Texture2D     # the corner map's picture of outpost_sheet
 static var side_textures: Array = []     # west, east; empty until capture_sides()
+static var outpost_sheet := {}           # what InkChart shows: {rect, mesh, ground: what its shader needs}
+static var side_sheets: Array = []
 static var _side_busy := false
 static var outpost_houses: Array = []    # TownChart.read()'s: where each house stands, what it is for
 static var _beyond_task := -1
-static var _beyond_image: Image
-static var _life_new: Image
-static var _beyond_regions_new: Array = []   # written by the worker, swapped in on the main thread
+static var _new := {}                    # written by the worker, swapped in on the main thread
+static var _rough := false               # drawn before the land itself was ever made: drawn again once it is
 
 
 static func beyond_rect() -> Rect2:
@@ -43,89 +46,71 @@ static func world_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r9.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r11.bin" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
-## Returns the Beyond chart, or null while it is still being drawn (call
-## again next frame). The first time ever it takes a few seconds on a worker
-## thread; after that it loads from user://.
+## Returns the Beyond chart, or null while it is still being drawn (call again next frame). Everything slow is a
+## worker's: the first time ever it surveys the land, after that it reads what it kept in user://.
 static func beyond() -> Texture2D:
-	if beyond_texture:
+	if beyond_texture and not (_rough and FileAccess.file_exists(BeyondWorldGen.cache_path())):
 		return beyond_texture
-	if FileAccess.file_exists(_cache_path()) and FileAccess.file_exists(_cache_path() + ".json") and FileAccess.file_exists(_cache_path() + ".life.png"):
-		life = Image.load_from_file(_cache_path() + ".life.png")
-		var img := Image.load_from_file(_cache_path())
-		var regions = JSON.parse_string(FileAccess.get_file_as_string(_cache_path() + ".json"))
-		if img and life and regions is Array:
-			life.convert(Image.FORMAT_L8)
-			beyond_regions = []
-			for r in regions:
-				beyond_regions.append({"name": r.name, "xz": Vector2(r.x, r.z)})
-			beyond_texture = ImageTexture.create_from_image(_ink_trails(img))
-			return beyond_texture
 	if _beyond_task == -1:
-		_beyond_task = PaceJobs.add_task(_draw_beyond, false, "Draw beyond map")
+		_beyond_task = PaceJobs.add_task(_survey, false, "Draw beyond map")
 	elif PaceJobs.task_done(_beyond_task):
 		PaceJobs.task_wait(_beyond_task)
 		_beyond_task = -1
-		if _beyond_image:
-			beyond_regions = _beyond_regions_new
-			_beyond_regions_new = []
-			_beyond_image.save_png(_cache_path())
-			life = _life_new
-			life.save_png(_cache_path() + ".life.png")
-			var out: Array = []
-			for r in beyond_regions:
-				out.append({"name": r.name, "x": r.xz.x, "z": r.xz.y})
-			var f := FileAccess.open(_cache_path() + ".json", FileAccess.WRITE)
-			if f:
-				f.store_string(JSON.stringify(out))
-			beyond_texture = ImageTexture.create_from_image(_ink_trails(_beyond_image))
-			_beyond_image = null
+		if not _new.is_empty():
+			life = _new.life
+			beyond_regions = _new.regions
+			_rough = _new.rough
+			ink = {}
+			for k: String in ["land", "marks", "kind", "heights"]:
+				ink[k] = ImageTexture.create_from_image(_new[k])
+			beyond_texture = ink.land
+			_new = {}
 	return beyond_texture
 
 
-## The trails (beyond_trails.gd), inked over the survey: dashes for the worn
-## roads, sparse dots for paths few still use. Done after loading, so a new
-## trail network never needs the survey painted again.
-static func _ink_trails(img: Image) -> Image:
-	var lines: Array = TRAILS.map_lines()
-	if lines.is_empty():
-		return img
-	img.resize(img.get_width() * TRAIL_SCALE, img.get_height() * TRAIL_SCALE, Image.INTERPOLATE_CUBIC)
-	var n := img.get_width()
-	var px := n / world_rect().size.x
-	var ink := Color(0.27, 0.14, 0.08)
-	var halo := Color(0.93, 0.85, 0.68)
-	for pass_i in 2:
-		for line in lines:
-			var pts: PackedVector2Array = line[0]
-			var road: bool = float(line[1]) > 0.6
-			var s := 0.0
-			for k in pts.size() - 1:
-				var len := pts[k].distance_to(pts[k + 1])
-				var steps := maxi(1, int(ceil(len * px / 0.6)))
-				for j in steps:
-					var t := float(j) / steps
-					var on := fmod(s + len * t, 30.0 if road else 26.0) < (19.0 if road else 7.0)
-					if not on:
-						continue
-					var p := (pts[k].lerp(pts[k + 1], t) - world_rect().position) * px
-					if pass_i == 0:
-						_dab(img, p, 2.1, halo, 0.12)
-					else:
-						_dab(img, p, 1.15 if road else 0.95, ink, 0.6)
-				s += len
-	return img
+static func _survey() -> void:
+	var path := _cache_path()
+	var kept := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD) if FileAccess.file_exists(path) else null
+	if kept:
+		var d: Variant = kept.get_var()
+		if d is Dictionary and d.has("heights"):
+			var out := {"regions": d.regions, "rough": false}
+			for k: String in ["land", "marks", "kind", "heights", "life"]:
+				out[k] = Image.create_from_data(d[k][0], d[k][1], d[k][2], d[k][3], d[k][4])
+			_new = out
+			return
+	_draw_beyond()
+	if _new.is_empty() or _new.rough:
+		return
+	for old: String in DirAccess.get_files_at("user://"):      # charts of a land that is no more
+		if old.begins_with("map_beyond_"):
+			DirAccess.remove_absolute("user://" + old)
+	var keep := {"regions": _new.regions}
+	for k: String in ["land", "marks", "kind", "heights", "life"]:
+		var i: Image = _new[k]
+		keep[k] = [i.get_width(), i.get_height(), i.has_mipmaps(), i.get_format(), i.get_data()]
+	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f:
+		f.store_var(keep)
 
 
-## A soft round dot.
-static func _dab(img: Image, p: Vector2, r: float, c: Color, a: float) -> void:
-	for y in range(maxi(0, int(p.y - r)), mini(img.get_height() - 1, int(p.y + r) + 1) + 1):
-		for x in range(maxi(0, int(p.x - r)), mini(img.get_width() - 1, int(p.x + r) + 1) + 1):
-			var k := clampf(r - Vector2(x + 0.5, y + 0.5).distance_to(p) + 0.5, 0.0, 1.0)
-			if k > 0.0:
-				img.set_pixel(x, y, img.get_pixel(x, y).lerp(c, k * a))
+## How likely a tree is in the land's own colours of this region, in the woods BeyondScatter plants (0..1).
+static func _wood(b: int, own: bool, c: FastNoiseLite, x: float, z: float, h: float) -> float:
+	if not own:
+		return 0.75 * smoothstep(0.08, 0.30, c.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
+	var n := c.get_noise_2d(x * 1.5 + 2300.0, z * 1.5)
+	match b:
+		BeyondWorldGen.Biome.DEEPWOOD: return 0.35 + 0.6 * smoothstep(-0.12, 0.16, n)
+		BeyondWorldGen.Biome.VALE: return 0.03 + 0.85 * smoothstep(0.02, 0.24, n)
+		BeyondWorldGen.Biome.HIGHLANDS: return 0.02 + 0.75 * smoothstep(0.08, 0.32, n)
+		BeyondWorldGen.Biome.FROSTPEAKS: return 0.8 * smoothstep(0.08, 0.32, n) * smoothstep(175.0, 95.0, h)
+		BeyondWorldGen.Biome.MIREFEN, BeyondWorldGen.Biome.EVERFALL: return 0.08 + 0.55 * smoothstep(-0.05, 0.25, n)
+		BeyondWorldGen.Biome.NIGHTFOLD: return 0.05 + 0.5 * smoothstep(0.0, 0.3, n)
+		BeyondWorldGen.Biome.SALTMIRROR, BeyondWorldGen.Biome.SHORE: return 0.22 * smoothstep(0.1, 0.35, n)
+	return 0.02 + 0.32 * smoothstep(0.02, 0.35, n)
 
 
 static func _draw_beyond() -> void:
@@ -182,10 +167,6 @@ static func _draw_beyond() -> void:
 			colors[zi * n + xi] = gc
 			if own and h > 2.0 and h < 300.0:
 				counts[((zi * G / n) * G + (xi * G / n)) * BeyondWorldGen.BIOMES + b] += 1
-	var img := Image.create(n, rows, false, Image.FORMAT_RGB8)
-	var light := Vector3(-0.6, 0.75, -0.5).normalized()
-	var paper := Color(0.86, 0.78, 0.62)
-	var ink := Color(0.25, 0.17, 0.12)
 	# Where the Wall's rock begins, for every column: spurs that reach out over the land, and coves between
 	# them. Never further back than the foot of the Wall, where the heights already climb it.
 	var brow := PackedFloat32Array()
@@ -194,65 +175,80 @@ static func _draw_beyond() -> void:
 		var x := sheet.position.x + (xi + 0.5) * step
 		var spur := 0.45 + gen._n_hills.get_noise_2d(x * 0.45, 1310.0) * 0.7 + gen._n_hills.get_noise_2d(x * 1.5, 1710.0) * 0.75
 		brow[xi] = BeyondWorldGen.HALF - 70.0 - maxf(spur, 0.0) * 130.0
+	# How far every spot is from the nearest shore, in cells: two sweeps.
+	var shore := PackedFloat32Array()
+	shore.resize(rows * n)
+	for i in rows * n:
+		var wet := heights[i] < 0.0 and from_rim[i] > 0.0
+		var by := (i % n > 0 and (heights[i - 1] < 0.0) != (heights[i] < 0.0)) or (i >= n and (heights[i - n] < 0.0) != (heights[i] < 0.0))
+		shore[i] = 0.5 if by and (wet or from_rim[i] > 0.0) else 60.0
+	for turn in 2:
+		for zi in range(1, rows - 1):
+			var z0 := (zi if turn == 0 else rows - 1 - zi) * n
+			var back := -n if turn == 0 else n
+			var side := -1 if turn == 0 else 1
+			for xi in range(1, n - 1):
+				var i := z0 + (xi if turn == 0 else n - 1 - xi)
+				shore[i] = minf(shore[i], minf(minf(shore[i + side], shore[i + back]) + 1.0, minf(shore[i + back - 1], shore[i + back + 1]) + 1.414))
+	var on_trail := PackedByteArray()
+	on_trail.resize(rows * n)
+	for line in TRAILS.map_lines():
+		var pts: PackedVector2Array = line[0]
+		for p in pts:
+			var at := (p - sheet.position) / step
+			var i := int(at.y) * n + int(at.x)
+			if i >= 0 and i < rows * n:
+				on_trail[i] = 1
+	var groves := FastNoiseLite.new()      # BeyondScatter's own
+	groves.seed = BeyondWorldGen.SEED + 78
+	groves.frequency = 1.0 / 180.0
+	var land := PackedByteArray()
+	land.resize(rows * n * 4)
+	var marks := PackedByteArray()
+	marks.resize(rows * n * 4)
 	for zi in rows:
+		var z := sheet.position.y + (zi + 0.5) * step
 		for xi in n:
 			var i := zi * n + xi
-			var h := heights[i]
-			var hl := heights[zi * n + maxi(xi - 1, 0)]
-			var hr := heights[zi * n + mini(xi + 1, n - 1)]
-			var hu := heights[maxi(zi - 1, 0) * n + xi]
-			var hd := heights[mini(zi + 1, rows - 1) * n + xi]
-			var nrm := Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
-			var shade := clampf(nrm.dot(light), 0.0, 1.0)
-			var c: Color = colors[i]
-			var edge := from_rim[i]
-			var wet := h < BeyondWorldGen.SEA_LEVEL and edge > 0.0
-			if wet:
-				var depth := clampf(-h / 30.0, 0.0, 1.0)
-				c = Color(0.42, 0.62, 0.64).lerp(Color(0.18, 0.32, 0.42), depth)
-				shade = 0.85
-			var slope := 1.0 - nrm.y
-			c = c.lerp(c.darkened(0.3), clampf(slope * 2.0, 0.0, 1.0))
-			c = c * (0.55 + 0.6 * shade)
-			# Paint it onto paper: desaturate a little and warm it.
-			var l := c.get_luminance()
-			c = c.lerp(Color(l, l, l), 0.25).lerp(paper * (0.55 + 0.6 * l), 0.3)
-			# Contour lines every 40 m, stronger every 200 m.
-			if h > BeyondWorldGen.SEA_LEVEL and edge > 0.0:
-				var band := floorf(h / 40.0)
-				if floorf(hl / 40.0) != band or floorf(hu / 40.0) != band:
-					var major := int(band) % 5 == 0
-					c = c.lerp(ink, 0.35 if major else 0.16)
-			# Shore line.
-			if edge > 6.0 and ((h < 0.0) != (hr < 0.0) or (h < 0.0) != (hd < 0.0)):
-				c = c.lerp(ink, 0.5)
-			var z := sheet.position.y + (zi + 0.5) * step
 			var x := sheet.position.x + (xi + 0.5) * step
+			var h := heights[i]
+			var dx := heights[zi * n + maxi(xi - 1, 0)] - heights[zi * n + mini(xi + 1, n - 1)]
+			var dz := heights[maxi(zi - 1, 0) * n + xi] - heights[mini(zi + 1, rows - 1) * n + xi]
+			var level := Vector3(dx, 2.0 * step, dz).normalized().y
+			var edge := from_rim[i]
 			if zi % LIFE_CELL == 1 and xi % LIFE_CELL == 1 and xi / LIFE_CELL < lw and zi / LIFE_CELL < rows / LIFE_CELL:
-				lives[zi / LIFE_CELL * lw + xi / LIFE_CELL] = Habitats.code_at(gen, x, z, h, kinds[i], nrm.y, edge)
-			# The Wall itself closes the south: a band of dark rock, ragged on both sides.
+				lives[zi / LIFE_CELL * lw + xi / LIFE_CELL] = Habitats.code_at(gen, x, z, h, kinds[i], level, edge)
 			var into := z - brow[xi]
-			if into > 0.0 and edge > 0.0:
-				var crag := 0.5 + 0.5 * gen._n_hills.get_noise_2d(x * 3.0, z * 1.2)
-				c = c.lerp(Color(0.33, 0.27, 0.25).lerp(Color(0.52, 0.45, 0.39), crag), smoothstep(-step, step, into))
-				if into < step * 1.3 or z < maxf(brow[maxi(xi - 1, 0)], brow[mini(xi + 1, n - 1)]):
-					c = c.lerp(ink, 0.7)
-			elif into > -70.0 and edge > 0.0:
-				# its scree and its shadow lie on the land below
-				var strewn := smoothstep(-70.0, 0.0, into + 40.0 * gen._n_hills.get_noise_2d(x * 5.0, z * 5.0))
-				c = c.lerp(Color(0.36, 0.31, 0.26), strewn * 0.55)
-			var past := maxf(-edge, z - BeyondWorldGen.HALF - 130.0 - 90.0 * gen._n_hills.get_noise_2d(x * 1.6, 77.0))
-			if past > 0.0:
-				# Off the mountain: hatched cliffs that sink into cloud.
-				var turn := atan2(z + BeyondWorldGen.HALF, x) * 260.0
-				var hatch := smoothstep(0.1, 0.8, sin(turn + sin(turn * 0.23) * 2.0)) * smoothstep(150.0, 20.0, past)
-				c = c.lerp(ink, hatch * 0.45)
-				var puff := gen._n_hills.get_noise_2d(x * 0.5, z * 1.1)
-				var cloud := Color(0.90, 0.86, 0.77).darkened(clampf(puff * 0.22, -0.05, 0.14))
-				c = c.lerp(cloud, smoothstep(10.0, 210.0, past + puff * 60.0))
-				if past < step * 1.3:
-					c = c.lerp(ink, 0.6)
-			img.set_pixel(xi, zi, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
+			var wet := h < BeyondWorldGen.SEA_LEVEL and edge > 0.0
+			var wood := 0.0
+			var open := 0.0
+			if not wet and edge > 25.0 and into < -20.0 and on_trail[i] == 0 and shore[i] > 0.9:
+				open = smoothstep(0.86, 0.95, level)
+				wood = _wood(kinds[i], BeyondWorldGen.inside(x, z), groves, x, z, h) * smoothstep(0.72, 0.86, level)
+			var c: Color = colors[i]
+			var o := i * 4
+			land[o] = clampi(int(c.r * 255.0), 0, 255)
+			land[o + 1] = clampi(int(c.g * 255.0), 0, 255)
+			land[o + 2] = clampi(int(c.b * 255.0), 0, 255)
+			land[o + 3] = clampi(int(128.0 + edge / 4.0), 0, 255)
+			marks[o] = clampi(int(128.0 + sqrt(shore[i] * step) * (-6.0 if wet else 6.0)), 0, 255)
+			marks[o + 1] = clampi(int(wood * 255.0), 0, 255)
+			marks[o + 2] = clampi(int(128.0 + into * 0.5), 0, 255)
+			marks[o + 3] = clampi(int(open * 255.0), 0, 255)
+	# The heights themselves, as fine as the land is drawn: the squares' own laid into the rim's.
+	var high: Image
+	var wide := Vector2i(sheet.size / HEIGHT_STEP)
+	if use_cache:
+		high = Image.create_from_data(gen.rim.width, gen.rim.rows, false, Image.FORMAT_RF, gen.rim.heights.to_byte_array())
+		high.resize(gen.rim.width * 2, gen.rim.rows * 2, Image.INTERPOLATE_BILINEAR)
+		high.crop(wide.x, wide.y)
+		var own := Image.create_from_data(BeyondWorldGen.SIZE, BeyondWorldGen.ROWS, false, Image.FORMAT_RF, gen.heights.to_byte_array())
+		high.blit_rect(own, Rect2i(Vector2i.ZERO, own.get_size()), Vector2i((beyond_rect().position - sheet.position) / HEIGHT_STEP))
+	else:
+		high = Image.create_from_data(n, rows, false, Image.FORMAT_RF, heights.to_byte_array())
+		high.resize(wide.x, wide.y, Image.INTERPOLATE_BILINEAR)
+	high.convert(Image.FORMAT_RH)
+	high.generate_mipmaps()
 	var regions: Array = []
 	var cell := sheet.size.x / G
 	for b in BeyondWorldGen.BIOMES:
@@ -276,9 +272,11 @@ static func _draw_beyond() -> void:
 		regions.append({"name": l[0], "xz": l[1]})
 	# The map tab reads beyond_regions every frame: replacing it from this
 	# worker could free the array under it. beyond() swaps it in instead.
-	_beyond_regions_new = regions
-	_life_new = Image.create_from_data(lw, rows / LIFE_CELL, false, Image.FORMAT_L8, lives)
-	_beyond_image = img
+	_new = {"regions": regions, "rough": not use_cache, "heights": high,
+		"land": Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, land),
+		"marks": Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, marks),
+		"kind": Image.create_from_data(n, rows, false, Image.FORMAT_R8, kinds),
+		"life": Image.create_from_data(lw, rows / LIFE_CELL, false, Image.FORMAT_L8, lives)}
 
 
 static var _read_for := 0
@@ -299,13 +297,24 @@ static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
 	_read_for = outpost.get_instance_id()
 	var plan := TownChart.read(outpost)
 	outpost_houses = plan.houses
-	var sheet := TownChart.new()
-	sheet.setup(plan, OUTPOST_RECT, px_width / OUTPOST_RECT.size.x)
-	var img := await _print(host, sheet, Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x)))
+	outpost_sheet = await town_sheet(plan)
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return null
+	var img := await _print(host, outpost_sheet, Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x)))
 	if img == null:
 		return null
 	outpost_texture = ImageTexture.create_from_image(img)
 	return outpost_texture
+
+
+## The town's sheet from its plan (TownChart.read), drawn on a worker.
+static func town_sheet(plan: Dictionary) -> Dictionary:
+	var chart := TownChart.new()
+	chart.plan = plan
+	await PaceJobs.on_worker(chart.draw, "map: the town")
+	return {"rect": OUTPOST_RECT, "mesh": chart.pen.mesh(), "ground": {
+		"heights": ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, (plan.heights as PackedFloat32Array).to_byte_array())),
+		"grid_pos": Vector2(TownGround.X0, TownGround.Z0) - Vector2(0.5, 0.5), "grid_size": Vector2(TownGround.SX, TownGround.SZ), "grid": 1.0}}
 
 
 ## Draws the land beside the town, both sides. Nobody needs it before the map is opened or the town is left.
@@ -315,33 +324,43 @@ static func capture_sides(host: Node) -> void:
 			await host.get_tree().process_frame
 		return
 	_side_busy = true
-	var plans := [{}, {}]
+	var charts := [null, null]
 	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
 		for k in 2:
-			plans[k] = ReachChart.read_side(SIDE_RECTS[k], k * 2.0 - 1.0), "map: both sides")
+			charts[k] = ReachChart.new(ReachChart.read_side(SIDE_RECTS[k], k * 2.0 - 1.0), k * 2.0 - 1.0)
+			charts[k].draw(), "map: both sides")
 	var made: Array = []
+	var sheets: Array = []
 	for k in 2:
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			break
-		var sheet := ReachChart.new()
-		sheet.setup_side(plans[k], SIDE_RECTS[k], k * 2.0 - 1.0, SIDE_PX)
-		var img := await _print(host, sheet, Vector2i(SIDE_RECTS[k].size * SIDE_PX))
+		var p: Dictionary = charts[k].plan
+		var grid := ReachChart.STEP
+		sheets.append({"rect": SIDE_RECTS[k], "mesh": charts[k].pen.mesh(), "ground": {
+			"heights": ImageTexture.create_from_image(Image.create_from_data(p.w, p.d, false, Image.FORMAT_RF, (p.heights as PackedFloat32Array).to_byte_array())),
+			"grid_pos": SIDE_RECTS[k].position - Vector2.ONE * grid * 0.5, "grid_size": Vector2(p.w, p.d) * grid, "grid": grid,
+			"brink": ImageTexture.create_from_image(Image.create_from_data(1024, 1, false, Image.FORMAT_RF, (p.brink as PackedFloat32Array).to_byte_array())), "has_brink": true, "wood_z": -232.0}})
+		var img := await _print(host, sheets[k], Vector2i(SIDE_RECTS[k].size * SIDE_PX))
 		if img == null:
 			break
 		made.append(ImageTexture.create_from_image(img))
 	if made.size() == 2:
+		side_sheets = sheets
 		side_textures = made
 	_side_busy = false
 
 
-static func _print(host: Node, sheet: Control, px: Vector2i) -> Image:
+static func _print(host: Node, sheet: Dictionary, px: Vector2i) -> Image:
 	var vp := SubViewport.new()
 	vp.size = px
 	vp.disable_3d = true
 	vp.msaa_2d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	vp.add_child(sheet)
+	var k := px.x / (sheet.rect as Rect2).size.x
+	for n: CanvasItem in InkChart.lay_out(sheet, 1.0 / k, 1.0):
+		vp.add_child(n)
 	host.add_child(vp)
+	vp.canvas_transform = Transform2D(0.0, Vector2.ONE * k, 0.0, -(sheet.rect as Rect2).position * k)
 	# Two drawn frames; none are drawn headless or in the hidden window of a game that is closing.
 	var drawn := Engine.get_frames_drawn() + 2
 	while Engine.get_frames_drawn() < drawn:
