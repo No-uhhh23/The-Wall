@@ -527,7 +527,7 @@ static func _weaver(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, lai
 	W.boots(tm, Vector3(-0.44, 0.0, HZ - 0.26), 184.0)
 	W.broom(tm, Vector3(0.86, 0.0, -HZ + 0.20), 0.0, 8.0)
 	Kit.rope(tm, Vector3(LAMP.x, _roof(LAMP.z) + 0.0, LAMP.z), LAMP + Vector3(0, 0.34, 0), 0.0, 0.008, "rope", 3)
-	F.lantern(tm, LAMP, "lantern", 0.82)
+	Bits.lamp(tm, LAMP + Vector3(0, -0.06, 0), 0.62)
 
 
 static func _box_bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
@@ -537,7 +537,7 @@ static func _box_bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) ->
 	J.beam(tm, Vector3(x1, 0.27, -HZ + 0.06), Vector3(x1, 0.27, HZ - 0.06), 0.42, 0.045, "timber_old", seed_value + 1200, {"arris": 0.012, "up": Vector3.RIGHT})
 	for k in 3:      # three doors under it, each from a different cupboard
 		var z := -1.18 + k * 1.18
-		J.beam(tm, Vector3(x1 + 0.032, 0.11, z), Vector3(x1 + 0.032, 0.43, z), 0.86, 0.022, ["paint_cream", "timber_fresh", "wood"][k], seed_value + 1202 + k, {"arris": 0.010, "up": Vector3.RIGHT})
+		J.beam(tm, Vector3(x1 + 0.032, 0.11, z), Vector3(x1 + 0.032, 0.43, z), 0.86, 0.022, ["timber_old", "timber_fresh", "wood"][k], seed_value + 1202 + k, {"arris": 0.010, "up": Vector3.RIGHT})
 		for s: float in [-0.33, 0.33]:
 			J.beam(tm, Vector3(x1 + 0.050, 0.13, z + s), Vector3(x1 + 0.050, 0.41, z + s), 0.06, 0.016, "timber_old", seed_value + 1206 + k, {"arris": 0.005, "up": Vector3.RIGHT})
 		tm.blob(Vector3(x1 + 0.060, 0.30, z + 0.24), Vector3(0.022, 0.022, 0.022), "iron", 8, 6)
@@ -654,7 +654,7 @@ static func _bench(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, laid
 	W.candle(tm, Vector3(x - 0.16, 0.785, 0.62), 0.12)
 	W.round_loaf(tm, Vector3(x - 0.14, 0.785, 1.12), 0.7)
 	W.basket(tm, Vector3(x, 0.0, 0.20), "herbs", r, 1.1)
-	W.sack(tm, Vector3(x + 0.05, 0.0, -0.55), 30.0, "sackcloth", 0.85, true)
+	W.sack(tm, Vector3(x + 0.05, 0.0, -0.55), 30.0, "hessian", 0.85, true)
 	F.stool(tm, Vector3(x - 0.68, 0, -0.62))
 	for s: float in [-1.0, 1.0]:
 		J.cloth(tm, 14, 8, "cloth_rust" if s < 0.0 else "cloth_oat", 1, Vector2(0.42, 0.34), func(u: float, v: float) -> Vector3:      # short curtains, not a pair
@@ -774,7 +774,7 @@ static func _hammocks(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -
 			var c := v * 2.0 - 1.0
 			var open := pow(maxf(cos(s * PI * 0.5), 0.0), 0.45)
 			return Vector3(x + c * half * (0.18 + 0.82 * open), y - 0.44 * (1.0 - s * s) + (0.20 * c * c) * open + 0.010 * sin(u * 21.0 + v * 9.0) * open, s * 1.28)
-		J.sheet(tm, 26, 12, "sackcloth", Vector3.UP, Vector2(2.6, 0.9), bed, true)
+		J.sheet(tm, 26, 12, "hessian", Vector3.UP, Vector2(2.6, 0.9), bed, true)
 		for i in 7:      # the quilt
 			for j in 5:
 				var lift_ := r.randf_range(0.020, 0.030)
@@ -811,7 +811,7 @@ static func _board(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 			tm.blob(p - Vector3(0, 0.05, 0), Vector3(0.022, 0.022, 0.022), "rope", 7, 5)
 	tm.add_shape(TownMesh.box_shape(Vector3(1.16, 0.10, 0.74)), Transform3D(Basis(), at), "wood")
 	var y := at.y + 0.02
-	W.plate(tm, Vector3(at.x - 0.30, y, at.z + 0.12), "stew", r)
+	W.plate(tm, Vector3(at.x - 0.30, y, at.z + 0.12), "cheese", r)
 	W.plate(tm, Vector3(at.x + 0.32, y, at.z - 0.10), "bread", r)
 	W.jar(tm, Vector3(at.x + 0.02, y, at.z + 0.18), "clay", 0.72, false)
 	W.candle(tm, Vector3(at.x + 0.04, y, at.z - 0.14), 0.10)
@@ -850,7 +850,7 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 				[W.round_loaf.bind(tm, p, 0.62), W.bottle.bind(tm, p, "glass_green", 0.8), W.cheese.bind(tm, p, 0.085, true), W.goblet.bind(tm, p, "clay")][(k + seed_value) % 4].call()
 	for x: float in [1.24, 2.10]:
 		J.beam(tm, Vector3(x, 0.0, -HZ + 0.19), Vector3(x, 1.86, -HZ + 0.19), 0.25, 0.032, "timber_old", seed_value + 715 + int(x), {"arris": 0.008, "up": Vector3.RIGHT})
-	W.sack(tm, Vector3(1.50, 0.0, -HZ + 0.30), 15.0, "sackcloth", 0.85, true)
+	W.sack(tm, Vector3(1.50, 0.0, -HZ + 0.30), 15.0, "hessian", 0.85, true)
 	W.basket(tm, Vector3(1.88, 0.0, -HZ + 0.34), "yarn", r, 0.85)
 	F.chest(tm, Vector3(-1.72, 0.0, -1.48), 0.0)
 	W.cloak_on_peg(tm, Vector3(-0.34, 1.70, HZ - 0.08), 180.0, "cloth_deep_moss")
@@ -888,7 +888,7 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 		for k in 3:
 			_note(tm, laid, "cutleaf", Transform3D(Basis(Vector3.UP, 0.4 * k + 0.2).scaled(Vector3.ONE * 0.30), Vector3([-1.1, 0.95, 2.1][k], _roof(0.1) - 0.13, [0.35, -0.15, -0.9][k])))
 	Kit.rope(tm, Vector3(LAMP.x, _roof(LAMP.z) + 0.0, LAMP.z), LAMP + Vector3(0, 0.34, 0), 0.0, 0.008, "rope", 3)
-	F.lantern(tm, LAMP, "lantern", 0.82)
+	Bits.lamp(tm, LAMP, 0.74)
 
 
 # ---------------------------------------------------------------- the main thread's part

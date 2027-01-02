@@ -597,18 +597,18 @@ static func trough(tm: TownMesh, at: Vector3, yaw: float, long: float, seed_valu
 			for j in 10:
 				var p := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(func(e: Array) -> Vector3: return sec.call(e[1] / 10.0, lerpf(-l, l, e[0] / 12.0), inner))
 				var n := p.map(func(v: Vector3) -> Vector3: return (Vector3(0, 0.45 - v.y, -v.z) if inner else Vector3(0, v.y - 0.45, v.z)).normalized())
-				tm.quad(p[0], p[1], p[2], p[3], "timber_old", [], n)
+				tm.quad(p[0], p[1], p[2], p[3], "wood_dark", [], n)
 	for s: float in [-1.0, 1.0]:
 		for i in 12:      # its rim
 			var x0 := lerpf(-half, half, i / 12.0)
 			var x1 := lerpf(-half, half, (i + 1) / 12.0)
 			var a := 0.0 if s > 0.0 else 1.0
-			tm.quad(sec.call(a, x0, false), sec.call(a, x1, false), sec.call(a, x1, true), sec.call(a, x0, true), "timber_old", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+			tm.quad(sec.call(a, x0, false), sec.call(a, x1, false), sec.call(a, x1, true), sec.call(a, x0, true), "wood_dark", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		for j in 10:      # its ends, sawn
 			var o := Vector3(s, 0, 0)
-			tm.tri(sec.call(j / 10.0, s * half, false), sec.call((j + 1) / 10.0, s * half, false), Vector3(s * half, 0.45, 0), "timber_old", [], [o, o, o])
-			tm.tri(sec.call(j / 10.0, s * (half - 0.11), true), sec.call((j + 1) / 10.0, s * (half - 0.11), true), Vector3(s * (half - 0.11), 0.45, 0), "timber_old", [], [-o, -o, -o])
-		tm.quad(Vector3(s * half, 0.45, -0.25), Vector3(s * half, 0.45, 0.25), Vector3(s * (half - 0.11), 0.45, 0.18), Vector3(s * (half - 0.11), 0.45, -0.18), "timber_old", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+			tm.tri(sec.call(j / 10.0, s * half, false), sec.call((j + 1) / 10.0, s * half, false), Vector3(s * half, 0.45, 0), "wood_dark", [], [o, o, o])
+			tm.tri(sec.call(j / 10.0, s * (half - 0.11), true), sec.call((j + 1) / 10.0, s * (half - 0.11), true), Vector3(s * (half - 0.11), 0.45, 0), "wood_dark", [], [-o, -o, -o])
+		tm.quad(Vector3(s * half, 0.45, -0.25), Vector3(s * half, 0.45, 0.25), Vector3(s * (half - 0.11), 0.45, 0.18), Vector3(s * (half - 0.11), 0.45, -0.18), "wood_dark", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	var top := 0.385
 	tm.quad(Vector3(-half + 0.11, top, -0.165), Vector3(half - 0.11, top, -0.165), Vector3(half - 0.11, top, 0.165), Vector3(-half + 0.11, top, 0.165), "water" if fill == "water" else fill, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	tm.add_shape(TownMesh.box_shape(Vector3(long, 0.5, 0.5)), Transform3D(Basis(), Vector3(0, 0.25, 0)), "timber")

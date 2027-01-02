@@ -278,7 +278,7 @@ func _hire(i: int) -> void:
 		{"hair_style": rng.randi() % 5 if sex == "female" else [0, 2, 3, 5, 7, 9, 11, 12][rng.randi() % 8], "hair_color": hair, "skin": rng.randi() % 5,
 		"beard": rng.randi() % 3 if sex == "male" else 0, "height": rng.randf_range(0.94, 1.06)})
 	a.name = "Reach_%d" % i
-	a.set_meta("town_id", "market" if what == "carry" else "candlewake")
+	a.set_meta("town_id", ("stillreed" if walks and String(w[0]).begins_with("farm_") else "market") if what == "carry" else "candlewake")      # nobody grows apples at the farms
 	a.set_meta("wear", [])
 	var wool: Array = MOURNING if called in ["A Mourner", "A Pilgrim", "A Widow", "A Brother"] else WOOL
 	a.set_meta("garb", [garb, wool[rng.randi() % wool.size()]])

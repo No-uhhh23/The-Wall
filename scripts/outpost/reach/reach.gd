@@ -77,10 +77,11 @@ func build() -> void:
 		mat.set_shader_parameter("mask_tex", mask)
 		mat.set_shader_parameter("lane_tex", lane)
 		mat.set_shader_parameter("mask_rect", rect)
+		mat.set_shader_parameter("open_land", 1.0)
 		ground_mats.append(mat)
 		var grass := ShaderMaterial.new()
 		grass.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
-		for e: Array in [["mask_tex", mask], ["mask_rect", rect], ["far_share", 14.0 / 80.0], ["flex", 0.2], ["flex_height", 0.3], ["push_ground", 1.0]]:
+		for e: Array in [["mask_tex", mask], ["mask_rect", rect], ["far_share", 14.0 / 80.0], ["flex", 0.2], ["flex_height", 0.3], ["push_ground", 1.0], ["open_land", 1.0]]:
 			grass.set_shader_parameter(e[0], e[1])
 		grass_mats.append(grass)
 		for k in S.PIECES:

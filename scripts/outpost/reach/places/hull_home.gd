@@ -112,7 +112,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 		var turn := 0
 		while corner < _rail(-1.0) - 0.06:
 			var high := minf(r.randf_range(0.24, 0.32), _rail(-1.0) - 0.03 - corner)
-			Stones.block(tm, Vector3(BACK + 0.46, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.62 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
+			Stones.block(tm, Vector3(BACK + 0.50, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.50 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
 			corner += high
 			turn += 1
 		J.sheet(tm, 30, 4, Bits.CLAY, Vector3(0, 0, -s), Vector2(9.0, 1.4), func(u: float, v: float) -> Vector3:      # within, the stones lie in clay up to their faces; it closes the top of the wall too
@@ -211,7 +211,7 @@ static func _ship(tm: TownMesh, seed_value: int) -> void:
 				var b: Vector3 = skin.call(1.0, (k + 0.5) / 4.0 + r.randfn(0, 0.03), 0.075)
 				J.beam(tm, a, b, 0.16, 0.026, "timber_fresh" if k % 2 else "timber_old", seed_value + 170 + k, {"arris": 0.006, "up": Vector3(0, 0.6, 0.8 * s)})
 		else:
-			J.sheet(tm, 8, 7, "iron_rust" if e[3] == 1 else "sackcloth", Vector3(0, 0.6, 0.8 * s), Vector2(0.9, 0.7), func(u: float, v: float) -> Vector3:
+			J.sheet(tm, 8, 7, "iron_rust" if e[3] == 1 else "hessian", Vector3(0, 0.6, 0.8 * s), Vector2(0.9, 0.7), func(u: float, v: float) -> Vector3:
 				return skin.call(u + 0.03 * sin(v * 9.0), v + 0.03 * sin(u * 8.0), 0.062 + (0.010 if e[3] == 1 else 0.022) * sin(u * 13.0 + v * 5.0) * sin(v * 11.0)), true)
 			for k in 12:
 				var u := [(k % 4) / 3.0, 1.0 if k % 2 else 0.0][int(k >= 8)] as float
@@ -384,7 +384,7 @@ static func _chimney(tm: TownMesh, seed_value: int) -> void:
 	Stones.block(tm, Vector3(c.x, y + 0.26, c.y), Vector3(1.0, 0.09, 0.74), "stone_dark_cut", Vector3(1.5, 5, 2.0), 4, 0.10)
 	# tarred cloth tucked round its foot
 	for side: float in [-1.0, 1.0]:
-		J.sheet(tm, 10, 4, "sackcloth", Vector3(0, 1, -0.3), Vector2(1.3, 0.3), func(u: float, v: float) -> Vector3:
+		J.sheet(tm, 10, 4, "hessian", Vector3(0, 1, -0.3), Vector2(1.3, 0.3), func(u: float, v: float) -> Vector3:
 			var z := c.y + side * (0.42 + v * 0.14)
 			var x := c.x + (u - 0.5) * 1.35
 			return Vector3(x, under(x, z) + 0.14 - v * 0.05 + 0.02 * sin(u * 17.0), z), true)
@@ -613,7 +613,7 @@ static func _table(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	F.table(tm, at, 0.0, Vector2(1.25, 0.74), false, r)
 	var y := FLOOR + 0.80
 	tm.push_at(Vector3(at.x, y, at.z))
-	W.plate(tm, Vector3(-0.36, 0.0, 0.08), "stew", r)
+	W.plate(tm, Vector3(-0.36, 0.0, 0.08), "cheese", r)
 	W.plate(tm, Vector3(0.38, 0.0, -0.10), "bread", r)
 	W.round_loaf(tm, Vector3(0.02, 0.0, 0.14), 0.9)
 	W.jar(tm, Vector3(0.14, 0.0, -0.16), "clay", 0.8, false)
@@ -683,8 +683,8 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 			k += 1
 	# under them a chest, sacks, a basket, and the water
 	F.chest(tm, Vector3(-3.05, FLOOR, -1.42), 0.0)
-	W.sack(tm, Vector3(-2.22, FLOOR, -1.50), 20.0, "sackcloth", 0.95)
-	W.sack(tm, Vector3(-1.86, FLOOR, -1.60), 75.0, "sackcloth", 0.78, true)
+	W.sack(tm, Vector3(-2.22, FLOOR, -1.50), 20.0, "hessian", 0.95)
+	W.sack(tm, Vector3(-1.86, FLOOR, -1.60), 75.0, "hessian", 0.78, true)
 	W.boots(tm, Vector3(-3.62, FLOOR, -0.72), 74.0)
 	W.cloak_on_peg(tm, Vector3(-3.90, 1.74, -0.74), 90.0, "cloth_deep_rust")
 	# the other side, between table and bed: the wheel, wool, and mending in a basket
@@ -731,7 +731,7 @@ static func _hanging(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) ->
 	for q in 6:      # its floats: necks of gourds, sealed
 		tm.blob(at.call(0.08 + q * 0.168, 0.0), Vector3(0.045, 0.030, 0.030), "timber_fresh", 8, 6)
 	Kit.rope(tm, Vector3(LAMP.x, beam + 0.05, 0), Vector3(LAMP.x, LAMP.y + 0.36, 0), 0.0, 0.009, "rope", 3)
-	F.lantern(tm, LAMP, "lantern", 0.95)
+	Bits.lamp(tm, LAMP, 0.80)
 
 
 const LAMP := Vector3(-1.62, 2.18, 0.0)

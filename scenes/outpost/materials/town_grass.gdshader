@@ -12,6 +12,7 @@ render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 #include "res://art/shaders/include/turf_life.gdshaderinc"
 
+uniform float open_land = 0.0;      // as in town_ground.gdshader
 uniform sampler2D mask_tex : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 mask_rect = vec4(-272.0, -200.0, 544.0, 240.0);
 uniform vec4 grass_color : source_color = vec4(0.36, 0.41, 0.23, 1.0);
@@ -73,6 +74,7 @@ void vertex() {
 		if (!forest && m.r > 0.08 && m.r < 0.92 && max(m.g, max(m.b, m.a)) < 0.2) {      // a lane's edge: as town_ground.gdshader has it
 			float edge_n = sn_fbm(xz * 0.35) * 0.7 + sn_noise(xz * 2.2) * 0.3;
 			float into = m.r - 0.5 + (edge_n - 0.5) * 0.315 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
+			into += open_land * ((sn_noise(xz * 2.3 + 51.0) - 0.5) * 0.50 + (sn_noise(xz * 9.0 + 17.0) - 0.5) * 0.34);
 			clear = (1.0 - smoothstep(-0.10, 0.10, into + (fract(CUSTOM0.w * 7.31) - 0.42) * 0.46)) * mix(1.0, 0.55, smoothstep(-0.25, 0.15, into));      // thinner and lower, tufts of it well into the lane
 		}
 		// Short tufts push up between the paving stones, in patches of a street where few people tread.

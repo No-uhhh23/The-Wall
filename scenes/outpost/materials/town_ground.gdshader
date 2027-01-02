@@ -14,6 +14,7 @@ uniform sampler2D mask_tex : filter_linear, repeat_disable;
 // World rect the mask covers: (min x, min z, size x, size z).
 uniform vec4 mask_rect = vec4(-272.0, -200.0, 544.0, 240.0);
 // Where in a dirt lane this is: R = metres from its middle (0.5 + m / 8), G = how much of a lane it is (0 at crossings).
+uniform float open_land = 0.0;      // outside the town (1) bare earth thins out into the turf over metres, without a kerb. town_grass.gdshader too
 uniform sampler2D lane_tex : filter_linear, repeat_disable;
 uniform float stone_range = 44.0;   // cobbles.gd RANGE
 
@@ -132,8 +133,10 @@ void fragment() {
 	float lane_side = 1.0;
 	float tuft = 0.0;
 	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
+	if (earth_here && open_land > 0.0) lane_dirt = mix(lane_dirt, smoothstep(0.16, 0.86, m.r + (edge_n - 0.5) * 0.7 + (n2 - 0.5) * 0.3), open_land * 0.8);
 	if (earth_here) {
 		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
+		into += open_land * ((sn_noise(xz * 2.3 + 51.0) - 0.5) * 0.50 + (sn_noise(xz * 9.0 + 17.0) - 0.5) * 0.34);
 		earth_here = max(lane_dirt * (1.0 - near_e), step(-0.36, into) * near_e) > 0.0;
 	}
 	if (earth_here) {
@@ -192,7 +195,7 @@ void fragment() {
 	// trodden earth. (town_grass.gdshader does the same sum, so the blades thin out with it.)
 	float pool = 0.0;
 	into += (0.40 - hgt) * 0.42 + (tp_crumb(xz) - 0.5) * 0.22 * close;
-	float dirt = earth_here ? mix(lane_dirt, smoothstep(-0.09, 0.11, into), near_e) : 0.0;
+	float dirt = earth_here ? mix(lane_dirt, smoothstep(-0.09 - 0.14 * open_land, 0.11 + 0.20 * open_land, into), near_e) : 0.0;
 	hgt += 0.8 * near_e * smoothstep(0.02, 0.2, m.r);
 	if (dirt > 0.0) {
 		float near_d = 1.0 - smoothstep(7.0, 24.0, dist);
@@ -237,7 +240,7 @@ void fragment() {
 		}
 		dc = mix(dc, c, creep);
 		float lip = (1.0 - smoothstep(0.0, 0.34, into)) * near_e;      // dark with roots and rotted leaves
-		dc = mix(dc, dc * vec3(0.66, 0.63, 0.58), lip * 0.7);
+		dc = mix(dc, dc * vec3(0.66, 0.63, 0.58), lip * (0.7 - 0.5 * open_land));
 		c = mix(c, dc, dirt);
 		hgt = mix(hgt, stones, dirt);
 		c = mix(c, vec3(0.092, 0.072, 0.048), pool);

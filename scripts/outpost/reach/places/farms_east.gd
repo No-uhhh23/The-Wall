@@ -19,6 +19,7 @@ const Yard := preload("res://scripts/outpost/reach/places/yard_things.gd")
 const HullHome := preload("res://scripts/outpost/reach/places/hull_home.gd")
 const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
 const HomeBits := preload("res://scripts/outpost/reach/places/home_bits.gd")
+const Things := preload("res://scripts/outpost/reach/places/yard_things.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
 ## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field).
@@ -96,6 +97,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 				_note(k, w[0], w[1])
 	tm.weather()
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
+	_yard(tm, h, k)
 	for e: Array in _later[k]:
 		Crops.meshes(e[0])
 	tm.weather(false)
@@ -130,6 +132,49 @@ static func finish(root: Node3D, k: int) -> void:
 
 
 # ---------------------------------------------------------------- what they share
+
+## What lies about in every yard and is never cleared away: a chopping block and its wood, a wheel nobody has mended, a coil of rope.
+const YARD := [[Vector2(5.2, -17.6), Vector2(-2.6, -18.8)], [Vector2(5.6, -16.4), Vector2(-4.4, -15.4)], [Vector2(8.0, -12.8), Vector2(-5.2, -13.0)], [Vector2(3.4, -18.6), Vector2(6.4, -17.4)]]
+static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
+	var r := J.dice(4900 + k)
+	var c: Vector2 = YARD[k][0]
+	var at := _at(h, k, c.x, c.y)
+	tm.push_at(at, r.randf() * 360.0)
+	for q in 13:      # its rind, upright
+		var a := TAU * q / 13.0
+		var d := Vector3(cos(a), 0, sin(a))
+		J.beam(tm, d * 0.262 - Vector3(0, 0.08, 0), d * 0.215 + Vector3(0, 0.435 + r.randfn(0, 0.006), 0), 0.135, 0.05, "wood_dark" if q % 3 else "timber_old", 4915 + k * 20 + q, {"arris": 0.016, "up": d})
+	J.turned(tm, Vector3(0, 0.435, 0), [Vector2(0.232, 0.0), Vector2(0.222, 0.012), Vector2(0.12, 0.014), Vector2(0.0, 0.010)], 17, "log_end")
+	W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
+	for q in 13:      # split and left where it fell
+		var a := r.randf() * TAU
+		var d := r.randf_range(0.4, 1.25)
+		var p := Vector3(cos(a) * d, 0.05 + 0.06 * float(q % 3 == 0), sin(a) * d)
+		var b := r.randf() * TAU
+		var l := r.randf_range(0.17, 0.26)
+		J.beam(tm, p - Vector3(cos(b), 0, sin(b)) * l, p + Vector3(cos(b), r.randfn(0, 0.12), sin(b)) * l, r.randf_range(0.07, 0.13), r.randf_range(0.05, 0.09), "timber_fresh" if q % 3 else "timber_old", 4920 + k * 20 + q, {"arris": 0.012})
+	tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
+	tm.pop()
+	Things.chips(tm, at, 0.55, 46, 4930 + k)
+	c = YARD[k][1]
+	at = _at(h, k, c.x, c.y)
+	match k:
+		0:
+			W.rope_coil(tm, at, 0.34, 6)
+			W.bucket(tm, at + Vector3(0.8, 0, 0.3), false)
+		1:
+			F.barrel(tm, at, false)
+			W.rope_coil(tm, at + Vector3(1.0, 0, -0.5), 0.26, 4)
+		2:
+			W.basket(tm, at, "herbs", r, 1.3)
+			W.sack(tm, at + Vector3(0.7, 0, 0.25), 30.0, "hessian", 0.9)
+		3:
+			W.bucket(tm, at, false)
+			W.basket(tm, at + Vector3(0.7, 0, -0.3), "cloth", r, 1.2)
+	for q in 9:      # stones and sticks the plough or a boot turned up
+		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
+		Kit.limb(tm, [p, p + Vector3(r.randfn(0, 0.2), 0.03, r.randfn(0, 0.2)), p + Vector3(r.randfn(0, 0.45), 0.01, r.randfn(0, 0.45))], 0.016, 0.008, "timber_old", 4950 + k * 10 + q, 5, 0.1)
+
 
 ## Stones off the field, thrown on a heap at its corner year after year.
 static func _clearing(tm: TownMesh, h: Callable, at: Vector3, seed_value: int) -> void:
@@ -325,7 +370,7 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 	for e: Array in [[0.36, 0.415, 6], [0.68, 0.24, 5]]:      # in pairs of spars the roots lie as in a gutter, keel up
 		for q: int in e[2]:
 			for s: float in [-1.0, 1.0]:
-				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.45, 1.45, (q + 0.5) / e[2]) + r.randfn(0, 0.04), float(e[0]) + 0.050, s * float(e[1])), 90.0 + r.randfn(0, 3.0), r.randf_range(0.46, 0.58), Vector2(r.randfn(0, 4), r.randfn(0, 3))))
+				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.45, 1.45, (q + 0.5) / e[2]) + r.randfn(0, 0.07), float(e[0]) + r.randf_range(0.045, 0.07), s * float(e[1])), 90.0 + (180.0 if r.randf() < 0.45 else 0.0) + r.randfn(0, 14.0), r.randf_range(0.36, 0.60), Vector2(r.randfn(0, 15), r.randfn(0, 10))))
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.95, 1.1)), Transform3D(Basis(), Vector3(0, 0.48, 0)), "timber")
 	tm.pop()
 	for q in 26:      # and a heap as they came

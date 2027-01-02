@@ -34,6 +34,7 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 
 
 static func _goods(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i: int, r: RandomNumberGenerator, by: Callable, hand: float, high: bool) -> void:
+	var old_ := String(post[0]).begins_with("farm_")
 	match String(post[3]):
 		"hammer":
 			_toolbox(tm, by.call(1.0, 0.35), r)
@@ -55,19 +56,19 @@ static func _goods(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 			for k in 2:
 				var a: Vector3 = by.call(2.2, -0.3 + k * 0.33) + Vector3(0, 0.02, 0)      # bolts on their cores, the loose ends trailing
 				tm.push(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y + r.randfn(0, 0.09)).scaled(Vector3(1.35, 1.75, 1.75)), a))
-				W.cloth_roll(tm, Vector3.ZERO, 0.0, ["cloth_rust", "cloth_cream", "cloth_slate"][k], r.randf_range(0.66, 0.86))
+				W.cloth_roll(tm, Vector3.ZERO, 0.0, ["cloth_rust", "cloth_brown", "cloth_slate"][k], r.randf_range(0.66, 0.86))
 				tm.pop()
 			F.stool(tm, by.call(0.5, 1.2))
 		"stir":
 			F.crate(tm, by.call(1.5, 0.4), 0.6, 20.0)
 			W.bucket(tm, by.call(1.0, 1.0))
-			W.sack(tm, by.call(1.9, 1.1), 40.0)
+			W.sack(tm, by.call(1.9, 1.1), 40.0, "hessian" if old_ else "sackcloth")
 		"reach":
 			for k in 5:
 				if k % 2 and String(post[0]).begins_with("farm_"):
 					W.basket(tm, by.call(1.1 + 0.55 * (k % 3), 0.2 + 0.5 * (k / 3)), "herbs", r, 1.25)
 					continue
-				W.sack(tm, by.call(1.1 + 0.55 * (k % 3) + r.randfn(0, 0.05), 0.2 + 0.5 * (k / 3)), k * 47.0, "sackcloth", r.randf_range(0.78, 1.12), k == 1)
+				W.sack(tm, by.call(1.1 + 0.55 * (k % 3) + r.randfn(0, 0.05), 0.2 + 0.5 * (k / 3)), k * 47.0, "hessian" if old_ else "sackcloth", r.randf_range(0.78, 1.12), k == 1)
 		"sweep":
 			W.basket(tm, by.call(1.2, 0.9), "herbs", r, 1.3)
 			var heap: Vector3 = by.call(-0.9, -0.9)
