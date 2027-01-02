@@ -480,6 +480,8 @@ func _mind_keepers(delta: float, d: float) -> void:
 		if is_instance_valid(m) and not m.is_dead():
 			alive += 1
 			quiet = quiet and m.state in [Mob.State.IDLE, Mob.State.WANDER]
+			if m.target == player and m.state in [Mob.State.CHASE, Mob.State.ATTACK]:
+				PlayerCombatInput.giant_until = Engine.get_physics_frames() + 30
 	_again = _again + delta if alive == 1 and quiet and d > 60.0 else 0.0
 	if _again > 6.0:
 		_again = 0.0

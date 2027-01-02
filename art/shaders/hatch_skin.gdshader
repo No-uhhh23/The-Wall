@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
-uniform vec3 pale : source_color = vec3(0.80, 0.76, 0.73);
+uniform vec3 pale : source_color = vec3(0.84, 0.77, 0.69);
 uniform vec3 eye = vec3(0.0, 1000.0, 0.0);      // the head: what burns at the back of the hollows (both sides)
 uniform vec3 deep : source_color = vec3(0.10, 0.10, 0.17);
 uniform vec3 blush : source_color = vec3(0.34, 0.24, 0.32);
@@ -64,7 +64,7 @@ void fragment() {
 	float wet = smoothstep(0.40, 0.66, big * 0.6 + mid * 0.4);
 	ROUGHNESS = mix(0.66, 0.36, wet) + 0.12 * (pore - 0.5);
 	SPECULAR = 0.55;
-	AO = mix(0.25, 1.0, smoothstep(0.05, 0.7, cav));
+	AO = mix(0.10, 0.55, smoothstep(0.05, 0.7, cav));
 	AO_LIGHT_AFFECT = 0.5;
 	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
 	float near_ = exp(-distance(v_o, from) / reach);

@@ -73,7 +73,7 @@ func build(breathe: Callable) -> void:
 	_mesh(heart, _part("heart"), _heart_mat, Transform3D(Basis.from_scale(Vector3.ONE * 1.12)))
 	glow = OmniLight3D.new()
 	glow.light_color = Color(0.62, 0.78, 1.0)
-	glow.omni_range = 17.0
+	glow.omni_range = 24.0
 	glow.position = Vector3(0, 0, -0.9)
 	heart.add_child(glow)
 	await breathe.call()
@@ -259,7 +259,7 @@ func _pose(delta := 0.0) -> void:
 	_heart_mat.set_shader_parameter("beat", beat)
 	_heart_mat.set_shader_parameter("lit", lit)
 	_heart_mat.set_shader_parameter("dead", now("dead"))
-	glow.light_energy = lit * (2.2 + 1.3 * beat)
+	glow.light_energy = lit * (6.5 + 2.5 * beat)
 	glow.visible = lit > 0.03
 	for m in _mats:
 		m.set_shader_parameter("glow", lit * (0.55 + 0.45 * beat))

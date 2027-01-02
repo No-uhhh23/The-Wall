@@ -649,6 +649,7 @@ func _boom(at: Vector3, wide: float, strong: float) -> void:
 	MobFx.shells(fx, p, wide * 1.15, 4.0)
 	MobFx.heave(fx, p, wide * 0.62, Color(0.30, 0.29, 0.31), 4.5)
 	MobFx.dust_ring(fx, p, PALE, wide)
+	SpellArt.ground(fx, p, wide * 2.3, Color(0.8, 0.8, 0.82), 5.0, 0.9, 0.0)      # it cracks far out
 	MobFx.plume(fx, p, PALE, wide * 0.8, 3.0 + wide * 1.5, 0.7)
 	_shake_players(strong, 50.0)
 	CombatSounds.play("slam", p, {"pitch": 0.7, "volume_db": 5.0})

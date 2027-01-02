@@ -1434,6 +1434,7 @@ func _slam_at(centre: Vector3, radius: float, dmg: float, knock: float) -> void:
 		MobFx.shells(_fx_root(), _ground_point(centre), radius * float(def.breaks), 3.5)
 		MobFx.heave(_fx_root(), _ground_point(centre), radius * float(def.breaks) * 0.6, _dust_color(), 3.5)
 		MobFx.dust_ring(_fx_root(), _ground_point(centre), _dust_color(), radius * 0.6)
+		SpellArt.ground(_fx_root(), _ground_point(centre), radius * 1.5, Color(0.8, 0.8, 0.82), 4.0, 0.9, 0.0)
 	MobFx.shockwave(_fx_root(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
 	for t in _hostiles():
 		if _valid_target(t) and _flat(Combat.stand_in(t, centre) - centre).length() <= radius \
