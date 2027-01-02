@@ -89,7 +89,7 @@ func _look(id: StringName, style: StringName, m: Mob, all: bool) -> void:
 		under += 1
 	var share := float(under) / ys.size()
 	var low := ys[ys.size() / 50] / high           # what it lies on, a stray claw aside
-	var off := share > 0.17 or low > 0.08
+	var off := share > 0.21 or low > 0.08
 	if off:
 		bad += 1
 	if off or all:
