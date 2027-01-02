@@ -130,16 +130,10 @@ def aldervane(d):
             w = t0 + (t1 - t0) * t; k = abs(a_) / 2.; c = hue(w + r.normal() * .035) * (.92 - .22 * k) * r.uniform(.86, 1.08); q = ln(t) if callable(ln) else ln
             leaf_tile(s, p, n, unit(fl + V3(p[0], 0, 0) * .25 - V3(0, .45, 0) * k), q * r.uniform(.94, 1.08), q * wd, bone, c, light(hue(w - .20), .28), lift, 1.)
         return fn
-    dock = s.T[0]; rows_of(s, ("body",), [dock + V3(0, -.02, .02), V3(0, y, -.4 * bz), V3(0, y, .3 * bz), A0 + V3(0, .02, .16)], 17, 17, 1.95, lay(.72, .36, .205, .46))
+    dock = s.T[0]; z_ = P[:, 2]; w_ = np.interp(z_, [s.T[-1][2], dock[2], .3 * bz, bz], [1., .74, .44, .34]) + (s.noise(9., 4) - .5) * .12        # its own scales, a year's colours from the breast to the tail
+    yr = np.stack([np.interp(w_, [q[0] for q in year], [q[1][k] for q in year]) for k in range(3)], 1) * (.44 + .40 * s.noise(21., 8))[:, None]; m_ = (s.code // 16 == SCALE) * s.isin("body", "tail", "fl_u", "fr_u", "hl_u", "hr_u", "fl_l", "fr_l", "hl_l", "hr_l") * ss(-.55, .10, N[:, 1] + .4 * np.abs(N[:, 0])) * ss(K0[2][1] * .5, K0[1][1], P[:, 1] + (s.noise(8., 6) - .5) * .25)
+    s.C = s.C * (1 - m_[:, None]) + yr * m_[:, None]; s.shade(moss, ss(.72, .98, N[:, 1]) * s.isin("body") * .35)
     rows_of(s, ("neck", "neck2"), [A0 + V3(0, .02, .06), s.NB, m1, m2, s.P0 + V3(0, 0, -.03)], 21, 13, 2.05, lay(.38, .04, lambda t: .165 - .062 * t, .50), taper=lambda t: 1 - .30 * t)
-    rows_of(s, ("tail",), s.T[::-1], 27, 13, 2.2, lay(1.0, .74, lambda t: .075 + .105 * t, .50), taper=lambda t: .45 + .55 * t)
-    for q in ("fl_u", "fr_u", "hl_u", "hr_u"):                                            # and down the thighs, thinning out over the bark
-        sg = 1 if q[1] == "r" else -1; J = F0 if q[0] == "f" else K0; m = np.where(s.isin(q) & (P[:, 0] * sg > J[0][0] * .75))[0]; h1, h0 = J[0][1] + .02, J[1][1]
-        for row in range(6):
-            yy = h1 + (h0 - h1) * row / 5.
-            for k in range(5):
-                zz = lerp(J[0], J[1], row / 5.)[2] + (k - 2 + .5 * (row % 2)) * .070; o = m[np.argmin(np.abs(P[m, 1] - yy) + np.abs(P[m, 2] - zz) - .5 * np.abs(P[m, 0]))]
-                if np.hypot(P[o][1] - yy, P[o][2] - zz) < .06: w = (.42 if q[0] == "f" else .66) + .05 * row; leaf_tile(s, P[o], N[o], V3(0, -1, -.45), .150 - .012 * row, .066 - .005 * row, s.dom[o], hue(w + r.normal() * .03) * r.uniform(.84, 1.05), light(hue(w - .20), .28), .10, 1.)
     line = [s.NB, m1, m2, s.P0]
     # crest: tall leaves stood on edge down the spine, none where a rider sits
     def crest(p, h, bone, back=.7, c=None):
@@ -403,7 +397,7 @@ def plume(s, p, n, f, ln, w, bone, c, lift=.10, e=None, bars=0):
             P_.append(p + f * ln * (v - .22 - .06 * abs(u) * v) + x * u * w * wd[i] + n * (.006 + .22 * w * (1 - abs(u)) * (1 - v * .5) + lift * ln * v)); N_.append(unit(n + x * u * .45 - f * lift)); C_.append(mix(c * (.60 + .45 * v) * (1.2 if u == 0 else 1.), e, ss(.70, 1., v) * .8 if not bars else float(i % 2) * .7))
     for i in range(4):
         for j in range(2): k = i * 3 + j; I_ += [[k, k + 1, k + 3], [k + 1, k + 4, k + 3]]
-    s.mesh(P_, N_, I_, bone, c, SKIN, cols=np.clip(C_, 0, 1), open_=.95)
+    s.mesh(P_, N_, I_, bone, c, FEATHER, cols=np.clip(C_, 0, 1), along=A([v * ln for v in vs for _ in range(3)]), open_=A([0., .5, 1.] * 5))
 
 
 def clothe(s, n_, where, dm, flow, tint, ln=2.0, wd=.80, size=None, lift=.10, edge=None, bars=0):
@@ -427,8 +421,8 @@ class Plumed(Wing):
             for u in (-1, 0, 1): P.append(C0[i] + x * u * w + up * (off + .10 * wide * (1 - abs(u)))); N.append(unit(up + x * u * .35)); C.append(c * (1.18 if u == 0 else 1. if u > 0 else .88)); B.append(bones(v))
         I = [t for i in range(n - 1) for j in range(2) for t in ([i * 3 + j, i * 3 + j + 1, i * 3 + j + 3], [i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3])]; P, N = A(P), A(N)
         fl = np.cross(P[I[0][1]] - P[I[0][0]], P[I[0][2]] - P[I[0][0]]) @ N[0] < 0; I = [t[::-1] for t in I] if fl else I; f = lambda k: {q: w for q, w in B[k % len(B)].items() if w > .004} or {"body": 1}
-        b.mesh(P, N, I, f, C[0], SKIN, cols=np.clip(C, 0, 1), mirror=True, open_=1.)
-        if under: b.mesh(P - N * .003, -N, [t[::-1] for t in I], f, C[0], SKIN, cols=np.clip(A(C) * .9 + .06, 0, 1), mirror=True, open_=1.)
+        along = np.repeat(np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C0, axis=0), axis=1))]), 3); ac = A([0., .5, 1.] * n); b.mesh(P, N, I, f, C[0], FEATHER, cols=np.clip(C, 0, 1), mirror=True, along=along, open_=ac)
+        if under: b.mesh(P - N * .003, -N, [t[::-1] for t in I], f, C[0], FEATHER, cols=np.clip(A(C) * .9 + .06, 0, 1), mirror=True, along=along, open_=ac)
 
     def plumes(s, r, long, mid, small):
         """long(k, v), mid(k, v), small(k, v): the paint of flight feathers, coverts and the little ones on the arm."""
@@ -488,7 +482,7 @@ def griffin(d):
     def small(k, v): return mix(slate * .8, ash * .8, ss(.5, 1., v) * .5 + .2 * ((k * 29) % 5) / 5)
     wing.plumes(.050, long, mid, small)
     # lion: darker along the spine, pale below, a brindle one has to look for
-    s.shade(V3(.27, .165, .075), s.isin("body") * ss(.55, .98, N[:, 1]) * .55); s.stripes(V3(.30, .19, .09), 21., .35); s.shade(ash, s.isin("head", "jaw") * ss(a + .02 * sn, a - .10 * sn, (P - s.P0) @ s.fd) * 1.); s.shade(slate, s.isin("neck") * 1.); s.shade(foot_ * .62, s.isin("fl_f", "fr_f") * ss(.3, -.6, N[:, 1]) * .5)
+    s.shade(V3(.27, .165, .075), s.isin("body") * ss(.55, .98, N[:, 1]) * .55); s.stripes(V3(.30, .19, .09), 21., .35); s.shade(ash, s.isin("head", "jaw") * ss(a + .02 * sn, a - .10 * sn, (P - s.P0) @ s.fd) * 1.); s.shade(mix(slate, ash, .6), s.isin("neck") * 1.); s.shade(mix(white, ash, .5), np.maximum(s.isin("body") * ss(.02, .14, P[:, 2] / bz), s.isin("fl_u", "fr_u", "fl_l", "fr_l") * 1.)); s.shade(foot_ * .62, s.isin("fl_f", "fr_f") * ss(.3, -.6, N[:, 1]) * .5)
     # eagle: white breast, black collar, grey head; the feathers thin out into the lion's coat behind the shoulder
     front = lambda P: P[:, 2] / bz; z0 = lambda P: .18 + .14 * np.sin(P[:, 1] * 23 + P[:, 0] * 11)
     def tint(p):

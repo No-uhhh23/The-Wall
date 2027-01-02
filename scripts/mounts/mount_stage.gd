@@ -13,16 +13,16 @@ extends Node3D
 
 const DIR := "res://art/mounts/"
 const FADE := 0.8
-## cover = how much of the rock lies under grass, snow or sand, sun = colour of the key light, from = where it stands (degrees: height, round
+## grass = how thick it grows, cover = how much of the rock lies under grass, snow or sand, sun = colour of the key light, from = where it stands (degrees: height, round
 ## from the camera's right), fill = light of the sky, back = the light behind the
 ## animal that draws its outline, rock and top = the outcrop and what grows on
 ## it, air = the haze at its foot, mote = what drifts by (colour, way, size, how many).
 const SETS := {
-	"pony": {"cover": 0.95, "sun": Color(1.0, 0.90, 0.70), "from": Vector2(34, 30), "fill": Color(0.55, 0.64, 0.72), "back": Color(1.0, 0.86, 0.55),
+	"pony": {"grass": 1.0, "cover": 0.95, "sun": Color(1.0, 0.90, 0.70), "from": Vector2(34, 30), "fill": Color(0.55, 0.64, 0.72), "back": Color(1.0, 0.86, 0.55),
 		"rock": Color(0.34, 0.33, 0.28), "top": Color(0.20, 0.33, 0.08), "air": Color(0.62, 0.66, 0.45), "mote": [Color(1.0, 0.95, 0.7), Vector3(0.25, 0.05, 0), 0.030, 50]},
-	"courser": {"cover": 0.60, "sun": Color(1.0, 0.80, 0.62), "from": Vector2(28, 40), "fill": Color(0.60, 0.50, 0.66), "back": Color(1.0, 0.70, 0.52),
+	"courser": {"grass": 0.5, "cover": 0.60, "sun": Color(1.0, 0.80, 0.62), "from": Vector2(28, 40), "fill": Color(0.60, 0.50, 0.66), "back": Color(1.0, 0.70, 0.52),
 		"rock": Color(0.36, 0.28, 0.25), "top": Color(0.30, 0.30, 0.16), "air": Color(0.72, 0.52, 0.50), "mote": [Color(1.0, 0.82, 0.6), Vector3(0.3, 0.1, 0), 0.022, 50]},
-	"ram": {"cover": 0.55, "sun": Color(1.0, 0.95, 0.84), "from": Vector2(44, 35), "fill": Color(0.55, 0.62, 0.74), "back": Color(0.90, 0.95, 1.0),
+	"ram": {"grass": 0.7, "cover": 0.55, "sun": Color(1.0, 0.95, 0.84), "from": Vector2(44, 35), "fill": Color(0.55, 0.62, 0.74), "back": Color(0.90, 0.95, 1.0),
 		"rock": Color(0.35, 0.35, 0.36), "top": Color(0.29, 0.32, 0.14), "air": Color(0.66, 0.70, 0.76), "mote": [Color(1, 1, 1), Vector3(0.5, 0.02, 0), 0.020, 40]},
 	"destrier": {"cover": 0.25, "sun": Color(1.0, 0.62, 0.36), "from": Vector2(30, 30), "fill": Color(0.44, 0.34, 0.34), "back": Color(1.0, 0.36, 0.14),
 		"rock": Color(0.18, 0.15, 0.14), "top": Color(0.24, 0.16, 0.12), "air": Color(0.34, 0.15, 0.09), "mote": [Color(1.0, 0.42, 0.12), Vector3(0.3, 0.5, 0), 0.022, 110]},
@@ -30,9 +30,9 @@ const SETS := {
 		"rock": Color(0.26, 0.30, 0.35), "top": Color(0.72, 0.80, 0.90), "air": Color(0.20, 0.34, 0.40), "mote": [Color(0.9, 0.97, 1.0), Vector3(0.15, -0.35, 0), 0.022, 120]},
 	"cragback": {"cover": 0.85, "sun": Color(0.94, 0.98, 1.0), "from": Vector2(42, 35), "fill": Color(0.42, 0.60, 0.72), "back": Color(0.55, 0.90, 1.0),
 		"rock": Color(0.34, 0.42, 0.48), "top": Color(0.78, 0.88, 0.95), "air": Color(0.55, 0.74, 0.84), "mote": [Color(1, 1, 1), Vector3(0.4, -0.15, 0), 0.018, 90]},
-	"starfire": {"cover": 0.70, "sun": Color(0.80, 0.84, 1.0), "from": Vector2(44, 35), "fill": Color(0.36, 0.36, 0.62), "back": Color(0.66, 0.58, 1.0),
+	"starfire": {"grass": 0.6, "cover": 0.70, "sun": Color(0.80, 0.84, 1.0), "from": Vector2(44, 35), "fill": Color(0.36, 0.36, 0.62), "back": Color(0.66, 0.58, 1.0),
 		"rock": Color(0.20, 0.20, 0.30), "top": Color(0.24, 0.26, 0.42), "air": Color(0.16, 0.15, 0.34), "mote": [Color(0.8, 0.88, 1.0), Vector3(0.05, 0.14, 0), 0.030, 90]},
-	"griffin": {"cover": 0.80, "sun": Color(1.0, 0.95, 0.82), "from": Vector2(44, 32), "fill": Color(0.58, 0.68, 0.84), "back": Color(1.0, 0.96, 0.84),
+	"griffin": {"grass": 0.9, "cover": 0.80, "sun": Color(1.0, 0.95, 0.82), "from": Vector2(44, 32), "fill": Color(0.58, 0.68, 0.84), "back": Color(1.0, 0.96, 0.84),
 		"rock": Color(0.46, 0.43, 0.38), "top": Color(0.28, 0.38, 0.13), "air": Color(0.76, 0.82, 0.90), "mote": [Color(1, 1, 1), Vector3(0.6, 0.05, 0), 0.022, 40]},
 	"drake": {"cover": 0.15, "sun": Color(1.0, 0.78, 0.58), "from": Vector2(38, 32), "fill": Color(0.42, 0.31, 0.32), "back": Color(1.0, 0.40, 0.10),
 		"rock": Color(0.27, 0.22, 0.21), "top": Color(0.34, 0.22, 0.17), "air": Color(0.30, 0.10, 0.05), "mote": [Color(1.0, 0.42, 0.10), Vector3(0.2, 0.7, 0), 0.024, 140]},
@@ -44,7 +44,7 @@ const SETS := {
 		"rock": Color(0.42, 0.45, 0.52), "top": Color(0.84, 0.88, 0.95), "air": Color(0.80, 0.76, 0.84), "mote": [Color(1, 1, 1), Vector3(0.35, -0.25, 0), 0.020, 120]},
 	"azkar": {"cover": 0.90, "sun": Color(1.0, 0.72, 0.48), "from": Vector2(28, 32), "fill": Color(0.54, 0.38, 0.38), "back": Color(1.0, 0.45, 0.20),
 		"rock": Color(0.42, 0.22, 0.14), "top": Color(0.52, 0.30, 0.18), "air": Color(0.60, 0.26, 0.13), "mote": [Color(1.0, 0.72, 0.45), Vector3(0.9, 0.05, 0), 0.018, 110]},
-	"aldervane": {"cover": 0.95, "sun": Color(1.0, 0.88, 0.62), "from": Vector2(40, 32), "fill": Color(0.58, 0.50, 0.42), "back": Color(1.0, 0.72, 0.30),
+	"aldervane": {"grass": 0.8, "cover": 0.95, "sun": Color(1.0, 0.88, 0.62), "from": Vector2(40, 32), "fill": Color(0.58, 0.50, 0.42), "back": Color(1.0, 0.72, 0.30),
 		"rock": Color(0.32, 0.27, 0.21), "top": Color(0.40, 0.28, 0.08), "air": Color(0.62, 0.44, 0.20), "mote": [Color(1.0, 0.55, 0.15), Vector3(0.35, -0.3, 0), 0.040, 80]},
 }
 
@@ -70,6 +70,8 @@ var _mote_mat: StandardMaterial3D
 var _table: Node3D
 var _crag: Node3D
 var _cam: Camera3D
+var _grass: MultiMeshInstance3D
+var _grass_mat: StandardMaterial3D
 var _mix := 1.0
 var _spin := 0.0             # radians a second left from the player's hand
 var _idle := 0.0             # seconds since the player last turned it
@@ -77,6 +79,7 @@ var _close := 0.0            # 0 = the whole animal .. 1 = near enough to touch
 var _close_to := 0.0
 var _rise := 0.5             # what the near view looks at: 0 its feet .. 1 its head
 var _rise_to := 0.62
+var _low := 0.0              # how far off the ground it hangs (the ray)
 var _tall := 2.0
 var _long := 3.0
 var _from := {}
@@ -124,7 +127,7 @@ func _ready() -> void:
 	add_child(_back)
 	_fill = OmniLight3D.new()
 	_fill.omni_range = 16.0
-	_fill.light_energy = 0.9
+	_fill.light_energy = 1.3
 	add_child(_fill)
 	_rock = ShaderMaterial.new()
 	_rock.shader = load("res://art/title/select_crag.gdshader")
@@ -132,9 +135,11 @@ func _ready() -> void:
 	add_child(_crag)
 	var mi := MeshInstance3D.new()
 	mi.name = "Crag"
-	mi.mesh = preload("res://scripts/ui/select_stage.gd")._crag_mesh()
+	mi.mesh = load("res://models/mounts/ledge.res")   # tools/bake_mount_ledge.gd
 	mi.material_override = _rock
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # its own facets would speckle it
 	_crag.add_child(mi)
+	_grow(mi.mesh)
 	_table = Node3D.new()
 	add_child(_table)
 	_cam = Camera3D.new()
@@ -144,6 +149,68 @@ func _ready() -> void:
 	add_child(_cam)
 	_motes = _make_motes()
 	add_child(_motes)
+
+
+## Grass and loose stones on the ledge, each on a point of its surface.
+func _grow(ledge: Mesh) -> void:
+	var a := ledge.surface_get_arrays(0)
+	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var up: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 9:
+		var ang := TAU * b / 9.0 + rng.randf() * 0.8
+		var d := Vector3(cos(ang), 0, sin(ang))
+		var side := Vector3(-d.z, 0, d.x) * 0.055
+		var root := d * rng.randf() * 0.36
+		var tall := rng.randf_range(0.6, 1.0)
+		var knee := root + Vector3(0, 0.55 * tall, 0) + d * 0.10
+		var tip := root + Vector3(0, tall, 0) + d * rng.randf_range(0.25, 0.55)
+		for v: Array in [[root - side, 0.35], [root + side, 0.35], [knee - side * 0.7, 0.8], [knee - side * 0.7, 0.8], [root + side, 0.35], [knee + side * 0.7, 0.8], [knee - side * 0.7, 0.8], [knee + side * 0.7, 0.8], [tip, 1.3]]:
+			st.set_normal(Vector3.UP)
+			st.set_color(Color(v[1], v[1], v[1]))
+			st.add_vertex(v[0])
+	_grass_mat = StandardMaterial3D.new()
+	_grass_mat.vertex_color_use_as_albedo = true
+	_grass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_grass_mat.roughness = 1.0
+	_grass_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	st.set_material(_grass_mat)
+	_grass = _scatter(st.commit(), 4200, at, up, rng, 0.020, 0.052, 0.14)
+	_grass.name = "Grass"
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 1.5
+	ball.radial_segments = 9
+	ball.rings = 5
+	var stones := _scatter(ball, 90, at, up, rng, 0.006, 0.030, 0.30)
+	stones.material_override = _rock
+	stones.name = "Stones"
+
+
+func _scatter(mesh: Mesh, n: int, at: PackedVector3Array, up: PackedVector3Array, rng: RandomNumberGenerator, lo: float, hi: float, from: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = n
+	for i in n:
+		var k := 0
+		while true:      # level ground, and not under its feet
+			k = rng.randi_range(224 * 12, 224 * 66)
+			if up[k].y > 0.75 and Vector2(at[k].x, at[k].z).length() > from:
+				break
+		var s := lerpf(lo, hi, pow(rng.randf(), 2.0))
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.6, 1.1), s * rng.randf_range(0.7, 1.0)))
+		mm.set_instance_transform(i, Transform3D(b, at[k] + Vector3(rng.randf_range(-0.02, 0.02), -0.002, rng.randf_range(-0.02, 0.02))))
+		mm.set_instance_color(i, Color(rng.randf_range(0.65, 1.25), rng.randf_range(0.7, 1.15), rng.randf_range(0.6, 1.1)))
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = mm
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crag.add_child(out)
+	return out
 
 
 static func painting_of(id: String) -> String:
@@ -225,7 +292,7 @@ func _place_camera() -> void:
 	var near := maxf(_tall * 0.30, 0.62) / half
 	var dist := lerpf(far, near, k)
 	# close by it looks at a hoof, the saddle or the face, and keeps it in view as it turns
-	var at := Vector3(0, _tall * 0.5, 0)
+	var at := Vector3(0, _low * 0.8 + _tall * 0.5, 0)
 	var spot := _spot("foot").lerp(_spot("body"), clampf(_rise * 2.0, 0.0, 1.0)).lerp(_spot("head"), clampf(_rise * 2.0 - 1.0, 0.0, 1.0))
 	_eye = spot if _eye == Vector3.INF else _eye.lerp(spot, 0.12)
 	at = at.lerp(_eye, k)
@@ -250,9 +317,9 @@ func _spot(what: String) -> Vector3:
 		if p.has(k):
 			return (p[k] as Node3D).global_position
 	if what == "body" or rig == null:
-		return Vector3(0, _tall * 0.72, 0)
+		return Vector3(0, _low + _tall * 0.72, 0)
 	var ahead_of := _table.global_basis * Vector3(0, 0, -_long * (0.40 if what == "head" else 0.28))
-	return ahead_of + Vector3(0, _tall * (0.88 if what == "head" else 0.06), 0)
+	return ahead_of + Vector3(0, _low + _tall * (0.88 if what == "head" and _low < 0.1 else 0.4 if _low > 0.1 else 0.06), 0)
 
 
 func _swap() -> void:
@@ -281,6 +348,8 @@ func _swap() -> void:
 	_motes.emission_box_extents = Vector3(_long * 1.1, _tall * 0.8, _long * 0.7)
 	_motes.position = Vector3(0, _tall * 0.55, 0)
 	_motes.restart()
+	_grass.multimesh.visible_instance_count = int(_grass.multimesh.instance_count * float(_to.get("grass", 0.0)))
+	_grass.visible = _to.has("grass")
 	_light(_mix)
 	# only what is shown and what was just there stay in memory; a neighbour is read again in no time
 	for p: String in _kept.keys():
@@ -297,6 +366,7 @@ func _stand(m: Dictionary) -> void:
 	rig.setup(m.look)
 	rig.set("_spawn", 1.0)
 	var box := _measure(rig)
+	_low = maxf(box.position.y, 0.0)
 	_tall = box.size.y
 	_long = maxf(box.size.z, 1.6)
 	rig.position.z = -(box.position.z + box.size.z * 0.5)
@@ -372,17 +442,18 @@ func _light(k: float) -> void:
 	# the country tints the light, but a mount keeps its own colours
 	_sun.light_color = c.sun.lerp(Color.WHITE, 0.45)
 	_sun.rotation_degrees = Vector3(-c.from.x, c.from.y, 0)
-	_env.ambient_light_color = c.fill.lerp(Color(c.fill.get_luminance(), c.fill.get_luminance(), c.fill.get_luminance()), 0.35)
+	_env.ambient_light_color = c.fill.lerp(Color(c.fill.get_luminance(), c.fill.get_luminance(), c.fill.get_luminance()), 0.55)
 	_back.light_color = c.back
 	_back.position = Vector3(-_long * 0.9, _tall * 1.7, -_long * 1.5)
 	_back.look_at(Vector3(0, _tall * 0.5, 0))
 	_back.spot_range = _long * 5.0
-	_fill.light_color = c.fill
+	_fill.light_color = c.fill.lerp(Color.WHITE, 0.45)
 	_fill.position = Vector3(-_long * 1.1, _tall * 0.6, _long * 1.3)
 	_fill.omni_range = _long * 4.0
-	_rock.set_shader_parameter("base_color", c.rock * 1.5)
-	_rock.set_shader_parameter("top_color", c.top * 1.25)
+	_rock.set_shader_parameter("base_color", c.rock * 1.1)
+	_rock.set_shader_parameter("top_color", c.top * 0.82)
 	_rock.set_shader_parameter("cover", c.cover)
+	_grass_mat.albedo_color = c.top * 1.5
 	_mat.set_shader_parameter("haze", c.air)
 
 

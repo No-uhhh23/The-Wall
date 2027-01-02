@@ -155,7 +155,7 @@ func select(id: String) -> void:
 			var f: Dictionary = m.get("fly", {})
 			_stat("Flight", "%d m/s" % int(f.get("boost", 28)), float(f.get("boost", 28)) / 42.0)
 		"climb":
-			_stat("Climbs", "cliffs and walls", 1.0)
+			_stat("Climbs", "cliffs, walls", 1.0)
 		"surefoot":
 			_stat("Slopes", "very steep", 0.85)
 	_gold.text = "You have %d gold" % PlayerData.gold
@@ -208,7 +208,7 @@ func _build() -> void:
 	_view.add_child(_stage)
 	_scene = MountStage.new()
 	_scene.aside = 0.14
-	_scene.above = 0.12
+	_scene.above = 0.14
 	_stage.add_child(_scene)
 
 	_root = Control.new()
@@ -279,11 +279,11 @@ func _build() -> void:
 	act.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.add_child(act)
 	_buy = UiTheme.button("Buy", "PrimaryButton")
-	_buy.custom_minimum_size = Vector2(190, 42)
+	_buy.custom_minimum_size = Vector2(176, 42)
 	_buy.pressed.connect(_on_buy)
 	act.add_child(_buy)
 	_note = UiTheme.label("", "Muted", true)
-	_note.custom_minimum_size = Vector2(190, 0)
+	_note.custom_minimum_size = Vector2(176, 0)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	act.add_child(_note)
 	var hint := UiTheme.label(HINT, "Muted")
@@ -331,7 +331,7 @@ func _stat(label: String, value: String, fill: float) -> void:
 	bar.max_value = 1.0
 	bar.value = clampf(fill, 0.04, 1.0)
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(70, 8)
+	bar.custom_minimum_size = Vector2(56, 8)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats.add_child(bar)
 	_stats.add_child(UiTheme.label(value, "StatValue"))

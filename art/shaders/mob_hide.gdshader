@@ -1,6 +1,6 @@
 shader_type spatial;
 // The Wall: monster bodies. One material for a whole animal: every part says
-// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime, plate, wet eye) in
+// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime, plate, wet eye, feather) in
 // its vertex alpha, so a boar's hide, tusks and hooves are one draw call.
 // The relief is worked out here from the part's own coordinates, so it never
 // swims on a moving body and costs no triangles or textures.
@@ -195,6 +195,19 @@ vec3 plate(vec2 q, float along) {
 	return vec3(grow * 0.30 + grain * 0.45 - worn * 0.3 + 0.2, (0.80 + 0.16 * grow + 0.24 * grain) * mix(1.0, 1.25, worn), 0.55 * (0.6 + 0.7 * grow) * (1.0 - worn * 0.5));
 }
 
+// One feather: a shaft with barbs running out and up from it, here and there
+// unzipped. across 0 .. 1 (the shaft at 0.5), along in metres from the quill.
+vec3 feather(float across, float along, vec2 q) {
+	float out_ = abs(across - 0.5) * 2.0;
+	float shaft = 1.0 - smoothstep(0.05, 0.13, out_);
+	float run = along * 210.0 - out_ * 7.0;                   // the barbs lean to the tip
+	float barb = sn_noise(vec2(run * 1.3, out_ * 2.0 + floor(across * 2.0) * 7.0));
+	float fine = abs(fract(run) - 0.5) * 2.0;
+	float split = smoothstep(0.74, 0.84, sn_noise(vec2(run * 0.22, floor(across * 2.0) * 5.0 + 2.0))) * smoothstep(0.25, 0.8, out_);
+	return vec3(0.35 + shaft * 0.6 + barb * 0.25 + fine * 0.12 - split * 0.5 - out_ * 0.15,
+			(0.74 + 0.30 * barb + 0.14 * fine) * mix(1.0, 1.35, shaft) * (1.0 - 0.45 * split), 0.16 + 0.2 * barb);
+}
+
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
@@ -227,24 +240,25 @@ void fragment() {
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 	else if (kind < 9.5) { s = plate(q, v_face.y); depth = 0.005; }
-	else { s = vec3(0.5, 1.0, 1.6); depth = 0.0; }
+	else if (kind < 10.5) { s = vec3(0.5, 1.0, 1.6); depth = 0.0; }
+	else { s = feather(v_face.x, v_face.y * fineness, q); depth = 0.0035; }
 
 	// Paint as black as this is a pupil or the inside of a mouth: it stays black.
 	float pupil = 1.0 - smoothstep(0.0013, 0.0022, max(COLOR.r, max(COLOR.g, COLOR.b)));
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, mix(mix(0.085, 0.030, sheen.a), 0.006, pupil));
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
-	float deep_in = mix(0.42, 1.0, v_face.x);
+	float deep_in = kind > 10.5 ? 1.0 : mix(0.42, 1.0, v_face.x);
 	c *= mix(vec3(deep_in), vec3(1.0), vec3(0.14, 0.03, 0.0) * (1.0 - deep_in));      // creases go warm, not grey
 	// Within arm's reach: pores, scratches and dust, finer than any of the above.
 	float close = 1.0 - smoothstep(2.5, 7.0, dist);
-	if (close > 0.01 && kind != 1.0 && kind < 9.5) {
+	if (close > 0.01 && kind != 1.0 && kind != 10.0) {
 		float pore = sn_noise(q * 5.5) * 0.6 + sn_noise(q * 13.0 + 3.0) * 0.4;
 		c *= 1.0 + (pore - 0.5) * 0.34 * close;
 		s.x += (pore - 0.5) * 0.09 * close;
 		s.z *= 1.0 + (pore - 0.5) * 0.4 * close;
 	}
-	if (kind < 3.5 || (kind > 7.5 && kind < 9.5)) {
+	if (kind < 3.5 || (kind > 7.5 && (kind < 9.5 || kind > 10.5))) {
 		// Nothing alive is one colour: warmer here, cooler there, paler where the sun
 		// has been at it, darker underneath, and the road on its feet.
 		float drift = sn_triplanar(v_obj * 2.3 + 5.0, an) - 0.5;
@@ -258,7 +272,7 @@ void fragment() {
 	}
 	v_paint = s.x;
 	v_gloss = s.z * mix(0.35, 1.0, smoothstep(0.02, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));      // black things glint less, or the glint is all one sees
-	v_tight = kind > 9.5 ? 160.0 : kind > 8.5 ? 24.0 : kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
+	v_tight = kind > 10.5 ? 14.0 : kind > 9.5 ? 160.0 : kind > 8.5 ? 24.0 : kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
 	v_body = NORMAL;
 	if (near > 0.01) {
 		// Bump from the height's own screen slope.
