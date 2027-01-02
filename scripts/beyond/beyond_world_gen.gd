@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 30
+const VERSION := 31
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -228,10 +228,26 @@ func generate(passes := true) -> void:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
 			_open_view(s, arrivals[s][0], arrivals[s][1])
+		_lions_seat()
 	_own_ground(&"verdant_gate", Biome.VALE, 78.0)
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The mountain stood halfway through the lion of the mesa (gate_sights.gd): cut back, so that it sits free against the sky.
+func _lions_seat() -> void:
+	var gate: Vector3 = arrivals[&"sunscar_mesa"][0]
+	var at := gate + Basis(Vector3.UP, arrivals[&"sunscar_mesa"][1]) * Vector3(17.0, 0, -134.0)
+	const REACH := 130.0
+	for zi in range(maxi(int((at.z + NORTH - REACH) / SPACING), 0), mini(int((at.z + NORTH + REACH) / SPACING) + 1, ROWS - 1)):
+		for xi in range(maxi(int((at.x + HALF - REACH) / SPACING), 0), mini(int((at.x + HALF + REACH) / SPACING) + 1, SIZE - 1)):
+			var x := xi * SPACING - HALF
+			var z := zi * SPACING - NORTH
+			var off := Vector2(x - at.x, z - at.z).length() + 9.0 * _n_detail.get_noise_2d(x * 1.3, z * 1.3)
+			if off < REACH:
+				var i := zi * SIZE + xi
+				heights[i] = minf(heights[i], lerpf(gate.y + 1.0 + 0.012 * pow(maxf(off - 38.0, 0.0), 2.0), heights[i], smoothstep(95.0, REACH, off)))
 
 
 ## The neighbour's ground reached over this gate: one stepped out of the green vale onto silver sage. The hills stay as they are.
