@@ -266,13 +266,34 @@ void fragment() {
 		vec2 wob = (vnoise_d(p.xz * vec2(1.1, 1.1) + vec2(t * 0.25, -t * 0.2)).yz + vnoise_d(p.xz * 3.7 - t * 0.3).yz * 0.5) * 0.030;
 		vec3 off_ = reflect(way, normalize(vec3(-slope.x - wob.x, 1.0, -slope.y - wob.y)));
 		for (int i = 0; i < 4; i++) {
+			if (fen_lights[i].w <= 0.0) continue;
 			vec3 to = fen_lights[i].xyz - p;
 			float far_ = length(to);
 			to /= far_;
-			// Narrow from side to side, drawn out toward you.
-			float side = dot(normalize(off_.xz), vec2(-to.z, to.x) / max(length(to.xz), 0.01)) * step(0.0, dot(off_.xz, to.xz)) + step(dot(off_.xz, to.xz), 0.0);
+			bool huts = fen_lights[i].w > 1.3;      // lit windows, a row of them: wider, warm
+			// Narrow from side to side, drawn out toward you, and broken into dashes by the ripples.
+			vec2 level_to = to.xz / max(length(to.xz), 0.01);
+			float side = dot(normalize(off_.xz), vec2(-level_to.y, level_to.x)) + step(dot(off_.xz, level_to), 0.0) * 9.0;
 			float up = off_.y - to.y;
-			EMISSION += fen_light * fen_lights[i].w * still * exp(-side * side * (fen_lights[i].w > 1.3 ? 90.0 : 900.0) - up * up * 26.0) * (fen_lights[i].w > 1.3 ? 0.35 : 1.0) * (0.35 + 2.2 * fres) * (1.0 - foam);
+			float streak = exp(-side * side * (huts ? 700.0 : 2200.0) - up * up * 60.0);
+			if (streak < 0.004) continue;
+			vec2 lies = vec2(dot(p.xz, vec2(-level_to.y, level_to.x)) * 0.45, dot(p.xz, level_to) * 1.9 - t * 0.3);
+			streak *= smoothstep(0.34, 0.72, vnoise_d(lies).x * 0.65 + vnoise_d(lies * 2.3 + 7.0).x * 0.35);
+			// Only a light one can see lies on the water: a rock or a hill before it puts it out.
+			vec4 at_ = VIEW_MATRIX * vec4(fen_lights[i].xyz, 1.0);
+			float shown = 1.0;
+			if (at_.z < -1.0) {
+				vec4 clip = PROJECTION_MATRIX * at_;
+				vec2 uv_ = clip.xy / clip.w * 0.5 + 0.5;
+				if (all(greaterThan(uv_, vec2(0.02))) && all(lessThan(uv_, vec2(0.98)))) {
+					shown = 0.0;
+					for (int k = 0; k < 5; k++) {
+						vec2 tap = uv_ + (k == 0 ? vec2(0.0) : vec2(k < 3 ? -0.012 : 0.012, (k & 1) == 0 ? -0.012 : 0.012));
+						shown += 0.2 * (1.0 - smoothstep(10.0, 30.0, -at_.z - eye_depth(tap, depth_tex, INV_PROJECTION_MATRIX)));
+					}
+				}
+			}
+			EMISSION += (huts ? vec3(1.0, 0.52, 0.18) * 0.45 : fen_light * 0.55) * shown * still * streak * (0.04 + fres) * (1.0 - foam);
 		}
 	}
 	// The small waves lost with distance blur the reflection instead.
