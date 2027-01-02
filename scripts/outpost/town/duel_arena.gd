@@ -30,7 +30,8 @@ var _sparks: GPUParticles3D
 var _duel := {}
 var _t := -1.0                 # since the word was given; below 0: quiet
 var _over := -1.0              # since it ended
-var _flare := 0.0              # a good blow, and the fires leap
+var _blow := 0.0               # a good blow,
+var _flare := 0.0              # and the fires swell after it, slowly: nothing here may flash, however fast the blows come
 var _lit := 0
 
 
@@ -282,19 +283,20 @@ func _on_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 	_duel = {}
 	_over = 0.0
 	if winner:
-		_flare = 1.0
+		_blow = 1.0
 
 
 func _on_hit(a: Node, b: Node, _amount: float, info: Dictionary) -> void:
 	if not _duel.is_empty() and (info.get("heavy", false) or info.get("crit", false)) and (a == _duel.a or a == _duel.b or b == _duel.a or b == _duel.b):
-		_flare = maxf(_flare, 0.6)
+		_blow = maxf(_blow, 0.6)
 
 
 func _process(delta: float) -> void:
 	if _duel.is_empty() and _over < 0.0:
 		_over = 0.0
 	_t += delta
-	_flare = maxf(_flare - delta * 1.6, 0.0)
+	_blow = maxf(_blow - delta * 0.7, 0.0)
+	_flare = move_toward(_flare, _blow, delta * 0.8)
 	var left := 1.0
 	if _over >= 0.0:
 		_over += delta
@@ -308,7 +310,7 @@ func _process(delta: float) -> void:
 ## How it all looks `t` seconds after the word, `left` of it still burning.
 func set_state(t: float, left := 1.0) -> void:
 	var wave := 2.05 * pow(clampf(t / RUN, 0.0, 1.0), 0.85)
-	var power := (1.0 + 0.9 * _flare) * left
+	var power := (1.0 + 0.35 * _flare) * left
 	for m: ShaderMaterial in [_seal, _ring, _stand]:
 		m.set_shader_parameter("wave", wave)
 		m.set_shader_parameter("power", power)
@@ -321,19 +323,19 @@ func set_state(t: float, left := 1.0) -> void:
 	for k in 8:
 		# the fire comes up the steps to those beside the two first
 		var since := t - RUN * (0.80 + 0.20 * absf(cos(deg_to_rad(22.5 + 45.0 * k))))
-		var on := smoothstep(0.0, 0.18, since) * left
+		var on := smoothstep(0.0, 0.6, since) * left
 		if since > 0.0 and k >= 0 and not _lit & (1 << k):
 			_lit |= 1 << k
 			if k % 2 == 0:
 				_sound("res://audio/wonders/fire_lit.ogg", _fires[k].position, -4.0, 0.72 + 0.05 * k)
-		var breath := smoothstep(0.0, 0.16, since) * (1.0 - smoothstep(0.75, 1.35, since))
+		var breath := smoothstep(0.0, 0.5, since) * (1.0 - smoothstep(1.0, 1.9, since))
 		_posts[k].set_instance_shader_parameter("fire", on * (1.0 + 0.5 * _flare))
 		_fires[k].set_instance_shader_parameter("grow", 1.0 + on * (0.32 + 0.45 * _flare) + 0.15 * breath)
 		_breaths[k].visible = breath > 0.01
 		_breaths[k].set_instance_shader_parameter("breath", 0.3 + 0.7 * breath)
 		_breaths[k].set_instance_shader_parameter("thick", smoothstep(0.0, 0.5, breath))
 		_breaths[k].set_instance_shader_parameter("reach", 5.2)
-		_lights[k].light_energy = 1.7 + on * (0.7 + 1.0 * _flare + 0.25 * sin(t * 9.0 + k * 2.1)) + 1.3 * breath
+		_lights[k].light_energy = 1.7 + on * (0.7 + 0.35 * _flare + 0.10 * sin(t * 5.0 + k * 2.1)) + 0.7 * breath
 		_lights[k].omni_range = 10.5 + 2.0 * on
 
 
