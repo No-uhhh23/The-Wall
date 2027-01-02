@@ -33,6 +33,9 @@ static func _solid(tm: TownMesh) -> void:
 	for k in 8:
 		var a := deg_to_rad(22.5 + 45.0 * k)
 		tm.add_shape(TownMesh.cyl_shape(0.82, 4.4), Transform3D(Basis(), Vector3(cos(a) * Arena.POSTS, 1.7, sin(a) * Arena.POSTS)), "timber")
+	var fell := deg_to_rad(22.5 + 45.0 * 5)      # the head that lies beside its post
+	var turned := Basis(Vector3.UP, PI - fell)
+	tm.add_shape(TownMesh.cyl_shape(0.62, 1.1), Transform3D(Basis(), Vector3(cos(fell) * Arena.POSTS, 0.55, sin(fell) * Arena.POSTS) + turned * Vector3(-0.25, 0, 1.6)), "timber")
 
 
 ## A young tree, its bark off, a yard lashed across for the cloth.

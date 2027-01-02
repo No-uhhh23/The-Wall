@@ -171,7 +171,7 @@ def head(c, at=lambda p: np.asarray(p, float), s=1., gape=.55, fine=1.):
 def turnz(a): return np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1.]])
 
 
-def post(h=.009, turn=0., gape=.62, hurt=False):
+def post(h=.009, turn=0., gape=.62, hurt=False, fallen=False):
     """One old trunk, its foot still in its bark. A dragon is cut out of it: the tail winds up round the wood, the body
     frees itself at the top, and the neck bends out over the ring. Stands on y = 0, looks along x."""
     c = Clay((-1.5, -1.02, -.84), (1.75, 4.25, .84), h); g = np.random.default_rng(5)
@@ -229,6 +229,9 @@ def post(h=.009, turn=0., gape=.62, hurt=False):
     # ---- the head, tipped down at whoever stands there
     tip = -.30; M = turnz(tip).T @ np.eye(3); yaw = np.array([[np.cos(turn), 0, -np.sin(turn)], [0, 1, 0], [np.sin(turn), 0, np.cos(turn)]]); o = V(.50, 3.27, 0)
     head(c, lambda p: o + yaw @ (turnz(tip).T @ np.asarray(p, float)), 1.12, gape)
+    if fallen:                                                             # its neck is broken through: what is above lies beside it (post.py lays it there)
+        sl, (x, y, z) = c.box((-1.4, 2.5, -.84), (1.7, 4.2, .84)); w = y - 2.88 - .10 * x - .030 * np.sin(x * 31 + 2 * np.sin(z * 19)) - .030 * np.sin(z * 37 + x * 11) - .012 * np.sin(x * 83) * np.sin(z * 71); c.cut(sl, np.maximum(np.abs(w) * .7 - .022, x - .12), .002, WOOD)
+        c.ball((-.35, 2.80, 0), (.10, .14, .10), .01, kind=MOUTH, cut=True)
     if hurt:                                                               # one horn snapped off, a bite out of its crest, a split down the neck
         R_ = lambda p: o + yaw @ (turnz(tip).T @ (V(*p) * 1.12)); sl, (x, y, z) = c.box((-1.4, 2.9, -.84), (1.7, 4.2, .84)); at_ = R_((-.52, .30, .215)); d_ = R_((-1., .30, .215)) - at_; d_ /= np.linalg.norm(d_); w = (x - at_[0]) * d_[0] + (y - at_[1]) * d_[1] + (z - at_[2]) * d_[2]; side_ = (z - o[2]) - .07; c.cut(sl, np.maximum(-w + .02 * np.sin(y * 90) + .015 * np.sin(z * 120), -side_), .004, WOOD)
         for q, r in (((-.50, 2.95, .05), .12), ((-.52, 2.55, -.06), .10), ((.28, 2.05, .38), .05)): c.ball(q, np.ones(3) * r, .01, kind=WOOD, cut=True)

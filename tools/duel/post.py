@@ -1,10 +1,10 @@
-"""The dragon post for the game: python post.py <work dir> [pixels] [triangles] [--hurt: the one that has been hit]. Sculpts it fine (dragon.py), thins it, and bakes the
+"""The dragon post for the game: python post.py <work dir> [pixels] [triangles] [--hurt: one that has been hit] [--fallen: one whose head lies beside it]. Sculpts it fine (dragon.py), thins it, and bakes the
 fine one's relief and paint onto the thin one. Writes post.bin and post_look.webp (paint, alpha: what glows), post_turn.webp (its normals, own axes)."""
 import sys, time, numpy as np, bpy, cv2
 from dragon import *
 from look import scene
 W = sys.argv[1]; PIX = int(sys.argv[2]) if len(sys.argv) > 2 else 2048; TRIS = int(sys.argv[3]) if len(sys.argv) > 3 else 26000; t0 = time.time()
-HURT = "--hurt" in sys.argv; NAME = "post2" if HURT else "post"; c = post(.009 if PIX > 1000 else .014, .30 if HURT else 0., .46 if HURT else .62, HURT); lab, n = nd.label(c.D < 0); big = np.argmax(np.bincount(lab.ravel())[1:]) + 1; c.D[(lab != big) & (lab > 0)] = .01
+HURT = "--hurt" in sys.argv; FALLEN = "--fallen" in sys.argv; NAME = "post3" if FALLEN else "post2" if HURT else "post"; c = post(.009 if PIX > 1000 else .014, .30 if HURT else 0., .46 if HURT else .62, HURT, FALLEN); lab, n = nd.label(c.D < 0); big = np.argmax(np.bincount(lab.ravel())[1:]) + 1; size = np.bincount(lab.ravel()); keep = [big] + ([int(np.argsort(size[1:])[-2]) + 1] if FALLEN else []); c.D[~np.isin(lab, keep) & (lab > 0)] = .01
 cav = nd.gaussian_filter((c.D < 0).astype(np.float32), .035 / c.h); cav2 = nd.gaussian_filter((c.D < 0).astype(np.float32), .13 / c.h); v, f, K = c.mesh(); print("clay", len(f), round(time.time() - t0, 1))
 at = ((v - c.lo) / c.h).T; shut = nd.map_coordinates(cav, at, order=1); shut2 = nd.map_coordinates(cav2, at, order=1); g = np.random.default_rng(1)
 def noise(sc, seed, oct_=3):
@@ -23,6 +23,11 @@ mouth = np.linalg.norm((v - V(.98, 3.03, 0)) / V(.50, .42, .34), axis=1); soot =
 run_ = sm(.12, .6, streak + .35 * blot) * (K == WOOD) * sm(.2, 2.2, y); col *= (1 - .55 * run_)[:, None]; damp = sm(.55, -.3, y + .35 * blot) * (K == WOOD) + sm(-.45, -.95, y + .25 * blot) * (K == STONE); col *= (1 - .45 * damp)[:, None]; moss = damp * sm(-.1, .35, small + .6 * blot) * sm(.42, .56, shut) + (K == STONE) * sm(.2, .5, blot) * sm(.5, .62, shut) * .8; col = col * (1 - .8 * moss[:, None]) + .8 * moss[:, None] * V(.105, .150, .045)
 deep = sm(.49, .72, shut); far = sm(.45, .85, shut2); col *= (1 - .80 * deep)[:, None] * (1 - .38 * far)[:, None]; col = np.clip(col, .004, 1)
 glow = ((K == EYE) * 1.).clip(0, 1); ember = sm(.85, .2, mouth) * (K == MOUTH); glow = np.maximum(glow, .55 * ember)
+if FALLEN:      # the head down beside the stone, on its cheek, looking back up
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, who = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v), len(v))), directed=False); top = who == who[np.argmax(v[:, 1])]
+    def about(ax, a): i, j = [(1, 2), (2, 0), (0, 1)][ax]; M = np.eye(3); M[i, i] = M[j, j] = np.cos(a); M[i, j] = -np.sin(a); M[j, i] = np.sin(a); return M
+    q = (v[top] - V(.35, 3.2, 0)) @ about(2, .42).T @ about(0, -1.02).T @ about(1, .55).T; q[:, 1] += -.845 - np.percentile(q[:, 1], .4); q[:, 0] += .02; q[:, 2] += 1.13; v[top] = q; print("fallen", q.min(0), q.max(0))
 hi = scene(v, f, col); me = hi.data; a = me.color_attributes.new("g", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[glow, glow, glow, np.ones(len(v))].astype(np.float32).ravel()); a = me.color_attributes.new("w", "FLOAT_COLOR", "POINT"); w_ = wood * (1 - .8 * (K == TOOTH)) * 1.; a.data.foreach_set("color", np.c_[w_, w_, w_, np.ones(len(v))].astype(np.float32).ravel())
 lo = hi.copy(); lo.data = hi.data.copy(); bpy.context.collection.objects.link(lo); bpy.context.view_layer.objects.active = lo; hi.select_set(False); lo.select_set(True)
 m = lo.modifiers.new("d", "DECIMATE"); m.ratio = TRIS / len(f); bpy.ops.object.modifier_apply(modifier="d"); print("thin", len(lo.data.polygons), round(time.time() - t0, 1))

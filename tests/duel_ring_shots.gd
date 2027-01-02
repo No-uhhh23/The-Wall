@@ -88,6 +88,13 @@ func _run() -> void:
 	cam.make_current()
 	for i in 2:
 		await process_frame
+	for v: PackedStringArray in views.slice(0, 1):      # once for nothing: the first picture can lack what is still being compiled
+		cam.global_position = Vector3(-76, 3, -112)
+		cam.look_at(Vector3(-58, 0, -112))
+		for i in 3:
+			await process_frame
+			RenderingServer.force_draw(false, 0.05)
+		await create_timer(2.0).timeout
 	for t in ts:
 		arena._lit = 255      # no sound
 		if t >= 0.0:

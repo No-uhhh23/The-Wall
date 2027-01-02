@@ -26,7 +26,9 @@ void fragment() {
 	vec2 at = vec2(UV.x, clamp(UV.y, 0.001, 0.999) / 3.0);
 	vec3 n = vec3(textureGrad(turn, at, dx, dy).r, textureGrad(turn, at + vec2(0.0, 0.33333), dx, dy).r, textureGrad(turn, at + vec2(0.0, 0.66667), dx, dy).r) * 2.0 - 1.003;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(n), 0.0)).xyz);
-	vec3 col = c.rgb * mix(vec3(1.0), dye, smoothstep(-0.05, 0.12, v_o.y));
+	vec3 col = c.rgb;
+	float skin = smoothstep(0.38, 0.58, (c.r - c.b) / max(c.r, 0.004)) * step(dye.r, 0.5);      // the black dragon's side: red lead there is soot and tar here
+	col = mix(col * mix(vec3(1.0), dye, step(0.5, dye.r)), dot(c.rgb, vec3(0.5, 0.35, 0.15)) * vec3(0.52, 0.60, 0.74), skin);
 	float t = mod(TIME, 1000.0);
 	float flick = 0.8 + 0.4 * sn_noise(vec2(t * 7.0, v_o.y * 2.0));
 	// lit from its own jaws: what faces the mouth

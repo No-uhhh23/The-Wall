@@ -16,9 +16,9 @@ void vertex() {
 	float v = UV.y;
 	float gust = 0.35 + 0.65 * plant_wind.z;
 	float sway = (sin(t * 1.1) * 0.06 + sin(t * 1.9 + v * 3.0) * 0.05 + 0.05 * sin(t * 3.1 + UV.x * 4.0 + v * 6.0)) * v * gust;
-	float folds = 0.05 * sin(UV.x * 9.0 + own * 3.0 + 0.8 * sin(v * 3.0)) * smoothstep(0.0, 0.25, v);
+	float folds = 0.085 * sin(UV.x * 9.0 + own * 3.0 + 0.8 * sin(v * 3.0)) * smoothstep(0.0, 0.25, v);
 	VERTEX += NORMAL * (sway + folds + 0.10 * v * v * gust);
-	float d = 0.45 * cos(UV.x * 9.0 + own * 3.0 + 0.8 * sin(v * 3.0)) * smoothstep(0.0, 0.25, v) / 1.7;
+	float d = 0.76 * cos(UV.x * 9.0 + own * 3.0 + 0.8 * sin(v * 3.0)) * smoothstep(0.0, 0.25, v) / 1.7;
 	NORMAL = normalize(NORMAL - TANGENT * d);
 	v_shape = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }

@@ -71,7 +71,7 @@ func _ready() -> void:
 	for k: int in KERBS:
 		_put(load("res://models/duel/kerb.res"), _stand, Transform3D(Basis(Vector3.UP, -PI * 0.25 * k), Vector3(0, DEEP - LIP, 0)), 200.0)
 	var woods: Array[ShaderMaterial] = []
-	for n: String in ["post", "post2"]:
+	for n: String in ["post", "post2", "post3"]:
 		var wood := ShaderMaterial.new()
 		wood.shader = load("res://art/shaders/duel_post.gdshader")
 		wood.set_shader_parameter("look", load("res://art/textures/duel/%s_look.webp" % n))
@@ -84,13 +84,13 @@ func _ready() -> void:
 	for k in 8:
 		var a := deg_to_rad(22.5 + 45.0 * k)
 		var b := Basis(Vector3.UP, PI - a + 0.10 * sin(k * 2.4))      # looking in over the ring, no two quite alike
-		var hurt := int(k in [1, 4, 6])      # three have been hit: a horn gone, the neck split, the head aside
+		var hurt: int = [0, 1, 0, 0, 1, 2, 1, 0][k]      # 1: a horn gone, the neck split, the head aside; 2: the head lies beside it
 		if k in [2, 3, 6, 7]:
 			b = b * Basis.from_scale(Vector3(1, 1, -1))      # wound the other way round its trunk
 		var at := Transform3D(b.scaled(Vector3.ONE * (1.22 + 0.03 * sin(k * 1.9))), Vector3(cos(a) * POSTS, FOOT, sin(a) * POSTS))
-		var p := _put(load("res://models/duel/%s.res" % ["post", "post2"][hurt]), woods[hurt], at, 230.0)
+		var p := _put(load("res://models/duel/%s.res" % ["post", "post2", "post3"][hurt]), woods[hurt], at, 230.0)
 		p.name = "Dragon%d" % k
-		p.set_instance_shader_parameter("dye", Vector3(0.62, 0.60, 0.66) if sin(a) < 0.0 else Vector3(1.0, 0.95, 0.88))      # the dark one's side, the pale one's side
+		p.set_instance_shader_parameter("dye", Vector3(0.36, 0.50, 0.62) if sin(a) < 0.0 else Vector3(1.0, 0.95, 0.88))      # the dark one's side, the pale one's side
 		_posts.append(p)
 		for kind in 2:
 			var f := MeshInstance3D.new()
@@ -99,9 +99,11 @@ func _ready() -> void:
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			f.visibility_range_end = 150.0
 			f.custom_aabb = AABB(Vector3(-1, -1.5, -1.5), Vector3(7, 4, 3))
-			var aside := Basis(Vector3.UP, -0.30 * hurt)
+			var aside := Basis(Vector3.UP, -0.30 if hurt == 1 else 0.0)
 			var mouth := at * (aside * (JAWS - Vector3(0.5, 0, 0)) + Vector3(0.5, 0, 0))
 			f.transform = Transform3D(b * aside * Basis(Vector3.BACK, -0.26 if kind else 0.0), mouth + b.x * (0.12 if kind else 0.04))
+			if hurt == 2:      # out of the open neck, straight up
+				f.transform = Transform3D(b * Basis(Vector3.BACK, 1.35 if kind else 0.9), at * Vector3(-0.36, 2.80, 0.0))
 			add_child(f)
 			if kind == 1:
 				f.visible = false
@@ -316,7 +318,7 @@ func set_state(t: float, left := 1.0) -> void:
 				_sound("res://audio/wonders/fire_lit.ogg", _fires[k].position, -4.0, 0.72 + 0.05 * k)
 		var breath := smoothstep(0.0, 0.16, since) * (1.0 - smoothstep(0.75, 1.35, since))
 		_posts[k].set_instance_shader_parameter("fire", on * (1.0 + 0.5 * _flare))
-		_fires[k].set_instance_shader_parameter("grow", 1.0 + on * (0.60 + 0.45 * _flare) + 0.15 * breath)
+		_fires[k].set_instance_shader_parameter("grow", 1.0 + on * (0.32 + 0.45 * _flare) + 0.15 * breath)
 		_breaths[k].visible = breath > 0.01
 		_breaths[k].set_instance_shader_parameter("breath", 0.3 + 0.7 * breath)
 		_breaths[k].set_instance_shader_parameter("thick", smoothstep(0.0, 0.5, breath))

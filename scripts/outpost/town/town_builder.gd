@@ -1690,7 +1690,7 @@ func _build_districts() -> void:
 	# (its floor, its dragons and its fires: duel_arena.gd; its steps and its banners: places/duel_ring.gd)
 	_duel_seats(tm, dr)
 	await Pace.rest("town: district piece")
-	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
+	_name_stone(dr, 18.5, "Duel Ring\nblood only\nby mutual accord", "Duel Ring", 5.0)      # aside: the way in shows the seal
 	await Pace.rest("town: district piece")
 	marker_nodes["TourDuelRing"] = dr + Vector3(15.8, 0, 0)      # by the way in: the Ring behind him, no fire between
 	await Pace.rest("town: district piece")
@@ -2181,7 +2181,7 @@ func _build_grass() -> void:
 
 ## Where a landmark's sign stands: beside the nearest street, `out` metres
 ## from the landmark at most, and facing the people on that street.
-func _sign_spot(c: Vector3, out: float) -> Array:
+func _sign_spot(c: Vector3, out: float, aside := 3.2) -> Array:
 	var rd := nearest_road(Vector2(c.x, c.z))
 	var to := Vector2(0, 1)
 	var far := out
@@ -2190,15 +2190,15 @@ func _sign_spot(c: Vector3, out: float) -> Array:
 		far = clampf(float(rd.dist) - float(rd.w) * 0.5 - 1.4, 2.0, out)
 	var side := Vector2(-to.y, to.x)
 	var p := Vector2(c.x, c.z) + to * far + side * 3.2
-	for shift: float in [3.2, -3.2, 5.5, -5.5, 8.0]:
+	for shift: float in [aside, -aside, 5.5, -5.5, 8.0]:
 		p = Vector2(c.x, c.z) + to * far + side * shift
 		if not _hits_footprint(p, 1.8):
 			break
 	return [Vector3(p.x, _gy(p.x, p.y) - 0.05, p.y), rad_to_deg(atan2(to.x, to.y))]
 
 
-func _name_stone(c: Vector3, out: float, text: String, title: String) -> void:
-	var at := _sign_spot(c, out)
+func _name_stone(c: Vector3, out: float, text: String, title: String, aside := 3.2) -> void:
+	var at := _sign_spot(c, out, aside)
 	Carving.place(Carving.stone(self, at[0], at[1], text), title, c)
 
 
