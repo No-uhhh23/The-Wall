@@ -116,6 +116,8 @@ static func _settle(tm: TownMesh, was: Dictionary, hearth: float) -> void:
 					uv[i + k] = Vector2(q.x, q.z)
 				elif n.y > maxf(n.x, n.z) * 1.5:
 					uv[i + k] = Vector2(q.x + 60.0, q.y + q.z * 0.2)
+				elif absf(mid.z) > 1.5 and n.z > n.x:      # the long walls
+					uv[i + k] = Vector2(q.x + (40.0 if mid.z > 0.0 else 0.0), q.y)
 				elif mid.x < hearth and n.x > n.z * 0.4 or mid.x < hearth - 0.5:
 					uv[i + k] = Vector2(100.0 + q.z, q.y)
 				elif mid.x < hearth:
@@ -197,14 +199,14 @@ static func _wall(tm: TownMesh, half: float, inner: float, top: Callable, holes:
 		var gx := -half + 0.05
 		while gx < half - 0.05:
 			var p := Vector2(gx + r.randfn(0, 0.015), gy + r.randfn(0, 0.015))
-			gx += 0.085
+			gx += 0.095
 			if p.y > float(top.call(p.x)) - 0.08 or laid.any(func(b: Rect2) -> bool: return b.has_point(p)) or holes.any(func(q: Array) -> bool: return Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2]).grow(0.06 if float(q[2]) > 0.3 or p.y < 2.0 else 0.34).has_point(p)):
 				continue
 			var s := Vector2(r.randf_range(0.10, 0.19), r.randf_range(0.07, 0.12))
 			laid.append(Rect2(p - s * 0.5, s).grow(0.02))
 			_stone(tm, Vector3(p.x, p.y, -0.072), Vector3(s.x, s.y, 0.13), Vector3(r.randfn(0, 8), r.randfn(0, 8), r.randfn(0, 14)), 2)
 		gy += 0.07
-	for k in int(half * 2.8):      # the biggest lie at the foot, proud of it, half in the ground
+	for k in int(half * 2.4):      # the biggest lie at the foot, proud of it, half in the ground
 		var px := lerpf(-half, half, r.randf())
 		if holes.any(func(q: Array) -> bool: return float(q[2]) < 0.3 and px > float(q[0]) - 0.3 and px < float(q[1]) + 0.3):
 			continue
