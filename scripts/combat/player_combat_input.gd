@@ -498,6 +498,8 @@ func _stick_switch(active: bool) -> void:
 func _challenge() -> void:
 	var t := combatant.lock_target
 	if t == null or Combat.faction_of(t) != &"player":
+		t = _other_player()
+	if t == null or Combat.faction_of(t) != &"player":
 		t = _best_target(null, Combat.DUEL_OFFER_RANGE)
 	if t == null or Combat.faction_of(t) != &"player":
 		Notices.quick("Face someone to challenge them.")
@@ -511,6 +513,16 @@ func _challenge() -> void:
 		hud.notice("You challenge %s for your pack. Win and it's yours again; lose and they keep it." % name)
 	else:
 		hud.notice("You challenge %s to a duel..." % name)
+
+
+## Whoever you play with (Together), if you look their way: no blow finds them outside a duel, so _targets() doesn't either.
+func _other_player() -> Node3D:
+	var them: Node3D = get_node("/root/Together").body
+	if not is_instance_valid(them) or Combat.is_dead(them) or them.global_position.distance_to(body.global_position) > Combat.DUEL_OFFER_RANGE:
+		return null
+	var ahead := -_camera.global_basis.z if _camera else combatant.forward()
+	var eye := _camera.global_position if _camera else body.global_position
+	return them if ahead.angle_to(them.global_position + Vector3.UP - eye) < deg_to_rad(25) else null
 
 
 func _answer_offer(accept: bool) -> void:

@@ -101,8 +101,9 @@ func _run() -> void:
 	if you.mount:
 		you.mount.dismount(false)
 	_let_be(true)
-	_stand(you, 1.0)
-	_stand(foe, -1.0)
+	_stand(you, _net().duel.side() if _afar() else 1.0)
+	if not _afar():
+		_stand(foe, -1.0)
 	for a: Adventurer in [you, foe]:
 		Equipment.of(a).call_helm(true)
 	var pc := you.get_node("PlayerController")
@@ -117,9 +118,11 @@ func _run() -> void:
 	await _fade(sheet, 0.0, LIGHT)
 	sheet.get_parent().queue_free()
 	await _choose()
+	var both: bool = not _afar() or await _net().duel.both_ready()
 	_let_be(false)
 	_hosts._busy = false
-	if not _both():
+	if not _both() or not both:
+		_own_weapon()
 		queue_free()
 		return
 	_d = Combat.start_duel(offer.a, offer.b, offer.reclaim)
@@ -129,6 +132,15 @@ func _run() -> void:
 func _process(_delta: float) -> void:
 	if not _d.is_empty() and not Combat.duels.has(_d):
 		_finish(false)
+
+
+## The other player: they stand where their own game puts them, and choose their weapon there (net_duel.gd).
+func _afar() -> bool:
+	return is_instance_valid(foe) and foe.has_meta(Combat.AFAR)
+
+
+func _net() -> Node:
+	return get_node("/root/Together")
 
 
 func _something_open() -> bool:
@@ -262,7 +274,7 @@ func _own_weapon() -> void:
 
 ## At once: you go to the ring again already (it is dark, or about to be).
 func _clear_up() -> void:
-	if is_instance_valid(foe) and not Combat.is_dead(foe) and not crowd.strolls(foe) and not foe.has_node("GuideBrain"):
+	if is_instance_valid(foe) and not _afar() and not Combat.is_dead(foe) and not crowd.strolls(foe) and not foe.has_node("GuideBrain"):
 		_send_home()
 	crowd.free()
 
@@ -277,7 +289,7 @@ func _send_home() -> void:
 ## Whoever has a place of their own (a counter, a post) goes out by the gap in the kerb, and is back there once you don't
 ## see it. Townspeople who only stroll just stroll on.
 func _see_off() -> void:
-	if not is_instance_valid(foe) or Combat.is_dead(foe):
+	if not is_instance_valid(foe) or Combat.is_dead(foe) or _afar():
 		return
 	crowd.lead_out(foe)
 	var left := 40.0

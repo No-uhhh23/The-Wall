@@ -234,6 +234,8 @@ const KEPT := &"kept_for_player"
 const DOWN := &"down"
 ## The other player's body (Traveller): their blows are seen here, and land in their own game.
 const AFAR := &"from_afar"
+## Set while a blow of theirs, struck in a duel in their own game, is dealt to you (net_duel.gd).
+static var from_their_game := false
 
 
 static func is_yours(attacker: Node) -> bool:
@@ -244,9 +246,9 @@ static func can_harm(attacker: Node, target: Node) -> bool:
 	if target == null or not is_instance_valid(target) or is_dead(target):
 		return false
 	if attacker == target or (attacker != null and is_instance_valid(attacker) and attacker.has_meta(AFAR)):
-		return false
+		return from_their_game and are_dueling(attacker, target)
 	if target.has_meta(AFAR):      # what reaches the other player is settled in their own game
-		return false
+		return are_dueling(attacker, target)
 	if target.has_meta(DOWN) or target.has_meta(KEPT) and not is_yours(attacker):
 		return false
 	if attacker == null or not is_instance_valid(attacker):
@@ -276,6 +278,11 @@ static func deal_damage(attacker: Node, target: Node, amount: float, info: Dicti
 		return 0.0
 	var dmg := SkillRuntime.before_damage(attacker, target, amount, info)   # skill trees
 	dmg = CombatDepth.modify(attacker, target, dmg, info)   # weak points, flanks, ripostes, focus
+	if target.has_meta(AFAR):
+		_together(target).duel.blow(dmg / health_of(attacker).max_health, info)
+		events.hit_landed.emit(attacker, target, dmg, info)
+		_feedback(attacker, target, dmg, info)
+		return dmg
 	var state_before := CombatDepth.before_take(target)
 	var defender := combatant_of(target)
 	if defender:
@@ -425,8 +432,14 @@ static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false)
 		if o.challenger == challenger and o.target == target:
 			return "You already challenged %s." % display_name_of(target)
 	offers.append({"challenger": challenger, "target": target, "reclaim": reclaim, "msec": now_msec()})
+	if target.has_meta(AFAR):
+		_together(target).duel.ask()
 	events.challenge_offered.emit(challenger, target, reclaim)
 	return ""
+
+
+static func _together(of: Node) -> Node:
+	return of.get_tree().root.get_node("Together")
 
 
 static func pending_offer_for(target: Node) -> Dictionary:
@@ -445,6 +458,8 @@ static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictiona
 	if offer.is_empty():
 		return {}
 	offers.erase(offer)
+	if is_instance_valid(challenger) and challenger.has_meta(AFAR):
+		_together(challenger).duel.answer(accept)
 	if not accept or not is_instance_valid(challenger) or not is_instance_valid(target):
 		events.challenge_declined.emit(challenger, target)
 		return {}
@@ -520,6 +535,20 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 		if c and is_instance_valid(c):
 			c.on_duel_ended(d, n == winner)
 	events.duel_ended.emit(winner, loser, d)
+
+
+## Broken off with nobody beaten: whoever you fought is gone from this world.
+static func call_off(d: Dictionary) -> void:
+	if not duels.has(d):
+		return
+	duels.erase(d)
+	if d.has("ring") and is_instance_valid(d.ring):
+		CombatFX.duel_ring_end(d.ring)
+	CombatFX.set_combat_lighting(Engine.get_main_loop() as SceneTree, false)
+	for n in [d.a, d.b]:
+		if is_instance_valid(n) and combatant_of(n):
+			Equipment.of(n).call_helm(false)
+			combatant_of(n).on_duel_ended(d, true)
 
 
 ## Call every frame or so (the Combatant does): forfeits anyone who walks
