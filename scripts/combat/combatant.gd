@@ -1225,6 +1225,8 @@ func _try_dodge() -> void:
 	if dir.length_squared() < 0.01:
 		dir = -forward()   # step back, eyes on the foe
 	else:
+		if body is Adventurer and (body as Adventurer).leap_way() != Vector3.ZERO:
+			dir = (body as Adventurer).leap_way()      # in the air it is a tumble the way they fly anyhow
 		body.rotation.y = atan2(-dir.x, -dir.z)   # turn into it, whichever way: a real roll
 	_dodge_vel = dir.normalized() * DODGE_SPEED
 	_move = {}
