@@ -1075,7 +1075,7 @@ func _sow(c: Vector2i) -> void:
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
 const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 5.0]}
 static func bare(p: Vector2) -> bool:
-	if p.x < 0.0 and West.Farms.tilled(p) or p.x > 0.0 and (ReachPlaces.in_field(p, -0.35) or ReachPlaces.in_home(p) or ReachPlaces.at_cart(p)):
+	if p.x < 0.0 and West.Farms.tilled(p) or p.x > 0.0 and (East.Farms.soil(p) > 0.3 or ReachPlaces.in_home(p) or ReachPlaces.at_cart(p)):
 		return true
 	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
 		return true

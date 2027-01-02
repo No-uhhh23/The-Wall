@@ -49,6 +49,22 @@ static func _plots(k: int) -> Array:      ## -> [[crop, plot, its line in SOWN],
 	return out
 
 
+static var _sown := []
+
+## How much of this is ploughed, 0 to 1: a field is no square, one side was never broken quite so far (`lean`).
+static func soil(p: Vector2) -> float:
+	if not ReachPlaces.in_field(p, 1.5):
+		return 0.0
+	if _sown.is_empty():
+		_sown = range(SOWN.size()).map(func(i: int) -> Dictionary: return ReachPlaces.plot(i, SOWN[i][1]))
+	var most := 0.0
+	for plot: Dictionary in _sown:
+		var d: Vector2 = p - plot.at
+		if d.length_squared() < 700.0:
+			most = maxf(most, Farm._inside(plot, d.rotated(plot.yaw)))
+	return most
+
+
 ## The ground at x, z metres from the middle of farm k.
 static func _at(h: Callable, k: int, x: float, z: float, up := 0.0) -> Vector3:
 	var c := ReachPlaces.at("farm_e%d" % k)
@@ -327,7 +343,7 @@ static func _edges(k: int, h: Callable) -> void:
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
 		var j := clampi(roundi(p.y - ReachShape.BACK), 1, _land.get_height() - 2)
 		var bare := _land.get_pixel(i, j).r
-		if bare < 0.04 or ReachPlaces.in_field(p, 0.6) or ReachPlaces.in_home(p):
+		if (bare < 0.04 and not ReachPlaces.in_field(p, 4.6)) or soil(p) > 0.0 or ReachPlaces.in_home(p):
 			continue
 		var thick := drift.get_noise_2d(p.x, p.y)
 		var at := Vector3(p.x, h.call(p.x, p.y), p.y)

@@ -8,6 +8,7 @@ var side := -1.0
 var hgt := PackedFloat32Array()
 const S := preload("res://scripts/outpost/reach/reach_shape.gd")
 const West := preload("res://scripts/outpost/reach/places/west.gd")
+const East := preload("res://scripts/outpost/reach/places/east.gd")
 
 
 func _initialize() -> void:
@@ -143,7 +144,8 @@ func _paint(name: String) -> void:
 		while u <= half.x:
 			var v := -half.y
 			while v <= half.y:
-				stamp.call(c + Vector2(u, v).rotated(-deg_to_rad(f[3])), 1.0, 1.0)
+				if East.Farms.soil(c + Vector2(u, v).rotated(-deg_to_rad(f[3]))) > 0.0:
+					stamp.call(c + Vector2(u, v).rotated(-deg_to_rad(f[3])), 1.0, 1.0)
 				v += 1.0
 			u += 1.0
 		for e: Array in [[half.x, half.y, 0], [half.y, half.x, 1]]:
@@ -208,7 +210,7 @@ func _paint(name: String) -> void:
 			var was := paint.duplicate()
 			for j in range(maxi(int(c.y - S.BACK) - 44, 2), mini(int(c.y - S.BACK) + 44, d - 2)):
 				for i in range(maxi(int(absf(c.x) - S.FROM) - 44, 2), mini(int(absf(c.x) - S.FROM) + 44, w - 2)):
-					if ReachPlaces.in_field(Vector2(side * (S.FROM + i), S.BACK + j), 0.7):
+					if East.Farms.soil(Vector2(side * (S.FROM + i), S.BACK + j)) > 0.25:
 						continue
 					var sum := 0
 					for q in 25:
@@ -217,7 +219,7 @@ func _paint(name: String) -> void:
 		for j in range(maxi(int(c.y - S.BACK) - 46, 0), mini(int(c.y - S.BACK) + 46, d)):
 			for i in range(maxi(int(absf(c.x) - S.FROM) - 46, 0), mini(int(absf(c.x) - S.FROM) + 46, w)):
 				var p := Vector2(side * (S.FROM + i), S.BACK + j)
-				if ReachPlaces.in_field(p, 0.7):
+				if East.Farms.soil(p) > 0.25:
 					continue
 				var k := (j * w + i) * 4
 				var v := paint[k] / 255.0
@@ -226,7 +228,7 @@ func _paint(name: String) -> void:
 					v -= (1.0 - smoothstep(0.55, 0.95, v)) * 0.62 * smoothstep(0.02, 0.22, t) + 0.38 * smoothstep(0.26, 0.40, torn.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4))
 					v += (1.0 - v) * 0.5 * smoothstep(-0.05, -0.25, t) * smoothstep(0.10, 0.45, v)
 				if ReachPlaces.in_field(p, 6.0):      # nobody hoes the strip the beast is turned on: in places the turf has taken it back
-					v *= 1.0 - 0.95 * smoothstep(-0.10, 0.10, torn.get_noise_2d(p.x * 0.62 - 210.0, p.y * 0.62)) * (1.0 if ReachPlaces.in_field(p, 4.0) else 0.6)
+					v *= 1.0 - 0.95 * smoothstep(-0.16, 0.04, torn.get_noise_2d(p.x * 0.62 - 210.0, p.y * 0.62)) * (1.0 if ReachPlaces.in_field(p, 4.0) else 0.6)
 				paint[k] = clampi(roundi(v * 255.0), 0, 255)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RG8, off), S.LAND + name + "_lane.res", ResourceSaver.FLAG_COMPRESS)
