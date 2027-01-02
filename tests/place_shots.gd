@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(args.out)
-	root.size = Vector2i(1280, 720)
+	root.size = Vector2i(1280, 720) if not args.has("small") else Vector2i(800, 450)
 	RenderingServer.render_loop_enabled = false
 	OS.low_processor_usage_mode_sleep_usec = 0
 	cam.far = 6000.0
@@ -71,6 +71,8 @@ func _run() -> void:
 	var tris := 0
 	var heavy := []
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		if not mi.mesh is ArrayMesh:
+			continue
 		for s in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(s)
 			var n: int = (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
@@ -93,6 +95,8 @@ func _run() -> void:
 			for s: SecretSpot in p.find_children("*", "SecretSpot", true, false):
 				s.use()
 				break
+		if parts.size() > 2:
+			p.call("show_as", parts[2])      # a pose it knows
 		for i in int((n[7] if n.size() > 7 else 0.4) * 30.0):
 			p.tick(1.0 / 30.0, Vector2(eye.x, eye.z).length())
 		for i in 4:

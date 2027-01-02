@@ -59,7 +59,7 @@ const PARTS := {
 	"smiths_hammer": &"mossback_scute", "war_hammer": &"crab_shell", "runehammer": &"runestone",
 	"lucerne_hammer": &"basilisk_scale", "sovereigns_gavel": &"prism_antler", "thunderclap": &"stormhorn",
 	"stone_maul": &"crag_moss", "iron_maul": &"centipede_plate", "glacier_hammer": &"rime_pelt",
-	"the_kedge": &"crab_shell", "stormcaller_maul": &"stormhorn", "anvilfall": &"glass_scute", "embermaw_maul": &"slag_core",
+	"the_kedge": &"crab_shell", "mothers_heart": &"heartwood", "stormcaller_maul": &"stormhorn", "anvilfall": &"glass_scute", "embermaw_maul": &"slag_core",
 	# maces
 	"knotted_cudgel": &"barkplate", "flanged_mace": &"chitin_plate", "morning_star": &"thorn_tusk",
 	"bloomcrusher": &"spore_sac", "gloommorn": &"gloomsilk", "dawnbringer": &"prism_dust",

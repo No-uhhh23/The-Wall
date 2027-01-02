@@ -9,7 +9,7 @@ extends Node3D
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TICK := 0.5
 const SCULPTS := {
-	&"listening_bowl": ["ear0", "ear1"], &"leafmother": ["mother_body", "mother_head", "mother_hand"],
+	&"listening_bowl": ["ear0", "ear1"],
 	&"masks_mill": ["mask0", "mask1", "mask2"], &"mirror_door": ["door_frame"], &"leviathan": ["leviathan_skull"],
 	&"the_sleeper": ["sleeper"], &"singing_stacks": ["stack0", "stack1", "stack2"],
 	&"the_long_walk": ["ash_trudge", "ash_staff", "ash_child", "ash_back", "ash_ahead", "ash_shield", "ash_carry", "ash_kneel"],
@@ -114,6 +114,8 @@ func _fetch(key: StringName) -> Array:
 	for what: String in SCULPTS.get(key, []):
 		for end: String in [".res", "_shape.res"]:
 			paths.append("res://models/beyond/place_" + what + end)
+	if key == &"leafmother":
+		paths.append_array(["seat", "trunk", "ribs", "skull", "face_l", "face_r", "hand", "heart", "seat_shape"].map(func(n: String) -> String: return "res://models/bosses/mother_%s.res" % n))
 	for p: String in paths:
 		Reads.ask(p)
 	while paths.any(func(p: String) -> bool: return ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
