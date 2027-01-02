@@ -267,7 +267,7 @@ def stone(c, x, y):
     """The blocks' own colour: dark and plain beside the maw, by and by that of the Wall as it always was."""
     tone = (1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23)))[:, None]
     rust = (ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y)))[:, None]
-    far = (1 - .46 * ss(100., 250., np.abs(x)) * (1 - ss(380., 600., np.abs(x))))[:, None]      # the eye belongs to the hole
+    far = (1 - .40 * ss(100., 210., np.abs(x)) * (1 - ss(230., 420., np.abs(x))))[:, None]      # the eye belongs to the hole
     return c * far * (1 - .18 - .82 * tone + tone * .58 * np.array([.90, .92, .80])) * (1 + (.35 + .65 * tone) * rust * np.array([.24, .12, -.12]))
 
 def tall():
@@ -295,7 +295,7 @@ def shards():
         v = np.where(v < 0, d, -9.).max(-1)
         return np.where(np.abs(x) > 148., np.maximum(out(x, y) + at(S, x, y), at(F, x, y)), v)
     (P, N, W, L, UV), solid = sh.build(front)
-    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6), (-91.4, 33.4, 1.8, 3.8, 4.0), (26., 10.2, .2, 1.1, 1.7), (30., 7., 0., 3.2, 5.2)):                # a gap between blocks that one could drop into and not leave (way_out_test)
+    for cx, cy, cd, hx, hy in ((-49.8, 27.7, 13.6, 1.3, 1.6), (-91.4, 33.4, 1.8, 3.8, 4.0), (26., 10.2, .2, 1.1, 1.7), (30., 7., 0., 3.2, 5.2), (1.2, 74., -3.2, 3.8, 5.2), (1., 75.5, 2.2, 3.4, 5.6)):                # a gap between blocks that one could drop into and not leave (way_out_test)
         q = np.array([[cx + a * hx, cy + b * hy, cd + e * hx] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)])
         solid = np.concatenate([solid, q[np.array([[2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])]])
         for h in np.arange(cy - hy, cy + hy, .9): solid = np.concatenate([solid, [[[cx - hx, h, cd - hx], [cx + hx, h, cd - hx], [cx + hx, h, cd + hx]], [[cx - hx, h, cd - hx], [cx + hx, h, cd + hx], [cx - hx, h, cd + hx]]]])      # nobody fits in it from below either

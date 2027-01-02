@@ -162,6 +162,11 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
   each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
+  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
+  edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
@@ -794,7 +799,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **Closing the game** (`LoadingScreen.quit_safely`) ends at any moment, also in its first seconds and while a trip loads, where it hung for good, most of all on Vulkan. It draws frames until the two
   readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) and threads named to `Reads.watch` are done; builders stop at their next `Pace.rest`.
   Then it draws no more and waits for a last task in the engine's slow lane: with one left there Godot 4.8 never counts its workers as done. `LAST_WORD` ends the game 10 s after that in any case.
-  Tests: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
+  Since Jan 1 the window goes and the mouse is free before any of that (`_out_of_sight`; the world stands still, so nothing can hurt you meanwhile): it used to stay up, drawing nothing, for the up to 30 s
+  the slow lane was given (Noah: "trapped there to watch it close"). That lane now gets 5 s, then the game has 4 s to write the save and end. Never ended while the store of pipelines is half written
+  (`PipelineStore.being_written`). The log says `[closing] waited ...`. Test: `quit_play_test.gd` (`--beyond`, `--clogged` with workers that are busy for 30 s: gone at once, ended after 9 s, save whole).
+- **The rings on the Mirefen loading screen** are drawn by the painting's own shader (`_art_shader`) on a level surface below the painted waterline (v 0.58), so they can't reach the shore; the lily pads are found by their green.
+  Closing tests in the first seconds and while loading: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
 - **Never stuck in something solid.** Veilstep, Charge and Wingbeat share `SkillAbilities._landing`: as far as the way is clear, then back half a metre at a time to where the whole body fits (`Standing`).
   Without a spot a cast costs nothing and says "No room". A player caught all the same (pushing 3 s, getting nowhere, a slim body inside something that isn't a creature) is set back on the last
   ground they walked on (`WayBack`), so it skips no gate; only with no such ground within 40 m on the nearest open spot. Test: `stuck_test.gd`.

@@ -904,16 +904,22 @@ func _notification(what: int) -> void:
 static var _quitting := false
 static var _last_word: Thread
 const LAST_WORD := 10000     # milliseconds; closing takes one to three seconds
+const WAIT_JOBS := 20000     # the most the hidden game waits for builders' jobs, in milliseconds
+const WAIT_SHADERS := 5.0    # and for the engine's slow lane, in seconds
+const SOONER := 4000         # LAST_WORD when that lane didn't empty: the engine would hardly get to its end
 
 
+## Closes the game. The window goes at once and the mouse is free, whatever is still to be
+## done; that happens out of sight (Noah, Jan 1: the picture stood still for half a minute).
 ## Quits once no worker is inside a builder's job (Pace.busy()). Quitting in the
 ## middle of one, during a long first load, could hang the game for good. The
 ## frames go on meanwhile, so the jobs that wait for the main thread get their
-## answers; the window is hidden at once. Gives up waiting after 60 s.
+## answers.
 static func quit_safely(tree: SceneTree) -> void:
 	if _quitting:
 		return
 	_quitting = true
+	_out_of_sight(tree)
 	TownAhead.stop()
 	Pace.closing = true   # between two jobs, a builder would otherwise start its next one as the game shuts down
 	# The two readers of the start count too: what they load can wait for a frame, and
@@ -921,21 +927,37 @@ static func quit_safely(tree: SceneTree) -> void:
 	# So does whatever the engine still reads for us (Reads).
 	var ls: LoadingScreen = tree.root.get_node_or_null("Loading")
 	var at_work := func() -> bool: return Pace.busy() or (ls != null and ls._reading()) or Reads.under_way()
-	if at_work.call():
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
-		AudioServer.set_bus_mute(0, true)
 	var t0 := Time.get_ticks_msec()
-	while at_work.call() and Time.get_ticks_msec() - t0 < 60000:
+	while at_work.call() and Time.get_ticks_msec() - t0 < WAIT_JOBS:
 		await tree.process_frame
+	var t1 := Time.get_ticks_msec()
 	# Nothing may be left in the engine's slow lane either (shaders it still compiles): a worker that
 	# finds a task there which it may not take yet is never counted as done, and the engine waits
 	# for it for good (WorkerThreadPool::_handle_runlevel, 4.8). So draw no more, which would ask
-	# for new ones, and leave once a task put in last has had its turn.
+	# for new ones, and leave once a task put in last has had its turn. Not for long: what is
+	# left then is LAST_WORD's.
 	RenderingServer.render_loop_enabled = false
-	await Pace.shaders_compiled(30.0)
+	await Pace.shaders_compiled(WAIT_SHADERS)
+	var t2 := Time.get_ticks_msec()
+	print("[closing] waited %d ms for jobs, %d ms for shaders" % [t1 - t0, t2 - t1])
+	var last := LAST_WORD if t2 - t1 < WAIT_SHADERS * 1000.0 else SOONER
 	# The save is written first thing as the tree closes. Should the engine never get to its end, this ends it.
 	_last_word = Thread.new()
 	_last_word.start(func() -> void:
-		OS.delay_msec(LAST_WORD)
+		OS.delay_msec(last)
+		# never in the middle of writing the store of pipelines: cut short, the next start throws it away
+		for i in 100:
+			if not PipelineStore.being_written():
+				break
+			OS.delay_msec(200)
 		OS.kill(OS.get_process_id()))
 	tree.quit()
+
+
+## The window goes, the sound stops, the mouse is let go, and nothing in the world can hurt you any more.
+static func _out_of_sight(tree: SceneTree) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
+	AudioServer.set_bus_mute(0, true)
+	if Pace.played and not Pace.screen:
+		tree.paused = true
