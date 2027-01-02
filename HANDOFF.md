@@ -6060,3 +6060,15 @@ Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
 
 ## Rocks stand in the ground (Dec 30)
 Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "feet" (BeyondRocks.Shell). BeyondScatter._settle_rocks lets each planted rock down until all of them are under the ground, or leaves it out (SETTLE); basalt stands are also sheared to the slope. The instance colour's alpha is 0 where the ground is uneven: rock_prop_pbr then heaps no soil and no damp at the rock's own ground line, which on a slope was a stripe in mid air. For one mesh of many stones use BeyondRocks.material("boulder_bare"). Bump PLAN_VERSION after changing a rock's shape. Check: tests/rocks_grounded_test.gd (40 s).
+
+## The Duel Ring, sculpted (Jan 2, thread "Make the dueling ring insanely cool")
+
+- Noah: "gotta make the dueling ring look insanely cool". Replaces every older note on how the ring, its seats and its beast posts look (not on how duels work: `RingDuel` is untouched, the two still stand at z +5.4 and -5.4, and the floor is still level).
+- **What one sees**: a floor 0.6 m below the land with a seal of two dragons, pale (south, z > 0) and black (north), each coiled round the floor of its own fighter, heads meeting over the vow stone; a band of runes; steps; a serpent kerb; two banks of worn seats with one fallen end; eight dragons, each round one trunk, with fire in their jaws (three are damaged, one has lost its head and burns from the neck); four banners.
+- **When a duel starts** fire runs from the two fighters through the seal, round the runes, up the steps, and the posts breathe: gold on the pale side, cold blue on the black one. Hits make it flare, a yield lets it die down. `scripts/outpost/town/duel_arena.gd` (`set_state(t, left)`) does all of it from `Combat.events`. It processes only during a duel.
+- **Where it is made**: `tools/duel/` (README there): Python clay, baked onto light meshes, into `art/textures/duel/` and `models/duel/`. Nothing of it is drawn by TownMesh but the banner poles, planks, rubble; collision is in `places/duel_ring.gd` and `TownBuilder._duel_seats`. Change a shape in `stand.py` and the boxes there must follow.
+- **The relief** needs its own light (`include/duel_light.gdshaderinc`): the town's two toon bands swallowed it.
+- **Traps**: marching cubes gives the mesh inside out (`Clay.mesh` turns it by its volume; the dragons were inside out for hours and only looked "ragged"). Lean and turn maps are stacked grey pictures, because webp blurs colour.
+- **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
+- **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
+- **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.

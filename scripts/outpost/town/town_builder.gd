@@ -83,6 +83,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
+const DuelArena := preload("res://scripts/outpost/town/duel_arena.gd")
 const CACHE_HASHED := ["res://scripts/outpost/outpost_rock.gd", "res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://scripts/outpost/rise.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
@@ -164,6 +165,7 @@ func build(shaft_xs: Array) -> void:
 		var wild := Meadow.begin(self)
 		await Cobbles.lay(self, ground)
 		await Meadow.lay(self, wild)
+		DuelArena.raise(self, _gy)
 		_stalls = _stalls.filter(_standing)
 		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
@@ -230,6 +232,7 @@ func build(shaft_xs: Array) -> void:
 	var wild := Meadow.begin(self)
 	await Cobbles.lay(self, ground)
 	await Meadow.lay(self, wild)
+	DuelArena.raise(self, _gy)
 	_stalls = _stalls.filter(_standing)
 	await _prepare_nav()
 
@@ -1631,120 +1634,63 @@ func _stream_stones(across: Callable) -> void:
 			add_child(node)
 
 
-## The duel ring's kerb and its two banks of seats: curved tiers of hewn
-## stone, every block its own size and lean, laid course on course, with worn
-## plank seats pegged along the tops. Collision is one plain box per stretch.
+## The duel ring's kerb and its two banks of seats: what one sees of the stone is sculpted (tools/duel/stand.py, shown by
+## duel_arena.gd). Here are their collision, one plain box per stretch, and the old planks and cushions people bring.
 func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 4417
-	# kerb round the sand: long, low old blocks, and a taller stone here and there
-	# with a duellist's tally of notches cut in its edge
-	var a := 0.0
-	while a < TAU - 0.02:
-		var step := r.randf_range(0.13, 0.19)
-		if a + step > TAU - 0.06:
-			step = TAU - a
-		var m := a + step * 0.5
-		var h := r.randf_range(0.36, 0.56)
-		# a way in at each end, between the seats: nobody climbs into a duel
-		if absf(angle_difference(m, 0.0)) < step * 0.5 + 0.11 or absf(angle_difference(m, PI)) < step * 0.5 + 0.11:
-			a += step
-			continue
-		var marker := fposmod(m * 8.0 / TAU, 1.0) < step * 8.0 / TAU
-		var at := Vector3(cos(m) * 13.0, h * 0.5, sin(m) * 13.0)
-		tm.push(Transform3D(Basis(Vector3.UP, -m), dr + at))
-		Stones.block(tm, Vector3.ZERO, Vector3(0.55, h, step * 13.0 - 0.03), "ancient_cut", Vector3(r.randfn(0, 1.6), r.randfn(0, 2.5), r.randfn(0, 2.0)), 3, 0.09)
-		if marker:
-			Stones.block(tm, Vector3(0.1, 0.42, 0), Vector3(0.5, 1.15, 0.62), "ancient_cut", Vector3(r.randfn(0, 3.0), r.randfn(0, 6.0), r.randfn(0, 3.0)), 5, 0.11, 0.2)
-			for q in 5:
-				tm.tube([Vector3(-0.155, 0.34 + q * 0.09, -0.13), Vector3(-0.165, 0.36 + q * 0.09, 0.1)], [0.011, 0.007], "ancient_dark", 4)
-		tm.pop()
-		var cs := BoxShape3D.new()
-		cs.size = Vector3(0.55, h, step * 13.0)
-		tm.add_shape(cs, Transform3D(Basis(Vector3.UP, -m), dr + at))
-		a += step
-	# seats: three tiers on two sides
+	for k: int in DuelArena.KERBS:
+		for j in 4:
+			var m := PI * 0.25 * k + deg_to_rad(-10.0 + 20.0 / 3.0 * j)
+			var cs := BoxShape3D.new()
+			cs.size = Vector3(0.5, 0.52, 1.54)
+			tm.add_shape(cs, Transform3D(Basis(Vector3.UP, -m), dr + Vector3(cos(m) * 13.0, 0.2, sin(m) * 13.0)))
 	const COURSE := 0.45
-	for half in [0, 1]:
-		var a0: float = PI * 0.15 + half * PI
-		var span := PI * 0.7
-		for k in 3:
-			var rad := 15.5 + k * 1.45
-			var arc := 0.0
-			while arc < span - 0.01:
-				var len := r.randf_range(1.0, 1.5)
-				var step := minf(len / rad, span - arc)
-				if span - arc - step < 0.7 / rad:
-					step = span - arc
-				var m := a0 + arc + step * 0.5
-				var basis := Basis(Vector3.UP, -m)
-				var out := Vector3(cos(m), 0, sin(m))
-				var seg_len := step * rad
-				var top := COURSE * (k + 1)
-				tm.push(Transform3D(basis, dr + out * rad))
-				# the courses under the seat, joints broken from course to course
-				for c in k + 1:
-					var y := COURSE * c
-					var left := seg_len
-					var z := -seg_len * 0.5
-					var first := true
-					while left > 0.05:
-						var l := left if c == k else (r.randf_range(0.5, 0.9) * seg_len if first else left)
-						if c == k:
-							l = left
-						var sz := Vector3(1.4 + r.randf_range(-0.04, 0.05), COURSE - 0.015 + (r.randf_range(-0.04, 0.0) if c == k else 0.0), l - 0.025)
-						Stones.block(tm, Vector3(r.randf_range(-0.02, 0.03), y + sz.y * 0.5, z + l * 0.5), sz, "ancient_cut",
-							Vector3(r.randfn(0, 1.0), r.randfn(0, 1.6), r.randfn(0, 1.0)), 3, 0.06)
-						z += l
-						left -= l
-						first = false
-				# where people like to sit there is half a log, flat side up, or an old
-				# cushion of sacking; between them only the stone, worn hollow
-				var pick := r.randf()
-				if pick < 0.46:
-					var lw := r.randf_range(0.42, 0.62)
-					Joinery.beam(tm, Vector3(r.randf_range(-0.1, 0.12), top + 0.03, -seg_len * 0.5 + r.randf_range(0.02, 0.14)), Vector3(r.randf_range(-0.1, 0.12), top + 0.03, seg_len * 0.5 - r.randf_range(0.02, 0.14)), lw, 0.12, "timber_old", r.randi() % 40, {"arris": 0.05, "rough": 0.02})
-				elif pick < 0.56:
-					Joinery.cushion(tm, Vector3(-0.05, top + 0.05, r.randf_range(-0.2, 0.2)), Vector3(0.5, 0.16, 0.52), "sackcloth", r.randi() % 50, 0.4, 10, 6)
-				tm.pop()
+	const SPAN := 2.2       # as stand.py has it
+	for half in 2:
+		for k in 4:      # three tiers and the back behind them
+			var rad: float = [15.52, 16.97, 18.22, 18.98][k]
+			var wide: float = [1.45, 1.45, 1.05, 0.46][k]
+			var top: float = [COURSE, COURSE * 2.0, COURSE * 3.0, 1.68][k]
+			var n := 16
+			for j in n:
+				var along := SPAN * ((j + 0.5) / n - 0.5)
+				var m := PI * (half + 0.5) + along
+				if k:      # one end has come down
+					top = lerpf([COURSE, COURSE * 2.0, COURSE * 3.0, 1.68][k], COURSE, 0.66 * smoothstep(0.74, 1.06, along))
+				var turned := Basis(Vector3.UP, -m)
+				var at := dr + Vector3(cos(m), 0, sin(m)) * rad
 				var cs := BoxShape3D.new()
-				cs.size = Vector3(1.4, top + 0.08, seg_len)
-				tm.add_shape(cs, Transform3D(basis, dr + out * rad + Vector3(0, (top + 0.08) * 0.5, 0)))
-				arc += step
-
-
-## The ring's banner pole: a young tree, its bark off, a yard lashed across for
-## the cloth, last year's ribbons under it.
-func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 9200 + seed_value
-	var top := p + Vector3(r.randf_range(-0.12, 0.12), 5.9, r.randf_range(-0.12, 0.12))
-	TownProps.MarketStall.pole(tm, p + Vector3(0, -0.3, 0), top, 0.105, 0.055, r, "timber_old", 3.0)
-	for k in 5:
-		var a := TAU * k / 5.0
-		tm.hewn(p + Vector3(cos(a) * 0.2, 0.06, sin(a) * 0.2), Vector3(0.26, 0.3, 0.22), "ancient", Vector3(r.randf_range(-8, 8), rad_to_deg(-a), 9), false)
-	var yard := p.lerp(top, 0.94)
-	TownProps.MarketStall.pole(tm, yard - Vector3(0.35, -0.04, 0), yard + Vector3(1.55, 0.05, 0), 0.04, 0.03, r, "timber_old", 1.0)
-	TownProps.MarketStall.lash(tm, yard, Vector3.UP, 0.075, r, 4)
-	StreetArt.gonfalon(tm, yard + Vector3(0.78, -0.03, 0), Vector3.RIGHT, 1.25, r.randf_range(2.6, 3.3), ["cloth_wine", "cloth_slate"][seed_value % 2], seed_value * 5, 2 + seed_value % 2)
-	StreetArt._beast_head(tm, Transform3D(Basis(Vector3.UP, r.randf() * TAU), top), 0.4, "timber_old", seed_value % 2)
+				cs.size = Vector3(wide, top + 0.3, SPAN / n * (rad + wide * 0.5) + 0.01)
+				tm.add_shape(cs, Transform3D(turned, at + Vector3(0, top * 0.5 - 0.15, 0)))
+				if k == 3 or j == 0 or j > n - 4:
+					continue
+				# here and there half a log, flat side up, or a cushion of sacking; else only the stone, worn hollow
+				var pick := r.randf()
+				tm.push(Transform3D(turned, at))
+				if pick < 0.24:
+					var l := r.randf_range(0.7, 1.0)
+					var x := r.randf_range(-0.22, -0.05)
+					Joinery.beam(tm, Vector3(x, top + 0.045, -l), Vector3(x + r.randf_range(-0.05, 0.05), top + 0.045, l), r.randf_range(0.38, 0.5), 0.12, "timber_old", r.randi() % 40, {"arris": 0.05, "rough": 0.02})
+				elif pick < 0.36:
+					Joinery.cushion(tm, Vector3(-0.15, top + 0.06, r.randf_range(-0.3, 0.3)), Vector3(0.5, 0.16, 0.52), "cloth_rust" if j % 2 else "leather_dark", r.randi() % 50, 0.4, 10, 6)
+				tm.pop()
+		for j in 11:      # and lies there
+			var m := PI * (half + 0.5) + r.randf_range(1.08, 1.24)
+			var size := Vector3(r.randf_range(0.3, 0.75), r.randf_range(0.22, 0.4), r.randf_range(0.3, 0.6)) * (1.0 if j < 6 else 0.55)
+			tm.push(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.BACK, r.randfn(0.0, 0.3)), dr + Vector3(cos(m), 0, sin(m)) * r.randf_range(16.4, 19.6) + Vector3(0, size.y * 0.28, 0)))
+			Stones.block(tm, Vector3.ZERO, size, "ancient_cut", Vector3(r.randfn(0, 6.0), 0, r.randfn(0, 6.0)), 4, 0.10)
+			tm.pop()
 
 
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
-	var dr := Vector3(-58, _gy(-58, -112), -112)
-	# (its floor is cobbles, laid by cobbles.gd where _stamp_all paints them)
+	var dr := Vector3(-58, DuelArena.rim(_gy), -112)
+	# (its floor, its dragons and its fires: duel_arena.gd; its steps and its banners: places/duel_ring.gd)
 	_duel_seats(tm, dr)
 	await Pace.rest("town: district piece")
-	for i in 4:
-		await Pace.rest("town: district piece")
-		var a := TAU * i / 4.0 + PI / 4
-		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
-		StreetArt.cresset(tm, p, i)
-		TownFx.light(self, p + Vector3(0, 2.3, 0), Color(1, 0.55, 0.25), 1.8, 10)
-		_banner_pole(tm, p + Vector3(0.9, 0, 0), i)
-	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
+	_name_stone(dr, 21.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring", 6.5)      # aside: the way in shows the seal
 	await Pace.rest("town: district piece")
 	marker_nodes["TourDuelRing"] = dr + Vector3(15.8, 0, 0)      # by the way in: the Ring behind him, no fire between
 	await Pace.rest("town: district piece")
@@ -2235,7 +2181,7 @@ func _build_grass() -> void:
 
 ## Where a landmark's sign stands: beside the nearest street, `out` metres
 ## from the landmark at most, and facing the people on that street.
-func _sign_spot(c: Vector3, out: float) -> Array:
+func _sign_spot(c: Vector3, out: float, aside := 3.2) -> Array:
 	var rd := nearest_road(Vector2(c.x, c.z))
 	var to := Vector2(0, 1)
 	var far := out
@@ -2244,15 +2190,15 @@ func _sign_spot(c: Vector3, out: float) -> Array:
 		far = clampf(float(rd.dist) - float(rd.w) * 0.5 - 1.4, 2.0, out)
 	var side := Vector2(-to.y, to.x)
 	var p := Vector2(c.x, c.z) + to * far + side * 3.2
-	for shift: float in [3.2, -3.2, 5.5, -5.5, 8.0]:
+	for shift: float in [aside, -aside, 5.5, -5.5, 8.0]:
 		p = Vector2(c.x, c.z) + to * far + side * shift
 		if not _hits_footprint(p, 1.8):
 			break
 	return [Vector3(p.x, _gy(p.x, p.y) - 0.05, p.y), rad_to_deg(atan2(to.x, to.y))]
 
 
-func _name_stone(c: Vector3, out: float, text: String, title: String) -> void:
-	var at := _sign_spot(c, out)
+func _name_stone(c: Vector3, out: float, text: String, title: String, aside := 3.2) -> void:
+	var at := _sign_spot(c, out, aside)
 	Carving.place(Carving.stone(self, at[0], at[1], text), title, c)
 
 
