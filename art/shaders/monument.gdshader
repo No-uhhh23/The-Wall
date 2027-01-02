@@ -29,8 +29,6 @@ uniform float knoll : hint_range(0.0, 1.0) = 0.0;            // the sleeper: whe
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
-uniform float swallowed : hint_range(0.0, 1.0) = 1.0;        // 0: the hide alone (its lids)
-uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 // Real rock (photo scans, the cave's own: tools/cave/textures.py) over it at two sizes: great fractures to be seen from afar, grain for close by.
@@ -45,7 +43,6 @@ uniform vec4 haze = vec4(0.0);             // the land's air, lying over its far
 uniform vec3 key = vec3(0.0);              // a giant before a gate: the one great light it stands in comes from here; its other side falls dark
 uniform vec3 drifted = vec3(-9000.0, 1.0, 0.0);    // the land has blown up against its foot: to this height in the world, this many metres of it, and how the ground climbs along its own z
 uniform float hour = 1.0;                 // how much of that there is
-uniform float wet_hide : hint_range(0.0, 1.0) = 0.0;      // the toad: slime in every fold
 uniform float tint : hint_range(0.0, 1.0) = 1.0;            // how much of the rock's blotches show; its relief always does
 uniform float eroded : hint_range(0.0, 1.0) = 0.0;          // sandstone the wind has cut: hard beds stand out, a shadow under each
 uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
@@ -270,36 +267,11 @@ void fragment() {
 		c = mix(c, c * vec3(1.35, 1.38, 1.36), bark * smoothstep(0.40, 0.90, worn_) * 0.6);
 		c = mix(c, c * vec3(0.50, 0.52, 0.50), bark * smoothstep(0.52, 0.20, worn_));
 	}
-	if (throat > 0.0) {      // its hide: warts great and small, pale at the tip and wet and dark between, and broad dark blotches
-		float wart = 0.0;
-		for (int k = 0; k < 2; k++) {
-			vec3 g = v_m * (k == 0 ? 15.0 : 34.0);
-			vec3 cell = floor(g - 0.5);
-			for (int i = 0; i < 8; i++) {
-				vec3 o = cell + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
-				vec3 h = fract(sin(vec3(dot(o, vec3(12.99, 78.23, 37.72)), dot(o, vec3(39.35, 11.14, 83.16)), dot(o, vec3(73.16, 52.24, 9.15)))) * 4375.5);
-				float big = 0.16 + 0.34 * h.x * h.y;
-				wart = max(wart, (1.0 - smoothstep(0.0, big, length(g - o - 0.3 - 0.4 * h))) * step(0.35, h.z) * (k == 0 ? 1.0 : 0.7));
-			}
-		}
-		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
-		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
-		c = mix(c, vec3(0.30, 0.29, 0.15), smoothstep(0.40, 0.85, wart) * 0.45 * throat);
-		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
-		// Under its mouth the hide hangs in folds, each with a wet crease above the next.
-		float hangs = throat * smoothstep(0.25, -0.15, v_mn.y) * smoothstep(-0.10, -0.40, v_m.z) * smoothstep(0.62, 0.45, v_m.y);
-		float fold = fract(v_m.y * 11.0 + 1.5 * abs(v_m.x) + 1.1 * sn_noise(vec2(v_m.x * 4.0, v_m.y * 6.0)) + 0.35 * sn_noise(vec2(v_m.x * 13.0, v_m.y * 9.0)));
-		float crease = smoothstep(0.0, 0.10, fold) * smoothstep(1.0, 0.55, fold);
-		c *= mix(1.0, 0.42 + 0.80 * crease, hangs * 0.85);
-		ridge += crease * 2.2 * hangs;
-		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
-	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal_));
-	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
+	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0 + (sn_noise(vec2(v_w.x + v_w.z * 0.7, v_w.y * 0.5) * 0.16) - 0.5) * max(buried - 1.5, 0.0) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
-	d *= 1.0 - throat * smoothstep(0.0, -0.35, v_mn.y);
 	float sanded = 0.0;
 	if (drifted.x > -8000.0) {
 		float over = v_w.y - drifted.x - drifted.z * v_m.z;
@@ -393,18 +365,6 @@ void fragment() {
 		}
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
-	if (throat > 0.0) {
-		vec3 q = (v_m - vec3(0.12, -0.08, -0.42)) / vec3(0.46, 0.36, 0.44);      // deep in its open mouth, whatever it swallowed still shines
-		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
-		float bend = sn_noise(q.xy * vec2(2.1, 1.3) + 5.0) - 0.5;
-		float hang = q.x + bend * 0.55 + 0.10 * sin(q.y * 5.0 + q.x * 3.0);      // cords of vein hang down its throat, and finer ones leave them
-		float veins = 1.0 - smoothstep(0.0, 0.16, abs(fract(hang * 2.6) - 0.5) + 0.05 * sn_noise(q.xy * 9.0));
-		veins = max(veins, 0.7 * (1.0 - smoothstep(0.0, 0.13, abs(fract(hang * 5.2 + q.y * 1.1 + 0.3) - 0.5) + 0.06 * sn_noise(q.xy * 13.0))));
-		float beat = 0.35 + 0.40 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.72 * veins) * (0.55 + 0.9 * sn_noise(q.xy * vec2(3.0, 1.4) + TIME * 0.05)) * throat * swallowed * beat;
-		ALBEDO *= 1.0 - 0.5 * through;
-		EMISSION += mix(vec3(0.14, 0.42, 0.03), vec3(0.72, 0.95, 0.24), smoothstep(0.2, 0.8, through)) * through * 0.55;
-	}
 	float seam = 0.0;
 	if (embers > 0.0) {
 		// Plates of crust with fire between them: wide seams low down and where it is hollow, dead ones elsewhere.
@@ -486,7 +446,7 @@ void fragment() {
 		float s1 = abs(tri(v_o * vec3(0.16, 0.085, 0.16) + 51.0 + (mid - 0.5) * 0.25, w) - 0.5);
 		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
 		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
-		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
+		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
 		float broadly = smoothstep(-0.22, 0.58, dot(n, k_));
 		float closely = smoothstep(-0.35, 0.80, dot(turned, k_));
 		closely = mix(closely, 0.6, sanded * 0.5);
@@ -495,12 +455,6 @@ void fragment() {
 		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
-	}
-	if (wet_hide > 0.0) {
-		float slime = wet_hide * smoothstep(0.35, 0.62, mid * 0.55 + broad * 0.45);
-		ROUGHNESS = mix(ROUGHNESS, 0.42, slime);
-		SPECULAR = mix(SPECULAR, 0.34, slime);
-		ALBEDO *= 1.0 - 0.30 * slime;
 	}
 	if (rim_light.r + rim_light.g > 0.0) {
 		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's
