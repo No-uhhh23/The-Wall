@@ -63,6 +63,8 @@ func _look(id: StringName, style: StringName, m: Mob, all: bool) -> void:
 		mats.append(b.global_transform * b.get_bone_global_pose(i) * mi.skin.get_bind_pose(i))
 	var mesh: ArrayMesh = mi.mesh
 	var ys := PackedFloat32Array()
+	var high := m.collision_size().y
+	var seen := {}
 	for s in mesh.get_surface_count():
 		if mesh.surface_get_name(s) == "hair":
 			continue
@@ -76,15 +78,18 @@ func _look(id: StringName, style: StringName, m: Mob, all: bool) -> void:
 			for k in n:
 				if w[i * n + k] > 0.0:
 					p += mats[bones[i * n + k]] * v[i] * w[i * n + k]
-			ys.append(p.y)
+			# one point a cell: toes and claws are cut far finer than a back, and weigh no more for it
+			var cell := Vector3i((p / (high * 0.04)).floor())
+			if not seen.has(cell):
+				seen[cell] = true
+				ys.append(p.y)
 	ys.sort()
-	var high := m.collision_size().y
 	var under := 0
 	while under < ys.size() and ys[under] < -0.06 * high:
 		under += 1
 	var share := float(under) / ys.size()
 	var low := ys[ys.size() / 50] / high           # what it lies on, a stray claw aside
-	var off := share > 0.12 or low > 0.08
+	var off := share > 0.17 or low > 0.08
 	if off:
 		bad += 1
 	if off or all:

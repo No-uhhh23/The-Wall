@@ -133,6 +133,12 @@ func _exit_tree() -> void:
 
 
 ## Shows one mount on the stage.
+func _to_view(b: Control) -> void:
+	var scroll := _list.get_parent() as ScrollContainer
+	if is_instance_valid(b) and scroll.is_ancestor_of(b):
+		scroll.ensure_control_visible(b)
+
+
 func select(id: String) -> void:
 	var m := MountCatalog.get_mount(id)
 	if m.is_empty():
@@ -141,7 +147,7 @@ func select(id: String) -> void:
 	for b: Button in _list.get_children():
 		b.set_pressed_no_signal(b.get_meta("id") == id)
 		if b.get_meta("id") == id and b.is_inside_tree():
-			(_list.get_parent() as ScrollContainer).ensure_control_visible.call_deferred(b)
+			_to_view.call_deferred(b)
 	_name.text = m.name
 	_tag.text = m.get("tag", "")
 	_blurb.text = m.blurb

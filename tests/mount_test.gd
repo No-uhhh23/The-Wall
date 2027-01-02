@@ -275,6 +275,10 @@ func _initialize() -> void:
 	shop.select("courser")
 	shop._on_buy()
 	_check(MountCatalog.owns("courser") and PlayerData.gold == 120, "buys the courser from the screen")
+	for i in 600:      # the body is read on a loader thread
+		if shop._scene.shown == "courser":
+			break
+		await process_frame
 	_check(shop._preview != null and shop._preview.kind == "kirin", "shows the mount on its stage")
 	shop.close()
 	_check(not shop.is_open, "closes")

@@ -13,7 +13,7 @@ extends Node3D
 
 const DIR := "res://art/mounts/"
 const FADE := 0.8
-## grass = how thick it grows, cover = how much of the rock lies under grass, snow or sand, sun = colour of the key light, from = where it stands (degrees: height, round
+## deep = darkens the animal's paint, grass = how thick it grows, cover = how much of the rock lies under grass, snow or sand, sun = colour of the key light, from = where it stands (degrees: height, round
 ## from the camera's right), fill = light of the sky, back = the light behind the
 ## animal that draws its outline, rock and top = the outcrop and what grows on
 ## it, air = the haze at its foot, mote = what drifts by (colour, way, size, how many).
@@ -30,11 +30,11 @@ const SETS := {
 		"rock": Color(0.26, 0.30, 0.35), "top": Color(0.72, 0.80, 0.90), "air": Color(0.20, 0.34, 0.40), "mote": [Color(0.9, 0.97, 1.0), Vector3(0.15, -0.35, 0), 0.022, 120]},
 	"cragback": {"cover": 0.85, "sun": Color(0.94, 0.98, 1.0), "from": Vector2(42, 35), "fill": Color(0.42, 0.60, 0.72), "back": Color(0.55, 0.90, 1.0),
 		"rock": Color(0.34, 0.42, 0.48), "top": Color(0.78, 0.88, 0.95), "air": Color(0.55, 0.74, 0.84), "mote": [Color(1, 1, 1), Vector3(0.4, -0.15, 0), 0.018, 90]},
-	"starfire": {"grass": 0.6, "cover": 0.70, "sun": Color(0.80, 0.84, 1.0), "from": Vector2(44, 35), "fill": Color(0.36, 0.36, 0.62), "back": Color(0.66, 0.58, 1.0),
-		"rock": Color(0.20, 0.20, 0.30), "top": Color(0.24, 0.26, 0.42), "air": Color(0.16, 0.15, 0.34), "mote": [Color(0.8, 0.88, 1.0), Vector3(0.05, 0.14, 0), 0.030, 90]},
+	"starfire": {"deep": 1.0, "grass": 0.6, "cover": 0.70, "sun": Color(0.90, 0.92, 1.0), "from": Vector2(44, 35), "fill": Color(0.44, 0.44, 0.54), "back": Color(0.66, 0.58, 1.0),
+		"rock": Color(0.20, 0.20, 0.30), "top": Color(0.20, 0.27, 0.34), "air": Color(0.16, 0.15, 0.34), "mote": [Color(0.8, 0.88, 1.0), Vector3(0.05, 0.14, 0), 0.030, 90]},
 	"griffin": {"grass": 0.9, "cover": 0.80, "sun": Color(1.0, 0.95, 0.82), "from": Vector2(44, 32), "fill": Color(0.58, 0.68, 0.84), "back": Color(1.0, 0.96, 0.84),
 		"rock": Color(0.46, 0.43, 0.38), "top": Color(0.28, 0.38, 0.13), "air": Color(0.76, 0.82, 0.90), "mote": [Color(1, 1, 1), Vector3(0.6, 0.05, 0), 0.022, 40]},
-	"drake": {"cover": 0.15, "sun": Color(1.0, 0.78, 0.58), "from": Vector2(38, 32), "fill": Color(0.42, 0.31, 0.32), "back": Color(1.0, 0.40, 0.10),
+	"drake": {"deep": 0.62, "cover": 0.15, "sun": Color(1.0, 0.78, 0.58), "from": Vector2(38, 32), "fill": Color(0.42, 0.31, 0.32), "back": Color(1.0, 0.40, 0.10),
 		"rock": Color(0.27, 0.22, 0.21), "top": Color(0.34, 0.22, 0.17), "air": Color(0.30, 0.10, 0.05), "mote": [Color(1.0, 0.42, 0.10), Vector3(0.2, 0.7, 0), 0.024, 140]},
 	"tideray": {"cover": 0.60, "sun": Color(0.72, 1.0, 0.96), "from": Vector2(56, 30), "fill": Color(0.24, 0.52, 0.56), "back": Color(0.45, 1.0, 0.95),
 		"rock": Color(0.20, 0.32, 0.34), "top": Color(0.22, 0.46, 0.42), "air": Color(0.07, 0.30, 0.34), "mote": [Color(0.5, 1.0, 0.95), Vector3(0.08, 0.16, 0), 0.030, 110]},
@@ -80,6 +80,7 @@ var _close_to := 0.0
 var _rise := 0.5             # what the near view looks at: 0 its feet .. 1 its head
 var _rise_to := 0.62
 var _low := 0.0              # how far off the ground it hangs (the ray)
+var _body: MeshInstance3D      # what hangs in the air (the ray) is found by this part of it
 var _tall := 2.0
 var _long := 3.0
 var _from := {}
@@ -293,6 +294,8 @@ func _place_camera() -> void:
 	var dist := lerpf(far, near, k)
 	# close by it looks at a hoof, the saddle or the face, and keeps it in view as it turns
 	var at := Vector3(0, _low * 0.8 + _tall * 0.5, 0)
+	if _body:
+		at.y = (_body.global_transform * _body.get_aabb().get_center()).y - 0.25
 	var spot := _spot("foot").lerp(_spot("body"), clampf(_rise * 2.0, 0.0, 1.0)).lerp(_spot("head"), clampf(_rise * 2.0 - 1.0, 0.0, 1.0))
 	_eye = spot if _eye == Vector3.INF else _eye.lerp(spot, 0.12)
 	at = at.lerp(_eye, k)
@@ -316,10 +319,13 @@ func _spot(what: String) -> Vector3:
 	for k: String in {"head": ["head"], "foot": ["legfr_f", "leg0" + side + "_f", "leg_f" + side + "_foot", "leg_f" + side], "body": []}[what]:
 		if p.has(k):
 			return (p[k] as Node3D).global_position
+	if _body:
+		var box := _body.get_aabb()
+		return _body.global_transform * (box.get_center() + Vector3(0, 0, {"head": -0.30, "foot": 0.25, "body": 0.0}[what] * box.size.z))
 	if what == "body" or rig == null:
 		return Vector3(0, _low + _tall * 0.72, 0)
 	var ahead_of := _table.global_basis * Vector3(0, 0, -_long * (0.40 if what == "head" else 0.28))
-	return ahead_of + Vector3(0, _low + _tall * (0.88 if what == "head" and _low < 0.1 else 0.4 if _low > 0.1 else 0.06), 0)
+	return ahead_of + Vector3(0, _low + _tall * (0.88 if what == "head" and _low < 0.1 else 0.02 if _low > 0.1 else 0.06), 0)
 
 
 func _swap() -> void:
@@ -369,6 +375,13 @@ func _stand(m: Dictionary) -> void:
 	_low = maxf(box.position.y, 0.0)
 	_tall = box.size.y
 	_long = maxf(box.size.z, 1.6)
+	_body = null
+	if not box.position.is_finite() or box.position.y < -0.3:      # it swims: follow its biggest part
+		for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh and (_body == null or mi.get_aabb().size.length() > _body.get_aabb().size.length()):
+				_body = mi
+		_long *= 0.72
+		_tall = 1.5
 	rig.position.z = -(box.position.z + box.size.z * 0.5)
 	_table.rotation.y = deg_to_rad(-128.0)
 	_crag.scale = Vector3(1, 0.7, 1) * _long * 0.62
@@ -394,8 +407,12 @@ func _measure(r: MountRig) -> AABB:
 							lo = lo.min(v)
 							hi = hi.max(v)
 					out = AABB(lo, hi - lo)
-	if out.size == Vector3.ZERO:
-		out = AABB(Vector3(-1, 0, -1.2), Vector3(2, 1.6, 2.4))
+	if out.size == Vector3.ZERO:      # built from parts, like the ray
+		for mi: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh and mi.is_visible_in_tree():
+				var at := r.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+				out = at if out.size == Vector3.ZERO else out.merge(at)
+		return out
 	out.position *= r.size
 	out.size *= r.size
 	if r.middle != 0.0:
@@ -422,6 +439,11 @@ func _dress(n: Node) -> void:
 			own.set_shader_parameter("specular_strength", 1.15)
 			own.set_shader_parameter("rim_strength", 0.45)
 			own.set_shader_parameter("relief", 1.25)
+			if _to.has("deep") and mi.name in ["Mesh", "Skin"]:      # a black animal stays black under this much light
+				var own_c: Variant = mat.get_shader_parameter("base_color")
+				var k: float = _to.deep
+				own.set_shader_parameter("base_color", (own_c if own_c else Color.WHITE) * Color(k, k, k))
+				own.set_shader_parameter("sheen", Color(_to.back.r * 0.10, _to.back.g * 0.10, _to.back.b * 0.16, 1.0))
 			if mi.material_override == mat:
 				mi.material_override = own
 			else:

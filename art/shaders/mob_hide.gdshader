@@ -79,7 +79,8 @@ vec3 fur(vec2 q, float near) {
 	// the hairs run to their own lock's point
 	float x = q.x + bend;
 	float hair = sn_noise(vec2(x * 2.6, q.y * 0.16));
-	float fine = mix(0.5, sn_noise(vec2(x * 7.5 + 3.0, q.y * 0.30)) * 0.6 + sn_noise(vec2(x * 15.0, q.y * 0.42 + 9.0)) * 0.4, near);
+	float fine = 0.5;
+	if (near > 0.01) { fine = mix(0.5, sn_noise(vec2(x * 7.5 + 3.0, q.y * 0.30)) * 0.6 + sn_noise(vec2(x * 15.0, q.y * 0.42 + 9.0)) * 0.4, near); }
 	float tall = h * 0.50 + hair * 0.24 + fine * 0.26;
 	return vec3(tall, mix(0.80, 1.06, smoothstep(0.10, 0.55, h)) * (0.93 + 0.14 * id) * (0.66 + 0.68 * fine), 0.10 * (0.4 + fine));
 }
