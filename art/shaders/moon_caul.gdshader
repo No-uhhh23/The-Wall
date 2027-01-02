@@ -9,7 +9,7 @@ uniform float gone : hint_range(0.0, 1.0) = 0.0;
 uniform float beat : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 touch = vec3(0.0, -99.0, 0.0);      // where somebody leans on it (own space)
 uniform float pressed : hint_range(0.0, 1.0) = 0.0;
-const float SLEEPER = -2.0;
+const float SLEEPER = -7.5;
 varying vec3 v_o;
 varying float v_in;
 void vertex() {
@@ -28,20 +28,35 @@ float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
 	float k = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0);
 	return length(p - a - d * k) - mix(ra, rb, k);
 }
-// The shadow of what hangs behind it, turning in its sleep: a head with two long points, a thin chest, arms drawn up.
+float meet(float a, float b) {
+	float h = clamp(0.5 + 0.5 * (b - a) / 0.8, 0.0, 1.0);
+	return mix(b, a, h) - 0.8 * h * (1.0 - h);
+}
+// The shadow of what hangs behind it, turning in its sleep: the cord, a thin chest, a head with two long points, arms drawn up.
 float sleeper(vec2 p) {
+	p *= 1.05;
 	float t = TIME * 0.33;
-	p -= vec2(1.3 * sin(t) + 0.4 * sin(t * 2.3), 0.5 * sin(t * 0.7));
-	float a = 0.10 * sin(t * 1.3);
-	p = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p;
-	float d = limb(p, vec2(0.0, 0.6), vec2(0.0, -2.4), 1.15, 0.35);
-	p.x = abs(p.x);
-	d = min(d, limb(p, vec2(0.5, 1.2), vec2(2.5, 2.7), 0.62, 0.42));
-	d = min(d, limb(p, vec2(2.5, 2.7), vec2(2.9, 5.2), 0.42, 0.06));
-	d = min(d, limb(p, vec2(0.0, 2.0), vec2(0.0, 7.5), 1.2, 1.7));
-	d = min(d, limb(p, vec2(1.2, 5.0), vec2(5.6, 3.4 + 0.5 * sin(t * 1.7)), 0.75, 0.45));
-	d = min(d, limb(p, vec2(5.6, 3.4 + 0.5 * sin(t * 1.7)), vec2(3.6, -2.6), 0.50, 0.28));
-	return smoothstep(0.9, -0.5, d);
+	float s = sin(t);
+	float u = sin(t * 1.7 + 1.0);
+	p -= vec2(1.0 * s, 0.4 * sin(t * 0.7));
+	p += (vec2(sn_noise(p * 0.5 + 5.0), sn_noise(p * 0.5 + 15.0)) - 0.5) * 0.9;
+	vec2 sh = vec2(0.3 * s, 4.6);
+	float d = limb(p, vec2(-0.6, 13.0), vec2(-0.2, 8.6), 0.35, 0.75);
+	d = meet(d, limb(p, vec2(-0.2, 8.6), sh, 0.75, 1.55));
+	vec2 h = vec2(1.1 + 0.5 * u, 1.6);
+	d = meet(d, limb(p, sh, h, 0.8, 0.55));
+	d = meet(d, limb(p, h, h + vec2(0.5 + 0.3 * u, -2.7), 1.0, 0.22));
+	d = meet(d, limb(p, h + vec2(-0.5, 0.3), h + vec2(-2.7, 0.6), 0.50, 0.36));
+	d = min(d, limb(p, h + vec2(-2.7, 0.6), h + vec2(-3.9, 2.4), 0.36, 0.03));
+	d = meet(d, limb(p, h + vec2(0.5, 0.3), h + vec2(2.5, 1.2), 0.50, 0.36));
+	d = min(d, limb(p, h + vec2(2.5, 1.2), h + vec2(3.2, 3.3), 0.36, 0.03));
+	vec2 e = vec2(-5.2, 5.8 + 0.5 * u);
+	d = meet(d, limb(p, sh, e, 0.85, 0.42));
+	d = meet(d, limb(p, e, vec2(-4.9 + 0.4 * s, -0.6), 0.45, 0.25));
+	e = vec2(5.0, 3.2 - 0.4 * u);
+	d = meet(d, limb(p, sh, e, 0.85, 0.42));
+	d = meet(d, limb(p, e, vec2(6.6, -2.2 + 0.5 * s), 0.45, 0.25));
+	return smoothstep(0.50, -0.30, d);
 }
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
@@ -64,9 +79,9 @@ void fragment() {
 	ROUGHNESS = mix(0.24, 0.48, cord);
 	SPECULAR = 0.55;
 	float run = exp(-pow((fract(length(v_o.xy - vec2(0.0, -4.0)) * 0.035 - TIME * 0.10) - 0.5) * 6.0, 2.0));
-	float inner = (1.0 - cord) * (1.0 - 0.6 * thread) * smoothstep(0.30, 0.75, cloud) * (0.35 + 0.65 * face) * smoothstep(0.0, 0.7, v_in);
+	float inner = (1.0 - cord) * (1.0 - 0.6 * thread) * smoothstep(0.10, 0.75, cloud) * (0.35 + 0.65 * face) * smoothstep(0.0, 0.7, v_in);
 	float rim = exp(-pow((gone * 1.35 - 0.12 - (1.0 - v_in) * 0.75 - 0.10) * 9.0, 2.0)) * step(0.001, gone);
-	inner *= (1.0 - 0.55 * fine) * (1.0 - 0.88 * sleeper(v_o.xy - vec2(0.0, SLEEPER)) * step(v_o.z, 0.0));
+	inner *= (1.0 - 0.55 * fine) * (1.0 - 0.94 * sleeper(v_o.xy - vec2(0.0, SLEEPER)) * step(v_o.z, 0.0));
 	EMISSION = light * (inner * (0.20 + 0.34 * beat) + fine * 0.012 + thread * run * 0.16 + cord * run * 0.05 + rim * 0.4);
 	float h = cord * 1.2 + thread * 0.35 + fine * 0.10;
 	NORMAL = normalize(NORMAL + vec3(-dFdx(h), dFdy(h), 0.0) * 1.3);
