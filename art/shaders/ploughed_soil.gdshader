@@ -58,8 +58,8 @@ void vertex() {
 void fragment() {
 	vec2 p = v_world.xz;
 	// its rim falls apart into clods and crumbs over the headland
-	float ragged = sn_fbm(p * 1.3) * 0.30 + sn_noise(p * 7.1) * 0.30 + sn_noise(p * 23.0) * 0.25 + sn_noise(p * 61.0) * 0.15;
-	if (COLOR.a < smoothstep(0.30, 0.72, ragged) * 0.62) discard;
+	float ragged = sn_fbm(p * 1.3) * 0.18 + sn_noise(p * 9.1) * 0.18 + sn_noise(p * 43.0) * 0.32 + sn_noise(p * 97.0) * 0.32;
+	if (COLOR.a < smoothstep(0.28, 0.74, ragged) * 0.80) discard;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(9.0, 24.0, dist);
 	float mid = 1.0 - smoothstep(30.0, 75.0, dist);
@@ -76,7 +76,7 @@ void fragment() {
 	c *= mix(0.62, 1.10, smoothstep(0.02, 0.75, COLOR.r + (h - 0.35) * 0.5));
 	c *= mix(1.0, 0.46 + 0.86 * h, max(mid, 0.25));
 	c *= 0.84 + 0.32 * which;
-	c = mix(dry.rgb * (0.66 + 0.50 * h), c, smoothstep(0.30, 1.0, COLOR.a + (h - 0.5) * 0.4));      // trodden into the headland
+	c = mix(dry.rgb * vec3(1.16, 1.14, 1.10) * (0.72 + 0.50 * h), c, smoothstep(0.42, 1.0, COLOR.a + (h - 0.5) * 0.4));      // trodden into the headland
 	c = mix(c, c * vec3(1.10, 0.98, 0.84), smoothstep(0.45, 0.7, sn_noise(p * 0.7 + 9.0)));
 	if (near > 0.0) {
 		// stones the plough has turned up, and chopped stubble half buried

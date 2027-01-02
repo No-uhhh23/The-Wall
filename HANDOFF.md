@@ -12,10 +12,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Noah asked for gentler land, small poor homes with very good insides, and farms with crops nobody can name. East side only (x > 272); the town is untouched.
 - `ReachShape.HILLS_EAST` 15 -> 3.5 m. `ReachPlaces`: `farm_e0..e3` in SPOTS/NAMES/LEVEL/WAYS, `FIELDS` (ploughed land: no grass, painted as earth), `HOMES`, `TRODDEN` (worn ways). After changing any of these bake again: `tools/reach/bake_reach.gd -- east`.
 - `places/farm_things.gd` (for both sides): `field_soil` + `plant` (rows of any crop, near and far meshes), `spots`, `round_field`, `rib_fence`, `wattle_fence`, `gate`, `rick`, `cart(load)`, `plough`, `trough`, `skeps`, `anchor`, `figurehead`, `oar`. Draw on the worker, `plant`/`set_out` on the main thread.
-- `places/farm_crops.gd`: liftgourd (floats, pegged down), sailleaf (climbs a mast), pennon (ribbons that stream downwind), keelroot (little upturned boats); picked: gourd, cutleaf, sheaf, keel. Shaders `farm_crops`, `ploughed_soil`.
+- `places/farm_crops.gd`: liftgourd (floats, pegged down), sailleaf (climbs a mast), pennon (reeds that fly little torn flags), keelroot (little upturned boats); picked: gourd, cutleaf, sheaf, keel. Shaders `farm_crops`, `ploughed_soil`.
 - `places/farms_east.gd`: the four farms. Quirks: hen-house on gourds (`farm_sway.gd`), a clothes line held up by gourds, a cart that would fly off, a curing mast, a boat to wash roots in.
-- Homes, open to walk in: `hull_home.gd` (upturned ship), `deck_home.gd` (ship's cabin, `afloat` or under cured leaves). Outside is drawn with `tm.weather()`, inside without.
-- "iron" shows rust flakes that are too big on large flat things: the stove uses "coal".
+- Homes, open to walk in: `hull_home.gd` (upturned ship), `deck_home.gd` (ship's cabin). Outside is drawn with `tm.weather()`, inside without. Options give each its own face: `porch` (half a boat over the door), `afloat` (on gourds, a stove bolted down), `loft` (the leaf-weaver: loom, box bed, pot-bellied stove, hutch on the roof).
+- `places/home_bits.gd`: `hearth`, and `pane`/`glaze`: every window pane of a farm is one MultiMesh (`home_pane.gdshader`: the land seen through old glass from inside, a dark room or a lamp from outside).
+- `ReachPlaces.worked(x, z)` is true on trodden and ploughed ground (no grass or litter there); a home's insides show within `ROOM_SEEN`.
+- `weathered_wood.gdshader` (shared with shipyard and beacon): rain runs follow the nearer axis; before, boards far from the middle of the map wore a barcode of stripes.
+- Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
 ## Towards 90 fps in town and beyond (Jan 1)

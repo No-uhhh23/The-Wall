@@ -25,6 +25,15 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 	var by := func(x: float, z: float) -> Vector3:
 		var p := spot * Vector3(x * hand, 0, z)
 		return p if high else Kit.on(h, p.x, p.z)
+	var old := String(post[0]).begins_with("farm_")      # nothing at the farms is new
+	if old:
+		tm.weather()
+	_goods(tm, h, spot, post, i, r, by, hand, high)
+	if old:
+		tm.weather(false)
+
+
+static func _goods(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i: int, r: RandomNumberGenerator, by: Callable, hand: float, high: bool) -> void:
 	match String(post[3]):
 		"hammer":
 			_toolbox(tm, by.call(1.0, 0.35), r)
@@ -55,6 +64,9 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 			W.sack(tm, by.call(1.9, 1.1), 40.0)
 		"reach":
 			for k in 5:
+				if k % 2 and String(post[0]).begins_with("farm_"):
+					W.basket(tm, by.call(1.1 + 0.55 * (k % 3), 0.2 + 0.5 * (k / 3)), "herbs", r, 1.25)
+					continue
 				W.sack(tm, by.call(1.1 + 0.55 * (k % 3) + r.randfn(0, 0.05), 0.2 + 0.5 * (k / 3)), k * 47.0, "sackcloth", r.randf_range(0.78, 1.12), k == 1)
 		"sweep":
 			W.basket(tm, by.call(1.2, 0.9), "herbs", r, 1.3)

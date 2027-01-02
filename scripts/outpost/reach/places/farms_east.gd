@@ -313,16 +313,15 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 		for s: float in [-1.0, 1.0]:
 			Kit.limb(tm, [Vector3(x, -0.3, s * 0.62), Vector3(x + r.randfn(0, 0.02), 0.5, s * 0.34), Vector3(x + r.randfn(0, 0.03), 1.06, s * -0.10)], 0.042, 0.034, "timber_old", 4410 + int(x * 3.0 + s), 7, 0.08, 0.1)
 		Stall.lash(tm, Vector3(x, 0.90, 0), Vector3.BACK, 0.07, r, 4, 0.011, false)
-	for e: Array in [[0.34, 0.44], [0.34, -0.44], [0.66, 0.27], [0.66, -0.27]]:
-		Kit.limb(tm, [Vector3(-2.0, e[0] + r.randfn(0, 0.02), e[1]), Vector3(0, e[0] - 0.03, e[1]), Vector3(2.0, e[0] + r.randfn(0, 0.02), e[1])], 0.034, 0.030, "timber_old", 4420 + int(e[0] * 50.0 + e[1] * 9.0), 7, 0.08, 0.1)
-	for e: Array in [[0.38, 0.60, 7], [0.70, 0.40, 6]]:
+	for e: Array in [[0.36, 0.50], [0.36, 0.33], [0.36, -0.33], [0.36, -0.50], [0.68, 0.32], [0.68, 0.16], [0.68, -0.16], [0.68, -0.32]]:
+		Kit.limb(tm, [Vector3(-2.0, e[0] + r.randfn(0, 0.008), e[1]), Vector3(0, e[0] - 0.012, e[1]), Vector3(2.0, e[0] + r.randfn(0, 0.008), e[1])], 0.028, 0.025, "timber_old", 4420 + int(e[0] * 50.0 + e[1] * 31.0), 7, 0.06, 0.1)
+	for x: float in [-1.7, 1.7]:      # what the spars lie on
+		for e: Array in [[0.325, 0.58], [0.645, 0.40]]:
+			J.beam(tm, Vector3(x, e[0], -float(e[1])), Vector3(x, e[0], e[1]), 0.05, 0.05, "timber_old", 4440 + int(x + float(e[0]) * 9.0), {"arris": 0.01})
+	for e: Array in [[0.36, 0.415, 6], [0.68, 0.24, 5]]:      # in pairs of spars the roots lie as in a gutter, keel up
 		for q: int in e[2]:
 			for s: float in [-1.0, 1.0]:
-				var x := lerpf(-1.5, 1.5, (q + 0.5) / e[2]) + r.randfn(0, 0.03)
-				_note(3, "keel", tm.xf * _turned(Vector3(x, e[0] + 0.005, s * (float(e[1]) - 0.15)), 90.0 + r.randfn(0, 9), r.randf_range(0.50, 0.66), Vector2(s * 12.0 + r.randfn(0, 5), 0)))
-				for d: float in [-0.07, 0.07]:      # each is tied down over its keel
-					var z := s * (float(e[1]) - 0.16)
-					tm.tube([Vector3(x + d, e[0] - 0.05, z + 0.05), Vector3(x + d, e[0] + 0.05, z + 0.125), Vector3(x + d, e[0] + 0.155, z), Vector3(x + d, e[0] + 0.05, z - 0.125), Vector3(x + d, e[0] - 0.05, z - 0.05)], [0.006, 0.006, 0.006, 0.006, 0.006], "rope", 4)
+				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.45, 1.45, (q + 0.5) / e[2]) + r.randfn(0, 0.04), float(e[0]) + 0.050, s * float(e[1])), 90.0 + r.randfn(0, 3.0), r.randf_range(0.46, 0.58), Vector2(r.randfn(0, 4), r.randfn(0, 3))))
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.95, 1.1)), Transform3D(Basis(), Vector3(0, 0.48, 0)), "timber")
 	tm.pop()
 	for q in 26:      # and a heap as they came
@@ -395,6 +394,12 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 	for t: float in [-0.42, 0.34]:
 		var p: Vector3 = hull.call(0.80, t)
 		J.beam(tm, Vector3(p.x, p.y, -p.z), Vector3(p.x, p.y, p.z), 0.20, 0.032, "timber_old", seed_value + 20 + int(t * 9.0), {"arris": 0.008})
+	for q in 5:      # her transom
+		var a0 := q / 5.0
+		var p: Vector3 = hull.call(a0 + 0.10, -0.985)
+		var p2: Vector3 = hull.call(a0 + 0.10, 0.955)
+		J.beam(tm, Vector3(p.x, p.y, -p.z), Vector3(p.x, p.y, p.z), 0.155, 0.032, "timber_old", seed_value + 60 + q, {"arris": 0.006, "up": Vector3.RIGHT})
+		J.beam(tm, Vector3(p2.x, p2.y, -p2.z + 0.01), Vector3(p2.x, p2.y, p2.z - 0.01), 0.155, 0.032, "timber_old", seed_value + 66 + q, {"arris": 0.006, "up": Vector3.RIGHT})
 	var pool := []
 	for q in 17:      # the water, out to her sides
 		var t := lerpf(-0.90, 0.90, q / 16.0)

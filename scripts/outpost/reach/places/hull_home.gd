@@ -112,7 +112,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 		var turn := 0
 		while corner < _rail(-1.0) - 0.06:
 			var high := minf(r.randf_range(0.24, 0.32), _rail(-1.0) - 0.03 - corner)
-			Stones.block(tm, Vector3(BACK + 0.33, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.62 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
+			Stones.block(tm, Vector3(BACK + 0.46, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.62 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
 			corner += high
 			turn += 1
 		J.sheet(tm, 30, 4, Bits.CLAY, Vector3(0, 0, -s), Vector2(9.0, 1.4), func(u: float, v: float) -> Vector3:      # within, the stones lie in clay up to their faces; it closes the top of the wall too
@@ -445,7 +445,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 		var cut := lerpf(x0, x1, r.randf_range(0.3, 0.7))
 		for e: Vector2 in [Vector2(x0, cut - 0.004), Vector2(cut + 0.004, x1)]:
 			if e.y - e.x > 0.1:
-				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["wood", "timber_old", "wood", "wood_dark", "timber_old", "timber_fresh"][r.randi() % 6], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
+				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["timber_old", "wood", "timber_old", "wood_dark", "timber_old"][r.randi() % 5], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
 	tm.add_shape(TownMesh.box_shape(Vector3(FRONT - BACK - 0.5, 0.3, 3.9)), Transform3D(Basis(), Vector3((FRONT + BACK) * 0.5 - 0.2, FLOOR - 0.15, 0)), "wood")
 	# the wall as it is seen from within: stones chosen for their faces, fitted close, a finger of clay between them
 	for s: float in [-1.0, 1.0]:
@@ -536,7 +536,7 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 	J.beam(tm, Vector3(x0, FLOOR + 0.36, -float(side.call(x0))), Vector3(x0, FLOOR + 0.36, side.call(x0)), 0.34, 0.05, "wood", seed_value + 500, {"arris": 0.012, "up": Vector3.RIGHT})
 	J.beam(tm, Vector3(x0 - 0.02, FLOOR + 0.09, -float(side.call(x0))), Vector3(x0 - 0.02, FLOOR + 0.09, side.call(x0)), 0.20, 0.045, "timber_old", seed_value + 501, {"arris": 0.010, "up": Vector3.RIGHT})
 	for s: float in [-1.0, 1.0]:      # two drawers under it, a knot of rope to pull each by
-		J.beam(tm, Vector3(x0 - 0.03, FLOOR + 0.33, s * 0.28), Vector3(x0 - 0.03, FLOOR + 0.33, s * 1.12), 0.22, 0.035, "timber_fresh", seed_value + 503 + int(s), {"arris": 0.012, "up": Vector3.RIGHT})
+		J.beam(tm, Vector3(x0 - 0.03, FLOOR + 0.33, s * 0.28), Vector3(x0 - 0.03, FLOOR + 0.33, s * 1.12), 0.20, 0.035, "timber_old", seed_value + 503 + int(s), {"arris": 0.012, "up": Vector3.RIGHT})
 		tm.blob(Vector3(x0 - 0.065, FLOOR + 0.33, s * 0.70), Vector3(0.026, 0.030, 0.030), "rope", 8, 6)
 	var head := 3.95
 	var high := FLOOR + 0.56
@@ -565,7 +565,7 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 				return p + Vector3(0, 0.026 + puff + fold, 0))
 	J.sheet(tm, 22, 5, "cloth_rust", Vector3(-1, 0.1, 0), Vector2(3.0, 0.3), func(u: float, v: float) -> Vector3:      # its border hangs over the board
 		var p: Vector3 = bed.call(0.03, lerpf(0.015, 0.985, u))
-		return Vector3(x0 - 0.035 - 0.014 * sin(u * 31.0) * v - 0.02 * sin(v * PI), lerpf(p.y + 0.03, high - 0.17 - 0.02 * sin(u * 9.0), v), p.z), true)
+		return Vector3(x0 - 0.052 - 0.014 * sin(u * 31.0) * v - 0.02 * sin(v * PI), lerpf(p.y + 0.03, high - 0.085 - 0.010 * sin(u * 9.0), v), p.z), true)
 	J.sheet(tm, 24, 5, "cloth_cream", Vector3.UP, Vector2(3.0, 0.3), func(u: float, v: float) -> Vector3:      # the sheet folded back over it
 		var p: Vector3 = bed.call(0.665 + v * 0.11, lerpf(0.02, 0.98, u))
 		return p + Vector3(0, 0.030 + 0.028 * sin(v * PI) + 0.006 * sin(u * 29.0 + v * 4.0), 0))

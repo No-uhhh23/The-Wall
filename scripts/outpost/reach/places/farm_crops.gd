@@ -16,7 +16,7 @@ const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
 	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
 const LOOK := {
-	"liftgourd": {"mottle": 0.42, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
+	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
@@ -160,7 +160,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		for k in (7 if far else 17):      # the leaves at its foot: broad, lobed by hand of the wind, lying low
 			var a := k * 2.4 + rng.randf() * 0.5
 			var s := rng.randf_range(0.28, 0.58)
-			leaf(Vector3(cos(a), 0.02, sin(a)) * (0.07 if k < 9 else rng.randf_range(0.25, 0.62)), _out(a, rng.randf_range(0.25, 0.9)), Vector3.UP, s, s * 0.78, _green(0.15).lerp(Color(0.36, 0.38, 0.26, 0.0), 0.4), 0.32, 0.4)
+			if far:
+				leaf(Vector3(cos(a), 0.02, sin(a)) * (0.07 if k < 9 else rng.randf_range(0.25, 0.62)), _out(a, rng.randf_range(0.25, 0.9)), Vector3.UP, s, s * 0.78, _green(0.15).lerp(Color(0.36, 0.38, 0.26, 0.0), 0.4), 0.32, 0.4)
+			else:
+				_pad(Vector3(cos(a), 0.0, sin(a)) * (0.10 if k < 9 else rng.randf_range(0.28, 0.62)), a + rng.randfn(0, 0.5), s * 0.62)
 		if kind == 3:      # one that is not ripe yet: still on the ground, a light side and a heavy one
 			_gourd(Vector3(0.16, 0.20, 0.12), 0.21, 0.15, 0.0)
 			_gourd(Vector3(-0.20, 0.13, -0.10), 0.14, 0.4, 0.0)
@@ -201,6 +204,30 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			_gourd(top, big, rng.randf_range(0.0, 0.14), 1.0)
 		swing_by = Callable()
 		swing = 0.0
+
+	## One of its leaves: a round pad in five shallow lobes, dished, its veins sunk and its rim eaten and gone brown.
+	func _pad(at: Vector3, yaw: float, size: float) -> void:
+		var out := Vector3(cos(yaw), 0, sin(yaw))
+		var side := Vector3(-out.z, 0, out.x)
+		var ph := rng.randf() * TAU
+		var tip := rng.randf_range(0.10, 0.55)
+		var high := rng.randf_range(0.05, 0.16)
+		var bitten := rng.randf() * TAU
+		var green := _green(0.10).lerp(Color(0.33, 0.38, 0.24, 0.0), 0.35)
+		var at_ := func(u: float, w: float) -> Vector3:
+			var a := u * TAU
+			var lobe := 0.86 + 0.14 * absf(cos(a * 2.5)) + 0.03 * sin(a * 7.0 + ph)
+			lobe *= 1.0 - 0.38 * exp(-pow(angle_difference(a, PI) / 0.24, 2.0))      # the notch where its stalk comes in
+			lobe *= 1.0 - 0.24 * exp(-pow(angle_difference(a, bitten) / 0.20, 2.0))
+			var r := size * w * lobe
+			var x := cos(a) * r + size * 0.55
+			return at + out * x + side * sin(a) * r + Vector3(0, high + 0.16 * size * w * w - 0.030 * size * cos(a * 5.0) * w - tip * x * 0.35 + 0.05 * size * sin(a * 3.0 + ph) * w * w, 0)
+		var tone := func(u: float, w: float) -> Color:
+			var vein := pow(absf(cos(u * TAU * 2.5)), 14.0)
+			var col := shade(green, 0.72 + 0.34 * w).lerp(Color(0.56, 0.56, 0.36, 0.0), 0.55 * vein * (1.0 - 0.5 * w))
+			return col.lerp(Color(0.42, 0.30, 0.17, 0.0), 0.75 * smoothstep(0.86, 1.0, w + 0.10 * sin(u * 23.0 + ph)))
+		skin(20, 3, at_, tone, 0.5, at - Vector3(0, 3.0, 0))
+		stem([at * 0.3, at + out * size * 0.15 + Vector3(0, high * 0.7, 0), at + out * size * 0.55 + Vector3(0, high, 0)], 0.009, Color(0.40, 0.42, 0.24, 0.0), 0.3)
 
 	## The gourd: six panels of thin skin round its air, sewn together by dark seams that wind about it, blown full at the
 	## crown and drawn in long below.
@@ -401,8 +428,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	## Laid downwind by the shader: wide where it is tied, drawn in, and forked at the fly.
 	func _flag(at: Vector3, long: float, wide: float, sway: float) -> void:
 		var parts := 2 if far else 5
-		var k0 := rng.randf_range(0.80, 1.12) * (1.45 if far else 1.0)      # (from afar its own shade would swallow the colour)
+		var k0 := rng.randf_range(0.80, 1.12) * (1.14 if far else 1.0)      # (from afar its own shade would swallow the colour)
 		var half := func(t: float) -> float: return wide * (0.55 + 0.75 * sin(PI * minf(t * 0.62 + 0.16, 1.0)))
+		var torn := rng.randf_range(0.02, 0.26)      # how deep it forks; one half is often shorter
+		var torn2 := rng.randf_range(-0.9, 1.2)
 		var droop := rng.randf_range(-0.11, 0.03) * (0.0 if far else 1.0)
 		for j in parts:
 			var t0 := float(j) / parts
@@ -411,7 +440,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var w0: float = half.call(t0) * s
 				var w1: float = half.call(t1) * s
 				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
-				var fly := 0.16 * long if j == parts - 1 else 0.0
+				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
 				var rib0 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t0), k0)
 				var rib1 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t1), k0)
 				var hem0 := shade(FLAG.lerp(Color(0.30, 0.25, 0.36, 0.9), 0.25 + 0.5 * t0), k0)

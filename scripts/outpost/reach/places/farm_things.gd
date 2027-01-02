@@ -93,7 +93,7 @@ static func field_soil(_tm: TownMesh, h: Callable, plot: Dictionary) -> void:
 					var w := _in(plot, p)
 					var in_ := _inside(plot, p)
 					var f := _furrow(plot, p, r)
-					v.append(Vector3(w.x, h.call(w.x, w.y) + lerpf(-0.05, f.x, smoothstep(0.0, 0.8, in_)), w.y))
+					v.append(Vector3(w.x, h.call(w.x, w.y) + lerpf(0.025, maxf(f.x, 0.025), smoothstep(0.0, 0.8, in_)), w.y))
 					c.append(Color(f.y * in_, 0, 0, in_))
 			var wide := nx + 3
 			var nv := PackedVector3Array()
@@ -452,10 +452,10 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		rad *= 1.0 - 0.30 * exp(-pow(angle_difference(a, bite) / 0.55, 2.0)) * smoothstep(0.55, 0.2, t)      # eaten into on one side
 		rad *= 1.0 + 0.035 * sin(a * 2.0 + t * 9.0 + ph) * (1.0 - t)
 		return Vector3(cos(a) * rad + 0.10 * t * t * s, t * tall - 0.04, sin(a) * rad)
-	_shell(tm, at_, 30, 18, mat, Vector2(6.5 * s, 0.13), Vector3(0, tall * 0.45, 0))
-	for k in int(1050 * s):      # the straw itself, combed down by the rain: wisp upon wisp
+	_shell(tm, at_, 30, 18, "thatch", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
+	for k in int(1500 * s):      # the straw itself, combed down by the rain: wisp upon wisp
 		var a := r.randf() * TAU
-		var t := lerpf(0.10, 0.99, pow(r.randf(), 0.8))
+		var t := lerpf(0.10, 0.99, pow(r.randf(), 1.35))
 		var a2 := a + r.randfn(0, 0.07)
 		var t2 := maxf(t - r.randf_range(0.10, 0.24), -0.02)
 		var p: Vector3 = at_.call(a, t)
