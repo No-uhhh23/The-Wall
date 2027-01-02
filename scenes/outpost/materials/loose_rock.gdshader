@@ -11,6 +11,7 @@ uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisot
 uniform sampler2DArray normal_rough : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 stone : source_color = vec3(0.445, 0.44, 0.415);
+uniform float own = 0.84;             // how much of its colour is `stone`, the rest the photograph's brown
 uniform float tile = 1.5;            // metres one photograph covers
 uniform float relief = 1.35;
 uniform float moss : hint_range(0.0, 1.0) = 0.5;
@@ -70,14 +71,17 @@ void fragment() {
 	if (w.z > 0.0) { vec3 t = vec3(0.0); side(ROCK, vec2(p.x, -p.y), w.z, a, t); bend += vec3(t.x, t.y, 0.0); }
 
 	vec4 big = texture(noise_tex, v_pos.xz / 7.0 + v_pos.y / 9.0);
-	vec4 fine = texture(noise_tex, (v_pos.xz + v_pos.yx * vec2(0.7, 0.9)) / 1.7);
+	// (laid on from the side it faces: aslant, the lichen ran down the rock in white streaks)
+	vec2 on = w.y > max(w.x, w.z) ? v_pos.xz : (w.x > w.z ? v_pos.zy : v_pos.xy);
+	vec4 fine = texture(noise_tex, on / 1.7);
 	float l = dot(a.rgb, vec3(0.30, 0.59, 0.11)) / 0.15;      // (0.15: that photograph's own mean)
-	vec3 c = mix(a.rgb * 2.2, stone * l, 0.84) * (0.86 + 0.28 * v_seed);
+	vec3 c = mix(a.rgb * 2.2, stone * l, own) * (0.86 + 0.28 * v_seed);
 	c *= 0.82 + 0.36 * big.g;
 	c = mix(c, c * vec3(1.16, 0.98, 0.78), smoothstep(0.52, 0.72, big.r) * 0.6);      // iron come out of it here and there
 	// pale lichen in spots, only on what has lain in the light
-	float spot = smoothstep(0.66, 0.74, fine.b * 0.6 + big.b * 0.4) * smoothstep(-0.2, 0.5, n.y);
-	c = mix(c, vec3(0.40, 0.41, 0.34) * (0.6 + 0.5 * l), spot * 0.45);
+	float spot = smoothstep(0.64, 0.76, fine.b * 0.6 + big.b * 0.4) * smoothstep(-0.2, 0.5, n.y);
+	spot *= smoothstep(0.05, 0.35, max(w.x, max(w.y, w.z)) - (w.x + w.y + w.z - max(w.x, max(w.y, w.z)) - min(w.x, min(w.y, w.z))));      // (none where two sides meet)
+	c = mix(c, stone * vec3(2.4, 2.5, 2.25) * (0.6 + 0.5 * l), spot * 0.45);
 	float shade = COLOR.r;
 	c *= mix(0.34, 1.08, shade);
 	float rough = 1.0;
@@ -102,6 +106,7 @@ void fragment() {
 	c *= 1.0 - 0.38 * damp;
 	float heap = min(1.0, v_seat.w * 1.1) * (0.06 + 0.24 * smoothstep(0.35, 0.75, big.g) + 0.12 * (fine.r - 0.5) + 0.07 * (a.a - 0.5));
 	float soil = 1.0 - smoothstep(heap * 0.45, heap + 0.03, over);
+	soil *= smoothstep(-1.8, -0.7, over);      // that deep it is in the ground, or the ground there is not as even as it was told
 	if (soil > 0.0) {
 		// photographed soil, from the side too: laid on from above only, it ran down the stone in streaks
 		vec2 su = n.y > 0.72 ? v_pos.xz : (w.x > w.z ? vec2(v_pos.z, -v_pos.y) : vec2(v_pos.x, -v_pos.y));
