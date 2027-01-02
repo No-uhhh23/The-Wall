@@ -177,8 +177,8 @@ static func chips(tm: TownMesh, at: Vector3, spread: float, many: int, seed_valu
 				var next := p + d * (l * t - curl * t * t) + Vector3(0, curl * 1.6 * t * t, 0)
 				var up := (next - last).cross(side).normalized()
 				up *= signf(up.y) if up.y != 0.0 else 1.0
-				tm.quad(last - side, last + side, next + side, next - side, "timber_fresh", [], [up, up, up, up])
-				tm.quad(last - side, last + side, next + side, next - side, "timber_fresh", [], [-up, -up, -up, -up])
+				tm.quad(last - side, last + side, next + side, next - side, "log_cleft", [], [up, up, up, up])
+				tm.quad(last - side, last + side, next + side, next - side, "log_cleft", [], [-up, -up, -up, -up])
 				last = next
 
 

@@ -62,7 +62,6 @@ const SURFACES := {
 	"minster_oak": [P.PLANKS, Color(0.31, 0.225, 0.155), Color(0.13, 0.09, 0.06), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true, "edge_wear": 0.8}],
 	"floor_stone_minster": [P.FLAGSTONE, Color(0.41, 0.375, 0.315), Color(0.36, 0.33, 0.28), Vector2(1.15, 1.15), {"indoor": true, "crack_amount": 0.7, "moss_amount": 0.12, "bump_strength": 0.8, "detail_strength": 0.4, "grime": 0.1}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"brick_old": [P.BRICK, Color(0.40, 0.235, 0.18), Color(0.30, 0.265, 0.225), Vector2(0.24, 0.085), {"tint_variation": 0.34, "gap_width": 0.18, "grime": 0.3}],      # years under a stove
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
 	"earth": [P.PLASTER, Color(0.33, 0.25, 0.165), Color(0.19, 0.135, 0.09), Vector2(1, 1), {"crack_amount": 0.5, "grime": 0.5}],
@@ -391,6 +390,7 @@ const WEATHERED := {
 ## The stones and the iron of a poor hearth (home_bits.gd; hearth_stone.gdshader says what each kind is).
 const HEARTHS := {
 	"fieldstone": {"tone": Color(0.410, 0.371, 0.319), "other": Color(0.382, 0.371, 0.359)},
+	"brick_worn": {"tone": Color(0.36, 0.205, 0.150), "other": Color(0.270, 0.170, 0.135), "soot": 0.22},
 	"fieldstone_dark": {"tone": Color(0.359, 0.328, 0.294), "other": Color(0.342, 0.328, 0.321)},
 	"fieldstone_pale": {"tone": Color(0.467, 0.427, 0.365), "other": Color(0.439, 0.416, 0.376)},
 	"fieldstone_sooty": {"tone": Color(0.376, 0.336, 0.291), "soot": 0.38},

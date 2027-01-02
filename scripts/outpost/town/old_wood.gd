@@ -19,7 +19,7 @@ static func sweep(tm: TownMesh, path: PackedVector3Array, wide: float, thick: fl
 	var pts := _spread(path, long, parts)
 	var taper: float = o.get("taper", 1.0)
 	var up: Vector3 = o.get("up", Vector3.UP)
-	var amp := clampf(small * 0.075, 0.0012, 0.017)
+	var amp := clampf(small * 0.085 + 0.0014, 0.0016, 0.018)
 	var ph := []
 	for k in 16:
 		ph.append(r.randf() * TAU)

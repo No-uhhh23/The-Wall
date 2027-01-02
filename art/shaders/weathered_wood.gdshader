@@ -44,7 +44,8 @@ void fragment() {
 	float along = v_lies.x;
 	float id = v_id;
 	vec2 own = vec2(id * 7.31, id * 3.17);
-	float px = max(length(dFdx(v_lies)), length(dFdy(v_lies)));
+	float pa = length(vec2(dFdx(v_lies.y), dFdy(v_lies.y)));
+	float px = max(pa, 0.22 * length(vec2(dFdx(v_lies.x), dFdy(v_lies.x))));      // (along the grain everything is long: seen down its length a board was blurred for nothing)
 	float near = 1.0 - smoothstep(0.004, 0.016, px);
 	float fine = 1.0 - smoothstep(0.0012, 0.004, px);
 
@@ -77,7 +78,6 @@ void fragment() {
 	ridge = mix(ridge, 0.5 + (r1 - 0.5) * 0.16 + (mix(0.5, r3, fine) - 0.5) * 0.14 + (0.34 - year) * 0.25, kept);
 	float clear_ = 1.0 - smoothstep(0.0022, 0.0062, px);
 	// what of it still stands up as relief: a ridge narrower than two pixels only breaks the face into little squares
-	float pa = length(vec2(dFdx(v_lies.y), dFdy(v_lies.y)));
 	float b1 = 1.0 - smoothstep(0.0050, 0.0130, pa);
 	float b2 = 1.0 - smoothstep(0.0014, 0.0042, pa);
 	float b3 = 1.0 - smoothstep(0.0004, 0.0014, pa);
@@ -93,6 +93,20 @@ void fragment() {
 	float split = (1.0 - smoothstep(0.0011 * open_, 0.0011 * open_ + 0.0009 + px * 0.7, line)) * open_ * near;
 	float line2 = abs(sn_noise(vec2(along * 1.2, across * 33.0) + own + 40.0) - 0.5);
 	float cut = split;
+	// out of doors every year's soft wood has opened: hairlines all along it, sharp however near one comes
+	float check1 = 0.0;
+	if (kept < 1.0 && near > 0.0) {
+		float w1 = across * 64.0 + 0.5 * r1;
+		float n1 = sn_noise(vec2(along * 0.9, w1) + own + 130.0);
+		float m1 = abs(n1 - 0.5) / max(abs(sn_noise(vec2(along * 0.9, w1 + 0.06) + own + 130.0) - n1) * 1067.0, 22.0);
+		float w2 = across * 210.0;
+		float n2 = sn_noise(vec2(along * 2.6, w2) + own + 170.0);
+		float m2 = abs(n2 - 0.5) / max(abs(sn_noise(vec2(along * 2.6, w2 + 0.06) + own + 170.0) - n2) * 3500.0, 90.0);
+		float some = smoothstep(0.34, 0.60, sn_noise(vec2(along * 1.9, across * 21.0) + own + 150.0));
+		check1 = (1.0 - smoothstep(0.0002, 0.0005 + px * 0.9, m1)) * (0.45 + 0.55 * some) * near;
+		check1 = max(check1, (1.0 - smoothstep(0.0, 0.0002 + px * 0.9, m2)) * 0.55 * fine * (0.4 + 0.6 * r1));
+		check1 *= 1.0 - kept;
+	}
 	split = max(split, (1.0 - smoothstep(0.0, 0.05, line2)) * 0.55 * smoothstep(0.5, 0.8, sn_noise(vec2(along * 1.7, across * 9.0) + 90.0)) * near);
 
 	float drift = sn_fbm(v_w.xz * 0.55 + v_w.y * vec2(0.7, 0.45) + own);
@@ -109,9 +123,10 @@ void fragment() {
 		ringed = mix(0.45, ringed, 1.0 - smoothstep(0.15, 0.45, px * 150.0));
 		float pores = mix(0.5, sn_noise(e * vec2(520.0, 520.0) + own), fine);
 		float check = abs(sn_noise(vec2(atan(e.x, e.y) * 14.0, length(e) * 2.0) + own) - 0.5);
-		c = mix(core, silver, 0.55 * age) * (mix(0.66, 1.15, kept) - 0.24 * ringed + mix(0.26, 0.14, kept) * (pores - 0.5)) * (0.80 + 0.40 * sn_noise(e * 31.0 + own));
+		c = mix(core, silver, 0.55 * age) * (mix(0.84, 1.15, kept) - 0.34 * ringed + 0.09 * (pores - 0.5)) * (0.80 + 0.40 * sn_noise(e * 31.0 + own));
 		c *= 1.0 - 0.75 * (1.0 - smoothstep(0.01, 0.045, check)) * near * smoothstep(0.35, 0.6, sn_noise(e * 17.0 + own * 1.7));
-		stand = 0.5 + 0.25 * (pores - 0.5) * b3;
+		stand = 0.5;
+		check1 = 0.0;
 		split = 0.0;
 		cut = 0.0;
 	}
@@ -161,6 +176,7 @@ void fragment() {
 	// knots, splits
 	float eye = has * (1.0 - smoothstep(kr * 0.55, kr, kd + (r2 - 0.5) * 0.008));
 	c = mix(c, black * 1.5 + 0.10 * core * fract(kd * 330.0), eye * 0.85 * near);
+	c = mix(c, c * 0.20, check1);
 	c = mix(c, black, split * mix(0.35, 0.92, smoothstep(0.25, 0.6, age)));      // (indoors it has never been wet and dried again: hair cracks)
 
 	v_paint = spot;

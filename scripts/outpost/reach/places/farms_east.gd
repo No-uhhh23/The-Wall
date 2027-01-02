@@ -280,9 +280,16 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 					tm.tube([foot + run * 0.03, foot + Vector3(w, 0.015, 0.05), foot + Vector3(w * 1.15, -0.012, 0.21)], [0.011, 0.010, 0.004], "iron_rust", 6)
 			else:
 				var wide := r.randf_range(0.055, 0.085)
-				J.sheet(tm, 6, 5, "tyre_rust", Vector3.UP, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
-					var half := lerpf(0.022, wide, smoothstep(0.0, 0.55, v))
-					return foot + Vector3((u - 0.5) * 2.0 * half, 0.022 - 0.030 * v * v, 0.19 * v + 0.012 * absf(u - 0.5)), true)
+				var blade := func(u: float, v: float, up: float) -> Vector3:      # forged: a back as thick as a finger, thinner to the edge, dished, one corner gone
+					var half := lerpf(0.024, wide, smoothstep(0.0, 0.45, v)) * (1.0 - 0.10 * v * v)
+					var thick := lerpf(0.013, 0.0035, v)
+					return foot + Vector3((u - 0.5) * 2.0 * half, 0.060 - 0.066 * v * v - 0.022 * pow(absf(u - 0.5) * 2.0, 2.0) * v + up * thick, 0.20 * v - 0.030 * pow(absf(u - 0.5) * 2.0, 2.0) * v - 0.030 * smoothstep(0.75, 1.0, u) * v)
+				for s: float in [1.0, -1.0]:
+					J.sheet(tm, 8, 6, "tyre_rust" if s > 0.0 else "iron_rust", Vector3(0, s, 0), Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3: return blade.call(u, v, s))
+				var rim := []
+				for i in 19:
+					rim.append(blade.call(0.0, i / 6.0, 0.0) if i < 6 else blade.call((i - 6) / 6.0, 1.0, 0.0) if i < 13 else blade.call(1.0, (18 - i) / 6.0, 0.0))
+				tm.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.0048), "iron", 5)
 		W.bucket(tm, Vector3(0.86, 0.0, 0.42), true)
 		tm.pop()
 	elif k == 0:
@@ -377,8 +384,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	at = _at(h, k, c.x, c.y)
 	match k:
 		0:
-			W.rope_coil(tm, at, 0.27, 5)
-			W.bucket(tm, at + Vector3(0.8, 0, 0.3), false)
+			W.bucket(tm, at + Vector3(-0.5, 0, -0.35), false)
 		1:
 			F.barrel(tm, at, false)
 			W.rope_coil(tm, at + Vector3(1.0, 0, -0.5), 0.22, 4)
@@ -447,7 +453,11 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 	match k:      # each has its own trade
 		0:      # flag reeds to be split and bound
 			W.sack(tm, on.call(0.66, 0.55), 20.0, "hessian", 1.0)
-			W.basket(tm, on.call(0.90, 0.62), "cloth", r, 1.3)
+			W.basket(tm, on.call(0.86, 0.72), "cloth", r, 1.3)
+			for q in 5:      # bundles of it stood against the hurdle to dry, one fallen over
+				_note(0, "sheaf", _turned(on.call(0.96 + 0.062 * q, 0.34 + 0.16 * (q % 2)), r.randf() * 360.0, r.randf_range(0.66, 0.84), Vector2(r.randfn(0, 5), r.randfn(0, 5))))
+			_note(0, "sheaf", _turned(on.call(1.02, 1.25, 0.16), rad_to_deg(yaw) + 62.0, 0.72, Vector2(84, 0)))
+			W.rope_coil(tm, on.call(0.78, 1.25), 0.20, 4)
 		1:      # pegs and ropes for the gourds
 			var rail := [on.call(0.10, 0.62), on.call(0.78, 0.66)]      # tethers, washed and hung up by length
 			for q in 2:
@@ -474,7 +484,7 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 			for q in 9:
 				var g := TAU * q / 9.0
 				var low_ := neck + Vector3(cos(g) * (0.52 + 0.10 * (q % 3)), -0.16 - 0.05 * (q % 2), sin(g) * (0.52 + 0.10 * (q % 2)))
-				Kit.rope(tm, neck + Vector3(cos(g) * 0.04, 0.02, sin(g) * 0.04), Vector3(low_.x, seat.y + (0.02 if q % 3 else 0.40), low_.z), 0.05, 0.007, "rope", 7)
+				Kit.rope(tm, neck + Vector3(cos(g) * 0.04, 0.02, sin(g) * 0.04), seat + (Vector3(clampf(cos(g) * 0.7, -0.62, 0.62), 0.47, signf(sin(g)) * 0.17)).rotated(Vector3.UP, deg_to_rad(rad_to_deg(yaw) + 28.0)), 0.03, 0.007, "rope", 7)
 		2:      # yards for the next leaves, one of them on the trestles
 			Things.horses(tm, on.call(1.30, 1.9), rad_to_deg(yaw) + 74.0, 5977)
 			Things.boards(tm, on.call(0.86, 1.05), rad_to_deg(yaw) + 90.0, 0.6, 2, 1.7, 5975)
@@ -695,7 +705,7 @@ static func _edges(k: int, h: Callable) -> void:
 		elif bare < 0.62 and n[0] < 3400 and r.randf() < 0.72 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
-		elif bare > 0.08 and n[2] < 900 and r.randf() < 0.24 + 0.9 * smoothstep(0.10, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
+		elif bare > 0.08 and n[2] < 900 and r.randf() < (0.75 if NOOK[k].any(func(w: Vector2) -> bool: return (c + w + Vector2(0, 1.6)).distance_squared_to(p) < 5.0) else 0.03) + 0.9 * smoothstep(0.16, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
 			n[2] += 1
 			_note(k, "wisp", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.4)), at + Vector3(0, 0.004, 0)))
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
@@ -1049,6 +1059,9 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
 		Kit.limb(tm, [Vector3(0.5 * s, -0.25, s * 1.16), Vector3(0.48 * s, 0.25, s * 0.90), Vector3(0.45 * s, 0.62, s * 0.765)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
+		for q in 4:      # wedged at its foot with what lay about
+			var g := 1.7 * q + s
+			Stones.block(tm, Vector3(0.5 * s + cos(g) * 0.13, 0.0, s * 1.13 + sin(g) * 0.11) - Vector3(0, 0.025, 0), Vector3(r.randf_range(0.13, 0.24), 0.12, r.randf_range(0.12, 0.2)), "hearth_dark_cut", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 3, 0.2)
 	for x: float in [-1.12, 1.02]:      # she sits in two cradles knocked together from wreck timber
 		J.beam(tm, Vector3(x, -0.045, -1.02 + r.randfn(0, 0.05)), Vector3(x + r.randfn(0, 0.03), -0.045, 1.02 + r.randfn(0, 0.05)), 0.20, 0.17, "timber_old", seed_value + 80 + int(x * 3.0), {"arris": 0.016, "up": Vector3.UP})
 		var at_side: Vector3 = hull.call(0.62, x / half)

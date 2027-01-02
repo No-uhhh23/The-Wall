@@ -163,6 +163,14 @@ const TRODDEN := [
 	["farm_e2", [Vector2(14.6, -7.2), Vector2(12.4, -3.0), Vector2(13.6, 1.0), Vector2(17.4, 2.2)]], ["farm_e2", [Vector2(13.6, 1.0), Vector2(17.4, 1.6), Vector2(22.0, 1.4)]],
 ]
 
+## Old hedges over the stones somebody once carried off the land: they hold the farms to the road and to each other.
+const HEDGES := [
+	["farm_e0", [Vector2(-44, -40), Vector2(-16, -37), Vector2(10, -42), Vector2(38, -38)]], ["farm_e0", [Vector2(10, -42), Vector2(16, -62), Vector2(13, -88)]], ["farm_e0", [Vector2(31, -24), Vector2(34, 0), Vector2(31, 27)]],
+	["farm_e1", [Vector2(-33, -30), Vector2(-36, -6), Vector2(-32, 24)]], ["farm_e1", [Vector2(-50, -44), Vector2(-22, -49), Vector2(6, -46)]], ["farm_e1", [Vector2(30, -34), Vector2(54, -48), Vector2(70, -74)]],
+	["farm_e2", [Vector2(-36, -46), Vector2(-20, -66), Vector2(-24, -92)]], ["farm_e2", [Vector2(30, -20), Vector2(37, 2), Vector2(33, 26)]], ["farm_e2", [Vector2(-20, -66), Vector2(16, -58), Vector2(44, -64)]],
+	["farm_e3", [Vector2(-56, -34), Vector2(-26, -40), Vector2(0, -50), Vector2(30, -46)]], ["farm_e3", [Vector2(-32, -24), Vector2(-35, 4), Vector2(-30, 26)]], ["farm_e3", [Vector2(0, -50), Vector2(-8, -78)]],
+]
+
 ## Is this under a roof of HOMES?
 static func in_home(p: Vector2) -> bool:
 	for e: Array in HOMES:

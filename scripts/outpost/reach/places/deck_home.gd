@@ -501,7 +501,7 @@ static func _weaver(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, lai
 	tm.box(Vector3(0, 0.012, 0), Vector3(0.96, 0.03, 0.88), "clay_joint", Vector3.ZERO, false)
 	for k in 28:      # old bricks laid on their flats, no two fired alike
 		var row := k / 4
-		Stones.block(tm, Vector3(-0.355 + 0.237 * (k % 4) + (0.02 if row % 2 else -0.02), 0.030 + r.randfn(0, 0.002), -0.378 + 0.126 * row), Vector3(0.24, 0.06, 0.12), "brick_old", Vector3(0, r.randfn(0, 1.0), 0), 2, 0.05)
+		Stones.block(tm, Vector3(-0.355 + 0.237 * (k % 4) + (0.02 if row % 2 else -0.02), 0.030 + r.randfn(0, 0.002), -0.378 + 0.126 * row), Vector3(0.24, 0.06, 0.12), "brick_worn", Vector3(0, r.randfn(0, 1.0), 0), 2, 0.05)
 	J.turned(tm, Vector3(0, 0.20, 0), [Vector2(0.0, 0.0), Vector2(0.20, 0.0), Vector2(0.235, 0.02), Vector2(0.235, 0.05), Vector2(0.20, 0.07), Vector2(0.215, 0.12), Vector2(0.275, 0.22), Vector2(0.300, 0.33), Vector2(0.285, 0.44), Vector2(0.225, 0.54), Vector2(0.205, 0.58), Vector2(0.235, 0.60), Vector2(0.235, 0.63), Vector2(0.200, 0.65), Vector2(0.185, 0.72), Vector2(0.245, 0.76), Vector2(0.255, 0.785), Vector2(0.0, 0.79)], 26, "iron")
 	for y: float in [0.245, 0.815, 0.965]:
 		W._hoop(tm, Vector3(0, y, 0), 0.238, 0.014, "iron_rust", 26)

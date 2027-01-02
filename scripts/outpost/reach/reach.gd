@@ -457,6 +457,10 @@ static func tufts(side: float, a0: float) -> Array:
 	r.seed = 9100 + int(a0) * int(side)
 	var out: Array = []
 	const STEP := 10.5
+	var lay := FastNoiseLite.new()      # in the east: thickets here, open turf there. One tuft to every ten metres looked sown
+	lay.seed = 79
+	lay.frequency = 0.016
+	lay.fractal_octaves = 2
 	var a := a0
 	while a < minf(a0 + WOODS, S.TIP - 40.0):
 		var z := S.WALL_Z + 30.0
@@ -465,12 +469,33 @@ static func tufts(side: float, a0: float) -> Array:
 			var kind := r.randf()
 			var rich := r.randf()
 			z += STEP
+			if side > 0.0:
+				var thick := lay.get_noise_2dv(p)
+				if thick < 0.03 + 0.16 * (kind - 0.5):
+					continue
+				rich = clampf(0.45 + 0.6 * rich * thick * 4.0, 0.3, 1.0)
+				p += Vector2(lay.get_noise_2d(p.x + 1.0, p.y) - thick, lay.get_noise_2d(p.x, p.y + 1.0) - thick) * 160.0      # drawn together
+				kind = fposmod(lay.get_noise_2d(p.x * 0.7 + 500.0, p.y * 0.7) * 2.2 + 0.5 + 0.16 * (kind - 0.5), 1.0)      # and each of one kind
 			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
 			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.worked(p) or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or ReachPlaces.in_field(p, 2.0) or p.x < 0.0 and West.Farms.tilled(p, 1.7):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
+	for e: Array in ReachPlaces.HEDGES if side > 0.0 else []:
+		var c := ReachPlaces.at(e[0])
+		for k in (e[1] as Array).size() - 1:
+			var from: Vector2 = c + e[1][k]
+			var to: Vector2 = c + e[1][k + 1]
+			var t := 0.0
+			while t < 1.0:
+				var p := from.lerp(to, t) + Vector2(r.randfn(0, 0.5), r.randfn(0, 0.5))
+				var rich := r.randf_range(0.16, 0.62)
+				var gap := r.randf() < 0.10      # where the sheep go through
+				t += (r.randf_range(1.5, 2.9) + (4.0 if gap else 0.0)) / from.distance_to(to)
+				if p.x < a0 or p.x >= a0 + WOODS or ReachShape.edge(p.x) - p.y < 6.0 or ReachShape.off_road(p.x, p.y) < 4.6 or ReachPlaces.worked(p) or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or ReachPlaces.in_field(p, 2.6):
+					continue
+				out.append([p, [0.05, 0.95, 0.05, 0.95, 0.75, 0.50, 0.3][r.randi() % 7], rich])
 	return out
 
 
