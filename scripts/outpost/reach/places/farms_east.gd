@@ -92,6 +92,8 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	_later[k] = []
 	_rooms[k] = TownMesh.new()
 	_rooms[k].plants = []
+	for t: TownMesh in [tm, _rooms[k]]:
+		t.set_meta("kept", true)
 	Farm.weather(tm)
 	for e: Array in _plots(k):
 		Farm.field_soil(tm, h, e[1])
@@ -117,6 +119,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	Farm.weather(tm)
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
 	_yard(tm, h, k)
+	_dry_feet(tm, h, k)
 	for e: Array in _later[k]:
 		Crops.meshes(e[0])
 	tm.weather(false)
@@ -126,7 +129,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 
 static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
-		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
+		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 27.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
 		var small: bool = e[0] in ["wild_tuft", "shingle", "wisp", "clod"]
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 66.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
@@ -277,7 +280,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 					tm.tube([foot + run * 0.03, foot + Vector3(w, 0.015, 0.05), foot + Vector3(w * 1.15, -0.012, 0.21)], [0.011, 0.010, 0.004], "iron_rust", 6)
 			else:
 				var wide := r.randf_range(0.055, 0.085)
-				J.sheet(tm, 6, 5, "iron_rust", Vector3.UP, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
+				J.sheet(tm, 6, 5, "tyre_rust", Vector3.UP, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
 					var half := lerpf(0.022, wide, smoothstep(0.0, 0.55, v))
 					return foot + Vector3((u - 0.5) * 2.0 * half, 0.022 - 0.030 * v * v, 0.19 * v + 0.012 * absf(u - 0.5)), true)
 		W.bucket(tm, Vector3(0.86, 0.0, 0.42), true)
@@ -466,7 +469,7 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 			W.bucket(tm, on.call(0.10, 2.0), false)
 			W.basket(tm, on.call(0.58, 2.15), "yarn", r, 1.05)
 			var neck: Vector3 = seat + Vector3(0.10, 0.62, 0.0)
-			_note(1, "gourd", Transform3D(Basis(Vector3.UP, 1.1).scaled(Vector3.ONE * 1.25), neck))
+			_note(1, "gourd", Transform3D(Basis(Vector3.UP, 1.1).scaled(Vector3.ONE * 0.95), neck))
 			Kit.rope(tm, seat + Vector3(0.10, 0.44, 0.0), neck, 0.0, 0.010, "rope", 3)
 			for q in 9:
 				var g := TAU * q / 9.0
@@ -482,6 +485,60 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 	Things.chips(tm, on.call(1.0, 1.5), 1.5, 70, 5980 + k)
 
 
+## From the road to the door: whoever lives here is tired of the mud. Flags out of the field at the hull and the rigged house,
+## boards on sleepers at the other two, trodden in crooked, some gone.
+static func _dry_feet(tm: TownMesh, h: Callable, k: int) -> void:
+	var r := J.dice(5700 + k)
+	var c := ReachPlaces.at("farm_e%d" % k)
+	var ways := ReachPlaces.TRODDEN.filter(func(e: Array) -> bool: return e[0] == "farm_e%d" % k)
+	_laid(tm, h, c, ways[0][1], k, 0.12 if k % 2 == 0 else 0.26, [0.45, 0.5, 0.6, 0.9][k], r)      # (its doorstep is there already)
+	_laid(tm, h, c, ways[4 if k != 2 else 3][1], k, 0.62 if k == 0 else 0.42 if k == 3 else 0.30, 2.4 if k == 0 else 2.6 if k == 3 else 3.4, r)      # and to where they work
+
+
+static func _laid(tm: TownMesh, h: Callable, c: Vector2, way: Array, k: int, t: float, gone: float, r: RandomNumberGenerator) -> void:
+	var t0 := t
+	var bend := func(t: float) -> Vector2:
+		return c + (way[0] as Vector2).lerp(way[1], t).lerp((way[1] as Vector2).lerp(way[2], t), t)
+	var long := 0.0
+	for q in 20:
+		long += (bend.call(q / 20.0) as Vector2).distance_to(bend.call((q + 1) / 20.0))
+	var side := 1.0
+	while t < 1.0 - gone / long:
+		var p: Vector2 = bend.call(t)
+		var d := ((bend.call(t + 0.02) as Vector2) - p).normalized()
+		var n := d.orthogonal()
+		var step := 0.30
+		if k % 2 == 0:
+			var size := Vector3(r.randf_range(0.40, 0.66), 0.24, r.randf_range(0.34, 0.52))
+			p += n * (side * r.randf_range(0.05, 0.16))
+			Stones.block(tm, Kit.on(h, p.x, p.y, -0.062 + r.randf_range(-0.012, 0.012)), size, "hearth_dark_cut" if r.randf() < 0.3 else "slab_stone_cut", Vector3(r.randfn(0, 1.6), rad_to_deg(atan2(-d.y, d.x)) + r.randfn(0, 16), r.randfn(0, 1.6)), 4, 0.16)
+			if r.randf() < 0.45:      # a small one set beside it where the big ones left a gap
+				var q := p - n * (side * r.randf_range(0.42, 0.52)) + d * r.randf_range(-0.15, 0.2)
+				Stones.block(tm, Kit.on(h, q.x, q.y, -0.082), Vector3(r.randf_range(0.18, 0.30), 0.24, r.randf_range(0.16, 0.26)), "slab_stone_cut", Vector3(0, r.randf() * 90.0, 0), 3, 0.2)
+			side = -side
+			step = size.x + r.randf_range(0.04, 0.16)
+		else:
+			step = 0.19
+			if r.randf() > 0.09:
+				var wide := r.randf_range(0.40, 0.52)
+				var a := p - n * wide + d * r.randfn(0, 0.025)
+				var b := p + n * (wide + r.randfn(0, 0.03)) + d * r.randfn(0, 0.025)
+				J.beam(tm, Kit.on(h, a.x, a.y, 0.055 + r.randfn(0, 0.004)), Kit.on(h, b.x, b.y, 0.055 + r.randfn(0, 0.004)), r.randf_range(0.145, 0.178), 0.036, ["timber_old", "timber_old", "timber_fresh", "weathered_red"][r.randi() % 4 if r.randf() < 0.5 else 0], 5720 + int(t * 900.0), {"arris": 0.008, "up": Vector3.UP})
+		t += step / long
+	if k % 2:
+		for s: float in [-0.30, 0.30]:      # the two it lies on, half sunk
+			var from := t0 - 0.02
+			while from < 1.0 - gone / long - 0.03:
+				var to := minf(from + 1.9 / long, 1.0 - gone / long + 0.01)
+				var line := PackedVector3Array()
+				for q in 5:
+					var p: Vector2 = bend.call(lerpf(from, to, q / 4.0))
+					var d := ((bend.call(lerpf(from, to, q / 4.0) + 0.02) as Vector2) - p).normalized().orthogonal()
+					line.append(Kit.on(h, p.x + d.x * s, p.y + d.y * s, 0.0))
+				J.sweep(tm, line, 0.10, 0.075, "timber_old", 5760 + int(from * 90.0 + s * 9.0), {"arris": 0.014})
+				from = to
+
+
 ## A wheel cut from a fallen block: never quite round, hollowed along its rim by forty years of hoes, a bite out of it, wet and rusty below.
 static func _grindstone(tm: TownMesh, r: RandomNumberGenerator) -> void:
 	var hub := Vector3(0, 0.70, 0)
@@ -490,12 +547,30 @@ static func _grindstone(tm: TownMesh, r: RandomNumberGenerator) -> void:
 		return 0.385 + 0.007 * sin(a * 2.0 + ph) + 0.004 * sin(a * 5.0 - ph) - 0.050 * exp(-pow(wrapf(a - 2.2, -PI, PI) / 0.16, 2.0)) - 0.022 * exp(-pow(wrapf(a + 0.9, -PI, PI) / 0.10, 2.0))
 	# once round from the axle up one face, over the hollow rim and down the other
 	var across := [[-0.066, 0.05], [-0.082, 0.34], [-0.086, 0.72], [-0.080, 0.93], [-0.064, 0.995], [-0.040, 0.972], [0.0, 0.950], [0.044, 0.975], [0.066, 1.0], [0.084, 0.94], [0.086, 0.70], [0.080, 0.34], [0.066, 0.05]]
-	J.sheet(tm, 56, across.size() - 1, "slab_stone", Vector3.UP, Vector2(2.4, 1.0), func(u: float, v: float) -> Vector3:
-		var e: Array = across[roundi(v * (across.size() - 1))]
+	var on := func(u: float, v: int) -> Vector3:
+		var e: Array = across[v]
 		var a := u * TAU
 		var far: float = float(girth.call(a)) * float(e[1]) + (0.005 * sin(a * 23.0 + ph) * sin(a * 9.0) if float(e[1]) > 0.9 else 0.0)
 		var chip := 0.010 * maxf(0.0, sin(a * 13.0 + ph * 2.0 + float(e[0]) * 20.0) - 0.55) * smoothstep(0.85, 1.0, float(e[1]))
-		return hub + Vector3(float(e[0]) - signf(float(e[0])) * chip + 0.006 * sin(a + ph) * float(e[1]), sin(a) * far, cos(a) * far), true)
+		return hub + Vector3(float(e[0]) - signf(float(e[0])) * chip + 0.006 * sin(a + ph) * float(e[1]), sin(a) * far, cos(a) * far)
+	var n := 64
+	var last := across.size() - 1
+	for v in last:      # its faces as they were split from the block, the grit running straight through; only the rim goes round
+		var flat := v < 3 or v >= last - 3
+		for q in n:
+			var p := []
+			var uv := []
+			var ns := []
+			for e: Array in [[q, v], [q, v + 1], [q + 1, v + 1], [q + 1, v]]:
+				var at: Vector3 = on.call(float(e[0]) / n, e[1])
+				var du: Vector3 = on.call((e[0] + 1.0) / n, e[1]) - on.call((e[0] - 1.0) / n, e[1])
+				var dv: Vector3 = on.call(float(e[0]) / n, mini(int(e[1]) + 1, last)) - on.call(float(e[0]) / n, maxi(int(e[1]) - 1, 0))
+				var nrm := du.cross(dv).normalized()
+				nrm *= signf(nrm.dot(Vector3(float(across[e[1]][0]) * 3.0, at.y - hub.y, at.z)))
+				p.append(at)
+				ns.append(nrm)
+				uv.append(Vector2(at.z, at.y) if flat else Vector2(float(e[0]) / n * 2.4, at.x + 3.0))
+			tm.quad(p[0], p[1], p[2], p[3], "slab_stone", uv, ns)
 	tm.tube([hub - Vector3(0.34, 0, 0), hub + Vector3(0.38, 0, 0)], [0.022, 0.022], "iron_rust", 9)
 	for s: float in [-1.0, 1.0]:      # wedged on with slips of oak
 		for q in 4:

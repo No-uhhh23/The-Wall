@@ -227,8 +227,9 @@ static func collar(tm: TownMesh, rings: Array, y: float, profile: Array, mat: St
 
 static func _end_grain(tm: TownMesh, ring: Array, n: Vector3, mat: String, side: Vector3, top: Vector3, c: Vector3, v0: float) -> void:
 	var uv := []
+	var aside := 512.0 if TownMats.WEATHERED.has(mat) or tm.has_meta("kept") else 0.0      # (weathered_wood.gdshader draws years in rings there; "kept": HomeBits.handle() will make it that)
 	for p: Vector3 in ring:
-		uv.append(Vector2((SOLID if TownMats.is_grain(mat) else 0.0) + 40.0 + (p - c).dot(top) * 0.3, v0 + (p - c).dot(side)))
+		uv.append(Vector2((SOLID if TownMats.is_grain(mat) else 0.0) + 40.0 + (p - c).dot(top) * 0.3, aside + v0 + (p - c).dot(side)))
 	var ns := [n, n, n]
 	for i in range(1, 7):
 		tm.tri(ring[0], ring[i], ring[i + 1], mat, [uv[0], uv[i], uv[i + 1]], ns)

@@ -62,6 +62,7 @@ const SURFACES := {
 	"minster_oak": [P.PLANKS, Color(0.31, 0.225, 0.155), Color(0.13, 0.09, 0.06), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true, "edge_wear": 0.8}],
 	"floor_stone_minster": [P.FLAGSTONE, Color(0.41, 0.375, 0.315), Color(0.36, 0.33, 0.28), Vector2(1.15, 1.15), {"indoor": true, "crack_amount": 0.7, "moss_amount": 0.12, "bump_strength": 0.8, "detail_strength": 0.4, "grime": 0.1}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"brick_old": [P.BRICK, Color(0.40, 0.235, 0.18), Color(0.30, 0.265, 0.225), Vector2(0.24, 0.085), {"tint_variation": 0.34, "gap_width": 0.18, "grime": 0.3}],      # years under a stove
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
 	"earth": [P.PLASTER, Color(0.33, 0.25, 0.165), Color(0.19, 0.135, 0.09), Vector2(1, 1), {"crack_amount": 0.5, "grime": 0.5}],
@@ -382,7 +383,8 @@ const WEATHERED := {
 	"house_wood_dark": {"core": Color(0.24, 0.165, 0.11), "silver": Color(0.285, 0.215, 0.15), "algae": Color(0.11, 0.08, 0.055), "moss": Color(0.075, 0.055, 0.04), "age": 0.28},
 	"cabin_wood": {"core": Color(0.455, 0.38, 0.295), "silver": Color(0.52, 0.47, 0.395), "algae": Color(0.25, 0.20, 0.145), "moss": Color(0.16, 0.125, 0.09), "age": 0.29},      # the same in a home with windows (home_bits.gd)
 	"cabin_wood_dark": {"core": Color(0.33, 0.27, 0.21), "silver": Color(0.41, 0.365, 0.305), "algae": Color(0.18, 0.14, 0.10), "moss": Color(0.12, 0.09, 0.065), "age": 0.29},
-	"cabin_wall": {"core": Color(0.50, 0.455, 0.385), "silver": Color(0.55, 0.52, 0.465), "algae": Color(0.29, 0.255, 0.20), "moss": Color(0.19, 0.16, 0.12), "age": 0.29},      # never walked on: paler and greyer than the floor
+	"cabin_wall": {"core": Color(0.50, 0.455, 0.385), "silver": Color(0.55, 0.52, 0.465), "algae": Color(0.29, 0.255, 0.20), "moss": Color(0.19, 0.16, 0.12), "age": 0.29, "paint": Color(0.60, 0.565, 0.48, 0.66)},      # never walked on, and limewashed every spring until the lime ran out
+	"weathered_green": {"paint": Color(0.155, 0.225, 0.185, 0.86)},
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 

@@ -20,8 +20,15 @@ instance uniform float ground_y = -1000.0;                      // what stands o
 
 varying vec3 v_w;
 varying vec3 v_wn;
+varying vec2 v_lies;            // UV without the thousands in it: a screen pixel is less than a number that size can tell apart
+varying flat float v_id;
+varying float v_end;
 
 void vertex() {
+	v_end = step(256.0, UV.y);      // the sawn end of a beam: Joinery lays it this far aside, its height shrunk to 0.3
+	v_lies = vec2(UV.x > 4000.0 ? UV.x - 6144.0 : UV.x, UV.y - 512.0 * v_end);
+	v_id = floor((v_lies.x + 16.0) / 64.0);
+	v_lies.x -= v_id * 64.0;
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
@@ -33,14 +40,11 @@ float stain(vec2 p) {
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
-	// the sawn end of a beam: Joinery lays it with its height shrunk to 0.3, and nothing else has that measure
-	float grown_by = abs(dFdx(UV.x) * dFdy(UV.y) - dFdx(UV.y) * dFdy(UV.x)) / max(length(cross(dFdx(VERTEX), dFdy(VERTEX))), 1e-12);
-	float ends = step(0.285, grown_by) * step(grown_by, 0.315);
-	float along = UV.x > 4000.0 ? UV.x - 6144.0 : UV.x;
-	float id = floor(along / 64.0);
-	along -= id * 64.0;
+	float ends = step(0.5, v_end);
+	float along = v_lies.x;
+	float id = v_id;
 	vec2 own = vec2(id * 7.31, id * 3.17);
-	float px = max(length(dFdx(UV)), length(dFdy(UV)));
+	float px = max(length(dFdx(v_lies)), length(dFdy(v_lies)));
 	float near = 1.0 - smoothstep(0.004, 0.016, px);
 	float fine = 1.0 - smoothstep(0.0012, 0.004, px);
 
@@ -48,18 +52,18 @@ void fragment() {
 	float cell = floor(along / 0.9);
 	float dice = sn_hash(vec2(cell + id * 13.0, 3.0));
 	float has = step(0.45, dice);
-	vec2 k = vec2(along - (cell + 0.25 + 0.5 * fract(dice * 17.0)) * 0.9, UV.y - 0.30 * fract(dice * 41.0));
+	vec2 k = vec2(along - (cell + 0.25 + 0.5 * fract(dice * 17.0)) * 0.9, v_lies.y - 0.30 * fract(dice * 41.0));
 	k.x *= 0.5;
 	float kr = 0.012 + 0.016 * fract(dice * 71.0);
 	float kd = length(k);
 	float swirl = has * exp(-kd * kd / (kr * kr * 9.0));
-	float across = UV.y + 0.035 * (sn_noise(vec2(along * 0.55, UV.y * 2.0) + own) - 0.5) + sign(k.y) * swirl * kr * 0.9;
+	float across = v_lies.y + 0.035 * (sn_noise(vec2(along * 0.55, v_lies.y * 2.0) + own) - 0.5) + sign(k.y) * swirl * kr * 0.9;
 
 	// ridges and furrows
 	float r1 = sn_noise(vec2(along * 1.7, across * 46.0) + own);
 	float r2 = sn_noise(vec2(along * 4.6, across * 140.0) + own * 2.0);
 	float r3 = sn_noise(vec2(along * 15.0, across * 420.0));
-	float ridge = r1 * 0.34 + mix(0.5, smoothstep(0.18, 0.82, r2), near) * 0.42 + mix(0.5, smoothstep(0.15, 0.85, r3), fine) * 0.24;
+	float ridge = r1 * mix(0.34, 0.24, near) + 0.05 * near + mix(0.5, smoothstep(0.18, 0.82, r2), near) * 0.42 + mix(0.5, smoothstep(0.15, 0.85, r3), fine) * 0.24;
 	// kept indoors the pores stay sharp: thin dark hairs along the grain, in bands where a year grew fast
 	float kept = 1.0 - smoothstep(0.25, 0.45, age);
 	float hair = smoothstep(0.56, 0.74, sn_noise(vec2(along * 5.5 + 9.0, across * 330.0) + own)) * smoothstep(0.30, 0.62, sn_noise(vec2(along * 1.1, across * 27.0) + own + 11.0));
@@ -73,7 +77,7 @@ void fragment() {
 	ridge = mix(ridge, 0.5 + (r1 - 0.5) * 0.16 + (mix(0.5, r3, fine) - 0.5) * 0.14 + (0.34 - year) * 0.25, kept);
 	float clear_ = 1.0 - smoothstep(0.0022, 0.0062, px);
 	// what of it still stands up as relief: a ridge narrower than two pixels only breaks the face into little squares
-	float pa = length(vec2(dFdx(UV.y), dFdy(UV.y)));
+	float pa = length(vec2(dFdx(v_lies.y), dFdy(v_lies.y)));
 	float b1 = 1.0 - smoothstep(0.0050, 0.0130, pa);
 	float b2 = 1.0 - smoothstep(0.0014, 0.0042, pa);
 	float b3 = 1.0 - smoothstep(0.0004, 0.0014, pa);
@@ -99,13 +103,13 @@ void fragment() {
 	float grey = age * smoothstep(0.24, 0.62, drift * 0.75 + up * 0.22 + ridge * 0.35 - 0.08);
 	c = mix(c, silver * (0.42 + 0.92 * ridge) * (0.80 + 0.32 * sn_hash(vec2(id, 5.0))), grey * 0.9);
 	if (ends > 0.5) {      // years in arcs, checks running out from the heart, dirt beaten into the open pores
-		vec2 e = vec2(UV.y - 0.02 - heart, mod(along / 0.3, 0.9) + 0.05 + deep);
+		vec2 e = vec2(v_lies.y - 0.02 - heart, mod(along / 0.3, 0.9) + 0.05 + deep);
 		float ring = length(e) * 150.0 + 1.4 * sn_noise(e * 22.0 + own);
 		float ringed = smoothstep(0.2, 0.9, fract(ring)) * (1.0 - smoothstep(0.9, 1.0, fract(ring)));
 		ringed = mix(0.45, ringed, 1.0 - smoothstep(0.15, 0.45, px * 150.0));
 		float pores = mix(0.5, sn_noise(e * vec2(520.0, 520.0) + own), fine);
 		float check = abs(sn_noise(vec2(atan(e.x, e.y) * 14.0, length(e) * 2.0) + own) - 0.5);
-		c = mix(core, silver, 0.55 * age) * (0.66 - 0.20 * ringed + 0.26 * (pores - 0.5)) * (0.80 + 0.40 * sn_noise(e * 31.0 + own));
+		c = mix(core, silver, 0.55 * age) * (mix(0.66, 1.15, kept) - 0.24 * ringed + mix(0.26, 0.14, kept) * (pores - 0.5)) * (0.80 + 0.40 * sn_noise(e * 31.0 + own));
 		c *= 1.0 - 0.75 * (1.0 - smoothstep(0.01, 0.045, check)) * near * smoothstep(0.35, 0.6, sn_noise(e * 17.0 + own * 1.7));
 		stand = 0.5 + 0.25 * (pores - 0.5) * b3;
 		split = 0.0;
@@ -130,7 +134,7 @@ void fragment() {
 		c = mix(c, vec3(dot(c, vec3(0.33, 0.50, 0.17))) * vec3(1.10, 1.0, 0.86), 0.34);
 		c *= 1.0 - 0.42 * clamp(grease, 0.0, 1.0) - 0.16 * smoke;
 		c = mix(c, was * vec3(1.16, 1.15, 1.16), walked * (1.0 - clamp(grease, 0.0, 1.0)) * 0.45 * smoothstep(0.40, 0.62, sn_noise(v_w.xz * 1.9 + 11.0)));
-		c *= 1.0 + 0.55 * scratch * max(walked, 0.35);
+		c *= 1.0 + 0.55 * scratch * walked;
 		c = mix(was, c, kept);
 	}
 	// water: runs down upright faces, stands on level ones

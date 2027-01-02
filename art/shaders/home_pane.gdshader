@@ -45,9 +45,9 @@ void fragment() {
 	// in: dark, the lamp somewhere behind it, and a little of the sky on the glass
 	float there = sn_fbm(vec2(v_world.x + v_world.z, v_world.y) * 1.7 + 3.0);      // one room behind all the panes of a window
 	float lamp = smoothstep(0.20, 0.90, there + (wave - 0.5) * 0.10 + 0.04 * sin(own * 2.3));
-	vec3 room = mix(vec3(0.050, 0.034, 0.020), vec3(0.95, 0.50, 0.17) * mix(0.20, 1.25, night_amount), lamp * mix(0.55, 0.75, night_amount) + 0.10);
+	vec3 room = mix(vec3(0.050, 0.034, 0.020), vec3(0.95, 0.50, 0.17) * mix(0.16, 1.25, night_amount), mix(0.16, lamp * 0.75 + 0.10, night_amount));
 	vec3 shine = reflect(look, v_out);
-	room += vec3(0.26, 0.32, 0.36) * smoothstep(0.0, 0.5, shine.y + (wave - 0.5) * 0.22) * 0.85 * day;
+	room += vec3(0.26, 0.32, 0.36) * smoothstep(0.0, 0.5, shine.y + (fract(own * 2.9) - 0.5) * 0.24 + 0.16 + eye.y * 0.35 * clear_) * 0.95 * day;
 
 	vec3 c = mix(room, view * vec3(1.0, 0.98, 0.80), inside);
 	c *= 0.94 + 0.06 * ring * smoothstep(0.5, 0.1, r);
@@ -58,9 +58,9 @@ void fragment() {
 	float runs = smoothstep(0.56, 0.80, sn_noise(vec2(UV.x * 17.0 + own, UV.y * 1.7)));
 	float seed = smoothstep(0.84, 0.90, sn_noise(UV * 31.0 + own * 3.0));
 	float dirty = fract(own * 5.3);
-	c *= 1.0 - mix(0.30, 0.80, dirty * dirty) * corner;
+	c *= 1.0 - mix(0.30, 0.80, dirty * dirty) * corner * mix(0.55, 1.0, inside);
 	c *= mix(vec3(1.0), mix(vec3(1.06, 1.0, 0.82), vec3(0.78, 0.95, 0.90), fract(own * 3.7)), 0.8) * (0.84 + 0.22 * fract(own * 7.3));      // no two from one melt
-	c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.0, 0.90, 0.70) * 0.80, runs * 0.42);
+	c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.0, 0.90, 0.70) * 0.80, runs * mix(0.18, 0.42, inside));
 	c *= 1.0 + 0.25 * seed;
 	// horn: scraped thin, all milk and honey
 	float grain = sn_noise(vec2(UV.x * 5.0 + UV.y * 2.0, UV.y * 34.0) + own);

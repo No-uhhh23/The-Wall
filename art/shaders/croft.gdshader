@@ -256,12 +256,12 @@ void fragment() {
 		float cloth = UV.x / 0.46 + (spot.g - 0.5) * 0.05;
 		float which = h1(floor(cloth));
 		float seam = abs(fract(cloth) - 0.5) * 2.0;      // 1 at a seam
-		c = tone * (0.90 + 0.13 * which) * (0.78 + 0.44 * spot.r) * (0.88 + 0.24 * fine.g);
-		c = mix(c, vec3(0.30, 0.285, 0.25) * (0.7 + 0.5 * fine.r), smoothstep(0.42, 0.66, big.b * 0.65 + spot.b * 0.35) * 0.62);      // grey with weather
+		c = tone * (0.90 + 0.13 * which) * (0.86 + 0.28 * spot.r) * (0.90 + 0.20 * fine.g);
+		c = mix(c, vec3(0.30, 0.285, 0.25) * (0.7 + 0.5 * fine.r), smoothstep(0.42, 0.66, big.b * 0.65 + spot.b * 0.35) * 0.34);      // grey with weather
 		c = mix(c, vec3(0.27, 0.145, 0.065), smoothstep(0.60, 0.78, spot.g * 0.6 + big.r * 0.4) * 0.42);      // rust off an old ring
 		float runs = texture(noise_tex, vec2(UV.x / 1.1, UV.y / 4.4)).r;
 		c *= 1.0 - 0.20 * smoothstep(0.50, 0.75, runs);
-		c = mix(c, vec3(0.10, 0.11, 0.075), smoothstep(0.62, 0.72, fine.b * 0.45 + spot.r * 0.55) * 0.55);      // mildew in specks
+		c = mix(c, vec3(0.10, 0.11, 0.075), smoothstep(0.62, 0.72, fine.b * 0.45 + spot.r * 0.55) * 0.26);      // mildew in specks
 		c *= 1.0 - 0.24 * smoothstep(0.92, 0.96, seam);
 		float stitch = step(0.5, fract(UV.y / 0.021)) * smoothstep(0.80, 0.82, seam) * (1.0 - smoothstep(0.85, 0.87, seam));
 		c = mix(c, vec3(0.56, 0.50, 0.38), stitch * 0.16 * (1.0 - smoothstep(0.004, 0.012, fwidth(UV.y))));

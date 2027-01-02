@@ -241,6 +241,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	## The gourd: six panels of thin skin round its air, sewn together by dark seams that wind about it, blown full at the
 	## crown and drawn in long below.
+	var netted := false      ## picked and roped: the best of them, round and whole
 	func _gourd(at: Vector3, r: float, lean: float, afloat: float, tip := Basis()) -> void:
 		var lobes := 6
 		var ph := rng.randf() * TAU
@@ -252,6 +253,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		for k in rng.randi_range(5, 11):
 			warts.append(Vector4(rng.randf(), rng.randf_range(0.10, 0.62), rng.randf_range(0.035, 0.085), rng.randf_range(0.05, 0.13)))
 		var scar := Vector2(rng.randf(), rng.randf_range(0.25, 0.5))
+		if netted:
+			heavy *= 0.35
+			waist = minf(waist, 0.0)
+			warts = warts.map(func(q: Vector4) -> Vector4: return Vector4(q.x, q.y, q.z * 0.7, q.w * 0.30))
 		var puff := PackedFloat32Array()
 		for k in lobes:
 			puff.append(rng.randf_range(0.0, 0.11))
@@ -287,7 +292,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		# the collar it hangs from, tendrils, and the star on its crown
 		if far:
 			return
-		if not tip.is_equal_approx(Basis()) and afloat > 0.0:      # it rides on its side in a sling of old net rope
+		if netted or not tip.is_equal_approx(Basis()) and afloat > 0.0:      # it rides on its side in a sling of old net rope
 			var knot := at - Vector3(0, r * 1.32, 0)
 			for s: Array in [[0.30, 0.0], [0.52, 0.5]]:
 				var loop := []
@@ -394,7 +399,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	func gourd(kind: int) -> void:
 		var r: float = [0.34, 0.27, 0.22, 0.30][kind]
 		swing = 0.03
+		netted = true
 		_gourd(Vector3(0, r * 1.35, 0), r, rng.randf_range(0.0, 0.1), 0.0)
+		netted = false
 		for q in 3 if not far else 0:
 			cord(range(7).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 6.0) * 0.045, 0.02 + 0.018 * q, sin(TAU * i / 6.0) * 0.045)), 0.010, 0.010, Color(0.56, 0.47, 0.33, 0.0), 4)
 
@@ -421,9 +428,18 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var at_ := func(t: float) -> Vector3: return o + d * bow * t * t + Vector3(0, h * t - 0.03, 0)
 			swing_by = func(p: Vector3) -> float: return 0.10 * p.y * p.y
 			if far:
-				var side := Vector3(-d.z, 0, d.x) * 0.030
-				for e: Array in [[(at_.call(0.0) as Vector3) - side, REED], [(at_.call(0.0) as Vector3) + side, REED], [at_.call(1.0), REED.lerp(HEM, 0.5)]]:
-					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
+				for side: Vector3 in [Vector3(-d.z, 0, d.x) * 0.026, d * 0.026]:      # crossed, so that one of them always shows
+					for e: Array in [[(at_.call(0.0) as Vector3) - side, shade(REED, 0.7)], [(at_.call(0.0) as Vector3) + side, shade(REED, 0.7)], [at_.call(1.06), REED]]:
+						put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
+				# what hangs limp about it, and the shade between: without it the flags hung in the air like thrown paper
+				for side: Vector3 in [Vector3(-d.z, 0, d.x), d]:
+					var at0: Vector3 = at_.call(0.30)
+					var at1: Vector3 = at_.call(0.62)
+					var at2: Vector3 = at_.call(0.96)
+					var tone := shade(FLAG.lerp(REED, 0.35), rng.randf_range(0.66, 0.80))
+					var w_ := rng.randf_range(0.055, 0.085)
+					for e: Array in [[at0, 0.6], [at1 - side * w_, 0.85], [at1 + side * w_, 0.85], [at1 + side * w_, 0.85], [at1 - side * w_, 0.85], [at2, 1.1]]:
+						put(e[0], (d * 0.4 + Vector3.UP * 0.8).normalized(), shade(tone, e[1]), 0.0, 0.0)
 			else:
 				cord(range(9).map(func(q: int) -> Vector3: return at_.call(1.06 * q / 8.0)), 0.0155, 0.0055, REED, 6)      # (close enough to at_ that its flags hang on it)
 			for b in (0 if far else 5):      # below the flags it still wears the sheaths it grew out of, drying
@@ -627,6 +643,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var w1: float = half.call(t1) * s * (1.0 if far else nick[j + 1][0 if s < 0.0 else 1])
 				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
 				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
+				var fork := minf(fly * 0.6, long * 0.7 / parts)      # never back past where its last piece begins, or the tip comes off
 				var rib0 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t0))
 				var rib1 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t1))
 				var hem0: Color = hem.call(t0) as Color
@@ -637,7 +654,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				w1 += droop * t1 * t1
 				in1 += droop * t1 * t1
 				var c_ := [w1, t1 * long + fly, hem1]
-				var e_ := [in1, t1 * long - fly * 0.6, rib1]
+				var e_ := [in1, t1 * long - fork, rib1]
 				var over := [1.0, 1.0 + s, 1.0 + s, 1.0, 1.0 + s, 1.0 if j < parts - 1 else 1.0 + 0.5 * s]      # how far across, for its veins
 				for e: Array in [a, b, c_, a, c_, e_]:
 					_settle()

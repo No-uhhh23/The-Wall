@@ -239,7 +239,7 @@ static func _stern(tm: TownMesh, room: TownMesh, seed_value: int, porch: bool) -
 		var z := lerpf(-half + 0.08, half - 0.08, k / (n - 1.0))
 		var w := (half * 2.0 - 0.16) / (n - 1.0)
 		var top := under(BACK + 0.02, absf(z) + w * 0.5) - 0.03
-		var mat := "timber_old" if r.randf() < 0.7 else "timber_fresh"
+		var mat := "timber_old" if r.randf() < 0.5 else "timber_fresh"
 		var az := absf(z)
 		var spans := [[-0.15, top]]
 		if az < DOOR + w * 0.35:
@@ -306,7 +306,7 @@ static func _stern(tm: TownMesh, room: TownMesh, seed_value: int, porch: bool) -
 	tm.push_at(Vector3(x - 0.10, FLOOR, DOOR + 0.02), -16.0 + r.randfn(0, 3.0))
 	for k in 5:
 		var z := 0.10 + k * 0.19
-		J.beam(tm, Vector3(-0.02, 0.0, z), Vector3(-0.02, LINTEL - FLOOR - 0.06 + r.randfn(0, 0.008), z), 0.183, 0.04, "timber_old" if k != 2 else "timber_fresh", seed_value + 280 + k, {"arris": 0.008, "up": Vector3.RIGHT})
+		J.beam(tm, Vector3(-0.02, 0.0, z), Vector3(-0.02, LINTEL - FLOOR - 0.06 + r.randfn(0, 0.008), z), 0.183, 0.04, ("weathered_green" if seed_value % 2 else "weathered_red") if k != 3 else "timber_fresh", seed_value + 280 + k, {"arris": 0.008, "up": Vector3.RIGHT})
 	for y: float in [0.34, 1.52]:
 		J.beam(tm, Vector3(-0.055, y, 0.03), Vector3(-0.055, y, 0.94), 0.12, 0.032, "timber_old", seed_value + 286 + int(y), {"arris": 0.008, "up": Vector3.RIGHT})
 		tm.box(Vector3(0.008, y, 0.36), Vector3(0.012, 0.055, 0.70), "iron_rust", Vector3.ZERO, false)
@@ -540,7 +540,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["timber_old", "wood", "timber_old", "wood_dark", "timber_old"][r.randi() % 5], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
 	J.sheet(tm, 24, 2, "ancient_dark", Vector3.UP, Vector2(8.0, 3.8), func(u: float, v: float) -> Vector3:      # under it only the dark: daylight on the grass outside came up through its joints in dotted lines
 		var t := lerpf(-0.97, 0.97, u)
-		return Vector3(lerpf(BACK, FRONT, (t + 1.0) * 0.5), FLOOR - 0.065, (v * 2.0 - 1.0) * maxf(WIDE * _full(t) - 0.24, 0.0)))
+		return Vector3(lerpf(BACK + 0.10, FRONT, (t + 1.0) * 0.5), FLOOR - 0.065, (v * 2.0 - 1.0) * maxf(WIDE * _full(t) - 0.24, 0.0)))
 	tm.add_shape(TownMesh.box_shape(Vector3(FRONT - BACK - 0.5, 0.3, 3.9)), Transform3D(Basis(), Vector3((FRONT + BACK) * 0.5 - 0.2, FLOOR - 0.15, 0)), "wood")
 	# the wall as it is seen from within: stones chosen for their faces, fitted close, a finger of clay between them
 	for s: float in [-1.0, 1.0]:
@@ -592,7 +592,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 			var lies := 0.045 + r.randf() * 0.010
 			for k in 3:
 				var deep := lies + r.randf() * 0.003
-				var own := mat if r.randf() < 0.75 else ["cabin_wood_dark", "cabin_wood", "cabin_wall"][r.randi() % 3] as String
+				var own := mat if r.randf() < 0.75 else ["cabin_wood_dark", "cabin_wood", "cabin_wood"][r.randi() % 3] as String
 				J.sheet(tm, 9, 2, own, Vector3(0, -0.5, -s), Vector2(8.8 * (cuts[k + 1] - cuts[k]), 0.3), func(u: float, v: float) -> Vector3:
 					var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, lerpf(cuts[k] + 0.0001, cuts[k + 1] - 0.0001, u)))
 					return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s), false, Vector2(TownMesh.SOLID_WOOD + 64.0 * r.randi_range(1, 50), r.randf() * 20.0))
