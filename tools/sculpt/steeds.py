@@ -93,16 +93,20 @@ class Steed(Beast):
         at = A(at); s.tube([tuple(at) + (r * .35,), tuple(at - [0, r * .35, 0]) + (r * .75,), tuple(at - [0, r * 1.3, 0]) + (r * .85,), tuple(at - [0, r * 1.9, 0]) + (r * 1.15,)], bones, dark(col, .15), light(col, .05), METAL, sides=10, n=8); s.ball(at - [0, r * 2.05, 0], r * .32, bones, dark(col, .5), METAL, seg=6, rings=4)
 
     def lock(s, rows, bones, col, tip, sides=5, n=10, up=(1, 0, 0), flat=.8, soft=None, split=True):
-        """A lock of mane or tail: two thin ones, drifting apart to their points."""
-        w_ = max(q[3] for q in rows)
-        if split and w_ > .009:
-            n_ = max(5, int(n * .75)); b0 = A(rows[0][:3])
-            for _ in range(2):
-                o, fan, ln_ = s.rng.normal(size=3) * w_ * .55, s.rng.normal(size=3) * w_ * .9, s.rng.uniform(.80, 1.10)
-                s.lock([tuple(b0 + (A(q[:3]) - b0) * ln_ + o * min(k, 1) + fan * (k / (len(rows) - 1)) ** 1.5) + (q[3] * .62,) for k, q in enumerate(rows)], bones, A(col) * s.rng.uniform(.86, 1.1), tip, sides, n_, up, flat, soft, False)
-            return
-        s.tube(rows, bones, np.clip(col, 0, 1), np.clip(tip, 0, 1), FUR, sides=sides, n=n, up=up, flat=flat, surf="hair", open_=.95)
-        if soft is not None: q = s.solid["hair"][-1]; q["N"] = q["N"] * .45 + A(soft) * .55; q["N"] /= np.linalg.norm(q["N"], axis=1)[:, None] + 1e-9
+        """A lock of mane or tail: a handful of fine ribbons that leave the skin side by side, wave a little each in its own way and run together to the tip.
+        steed_hair.gdshader cuts every ribbon into single hairs."""
+        R_ = A(rows); w_ = R_[:, 3].max(); K = max(7, n + 3); r = s.rng; S_ = spline(R_, K)[:, :3]; t = np.linspace(0, 1, K); S_[1:-1] = (S_[:-2] + 2 * S_[1:-1] + S_[2:]) / 4
+        T = np.gradient(S_, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; ln = np.linalg.norm(np.diff(S_, axis=0), axis=1).sum(); o_ = unit(A(soft if soft is not None else up)); X = np.cross(T, o_); X /= np.linalg.norm(X, axis=1)[:, None] + 1e-9; Y = np.cross(X, T)
+        m = 5 if split and w_ > .009 else 2; turn, beat = r.uniform(0, 6.28), r.uniform(.8, 1.5); ids = np.repeat(np.arange(K), 2); edge = np.tile([0., 1.], K); I = np.array([q for k in range(K - 1) for q in ((2 * k, 2 * k + 1, 2 * k + 2), (2 * k + 1, 2 * k + 3, 2 * k + 2))])
+        for j in range(m):
+            a = r.uniform(0, 6.28); q = w_ * (r.random() ** .5) * (.95 if m > 2 else .4); stray = 2.2 if r.random() < .12 else 1.; reach = r.uniform(.78, 1.06); ph = turn + r.normal() * .7; amp = (ln * .030 * t ** 1.3 * stray)[:, None]; go = (1 - .62 * t)[:, None] * q
+            C = S_[0] + (S_ - S_[0]) * reach + X * (np.cos(a) * go + amp * np.sin(6.28 * beat * t + ph)[:, None]) + Y * (np.sin(a) * go * .7 + amp * .6 * np.cos(6.28 * beat * 1.15 * t + ph)[:, None])
+            b = r.normal() * .55; W = X * np.cos(b) + Y * np.sin(b); wide = w_ * (.60 if m > 2 else .85) * r.uniform(.75, 1.2) * (.55 + .45 * np.minimum(t * 5, 1)) * (1 - .66 * t ** 1.4)
+            P = C[ids] + W[ids] * ((edge * 2 - 1) * wide[ids])[:, None]; N = Y * np.cos(b) - X * np.sin(b); N = N * np.sign((N * Y).sum(1))[:, None]; N = (N * .35 + o_ * .55)[ids] + W[ids] * ((edge * 2 - 1) * .32)[:, None]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+            sh = r.uniform(.80, 1.14); L = t[ids]; c = np.clip((A(col)[:3] * (1 - L)[:, None] ** 1.2 + A(tip)[:3] * (1 - (1 - L) ** 1.2)[:, None]) * sh, 0, 1)
+            bb = (lambda v: bones(int(round(ids[v] / (K - 1) * (n - 1))) * sides)) if callable(bones) else bones
+            s.mesh(P, N, I, bb, col, 12, along=L * ln, cols=c, surf="hair"); d = s.solid["hair"][-1]; d["open"] = edge.copy(); d["UV"] = np.column_stack([L, np.full(len(L), np.clip(round(wide.max() * 2 / .0024), 4, 14) + r.uniform(.02, .98))])
+        s.meta["strands"] = True
 
     def on_skin(s, p):
         """The weights of the skin nearest p, so that what lies on it stays on it."""
@@ -603,31 +607,34 @@ def starfire():
     # ears and antlers grew with the head; the ears turn on joints of their own
     hd, H = s.hd, s.H; birch, tip = V3(.50, .50, .50), V3(.84, .85, .84);
     import fast_simplification as fs
-    def grown(V, I, k, **kw):
+    def grown(V, I, k, calm=0, **kw):
+        V = V.astype(float); J = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); J = np.concatenate([J, J[:, ::-1]]); cnt = np.bincount(J[:, 0], minlength=len(V))[:, None]
+        for it in range(calm * 2): V = V + (.5 if it % 2 == 0 else -.52) * (np.stack([np.bincount(J[:, 0], V[J[:, 1], q], len(V)) for q in range(3)], 1) / cnt - V)      # smooth, without shrinking
         V, I = fs.simplify(V.astype("f4"), I.astype("i4"), target_reduction=k, agg=5); I = I.astype(int); Q = hd.out(V.astype(float), **kw); fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); N = np.zeros_like(Q)
         for q in range(3): np.add.at(N, I[:, q], fn)
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; return (V, Q, -N, I[:, ::-1]) if (N * (Q - Q.mean(0))).sum() < 0 else (V, Q, N, I)
     d = hd.skin.d; EV, EQ, EN, EI = grown(d["EV"], d["EI"], .70); root_ = hd.out([(.13, -.06, .20)])[0]; t_ = ss(.25, .58, EV[:, 2])[:, None]; hollow = (ss(-.1, .6, EN @ H.fd) * ss(.20, .30, EV[:, 2]))[:, None]
     for sd, sg in (("l", -1), ("r", 1)): s.pivot("ear_" + sd, "head", root_ * [sg, 1, 1])
     s.mesh(EQ, EN, EI, "ear_*", c, FUR, cols=(dusk * (1 - t_) + deep * t_) * (1 - hollow) + V3(.17, .16, .27) * (1 - .5 * t_) * hollow, mirror=True)
-    AV, AQ, AN, AI = grown(d["AV"], d["AI"], .90, grow=1.35, about=(.22, .085, .20)); up_ = np.clip((AV[:, 1] - .09) / .8, 0, 1)
-    s.mesh(AQ - H.up * .022, AN, AI, "head", birch, HORN, along=up_ * .8, cols=V3(.13, .14, .20) + (V3(.62, .66, .74) - V3(.13, .14, .20)) * ss(.0, .75, up_)[:, None], mirror=True)
+    AV = d["AV"].astype(float); low = np.interp(AV[:, 2], [.36, .46, .54, .62, .72], [0, .150, .185, .215, .24]) + np.where(AV[:, 2] > .48, np.minimum(np.abs(AV[:, 0] - .21) * 1.1, .14), 0); palm = AV[:, 0] > -.1; AV[:, 1] = np.where(palm & (AV[:, 0] < .36) & (AV[:, 1] < low), low - (low - AV[:, 1]) * .35, AV[:, 1])      # the palm runs out into its beam instead of ending blunt
+    AV, AQ, AN, AI = grown(AV, d["AI"], .90, calm=14, grow=1.35, about=(.22, .085, .20)); up_ = np.clip((AV[:, 1] - .09) / .8, 0, 1)
+    s.mesh(AQ - H.up * .022, AN, AI, "head", birch, SKIN, along=up_ * .8, cols=V3(.13, .14, .20) + (V3(.62, .66, .74) - V3(.13, .14, .20)) * ss(.0, .75, up_)[:, None], mirror=True)
     under = AN[:, 1] < -.55
     for o in ((.30, .25), (.45, .40), (.62, .55), (.75, .5)):                       # glass drops on silver thread
         i = np.argmin(np.abs(AV[:, 2] - o[0]) + .5 * np.abs(AV[:, 1] - o[1]) + ~under * 9.); ln = .05 + .06 * r.random()
         for sg in (-1, 1): p = AQ[i] * [sg, 1, 1]; s.tube([tuple(p) + (.0014,), tuple(p - V3(0, ln, 0)) + (.0014,)], "head", SILVER, None, METAL, sides=3, n=2); s.crystal(p - V3(0, ln, 0), (0, -1, 0), .0085, .034, "head", V3(.30, .45, .66), V3(.80, .90, .98), sides=5, surf="extra")
-    root, fire = [V3(.20, .23, .33), V3(.27, .30, .38), V3(.14, .16, .25)], [V3(.78, .80, .82), V3(.62, .67, .74), V3(.86, .84, .80)]
-    mane(s, root, fire, n=125, ln=(.32, .34), r=1., up=.065, wave=1.1, fall=.40); forelock(s, [c], [dusk], n=7, ln=.7); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
+    root, fire = [V3(.20, .23, .33), V3(.27, .30, .38), V3(.14, .16, .25)], [V3(.50, .55, .66), V3(.34, .40, .55), V3(.66, .67, .70)]
+    mane(s, root, fire, n=150, ln=(.30, .32), r=1., up=.050, wave=1., fall=.80); forelock(s, [c], [dusk], n=7, ln=.7); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
     for b, at in (("f*2", (.16, .20, .292)), ("h*2", (.16, .21, -.678))): feather(s, b, at, .20, .012, 12, root[0], fire[0])
     feather(s, "f*1", (.18, .84, .255), .20, .011, 9, root[2], fire[1]); feather(s, "h*2", (.165, .60, -.725), .22, .011, 10, root[2], fire[1]); barbel(s, dusk, star * .8)
     w = s.isin("neck") * ss(.03, -.04, s.ns) * ss(1.20, 1.34, P[:, 1]) + s.isin("body") * ss(.46, .54, s.f) * ss(1.10, 1.3, P[:, 1]) * .6; w = w * (s.hd.into(P)[:, 1] < -.42); keys = list(s.pivots)
     for k in r.choice(len(P), 620, p=w / w.sum()):                          # the ruff of a stag: long fine locks, one over the next, pale only at the tips
         p0, nn = P[k], N[k]; ln = r.uniform(.15, .25) * (.6 + .4 * min(1, w[k])); d = V3(nn[0] * .25, -1, -.28 + nn[2] * .15) + r.normal(size=3) * .10; d = unit(d - nn * (d @ nn) * .9); m = r.uniform(.8, 1.2); sway = V3(r.normal() * .014, 0, r.normal() * .014)
-        s.lock([tuple(p0 - nn * .012) + (.008,), tuple(p0 + nn * .012 + d * ln * .25) + (.0125,), tuple(p0 + nn * .020 + d * ln * .62 + sway) + (.0095,), tuple(p0 + nn * .008 + d * ln + sway * .4) + (.0008,)], {keys[s.B[k, q]]: s.W[k, q] for q in range(4) if s.W[k, q] > .05}, c * m, V3(.17, .18, .33) * m, n=7, soft=nn)
+        s.lock([tuple(p0 - nn * .012) + (.008,), tuple(p0 + nn * .012 + d * ln * .25) + (.0125,), tuple(p0 + nn * .020 + d * ln * .62 + sway) + (.0095,), tuple(p0 + nn * .008 + d * ln + sway * .4) + (.0008,)], {keys[s.B[k, q]]: s.W[k, q] for q in range(4) if s.W[k, q] > .05}, c * m, mix(V3(.060, .070, .24), V3(.16, .17, .36), r.random() ** 2) * m, n=8, soft=nn)
     g = hd.into(P); hm = s.isin("head", "jaw"); ln = lambda a, b: np.linalg.norm(g[:, :2] - a - np.outer(np.clip(((g[:, :2] - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1), b - a), axis=1)
     s.shade(V3(.105, .105, .165), hm * ss(.60, .78, g[:, 0]) * .7); s.shade(V3(.012, .012, .020), hm * ss(.865, .90, g[:, 0]) * ss(-.60, -.56, g[:, 1])); s.shade(V3(.004, .004, .006), hm * ss(.034, .018, np.hypot(g[:, 0] - .858, (g[:, 1] + .492) * 1.2)) * ss(.03, .05, g[:, 2]))       # pale muzzle, wet nose, nostrils
     s.shade(V3(.006, .006, .010), hm * np.maximum(ss(.011, .004, ln(A([.85, -.612]), A([.72, -.60]))), ss(.010, .004, ln(A([.72, -.60]), A([.60, -.548]))))); s.shade(V3(.008, .008, .014), hm * ss(.020, .008, ln(A([.42, -.168]), A([.465, -.20]))) * ss(.10, .14, g[:, 2]))      # lips, and the dark corner of the eye
-    s.tufts(150, lambda P, N, b: s.isin("head") * ss(.02, .07, g[:, 1]) * ss(.17, .11, g[:, 2]) * ss(.0, .10, g[:, 0]), .075, .012, c, dusk, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .25, .1, 1))      # the crown between the antlers
+    s.tufts(150, lambda P, N, b: s.isin("head") * ss(.02, .07, g[:, 1]) * ss(.13, .09, g[:, 2]) * ss(.16, .24, g[:, 0]), .075, .012, c, dusk, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .25, .1, 1))      # the crown between the antlers
     plum, sil = V3(.13, .085, .20), SILVER
     def pat(u, v, a, x, d):
         z = abs(x); moon = np.hypot(a, z - .43); return sil if .036 < d < .044 else V3(.62, .62, .58) if moon < .045 and np.hypot(a - .020, z - .418) > .038 else star * .8 if any(np.hypot(a - p, z - q) < .006 for p, q in ((-.12, .40), (.13, .37), (-.08, .30), (.09, .47), (-.17, .47), (.20, .28))) else plum
