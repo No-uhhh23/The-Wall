@@ -29,6 +29,7 @@ const SIZES := [[1.75, 0.10], [1.4, 0.35], [1.1, 1.2], [0.85, 4.0], [0.62, 9.0]]
 const BAND_VERSION := 2   # 2: squares hold surface arrays (meshes did not survive the cache)
 
 static var _meshes := {}
+static var _joints := {}      # kind -> where the gaps of its patch are, for the grass (_joint_map)
 static var _points := {}      # kind -> [points, weights, middles] of its patch
 
 
@@ -158,7 +159,71 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 				mi.visibility_range_end = RANGE + CELL
 			root.add_child(mi)
 		await Pace.rest("cobbles: band")
+	_tell_grass(parent, band_tex)
 	return root
+
+
+## The grass stands in the gaps between the stones (town_grass.gdshader).
+static func _tell_grass(town: Node3D, band_tex: Texture2D) -> void:
+	var both := Image.create_empty(JOINTS * 2, JOINTS, false, Image.FORMAT_RGBAH)
+	both.blit_rect(_joints.cobble, Rect2i(0, 0, JOINTS, JOINTS), Vector2i.ZERO)
+	both.blit_rect(_joints.flag, Rect2i(0, 0, JOINTS, JOINTS), Vector2i(JOINTS, 0))
+	var tex := ImageTexture.create_from_image(both)
+	var told := {}
+	for of: Node in town.find_children("*Grass", "", true, false):
+		for g: Node in [of] + of.get_children():
+			var mesh: Mesh = g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null
+			var mat := (mesh.surface_get_material(0) if mesh else null) as ShaderMaterial
+			if mat and not told.has(mat):
+				told[mat] = true
+				mat.set_shader_parameter("joint_tex", tex)
+				mat.set_shader_parameter("band_tex", band_tex)
+				mat.set_shader_parameter("stones", true)
+
+
+const JOINTS := 160      # 5 cm a dot
+
+## For every dot of a patch: the way to the nearest gap between stones (wide corners first), and to the middle of its stone.
+static func _joint_map(polys: Array) -> Image:
+	var data := PackedFloat32Array()
+	data.resize(JOINTS * JOINTS * 4)
+	var dot := PATCH / JOINTS
+	for poly: PackedVector2Array in polys:
+		if poly.size() < 3:
+			continue
+		var c := Vector2.ZERO
+		var lo := poly[0]
+		var hi := poly[0]
+		for p in poly:
+			c += p
+			lo = lo.min(p)
+			hi = hi.max(p)
+		c /= poly.size()
+		for j in range(floori(lo.y / dot), ceili(hi.y / dot)):
+			for i in range(floori(lo.x / dot), ceili(hi.x / dot)):
+				var q := Vector2(i + 0.5, j + 0.5) * dot
+				if not Geometry2D.is_point_in_polygon(q, poly):
+					continue
+				var best := 1e9
+				var to := Vector2.ZERO
+				for k in poly.size():
+					var on := Geometry2D.get_closest_point_to_segment(q, poly[k], poly[(k + 1) % poly.size()])
+					var d := q.distance_squared_to(on)
+					if d < best:
+						best = d
+						to = on
+					d = q.distance_squared_to(poly[k]) * 0.5
+					if d < best:
+						best = d
+						to = poly[k]
+				var at := (posmod(j, JOINTS) * JOINTS + posmod(i, JOINTS)) * 4
+				data[at] = to.x - q.x
+				data[at + 1] = to.y - q.y
+				data[at + 2] = c.x - q.x
+				data[at + 3] = c.y - q.y
+	var out := Image.create_from_data(JOINTS, JOINTS, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	out.convert(Image.FORMAT_RGBAH)
+	return out
 
 
 const BAND_CELL := 4.0
@@ -394,6 +459,7 @@ static func court(rx: float, rz: float, hole_r: float, hole_z: float, steps: flo
 static func _parts(kind: String) -> Array:
 	if not _meshes.has(kind):
 		var cells := _patch(KINDS[kind][1], hash(kind), kind)
+		_joints[kind] = _joint_map(cells)
 		_meshes[kind] = [_build(cells, KINDS[kind], true), _build(cells, KINDS[kind], false)]
 	return _meshes[kind]
 

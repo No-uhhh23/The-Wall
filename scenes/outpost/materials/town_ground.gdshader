@@ -134,7 +134,7 @@ void fragment() {
 	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
 	if (earth_here) {
 		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
-		earth_here = max(lane_dirt * (1.0 - near_e), step(-0.075, into) * near_e) > 0.0;
+		earth_here = max(lane_dirt * (1.0 - near_e), step(-0.36, into) * near_e) > 0.0;
 	}
 	if (earth_here) {
 		// Cart ruts: two hollows that wander, deep where the ground is soft and gone where it is hard, with a
@@ -157,12 +157,13 @@ void fragment() {
 	// Grass creeping in where the path is barely used.
 	float creep = smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7;
 	bool all_earth = earth_here && tuft <= 0.0 && creep <= 0.0
-		&& (near_e >= 1.0 || lane_dirt >= 1.0) && (near_e <= 0.0 || into > 0.20);
+		&& (near_e >= 1.0 || lane_dirt >= 1.0) && (near_e <= 0.0 || into > 0.36);
 
 	// Grass: big lighter patches, darker hollows, flecks of flowers.
 	float close = 1.0 - smoothstep(20.0, 45.0, dist);
 	vec3 c = vec3(0.0);
 	float hgt = 0.5;
+	float foot = 0.0;
 	if (!buried && !all_earth) {
 		float patches;
 		float hollow;
@@ -172,6 +173,8 @@ void fragment() {
 		// Worn thin beside the streets and on a few spots where people stand about.
 		float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
 		worn = max(worn, hollow * 0.75 * wood);
+		foot = tp_foot(xz);
+		worn = max(worn, max(foot * 0.85, smoothstep(0.03 + 0.25 * sn_noise(xz * 0.6 + 50.0), 0.48, m.r) * (1.0 - smoothstep(0.55, 0.75, m.r)) * 0.8));      // soil between the tufts beside a lane and round a stone
 		float leaves = 0.0;
 		if (dist < 60.0) {      // (tp_detail lays none further off)
 			leaves = wood < 1.0 ? smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35 : 0.0;
@@ -185,11 +188,11 @@ void fragment() {
 	}
 
 	// Dirt paths: packed earth, wheel ruts, pebbles.
-	// From near, the turf ends at a lip: bitten out by feet and wheels, creeping in where nobody treads.
-	// (town_grass.gdshader does the same sum, so the blades stand right up to it.)
+	// From near, the turf wears away over a stride: bitten out by feet and wheels, its tussocks standing on in the
+	// trodden earth. (town_grass.gdshader does the same sum, so the blades thin out with it.)
 	float pool = 0.0;
-	into += (hgt - 0.5) * 0.10;
-	float dirt = earth_here ? mix(lane_dirt, smoothstep(-0.025, 0.035, into), near_e) : 0.0;
+	into += (0.40 - hgt) * 0.42 + (tp_crumb(xz) - 0.5) * 0.22 * close;
+	float dirt = earth_here ? mix(lane_dirt, smoothstep(-0.09, 0.11, into), near_e) : 0.0;
 	hgt += 0.8 * near_e * smoothstep(0.02, 0.2, m.r);
 	if (dirt > 0.0) {
 		float near_d = 1.0 - smoothstep(7.0, 24.0, dist);
@@ -233,12 +236,18 @@ void fragment() {
 			pool = smoothstep(0.64, 1.16, shore) * 0.88 * dirt * level;
 		}
 		dc = mix(dc, c, creep);
-		float lip = (1.0 - smoothstep(0.02, 0.15, into)) * near_e;      // in the shade of the turf, and full of roots
-		dc *= 1.0 - 0.26 * lip;
+		float lip = (1.0 - smoothstep(0.0, 0.34, into)) * near_e;      // dark with roots and rotted leaves
+		dc = mix(dc, dc * vec3(0.66, 0.63, 0.58), lip * 0.7);
 		c = mix(c, dc, dirt);
 		hgt = mix(hgt, stones, dirt);
 		c = mix(c, vec3(0.092, 0.072, 0.048), pool);
 		hgt = mix(hgt, 0.0, pool);
+	}
+
+	// grit thrown out of the lane, and washed against stones
+	float thrown = max(foot, smoothstep(0.10, 0.40, m.r) * (1.0 - smoothstep(0.10, 0.45, into)) * 0.75);
+	if (thrown > 0.05 && close > 0.01 && !buried) {
+		tp_grit(c, hgt, xz, ddx, ddy, thrown, close);
 	}
 
 	// Wet stream banks: darker, mossier earth.

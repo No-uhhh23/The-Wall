@@ -15,7 +15,6 @@ extends RefCounted
 const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const P := preload("res://scripts/wall/wall_props.gd")
-const Block := preload("res://scripts/wall/carved_block.gd")
 
 var half_width := 270.0
 var near_z := -196.0       ## forest edge (south)
@@ -26,6 +25,7 @@ var _all_paths: Array = []
 var rng := RandomNumberGenerator.new()
 
 var _heath := RandomNumberGenerator.new()
+var _chips := RandomNumberGenerator.new()
 var _root: Node3D
 var _species := {}          # name -> Array of variant meshes
 const PlantField := preload("res://scripts/plants/plant_field.gd")
@@ -42,6 +42,7 @@ func build(parent: Node3D, p_paths: Array, seed_value: int) -> Node3D:
 	_all_paths = paths + clear_paths
 	rng.seed = seed_value * 13 + 7
 	_heath.seed = seed_value + 61
+	_chips.seed = seed_value + 83
 	_root = Node3D.new()
 	_root.name = "Wallwood"
 	parent.add_child(_root)
@@ -89,8 +90,6 @@ func _mat(key: String) -> Material:
 			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.25, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, -0.5, 0), "tip_height": 1.0, "sphere_normals": 0.5, "wind_strength": 0.25})
 		"bush":
 			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 0.6, 0), "tip_height": 2.0, "sphere_normals": 0.7})
-		"moss_rock":
-			m = OutpostRock.look("wood")
 		"flower":
 			m = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "rim_strength": 0.3})
 	_mats[key] = m
@@ -211,10 +210,8 @@ func _solid(shape: Shape3D, x: float, at: Vector3) -> void:
 func _place_undergrowth() -> void:
 	var rocks: Array[ArrayMesh] = []
 	for k in 5:
-		var m := Block.boulder(k).duplicate() as ArrayMesh
-		m.surface_set_material(0, _mat("moss_rock"))
-		rocks.append(m)
-		await Pace.rest("wallwood: rock mesh")
+		rocks.append(OutpostRock.great([1, 3, 5, 7, 2][k]))
+	await Pace.rest("wallwood: rock mesh")
 	var shroom := _mushroom_mesh(true)
 	var shroom_red := _mushroom_mesh(false)
 	var flowers := _flower_meshes()
@@ -251,9 +248,11 @@ func _place_undergrowth() -> void:
 				var big := rng.randf_range(0.5, 2.2)
 				var rock := rocks[rng.randi() % 5]
 				var at := Transform3D(lie * b * Basis.from_scale(Vector3(1.0, 0.72, 0.85) * big), pos + Vector3(0, big * 0.18, 0))
+				at.origin.y = big * 0.02
 				_put(rock, at)
+				_crumbs(p, big)
 				if big > 0.75:
-					_solid(Block.hull(rock, Transform3D(at.basis, Vector3.ZERO)), p.x, at.origin)
+					_solid(OutpostRock.hull(rock, at.basis), p.x, at.origin)
 			elif r < 0.53 and t > 0.55:
 				# Glowing fungus in the dark near the Wall.
 				var c := Color(0.3, 0.95, 0.85) if rng.randf() < 0.7 else Color(0.7, 0.45, 1.0)
@@ -351,7 +350,21 @@ func _rock(mesh: Mesh, p: Vector2, b: Basis, up: float) -> void:
 		return
 	_put(mesh, at)
 	if b.get_scale().x > 0.8:
-		_solid(Block.hull(mesh, Transform3D(b, Vector3.ZERO)), p.x, at.origin)
+		_solid(OutpostRock.hull(mesh, b), p.x, at.origin)
+	_crumbs(p, b.get_scale().x)
+
+
+## What has split off a rock and lies round its foot, most of it downhill; the turf wears thin there (LitterMap).
+func _crumbs(p: Vector2, big: float) -> void:
+	LitterMap.stone(Vector3(p.x, 0, p.y), big * 0.95)
+	for k in int(4.0 + 7.0 * big):
+		var a := _chips.randf() * TAU
+		var far := big * _chips.randf_range(0.75, 1.15) + absf(_chips.randfn(0.0, 0.35))
+		var q := p + Vector2(cos(a), sin(a) + 0.25) * far
+		if _near_path(q, 1.5):
+			continue
+		var s := lerpf(0.10, 0.95, pow(_chips.randf(), 2.6)) * minf(1.0, 0.55 + 0.4 * big)
+		_put(OutpostRock.small(_chips.randi()), Transform3D(Basis(Vector3.UP, _chips.randf() * TAU) * Basis(Vector3.RIGHT, _chips.randfn(0.0, 0.3)) * Basis.from_scale(Vector3(1.15, 0.8, 1.0) * s), Vector3(q.x, -0.03 * s, q.y)))
 
 
 func _low(kind: String, p: Vector2, s: float) -> void:
@@ -512,11 +525,17 @@ func _flush() -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
+			var rock := mesh.surface_get_material(0) == OutpostRock.loose()
+			var half := size.x * 0.4
+			mm.use_custom_data = rock
 			mm.mesh = mesh
 			mm.instance_count = list.size()
 			for k in list.size():
 				mm.set_instance_transform(k, d.xf[list[k]])
 				mm.set_instance_color(k, d.col[list[k]])
+				if rock:
+					var o: Vector3 = (d.xf[list[k]] as Transform3D).origin
+					mm.set_instance_custom_data(k, OutpostRock.seat(o.y, Rise.slope(o.x, o.z), half * (d.xf[list[k]] as Transform3D).basis.x.length()))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "Set%02d_%d_%d" % [i, key.x, key.y]
 			mmi.multimesh = mm
