@@ -23,11 +23,9 @@ func _initialize() -> void:
 		for i in n:
 			cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3])
 		a[Mesh.ARRAY_COLOR] = cols
-		a[Mesh.ARRAY_INDEX] = f.get_buffer(int(h.i) * 4).to_int32_array()
-		var im := ImporterMesh.new()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, h.name, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-		im.generate_lods(60.0, 25.0, [])
-		print(h.name, " ", ResourceSaver.save(im.get_mesh(), "res://models/gates/%s.res" % h.name, ResourceSaver.FLAG_COMPRESS))
+		_save(a, f.get_buffer(int(h.i) * 4).to_int32_array(), h.name)
+		if h.has("way"):      # the way in by itself: no haze lies in it (BeyondArch._hew)
+			_save(a, f.get_buffer(int(h.way) * 4).to_int32_array(), h.name + "_way")
 		if int(h.solid) > 0:
 			var s := ConcavePolygonShape3D.new()
 			s.set_faces(f.get_buffer(int(h.solid) * 12).to_vector3_array())
@@ -36,3 +34,28 @@ func _initialize() -> void:
 			info[h.name] = {"keepers": h.keepers, "front": h.front}      # (front: 33 wide from x -16, 25 high from the ground, a metre apart)
 	FileAccess.open("res://models/gates/gates.json", FileAccess.WRITE).store_string(JSON.stringify(info))
 	OS.kill(OS.get_process_id())      # (quit() hangs in the cloud)
+
+
+## One mesh of those points that `idx` uses.
+func _save(all: Array, idx: PackedInt32Array, title: String) -> void:
+	var a := all.duplicate()
+	var place := PackedInt32Array()
+	place.resize((all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	place.fill(-1)
+	var from := PackedInt32Array()
+	for k in idx.size():
+		var i := idx[k]
+		if place[i] < 0:
+			place[i] = from.size()
+			from.append(i)
+		idx[k] = place[i]
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+		var out: Variant = all[what].slice(0, from.size())
+		for k in from.size():
+			out[k] = all[what][from[k]]
+		a[what] = out
+	a[Mesh.ARRAY_INDEX] = idx
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, title, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	im.generate_lods(60.0, 25.0, [])
+	print(title, " ", ResourceSaver.save(im.get_mesh(), "res://models/gates/%s.res" % title, ResourceSaver.FLAG_COMPRESS))

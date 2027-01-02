@@ -102,6 +102,7 @@ func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
 	gate.hewn = spawn
 	gate.own_stone = _rock
+	gate.own_cover = (ShaftGate.STYLES[ShaftGate.region_for_spawn(spawn)].cover_color as Color).lerp(_ground, 0.8).darkened(0.3 if _ground.get_luminance() < 0.55 else 0.0)
 	add_child(gate)
 	_hw = MOUTH_WIDTH * 0.5 * GATE_SCALE
 	_h = MOUTH_HEIGHT * GATE_SCALE
@@ -158,7 +159,7 @@ func build_gate(spawn: StringName) -> void:
 
 ## The gate itself: its face, its way in and its keepers, all of the land's own rock.
 func _hew(spawn: StringName) -> void:
-	var want := ["res://models/gates/%s.res" % spawn, "res://models/gates/%s_solid.res" % spawn, "res://art/beyond/gates/%s.webp" % spawn, "res://art/beyond/gates/way.webp", "res://art/cave/keepers.webp"]
+	var want := ["res://models/gates/%s.res" % spawn, "res://models/gates/%s_solid.res" % spawn, "res://art/beyond/gates/%s.webp" % spawn, "res://art/beyond/gates/way.webp", "res://art/cave/keepers.webp", "res://models/gates/%s_way.res" % spawn]
 	var who: Array = _about.keepers
 	for k: Dictionary in who:
 		want.append("res://models/gates/keeper_%d.res" % int(k.kind))
@@ -177,17 +178,27 @@ func _hew(spawn: StringName) -> void:
 	face.mesh = got[0]
 	face.material_override = m
 	add_child(face)
+	# Close to it no haze lies in the way in, or its dark would look like a wall; from afar it has the haze of the rock round it.
+	var clear := m.duplicate() as ShaderMaterial
+	clear.shader = hewn_shader(m.shader, true)
+	for near: bool in [true, false]:
+		var way := MeshInstance3D.new()
+		way.name = "Way" if near else "WayFar"
+		way.mesh = got[5]
+		way.material_override = clear if near else m
+		if near:
+			way.visibility_range_end = HAZE_FROM
+		else:
+			way.visibility_range_begin = HAZE_FROM
+		add_child(way)
 	await Pace.rest("way back: hewn gate")
 	var body := StaticBody3D.new()
 	body.name = "HewnBody"
-	var cs := CollisionShape3D.new()
-	cs.shape = got[1]
-	body.add_child(cs)
 	for i in who.size():
 		var at := Vector3(who[i].at[0], who[i].at[1], who[i].at[2])
 		var mi := MeshInstance3D.new()
 		mi.name = "Keeper%d" % i
-		mi.mesh = got[5 + i]
+		mi.mesh = got[6 + i]
 		mi.material_override = m
 		mi.position = at
 		mi.scale.x = -1.0 if who[i].turned else 1.0
@@ -201,6 +212,17 @@ func _hew(spawn: StringName) -> void:
 		round_.position = at + Vector3(0, 2.6, 0.3)
 		body.add_child(round_)
 	add_child(body)
+	var faces := (got[1] as ConcavePolygonShape3D).get_faces()
+	for from in range(0, faces.size(), 1200 * 3):      # (in parts, as in _make_solid)
+		await Pace.rest("way back: hewn shape")
+		if not is_inside_tree():
+			return
+		var cs := CollisionShape3D.new()
+		var part := ConcavePolygonShape3D.new()
+		part.backface_collision = true
+		part.set_faces(faces.slice(from, from + 1200 * 3))
+		cs.shape = part
+		body.add_child(cs)
 
 
 var _stone: ShaderMaterial
@@ -215,15 +237,22 @@ func _stone_of(spawn: StringName) -> ShaderMaterial:
 	m.set_shader_parameter("soil_color", _ground)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	m.set_shader_parameter("moss_much", st.moss)
-	m.set_shader_parameter("cover_color", (st.cover_color as Color).lerp(_ground, 0.8))      # (what blows about there is what lies on the ground there)
+	m.set_shader_parameter("cover_color", gate.own_cover)      # (what blows about there is what lies on the ground there)
 	m.set_shader_parameter("cover_much", st.cover)
 	return m
 
 
+const HAZE_FROM := 110.0
 static var _hewn: Shader
+static var _clear: Shader
 
-## The land's own shader, with the carving in it.
-static func hewn_shader(land: Shader) -> Shader:
+## The land's own shader, with the carving in it. clear: without haze.
+static func hewn_shader(land: Shader, clear := false) -> Shader:
+	if clear:
+		if _clear == null:
+			_clear = Shader.new()
+			_clear.code = hewn_shader(land).code.replace("render_mode cull_back,", "render_mode fog_disabled, cull_back,")
+		return _clear
 	if _hewn == null:
 		_hewn = Shader.new()
 		_hewn.code = land.code.replace("shader_type spatial;", "shader_type spatial;\n#define GATE")
@@ -332,6 +361,8 @@ func _mass(c: Vector3, radii: Vector3, detail: int, rough: float, rooted := true
 		v.y = maxf(v.y, minf(-4.0, deep))
 		_verts.append(v)
 		_cols.append(Color(n * 0.5 + 0.5, rd * 0.5 + 0.5, v.y - under))   # stash for shading
+	var kept := PackedInt32Array()
+	var cut := false
 	for t in range(0, tris.size(), 3):
 		var ta := _verts[base + tris[t]]
 		var tb := _verts[base + tris[t + 1]]
@@ -339,13 +370,42 @@ func _mass(c: Vector3, radii: Vector3, detail: int, rough: float, rooted := true
 		# Drop anything left across the passage (a face whose corners were
 		# pushed to opposite walls); the tunnel lining hides the hole.
 		if _in_passage((ta + tb + tc) / 3.0) or _in_passage((ta + tb) * 0.5) or _in_passage((tb + tc) * 0.5) or _in_passage((tc + ta) * 0.5):
+			cut = true
 			continue
-		_idx.append_array([base + tris[t], base + tris[t + 1], base + tris[t + 2]])
+		kept.append_array([tris[t], tris[t + 1], tris[t + 2]])
+	if cut and detail > 2:
+		kept = _without_crumbs(kept, pts.size())
+	for i in kept:
+		_idx.append(base + i)
+
+
+## What the passage cut off from the rest of a mass would hang there by itself.
+static func _without_crumbs(tris: PackedInt32Array, n: int) -> PackedInt32Array:
+	var root := PackedInt32Array(range(n))
+	var find := func(i: int) -> int:
+		while root[i] != i:
+			root[i] = root[root[i]]
+			i = root[i]
+		return i
+	for t in range(0, tris.size(), 3):
+		var a: int = find.call(tris[t])
+		root[find.call(tris[t + 1])] = a
+		root[find.call(tris[t + 2])] = a
+	var size := {}
+	for t in range(0, tris.size(), 3):
+		var a: int = find.call(tris[t])
+		size[a] = size.get(a, 0) + 1
+	var out := PackedInt32Array()
+	for t in range(0, tris.size(), 3):
+		if size[find.call(tris[t])] > 200:
+			out.append_array([tris[t], tris[t + 1], tris[t + 2]])
+	return out
 
 
 ## The tunnel and the way up to it from the forecourt.
 func _in_passage(p: Vector3) -> bool:
-	return absf(p.x) < _hw + 0.3 and p.y < _h + 0.3 and p.z > -_d - 0.3
+	var far := smoothstep(-6.0, -18.0, p.z)      # further in the way turns aside
+	return absf(p.x) < _hw + 0.3 + 9.5 * far and p.y < _h + 0.3 + 2.5 * far and p.z > -_d - 4.0
 
 
 ## Keep the rock out of the tunnel, off the gate's face and away from the

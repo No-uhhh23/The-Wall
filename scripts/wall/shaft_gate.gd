@@ -158,6 +158,7 @@ var top_y := 20.0
 ## (BeyondArch._hew), and only its forecourt, its fires and what has grown about it are made here.
 var hewn := &""
 var front: PackedFloat32Array     # how far out the face stands (models/gates/gates.json), for what grows on it
+var own_cover := Color.WHITE     # what blows about there, and lies on ledges
 var own_rock: Material            # and the land's own rock, for what stands in the forecourt
 var own_stone := Color.BLACK      # the land's rock there: what is made here is cut from it too
 
@@ -218,6 +219,7 @@ func build(p_region: String, p_seed: int) -> void:
 	if hewn != &"":
 		_st = _st.duplicate()
 		_st.stone = own_stone
+		_st.cover_color = own_cover
 		_st.groove = own_stone.darkened(0.62)
 		_st.pigment_amt = 0.0
 	_rng.seed = p_seed * 7919 + 17
@@ -669,7 +671,7 @@ func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
 	for k: String in ["face_relief", "face_paint"]:
 		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
-	m.set_shader_parameter("stone", (_st.stone as Color).darkened(0.2))
+	m.set_shader_parameter("stone", (_st.stone as Color).darkened(0.2 if hewn == &"" else 0.48))
 	m.set_shader_parameter("joint", _st.groove)
 	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	m.set_shader_parameter("moss", _st.moss)
@@ -1399,8 +1401,14 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				var y := top_y - 0.2
 				var z := 1.6
 				if hewn != &"":      # under the hood and the ledges
-					y = _rng.randf_range(9.5, 15.0) - absf(x) * 0.35
-					z = _face(x, y) + 0.05
+					for t in 14:      # where the rock over it stands out
+						x = _rng.randf_range(-13.0, 13.0)
+						y = _rng.randf_range(4.5, 17.0)
+						z = _face(x, y + 0.7)
+						if z > _face(x, y - 0.3) + 0.45:
+							break
+						z = -8.0
+					z -= 0.12
 					if z < -7.0 or Vector2(x, maxf(y - 6.4, 0.0)).length() < hw + 3.2:      # (not before its name)
 						continue
 				elif absf(x) < hw and _rng.randf() < 0.6:
@@ -1420,6 +1428,8 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 			# sand drifted against the gate, a broken obelisk half buried
 			for sx: float in [-1.0, 1.0]:
 				tm.blob(Vector3(sx * (hw + 3.0), -0.1, 2.4), Vector3(3.0, 0.75, 2.0), "g_sand", 9, 4)
+			if hewn != &"":
+				return
 			var ox := (-1.0 if gate_seed % 2 == 1 else 1.0) * (hw + 12.0)
 			tm.push_at(Vector3(ox, 0.0, 7.0), 30.0, Vector3(0, 0, 24))
 			_stone(Vector3(0, 2.2, 0), Vector3(1.0, 4.4, 1.0), "g_carved", Vector3.ZERO, false)

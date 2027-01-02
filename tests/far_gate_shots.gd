@@ -75,6 +75,11 @@ func _one(spawn: StringName, gen: BeyondWorldGen, mat: ShaderMaterial) -> void:
 		for i in mi.mesh.get_surface_count():
 			tris += (mi.mesh.surface_get_array_index_len(i) if mi.mesh.surface_get_array_index_len(i) > 0 else mi.mesh.surface_get_array_len(i)) / 3
 	print("GATE %s built in %d ms, %d k triangles" % [spawn, Time.get_ticks_msec() - t0, tris / 1000])
+	if args.has("seal"):
+		var seal := GateSeal.new()
+		seal.position = Vector3(0, 0, -1.6)
+		arch.add_child(seal)
+		seal.build(10.5, 13.4, ShaftGate.STYLES[ShaftGate.region_for_spawn(spawn)].glow, true)
 	land.player.global_position = m.global_position
 	for hour: String in args.hours.split(","):
 		WorldTime.set_time(5, float(hour))

@@ -1032,9 +1032,9 @@ void fragment() {
 			result.n = normalize(mix(mix(wn, result.n, 0.45), face_n + (result.n - wn) * 0.35, whole));
 			cut.b = mix(0.55, f.b, whole);
 			// Worn: the land's stone, calmer than on the cliff, dark in the folds, rubbed pale on what stands out.
-			vec3 mean_ = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.02, 1.0, 0.96), 0.35);
+			vec3 mean_ = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.92), 0.22);
 			c = mix(c, mean_, 0.6 * stone);
-			c *= max(1.0, 0.17 / max(dot(mean_, vec3(0.3, 0.6, 0.1)), 0.02)) * stone + snow;      // even black rock is grey where a chisel went over it
+			c *= max(1.0, 0.105 / max(dot(mean_, vec3(0.3, 0.6, 0.1)), 0.02)) * stone + snow;      // even black rock is grey where a chisel went over it
 			c *= 0.80 * mix(1.0, mix(0.34, 1.0, smoothstep(0.30, 0.58, cut.b)) * (1.0 + 0.45 * smoothstep(0.60, 0.80, cut.b)), stone);
 			open_ *= mix(0.7, 1.0, smoothstep(0.30, 0.60, cut.b));
 		} else {
@@ -1052,7 +1052,7 @@ void fragment() {
 			float deep = smoothstep(0.47, 0.14, cut.b);
 			c *= 1.0 + (clamp(0.085 / max(dot(c, vec3(0.3, 0.6, 0.1)), 0.02), 1.0, 2.6) - 1.0) * max(band, 0.45 * hewn * (within ? 0.0 : 1.0)) * stone;
 			c = mix(c, c * 1.45 + 0.022, 0.8 * band * stone);      // wiped clean, a little paler: the name stands on even stone
-			c *= mix(1.0, mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
+			c *= mix(1.0, mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)) + (within ? 0.34 : 0.0), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
 			c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.66, 0.62, 0.56), 0.50 * cut.a * (1.0 - 0.5 * band) * stone);
 			open_ *= mix(1.0, 0.72, deep);
 		}
@@ -1060,8 +1060,8 @@ void fragment() {
 		float foot = smoothstep(0.55, 0.0, COLOR.b) * (keeper || bare ? 0.0 : 1.0);
 		float damp = (0.55 - open_) * 0.5 + smoothstep(0.1, 0.7, up) * 0.55 + foot * 0.45 + smoothstep(0.5, 0.2, cut.b) * 0.25 - band * 0.35;
 		float moss = smoothstep(0.52, 0.66, nm.b * 0.50 + nf.g * 0.30 + damp * 0.45 + (moss_much - 0.5) * 0.45) * smoothstep(0.02, 0.15, moss_much) * stone * (within ? smoothstep(-0.75, -0.1, UV.x) : 1.0);
-		c = mix(c, moss_color * (0.45 + 1.1 * nf.r) * (0.55 + 0.75 * result.height), moss * 0.90);
-		float blown = smoothstep(0.30, 0.72, up + (nf.g - 0.5) * 0.5 + foot * 0.25 + (cover_much - 0.5) * 0.3) * smoothstep(0.02, 0.2, cover_much) * (1.0 - within_far(within, UV.x));
+		c = mix(c, moss_color * mix(vec3(0.34, 0.33, 0.30), vec3(0.72, 0.66, 0.50), smoothstep(0.3, 0.7, nf.r * 0.6 + result.height * 0.4)) * (0.5 + 0.9 * result.height), moss * 0.88);
+		float blown = smoothstep(0.30, 0.72, up + (nf.g - 0.5) * 0.5 + foot * 0.25 + (cover_much - 0.5) * 0.3) * smoothstep(0.02, 0.2, cover_much) * smoothstep(0.10, 0.34, up) * (1.0 - within_far(within, UV.x));
 		c = mix(c, cover_color * (0.75 + 0.4 * nf.b), blown * 0.92 * (1.0 - snow));
 		result.n = normalize(mix(result.n, wn, 0.6 * blown));
 		// Water has run down it for an age, from every ledge.
@@ -1071,8 +1071,8 @@ void fragment() {
 		c *= mix(0.55, 1.0, smoothstep(0.02, 0.30, COLOR.b + (nm.g - 0.5) * 0.25 + (keeper || bare ? 1.0 : 0.0)));
 		gate_dark = mix(0.30, 1.0, smoothstep(0.05, 0.75, open_));
 		if (within) {
-			gate_dark = COLOR.r * mix(0.6, 1.0, smoothstep(0.1, 0.5, cut.b));
-			c *= mix(0.20, 1.0, smoothstep(0.0, 0.8, COLOR.r)) * (1.0 - 0.9 * clamp(v_more.y, 0.0, 1.0));
+			gate_dark = max(COLOR.r, 0.17) * mix(0.6, 1.0, smoothstep(0.1, 0.5, cut.b));
+			c *= mix(0.42, 1.0, smoothstep(0.0, 0.8, COLOR.r)) * (1.0 - 0.8 * clamp(v_more.y, 0.0, 1.0));
 		} else c *= mix(0.80, 1.12, smoothstep(0.05, 0.6, open_));      // (a little paler than the cliff: here the weathered skin was cut away)
 	}
 #endif

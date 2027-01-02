@@ -35,14 +35,14 @@ def make(i, name):
     sky = np.ones(len(P)); tun = (g['k'] < 1).ravel(); sky[:n] = np.where(tun, 1., openness(g, list(zip(g['keepers'], who))).ravel()); deep = P[:, 2]; sky *= np.where(np.r_[g['k'].ravel(), np.zeros(len(P) - n)] < 2, .10 + .90 * np.exp(np.minimum(deep + .2, 0) / 1.9), 1.)
     within = uv[:, 2] >= len(gates.SIGNS) if i < len(gates.SIGNS) else None; lift = uv[:, 2] - np.where(within, len(gates.SIGNS), i); floor = np.arange(len(P)) >= n
     col = np.stack([np.clip(sky, 0, 1), np.clip(worked, 0, 1), np.clip(lift / .4, 0, 1), np.where(floor, 0., 1.)], 1)
-    keep = np.ones(len(T), bool)
+    inner = within[T].all(1); keep = ~inner
     L = gates.sheet(i, door, None, True); flat = L[0][L[1]].reshape(-1, 3) * SIZE
     with open(f'{OUT}/{name}.bin', 'wb') as f:
-        for a, t in ((P * SIZE, 'f4'), (N, 'f4'), (uv[:, :2], 'f4'), (np.stack([np.where(within, 1., 0.), uv[:, 3]], 1), 'f4'), ((col * 255 + .5), 'u1'), (T[keep][:, ::-1], 'i4'), (flat, 'f4')): f.write(np.ascontiguousarray(a).astype(t).tobytes())
+        for a, t in ((P * SIZE, 'f4'), (N, 'f4'), (uv[:, :2], 'f4'), (np.stack([np.where(within, 1., 0.), uv[:, 3]], 1), 'f4'), ((col * 255 + .5), 'u1'), (T[keep][:, ::-1], 'i4'), (T[inner][:, ::-1], 'i4'), (flat, 'f4')): f.write(np.ascontiguousarray(a).astype(t).tobytes())
     im = SHEET[i // 3 * PY:(i // 3 + 1) * PY, i % 3 * PX:(i % 3 + 1) * PX]; Image.fromarray(im, 'RGBA').save(f'{ROOT}/art/beyond/gates/{name}.webp', quality=93, method=4, exact=True, use_sharp_yuv=True)
     from scipy.interpolate import griddata      # how far out the face stands, every metre: what grows on it needs that
     on = (g['k'] == 2); gu, gv = np.meshgrid(np.arange(-16, 17), np.arange(0, 25)); front = griddata((g['u'][on] * SIZE, g['v'][on] * SIZE), g['w'][on] * SIZE, (gu, gv), method='linear', fill_value=-9.); front[(np.hypot(gu, np.maximum(gv - gates.SPRING * SIZE, 0)) < (HW + .1) * SIZE)] = -9.
-    head = dict(name=name, front=front.round(2).ravel().tolist(), v=len(P), i=int(keep.sum() * 3), solid=len(flat), keepers=[dict(kind=int(k) if (i, sx) not in gates.ROBBED else 100 + i, body=int(k), turned=bool(m), at=[sx * (HW + .98) * SIZE, .35 * SIZE, w0 * SIZE]) for (sx, w0), (k, m) in zip(g['keepers'], who)], sky=[round(float(sky[:n][g['k'].ravel() == 2].mean()), 2)])
+    head = dict(name=name, front=front.round(2).ravel().tolist(), v=len(P), i=int(keep.sum() * 3), way=int(inner.sum() * 3), solid=len(flat), keepers=[dict(kind=int(k) if (i, sx) not in gates.ROBBED else 100 + i, body=int(k), turned=bool(m), at=[sx * (HW + .98) * SIZE, .35 * SIZE, w0 * SIZE]) for (sx, w0), (k, m) in zip(g['keepers'], who)], sky=[round(float(sky[:n][g['k'].ravel() == 2].mean()), 2)])
     print(name, len(P), 'points', len(T), 'faces', flush=True); return head
 
 
