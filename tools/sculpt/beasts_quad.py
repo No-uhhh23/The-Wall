@@ -110,7 +110,7 @@ class Quad(Beast):
 
     # ------------------------------------------------------------------- heads
     def eye_at(s, t, u, x, r, out=(.80, .22, .55), brow=.8, pupil="slit", lid=None):
-        s.use(dark(s.c["skin"], .45), SKIN, 0, 0); s.add("head", Ball(s.H(t, u, x * 1.10), (r * 1.02, r * .98, r * 1.08), s.ang), .006, cut=True); s.use(s.c["skin"], s.surf, 0)
+        s.use(dark(s.c["skin"], .45), SKIN, 0, 0); q = .74 if s.rich else 1.; s.add("head", Ball(s.H(t, u, x * 1.10), (r * 1.02 * q, r * .98 * q, r * 1.08 * q), s.ang), .006, cut=True); s.use(s.c["skin"], s.surf, 0)
         if brow: s.add("head", L([s.R(t - 1.9 * r, u + 1.5 * r, r * .7, r * .5, r * .6, x * 1.05), s.R(t, u + 1.25 * r, r * .95, r * .55, r * .6, x * 1.12), s.R(t + 1.7 * r, u + (.95 - brow * .75) * r, r * .6, r * .4, r * .5, x * .86)]), .012)
         s.add("head", L([s.R(t - 1.4 * r, u - .5 * r, r * .5, r * .35, r * .4, x * 1.05), s.R(t + .1 * r, u - 1.15 * r, r * .7, r * .35, r * .4, x * 1.10), s.R(t + 1.5 * r, u - .5 * r, r * .4, r * .3, r * .4, x * .92)]), .01)
         o = V3(out[0], 0, 0) + s.up * out[1] + s.fd * out[2]; s.lids = getattr(s, 'lids', []) + [(s.H(t, u, x * 1.10), r * 1.04, unit(o), pupil)]      # set once the skin is there: see go()
@@ -164,6 +164,8 @@ class Quad(Beast):
         super().tufts(n, lambda P, N, b: where(P, N, b) * clear(P), *a, **k)
 
     def go(s, h=.0115, tris=7000):
+        if s.rich and not hasattr(s, 'faces'):                               # a mount's head in finer clay than its trunk
+            c = A([s.H(t, u) for t in (-.8 * s.hz, .62 * s.hz + 1.7 * s.sn) for u in (-2.0 * s.hy, 1.5 * s.hy)]); s.faces = [((0, c[:, 1].min(), c[:, 2].min()), (1.5 * s.hx, c[:, 1].max(), c[:, 2].max()), max(.0044 * s.hx / .15, .0036), 12000, lambda p: (p - s.P0) @ s.fd + .62 * s.hz)]
         s.sculpt(h, (-.02, -.03, -s.bz * 1.05 - s.tl - .15), (max(s.bx * 1.35, s.x + s.lr * 3) + .12, s.y0 + s.by * 2.2 + s.nk + s.hy * 2, s.P0[2] + s.hz * 1.2 + s.sn * 1.3 + .1)); s.tris = tris
         for at, r, o, pupil in getattr(s, 'lids', []):                       # an eye sits in the skin, never under it
             v = s.P - at; f = v @ o; near = (np.linalg.norm(v - f[:, None] * o, axis=1) < r * .6) & (f > -r) & (f < r * 2.6)

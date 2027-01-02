@@ -44,16 +44,18 @@ void fragment() {
 	if (v_kind > 11.5) {
 		float many = floor(UV.y);
 		float id = fract(UV.y) * 91.0;
-		float x = UV2.x * many + (sn_noise(vec2(id, v_along * 13.0)) - 0.5) * 3.0 * UV.x + (sn_noise(vec2(id + 7.0, UV2.x * 3.0 + v_along * 30.0)) - 0.5) * 0.9 * UV.x;
+		float across = clamp(UV2.x, 0.0, 1.0);             // at a triangle's rim the numbers run past its corners: without this the strip's outline shows
+		float down = clamp(UV.x, 0.0, 1.0);
+		float x = across * many + (sn_noise(vec2(id, v_along * 13.0)) - 0.5) * 3.0 * UV.x + (sn_noise(vec2(id + 7.0, UV2.x * 3.0 + v_along * 30.0)) - 0.5) * 0.9 * UV.x;
 		float wide = fwidth(UV2.x) * many;                 // hairs in a pixel: from the plain coordinates, which have no jumps in them
-		float far = smoothstep(0.60, 1.5, wide);
+		float far = smoothstep(0.40, 1.1, wide);
 		one = sn_hash(vec2(floor(x), floor(id * 8.0)));
 		body = 1.0 - abs(fract(x) - 0.5) * 2.0;
-		float out_ = abs(UV2.x - 0.5) * 2.0;
+		float out_ = abs(across - 0.5) * 2.0;
 		float ends = mix(1.04, 0.42, pow(out_, 1.4)) * mix(0.66 + 0.40 * one, 0.97, far);
-		float t = UV.x / ends;
-		float gap = mix(0.06, 0.86, smoothstep(0.02, 0.95, t)) * (1.0 - far);
-		whole = min((body - gap) / clamp(wide * 2.0, 0.02, 1.0) + 0.5, (1.0 - t) / clamp(fwidth(UV.x) / ends, 0.01, 0.12));
+		float t = down / ends;
+		float gap = mix(0.14, 0.86, smoothstep(0.02, 0.95, t)) * (1.0 - far);
+		whole = min((body - gap) / clamp(wide * 2.6, 0.05, 1.0) + 0.5, (1.0 - t) / clamp(fwidth(UV.x) / ends, 0.01, 0.12));
 	}
 	ALPHA = clamp(whole, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.3;
@@ -67,9 +69,9 @@ void fragment() {
 	v_gloss = 0.16 * strand;
 	v_tight = 10.0;
 	if (v_kind > 11.5) {
-		c *= mix(1.0, mix(0.58, 1.34, one) * mix(0.62, 1.10, body), near) * mix(0.80, 1.18, UV.x);
+		c *= mix(1.0, mix(0.74, 1.16, one) * mix(0.72, 1.04, body), near) * mix(0.50, 1.02, smoothstep(0.0, 0.75, UV.x));
 		v_paint = mix(0.5, one, near);
-		v_gloss = 0.42 * one * body;
+		v_gloss = 0.24 * one * body;
 		v_tight = 22.0;
 	}
 	if (!FRONT_FACING) {

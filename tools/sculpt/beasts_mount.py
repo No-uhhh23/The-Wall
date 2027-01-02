@@ -290,19 +290,19 @@ def azkar(d):
     wing.skin(.046, bone, web, V3(.44, .095, .040), V3(.30, .10, .07), ragged=.42, scallop=.30)
     s.shade(V3(.055, .036, .036), s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.45, 1., N[:, 1]) * .85); s.shade(b * .9, s.isin("head", "jaw") * ss(.0, -.6, (P - s.P0) @ s.up / hy) * .7)
     ht_, hu_ = (P - s.P0) @ s.fd, (P - s.P0) @ s.up; s.shade(V3(.070, .035, .035), s.isin("head") * ss(.45, .10, np.hypot((ht_ - .40 * hz) / hz, (hu_ - .25 * hy) / hy)) * .85); s.shade(ember * .8, s.isin("head") * ss(.30, .10, np.abs(P[:, 0]) / hx) * ss(.3 * hy, .5 * hy, hu_) * .6)
-    cat_face(s, V3(.030, .016, .016), V3(.60, .40, .28))
+    cat_face(s, V3(.030, .016, .016), V3(.60, .40, .28)); s.shade(mix(mane, ember, .28), s.isin("head", "jaw", "neck") * ss(.085, -.02, ht_ + .07 * ss(-.2, .5, hu_ / hy) + .030 * (s.noise(26., 3) - .5)) * .85)
     def slash(where, coord, spots, w=.0055):                                                # scars: pale, and the fur never grew back
         for q in spots: s.shade(scar, where * ss(w, w * .35, np.abs(coord - q)))
     slash(s.isin("head") * (P[:, 0] > .1 * hx) * ss(-.45 * hy, -.2 * hy, hu_) * ss(.75 * hy, .5 * hy, hu_), ht_ + hu_ * .35 + .006 * np.sin(hu_ * 70), (.28 * hz, .50 * hz, .72 * hz), .0050)      # across the right eye
     fl_ = P[:, 2] * .8 + P[:, 1] * .55 + .010 * np.sin(P[:, 1] * 38); z0 = .8 * -.1 + y * .55; slash(s.isin("body", "hl_u") * (P[:, 0] < -.05) * ss(-.6 * by, -.3 * by, P[:, 1] - y) * ss(.65 * by, .4 * by, P[:, 1] - y), fl_, (z0, z0 + .045, z0 + .092, z0 + .135), .0075)
     slash(s.isin("hr_u", "fr_u", "body") * (P[:, 0] > .05), P[:, 1] - P[:, 2] * .25 + .008 * np.sin(P[:, 2] * 30), (y + .10, y - .05), .006)
     for k, (z, u, l) in enumerate(((-.18, .55, .30), (-.34, .75, .22), (.05, .30, .20))): i = near(s, V3(bx * u, y + by * .8, z * bz), "body"); p = P[i]; s.tube([tuple(p - N[i] * .03) + (.007,), tuple(p + unit(N[i] + V3(0, .3, -.9)) * l) + (.006,)], s.dom[i], V3(.24, .16, .09), None, BARK, sides=5, n=4); [s.leaf(p + unit(N[i] + V3(0, .3, -.9)) * l * q, unit(N[i] + V3(0, .3, -.9)), V3(np.cos(g), np.sin(g), 0), .055, .030, s.dom[i], V3(.30, .28, .25)) for q in (.80, .90) for g in (0, 2.1, 4.2)]           # and the arrows it stopped noticing
-    fl = lambda p, n: unit(V3(p[0] * 1.6, -.35 - .5 * ss(s.P0[1], s.NB[1], p[1]), -1.0)); ring_ = lambda P: ss(.035, -.045, (P - s.P0) @ s.fd + .05 * ss(-.2, .5, (P - s.P0) @ s.up / hy))
+    fl = lambda p, n: unit(V3(p[0] * 1.6, -.35 - .5 * ss(s.P0[1], s.NB[1], p[1]), -1.0)); ring_ = lambda P: ss(.075, .0, (P - s.P0) @ s.fd + .065 * ss(-.2, .5, (P - s.P0) @ s.up / hy))
     m = np.where((s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.36 * bz, .66 * bz, P[:, 2]) + s.isin("head", "jaw") * ring_(P)) > .5)[0]; got = []
     for i in r.permutation(m):                                                            # the mane: black at the root, and it ends like coals
-        if len(got) >= 640: break
+        if len(got) >= 760: break
         if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < .026: continue
-        got.append(P[i]); p, n = P[i], N[i]; f = fl(p, n); f = unit(f + r.normal(size=3) * .14 + n * .35); lk = r.uniform(.24, .36) * (1.25 if p[1] < s.NB[1] else 1.) * (.62 + .38 * ss(.02, -.10, (p - s.P0) @ s.fd)); w_ = r.uniform(.6, 1.05); j = r.random()
+        got.append(P[i]); p, n = P[i], N[i]; f = fl(p, n); f = unit(f + r.normal(size=3) * .14 + n * .35); lk = r.uniform(.24, .36) * (1.25 if p[1] < s.NB[1] else 1.) * (.38 + .62 * ss(.06, -.10, (p - s.P0) @ s.fd)); w_ = r.uniform(.6, 1.05); j = r.random()
         s.tube([tuple(p - n * .012) + (.011 * w_,), tuple(p + f * lk * .32 + n * .034) + (.021 * w_,), tuple(p + f * lk * .70 + n * .030 - V3(0, .02, 0)) + (.015 * w_,), tuple(p + f * lk - V3(0, .06, 0)) + (.001,)], {s.dom[i]: 1}, mix(mane, tip, j * .5), mix(tip, ember, .25 + .75 * r.random()), FUR, sides=5, n=7, flat=.42, up=tuple(n), open_=.95)
     s.tufts(110, lambda P, N, b_: s.isin("fl_u", "fr_u", "fl_l", "fr_l") * ss(-.2, -.8, N[:, 2]), .13, .014, mane, tip, lift=.3); s.tufts(200, lambda P, N, b_: s.isin("body") * ss(.6, .95, N[:, 1]) * ss(.45 * bz, .1 * bz, P[:, 2]), .085, .010, mane, tip, lift=.35); return s
 
@@ -350,11 +350,11 @@ def hoarking(d):
     def layer(where, count, gap, ln, w, out, **k):
         got = []
         for i in r.permutation(np.where(where > .4)[0]):
-            if len(got) >= count: break
-            if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < gap: continue
-            got.append(P[i]); lock(i, ln * r.uniform(.8, 1.2), w * r.uniform(.8, 1.2), out, **k)
+            if len(got) >= count * 2.1: break
+            if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < gap * .68: continue
+            got.append(P[i]); lock(i, ln * r.uniform(.7, 1.25), w * r.uniform(.5, .85), out, **k)
     side = np.abs(N[:, 0]) > .35; saddle = np.abs(P[:, 2]) < .42 * bz
-    layer(s.isin("neck") * ruff(s)(P) * 1., 210, .040, .30, .024, .030); layer(s.isin("body") * (P[:, 2] > .46 * bz), 130, .050, .40, .028, .030); layer(ruff(s)(P) * s.isin("neck", "body") * (N[:, 1] - N[:, 2] * .5 < -.1) * (P[:, 2] > .45 * bz), 70, .050, .52, .028, .014, cc=dark(c, .1))
+    layer(s.isin("neck") * ruff(s)(P) * ((P - s.P0) @ s.fd < -.50 * hz), 210, .040, .30, .024, .030); layer(s.isin("body") * (P[:, 2] > .46 * bz), 130, .050, .40, .028, .030); layer(ruff(s)(P) * s.isin("neck", "body") * (N[:, 1] - N[:, 2] * .5 < -.1) * (P[:, 2] > .45 * bz), 70, .050, .52, .028, .014, cc=dark(c, .1))
     layer(s.isin("body", "hl_u", "hr_u") * side * (P[:, 1] < y + .05 * by) * (P[:, 1] > y - .75 * by) * (P[:, 2] < .46 * bz), 120, .055, .34, .026, .012); layer(s.isin("body") * ~saddle * (N[:, 1] > .3) * (P[:, 2] < 0), 70, .055, .20, .022, .016, droop=.35, back=-1.); layer(s.isin("hl_u", "hr_u") * (N[:, 2] < .2), 46, .055, .24, .022, .010)
     s.tufts(150, lambda P, N, bb: s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(.2, -.8, N[:, 2]), .13, .013, dark(c, .3), frost, lift=.25, flow=lambda p, n: (0, -1, -.3)); s.tufts(40, lambda P, N, bb: s.isin("tail"), .16, .018, frost, None, flow=lambda p, n: (0, -.8, -1))
     for k in range(26):                                                        # a beard, and what has frozen in it
@@ -490,7 +490,7 @@ def griffin(d):
     s.add("head", L([R(-.85 * hz, -.04 * hy, .74 * hx, .74 * hy, .80 * hy), R(-.15 * hz, .06 * hy, 1.00 * hx, .92 * hy, .86 * hy), R(.38 * hz, .02 * hy, .80 * hx, .72 * hy, .66 * hy), R(a + .10 * sn, -.04 * hy, .50 * hx, .50 * hy, .46 * hy)]), .03)
     s.add("head", L([R(-.10 * hz, .52 * hy, .16 * hx, .14 * hy, .2 * hy, .66 * hx), R(.36 * hz, .50 * hy, .17 * hx, .13 * hy, .2 * hy, .60 * hx), R(.74 * hz, .30 * hy, .11 * hx, .09 * hy, .14 * hy, .36 * hx)]), .014)
     s.use(foot_ * 1.1, SKIN); s.add("head", L([R(a - .02 * sn, .06 * hy, .44 * hx, .38 * hy, .36 * hy), R(a + .26 * sn, .06 * hy, .38 * hx, .36 * hy, .32 * hy)]), .008)                       # the cere
-    s.use(horn, HORN); s.add("head", L([R(a + .24 * sn, .05 * hy, .36 * hx, .37 * hy, .34 * hy), R(a + .62 * sn, .02 * hy, .30 * hx, .34 * hy, .34 * hy), R(a + .95 * sn, -.18 * hy, .21 * hx, .26 * hy, .34 * hy), R(a + 1.12 * sn, -.52 * hy, .12 * hx, .18 * hy, .24 * hy), R(a + 1.13 * sn, -.86 * hy, .045 * hx, .10 * hy, .16 * hy)]), .006)
+    s.use(horn, HORN); s.add("head", L([R(a + .24 * sn, .05 * hy, .36 * hx, .37 * hy, .34 * hy), R(a + .58 * sn, .03 * hy, .29 * hx, .34 * hy, .36 * hy), R(a + .82 * sn, -.12 * hy, .20 * hx, .27 * hy, .34 * hy), R(a + .96 * sn, -.38 * hy, .11 * hx, .20 * hy, .22 * hy), R(a + .99 * sn, -.66 * hy, .030 * hx, .08 * hy, .12 * hy)]), .006)
     s.use(mix(horn, foot_, .3), HORN); s.add("jaw", L([R(.12 * hz, -.60 * hy, .52 * hx, .20 * hy, .20 * hy), R(a + .15 * sn, -.56 * hy, .34 * hx, .14 * hy, .18 * hy), R(a + .72 * sn, -.56 * hy, .20 * hx, .10 * hy, .14 * hy)]), .012)
     s.mouth(.22 * hz, a + .92 * sn, -.40 * hy, 1.2 * hx, .006, -.10 * hy); s.use(dark(horn, .6), SKIN); s.add("head", Ball(H(a + .16 * sn, .14 * hy, .40 * hx), (.09 * hx, .06 * hy, .12 * hx), s.ang), .004, cut=True)
     s.lid_col = ash * .55; s.eye_at(.34 * hz, .20 * hy, .64 * hx, .165 * hx, (.70, .12, .70), 1.5, "round"); s.at_mouth = H(a + sn, -.4 * hy); s.use(c, FUR, 0, 0)

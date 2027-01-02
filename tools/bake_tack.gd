@@ -197,6 +197,21 @@ func _neck_rope(mesh: ArrayMesh, f: Dictionary) -> Dictionary:
 				far = maxf(far, q.length())
 		var p := here + d * (far + (0.014 + float(f.get("lift", 0.0))) / s)
 		pts.append(["neck", p.x, p.y, p.z])
+	# Between two points the rope runs straight, and the neck is round: out until no stretch of it dips in.
+	for turn in 3:
+		for i in pts.size() - 1:
+			var a := Vector3(pts[i][1], pts[i][2], pts[i][3]) - here
+			var b := Vector3(pts[i + 1][1], pts[i + 1][2], pts[i + 1][3]) - here
+			var more := 1.0
+			for t: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				var m := a.lerp(b, t)
+				for p: Vector3 in on:
+					var q := p - axis * p.dot(axis)
+					if q.length() > 0.001 and q.normalized().dot(m.normalized()) > 0.985:
+						more = clampf((q.length() + 0.012 / s) / maxf(m.length(), 0.02), more, 1.12)
+			for k: Array in [[i, a], [i + 1, b]]:
+				var p: Vector3 = here + (k[1] as Vector3) * more
+				pts[k[0]] = ["neck", 0.0 if k[0] == 0 else p.x, p.y, p.z]
 	var end := _at(-0.20, 0.09, 0.09)
 	return {"pts": pts, "end": [absf(end.x), end.y, end.z], "color": f.get("rope_color", [0.42, 0.33, 0.20]), "width": 0.013, "thick": 0.012}
 

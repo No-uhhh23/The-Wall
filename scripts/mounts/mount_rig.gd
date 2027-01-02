@@ -141,7 +141,8 @@ func _saddlery() -> Dictionary:
 func _stuff(c: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = MobBody.HIDE
-	m.set_shader_parameter("base_color", Color(c.r * 0.72, c.g * 0.72, c.b * 0.72))      # the lit side of this shader is paler than the paint
+	m.set_shader_parameter("base_color", c)
+	m.set_shader_parameter("sheen", Color(0, 0, 0, 1.1))      # dyed deep: without it every dark colour comes up grey
 	m.set_shader_parameter("rim_strength", 0.25)
 	m.set_shader_parameter("shadow_fill", 0.34)
 	m.set_shader_parameter("specular_strength", 0.5)

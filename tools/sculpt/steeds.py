@@ -338,10 +338,13 @@ def kirin_body(s, leg=1., wide=1., deep=1., long=1., neck=1., reach=1., lift=0.,
     add("head", L([R(.085, .075, .022, .018, .02, .058), R(.14, .072, .026, .018, .02, .069), R(.19, .054, .02, .014, .016, .066), R(.225, .03, .012, .010, .012, .06)]), .014)   # brow
     add("head", L([R(.18, .062, .022, .018, .02), R(.32, .050, .019, .016, .02), R(.45, .030, .020, .014, .02)]), .025)    # bridge of the nose
     add("head", L([R(.205, .0, .014, .012, .014, .062), R(.30, .004, .010, .010, .012, .050)]), .02)                       # cheekbone
-    add("head", Ball(H(.505, .012, .030), (.017, .020, .026), ang), .016)                                                  # nostril wing
+    add("head", L([R(.44, .004, .016, .020, .022, .030), R(.505, .012, .020, .024, .026, .034), R(.535, .004, .016, .018, .020, .030)]), .010)        # nostril wing
+    add("head", L([R(.34, -.030, .016, .014, .012, .034), R(.45, -.036, .020, .018, .014, .030), R(.53, -.038, .020, .018, .014, .016)]), .008)        # the upper lip, soft over the lower
+    add("jaw", L([R(.42, -.072, .016, .014, .014, .014), R(.505, -.070, .017, .016, .016, .010)]), .008)        # and the lower
+    add("head", L([R(.13, -.030, .012, .016, .020, .070), R(.22, -.018, .010, .012, .014, .062), R(.33, -.006, .008, .009, .010, .048)]), .008)        # the ridge of the cheek down to the mouth
     add("head", Ball(H(.158, .034, .080), (.018, .024, .031), ang), .012, cut=True)                                        # eye socket
-    add("head", Ball(H(.527, .014, .041), (.012, .008, .014), ang), .006, cut=True)                                        # nostril
-    add("head", L([R(.30, -.040, .10, .0035, .0035), R(.42, -.044, .10, .004, .004), R(.60, -.050, .10, .004, .004)]), .006, cut=True)   # mouth
+    add("head", L([R(.512, .024, .010, .006, .006, .046), R(.528, .012, .014, .009, .009, .044), R(.520, -.002, .012, .006, .006, .046)]), .004, cut=True)                                        # nostril, a comma
+    add("head", L([R(.27, -.046, .10, .0042, .0042), R(.42, -.054, .10, .0048, .0048), R(.60, -.056, .10, .005, .005)]), .004, cut=True)   # mouth
     s.eyes = [(H(.160, .034, .0620), .0262 * hk)]
     T = [W(t, "body") for t in T]; T.append(W((0, .74, -1.10), "body")); s.dock = T
     for i in range(4):
@@ -446,7 +449,7 @@ def brush(s, cols, tips, n=100, ln=(.30, .24), r=1., fall=1., s0=0.):
 # ---------------------------------------------------------------------------- the four kirins
 def pony():
     """A moor pony in its winter coat: short, round, feathered, heather caught in its mane."""
-    c, cream, tan = V3(.215, .118, .062), V3(.60, .47, .31), V3(.40, .27, .16)
+    c, cream, tan = V3(.215, .118, .062), V3(.45, .39, .31), V3(.40, .27, .16)
     s = Steed("pony", c, .88); r = s.rng; kirin_body(s, leg=.86, wide=1.16, deep=1.10, long=.98, neck=1.30, reach=.86, lift=-.10, limb=1.12, shin=1.18, head=1.04, nod=.04)
     coat(s, tan, V3(.12, .070, .045), V3(.34, .22, .14), V3(.13, .11, .10), k=(.75, .8, .7)); s.mottle(dark(c, .35), 4., amt=.45); s.mottle(tan, 7., .55, .7, .35, on=s.isin("body")); s.shade(cream, s.isin("jaw") * .25)
     s.shade(cream, np.where(s.isin("head"), ss(.030, .012, np.abs(s.P[:, 0]) + .10 * np.abs(s.ht - .22)) * ss(.05, .08, s.ht) * ss(.0, .03, s.hu), 0) * .9)                     # a star and a stripe
@@ -472,7 +475,7 @@ def pony():
 def courser():
     """A dappled racer with a plaited mane and lyre horns. Everything on it that could be left off was."""
     c, pale, slate = V3(.42, .45, .47), V3(.70, .71, .70), V3(.115, .135, .160); jade, jl = V3(.10, .235, .215), V3(.38, .53, .46)
-    s = Steed("courser", c, 1.); r = s.rng; kirin_body(s, leg=1.10, wide=.88, deep=.90, long=1.03, neck=.86, reach=1.10, lift=-.16, limb=.95, shin=.90, head=.95, nod=.10)
+    s = Steed("courser", c, 1.); r = s.rng; kirin_body(s, leg=1.10, wide=.88, deep=.90, long=1.03, neck=1.0, reach=1.02, lift=-.16, limb=1.0, shin=.95, head=1.10, nod=.10)
     coat(s, pale, slate, slate, V3(.10, .11, .12), k=(.7, 1., .85)); D = s.noise(13., 2) * .75 + s.noise(27., 4) * .25; on = (s.isin("body", "hl0", "hr0", "fl0", "fr0") * 1.); s.shade(slate, on * ss(.62, .40, D) * .50 * ss(.75, 1.1, s.y)); s.shade(pale, on * ss(.52, .70, D) * .75); s.shade(slate, s.isin("neck", "head") * ss(-.05, .05, s.ns + s.hu * s.isin("head")) * .35)
     scaled(s, s.m_back * np.where(s.isin("neck"), 1., .0) + np.where(s.isin("body"), ss(1.33, 1.42, s.y) * 1., 0) + np.where(s.isin("head"), s.m_back * ss(.34, .20, s.ht), 0), jade, jl); s.measure(.0); s.rng = np.random.default_rng(6); r = s.rng
     ears(s, slate, V3(.45, .40, .38), long=1.15); horn, tip = V3(.20, .175, .15), V3(.66, .62, .54)
@@ -559,7 +562,7 @@ STARS = [((-.46, 1.36), (-.40, 1.27), (-.30, 1.30), (-.24, 1.21)), ((-.52, 1.16)
 def starfire():
     """Midnight, with the summer sky drawn along its flanks and a mane like slow pale fire."""
     c, deep, dusk, star = V3(.030, .040, .092), V3(.020, .024, .055), V3(.075, .078, .150), V3(.74, .80, .88)
-    s = Steed("starfire", c, 1.05); kirin_body(s, leg=1.05, wide=.94, deep=.95, long=1.02, neck=.94, reach=1.08, lift=.08, limb=1., shin=.94, head=.97, nod=-.03); r = s.rng
+    s = Steed("starfire", c, 1.05); kirin_body(s, leg=1.05, wide=.94, deep=.95, long=1.02, neck=1.02, reach=1.04, lift=.08, limb=1., shin=.96, head=1.09, nod=-.03); r = s.rng
     coat(s, dusk, deep, deep, V3(.42, .47, .58), k=(.7, .9, .9)); s.shade(deep, s.m_back * .6); s.mottle(V3(.070, .062, .150), 3.2, .45, .75, .6, on=s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0"), stretch=(1, 1.8, 1)); s.mottle(V3(.12, .14, .23), 5.5, .60, .80, .4, on=s.isin("body", "hl0", "hr0"), seed=9, stretch=(1, 2., .8))
     s.measure(.0); s.rng = np.random.default_rng(12); r = s.rng; P, N = s.P, s.N; sidev = P[:, 0] > .04
     def skin_at(f, y, sg): m = np.where((P[:, 0] * sg > .04) & ~s.isin("tail"))[0]; i = m[np.argmin((P[m, 2] - f) ** 2 + (P[m, 1] - y) ** 2 - .002 * np.abs(P[m, 0]))]; return i
@@ -656,7 +659,7 @@ def swiftfang():
     s.shade(c * .9, on(.9)); s.shade(pale * 1.15, on(ss(-.030, -.055, s.hu) * .9)); s.shade(pale * 1.1, on(ss(.10, .02, s.ht) * ss(.045, .065, x_) * ss(.01, -.03, s.hu))); s.shade(black, on(ss(.034, .016, x_) * ss(-.02, .0, s.hu) * .80))
     s.shade(black, on(ss(.040, .026, np.hypot(s.ht - .156, (s.hu - .014) * 1.4)) * (x_ > .025) * .92)); s.shade(black, on(ss(.013, .006, np.abs(s.hu + .008 + (.17 - s.ht) * .30)) * ss(.15, .11, s.ht) * (x_ > .045) * .8)); s.shade(silver, on(ss(.018, .010, np.hypot(s.ht - .118, s.hu - .060)) * (x_ > .03)))
     s.shade(black, np.where(s.isin("ear"), .75, 0)); s.shade(V3(.30, .215, .185), np.where(s.isin("ear") & (N[:, 2] > .35), .8, 0))
-    s.shade(black * .45, np.maximum(np.where(s.isin("head"), ss(.366, .376, s.ht) * ss(-.040, -.032, s.hu), 0), s.m_rim * .9)); s.shade(silver, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
+    s.shade(black * .45, np.maximum(np.where(s.isin("head"), ss(.338, .350, s.ht) * ss(-.034, -.026, s.hu), 0), s.m_rim * .9)); s.shade(silver, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
     for rows, bones, shade, kw in s.horns: hard(s, rows, bones, kw, V3(.10, .09, .085), V3(.24, .22, .20))
     ruffc = [V3(.36, .35, .34), V3(.52, .505, .48), V3(.27, .262, .262), V3(.44, .43, .41)]; tips = [V3(.60, .585, .56), silver, V3(.22, .22, .24), silver * 1.1]
     for i, (rows, bones, shade, kw) in enumerate(s.hairs):
@@ -668,7 +671,7 @@ def swiftfang():
     back = lambda p, n: (0, -.12, -1)                                       # everything on it lies the way the wind went
     s.tufts(330, lambda P, N, b: s.isin("body") * ss(-.5, .4, s.lat), .080, .011, None, None, lift=.16, flow=back)
     s.tufts(320, lambda P, N, b: s.leg_ * ss(.2, -.5, N[:, 2]) * ss(s.HL[2][1] * .5, s.HL[2][1] * .9, s.y), .11, .012, None, None, lift=.16, flow=lambda p, n: (0, -1, -.55))
-    s.tufts(200, lambda P, N, b: s.isin("body", "neck") * ss(.0, -.6, N[:, 1]) * ss(-.1, .3, s.f), .13, .016, None, silver, lift=.18, flow=lambda p, n: (0, -1, -.5))
+    s.tufts(200, lambda P, N, b: s.isin("body", "neck") * ss(.0, -.6, N[:, 1]) * ss(-.1, .3, s.f), .13, .016, None, None, lift=.18, flow=lambda p, n: (0, -1, -.5))
     s.tufts(70, lambda P, N, b: s.isin("head", "jaw") * ss(.08, .0, s.ht) * ss(.2, -.4, s.hu), .12, .013, None, pale, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .4, -.5, -1))
     line = [p for p in ((0, float(P[(~s.leg_) & s.isin("neck", "body", "neck1") & (np.abs(P[:, 2] - f) < .02) & (np.abs(P[:, 0]) < .03)][:, 1].max()), f) for f in np.linspace(.86, .40, 24))]
     for k, p in enumerate(line):                                             # the crest, blown flat out behind
@@ -683,7 +686,7 @@ def swiftfang():
                 s.lock([tuple(p + V3(0, 0, .010)) + (.014,), tuple(p + d * L_ * .35 + V3(0, .004, 0)) + (.021,), tuple(p + d * L_ * .75) + (.019,), tuple(p + d * L_ + V3(0, -.02, 0)) + (.001,)], bone, cc, mix(cc, silver, .25 + .75 * t), sides=4, n=6, up=(1, 0, 0), flat=.35)
     pine, fur = V3(.095, .125, .085), V3(.40, .39, .38)
     s.tack(.0, pine, V3(.155, .092, .055), long=.82, skirt=.34, point=.14, high=.74, seam=V3(.30, .23, .12), pad=fur, lift=.014, horn=False, trim=BRASS); red = V3(.36, .055, .045); scarf(s, .60, .2, .030, (red, red * .85, red * 1.1))
-    e = s.bridle(V3(.13, .08, .05), nose=.235, brow=.02, bit=(.300, -.058, .043), w=.010); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
+    e = s.bridle(V3(.13, .08, .05), nose=.225, brow=.02, bit=(.275, -.060, .052), w=.010); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
 
 
 def crag(s, at, up, size, bone, layers, col, moss, spin=0., tall=1.):
