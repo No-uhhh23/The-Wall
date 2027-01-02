@@ -156,13 +156,13 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		var row := [mid + Vector3(0, -rad * (0.55 + 0.05 * sin(t * 4.0 + ph)) * fat, rad * 0.06 * sin(t * 4.0 + ph * 2.0))]
 		for i in 9:
 			var a := (i / 8.0 - 0.5) * wide
-			var own := rad * fat * (1.0 + 0.07 * sin(i * 1.4 + ph) + 0.05 * sin(t * 9.0 + i * 1.1 + ph))
-			row.append(mid + Vector3(r.randfn(0, 0.006) if q in [0, long] else 0.0, cos(a) * own - rad * 0.55, sin(a) * own))
+			var own := rad * fat * (1.0 + 0.07 * sin(i * 1.4 + ph) + 0.05 * sin(t * 9.0 + i * 1.1 + ph)) * (1.0 - 0.20 * pow(absf(i - 4.0) / 4.0, 5.0))      # its edges knocked off
+			row.append(mid + Vector3(r.randfn(0, 0.013) if q in [0, long] else 0.0, cos(a) * own - rad * 0.55, sin(a) * own))
 		rows.append(row)
 	for q in long:
 		for i in range(1, 9):
 			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
-			tm.quad(face[0], face[1], face[2], face[3], "bark_felled", [], face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
+			tm.quad(face[0], face[1], face[2], face[3], "bark_log", face.map(func(p: Vector3) -> Vector2: return page + Vector2(atan2(p.z, p.y + rad * 0.55) * rad, p.x)), face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
 	for end: int in [0, long]:
 		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
 		var hub: Vector3 = rows[end][0]
@@ -174,13 +174,13 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
 		if away.z * float(side[1]) < 0.0:
 			away = -away
-		J.sheet(tm, 14 if fine else 4, 7 if fine else 2, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
+		J.sheet(tm, 18 if fine else 9, 8 if fine else 5, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
 			var x := u * long
 			var q := mini(int(x), long - 1)
 			var a: Vector3 = (rows[q][0] as Vector3).lerp(rows[q + 1][0], x - q)
 			var b: Vector3 = (rows[q][side[0]] as Vector3).lerp(rows[q + 1][side[0]], x - q)
 			var torn := 0.55 * sin(v * 17.0 + 2.5 * sin(u * 2.2 + ph)) + 0.45 * sin(v * 31.0 + u * 2.0 + ph * 3.0)
-			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.075 * torn) * sin(v * PI))
+			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.085 * torn + 0.05 * sin(u * 23.0 + v * 9.0 + ph) * sin(u * 7.0 + ph * 2.0)) * sin(v * PI))
 	tm.aged = old
 	tm.pop()
 
@@ -203,7 +203,7 @@ static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: floa
 	for q in 3:
 		for i in 10:
 			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
-			tm.quad(face[0], face[1], face[2], face[3], "bark_felled", [], face.map(func(p: Vector3) -> Vector3: return Vector3(0, p.y, p.z).normalized()))
+			tm.quad(face[0], face[1], face[2], face[3], "bark_log", [[i, q], [i + 1, q], [i + 1, q + 1], [i, q + 1]].map(func(w: Array) -> Vector2: return page + Vector2(w[0] * 0.628 * rad, lerpf(-half, half, w[1] / 3.0))), face.map(func(p: Vector3) -> Vector3: return Vector3(0, p.y, p.z).normalized()))
 	for end: int in [0, 3]:
 		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
 		var hub := Vector3(lerpf(-half, half, end / 3.0), 0, 0)

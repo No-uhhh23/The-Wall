@@ -17,9 +17,9 @@ const DYES := {      ## the instance's own colour, from .. to
 	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
 	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
 const LOOK := {
-	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
+	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
-	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
+	"pennon": {"mottle": 0.34, "translucency": 0.38, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
 	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}}
 

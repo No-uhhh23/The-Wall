@@ -74,7 +74,7 @@ static func glaze(root: Node3D, panes: Array) -> void:
 ## top: how high the front of the breast goes before it meets the roof.
 static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_value: int) -> void:
 	var r := J.dice(seed_value)
-	var keys := ["ancient_cut", "stone_dark_cut", "stone_cut", "ancient_cut", "stone_dark_cut", "ancient_cut"]
+	var keys := ["hearth_cut", "hearth_dark_cut", "hearth_pale_cut", "hearth_cut", "hearth_dark_cut", "hearth_cut"]
 	tm.push_at(at)
 	var deep := 0.60
 	# its floor: three flags, and the sooty bed the fire lies on
@@ -105,7 +105,7 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	for s: float in [-1.0, 1.0]:
 		tm.box(Vector3(s * 0.462, 0.5, 0.24), Vector3(0.012, 1.0, 0.46), SOOT, Vector3.ZERO, false)
 	# one great stone over the opening, hung with a cloth against the smoke
-	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "stone_dark_cut", Vector3(0.6, 0, 0.5), 6, 0.06)
+	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "hearth_dark_cut", Vector3(0.6, 0, 0.5), 6, 0.06)
 	y = 1.23
 	var first := true
 	while y < top:

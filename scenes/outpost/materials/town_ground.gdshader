@@ -214,9 +214,11 @@ void fragment() {
 			float baked = smoothstep(0.54, 0.64, sn_fbm(xz * 0.33 + 47.0)) * (1.0 - smoothstep(0.5, 0.7, sn_noise(xz * 0.9 + 70.0)));      // dried mud, cracked into plates
 			vec2 wry = xz * 3.1 + (vec2(sn_noise(xz * 5.0), sn_noise(xz * 5.0 + 31.0)) - 0.5) * 0.55;
 			vec3 plate = voronoi(wry);
-			float crack = baked * (1.0 - smoothstep(0.02, 0.10 + 0.05 * crumb, plate.y - plate.x));
-			dc *= mix(1.0, (1.0 + 0.12 * baked) * (1.0 - 0.55 * crack), close * open_land);
-			stones += (0.16 * baked - 0.75 * crack) * close * open_land;
+			float gape = plate.y - plate.x + (crumb - 0.5) * 0.05;
+			float crack = baked * (1.0 - smoothstep(0.012, 0.055, gape));
+			float curl = baked * smoothstep(0.05, 0.10, gape) * (1.0 - smoothstep(0.11, 0.26, gape));      // the plates turn up at their edges as they dry
+			dc *= mix(1.0, (1.0 + 0.12 * baked) * (1.0 - 0.80 * crack) * (1.0 + 0.16 * curl) * mix(1.0, 0.93 + 0.14 * fract(plate.z * 7.0), baked), close * open_land);
+			stones += (0.10 * baked + 0.35 * curl - 1.3 * crack) * close * open_land;
 			float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.55 + sn_noise(xz * 61.0) * 0.45;
 			dc *= mix(1.0, (0.72 + 0.56 * scuff) * (1.0 - 0.30 * print_), close * open_land);
 			stones += (scuff * 0.30 - print_ * 0.50) * close * open_land;
@@ -232,10 +234,10 @@ void fragment() {
 					float s1 = (1.0 - smoothstep(0.24, 0.42, k1.x)) * step(1.0 - 0.75 * where_k, fract(k1.z * 7.7));
 					float s2 = (1.0 - smoothstep(0.20, 0.36 , k2.x + 0.12 * fract(k2.z * 5.0))) * step(1.0 - 0.28 * where_k, fract(k2.z * 13.1));
 					vec3 kc = mix(dirt_color.rgb * 0.62, vec3(0.33, 0.30, 0.255), 0.35 + 0.5 * fract(k1.z * 3.3));
-					dc = mix(dc, kc * (1.05 - k1.x * 0.8) * (1.0 - 0.30 * open_land), s1 * close * 0.75);
-					dc = mix(dc, mix(vec3(0.20, 0.175, 0.145), vec3(0.335, 0.30, 0.25), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7) * (1.0 - 0.28 * open_land), s2 * close * 0.85);
-					stones = mix(stones, 0.55, s1 * close);
-					stones = mix(stones, 0.95, s2 * close);
+					dc = mix(dc, kc * (1.05 - k1.x * 0.8) * (1.0 - 0.30 * open_land), s1 * close * 0.75 * (1.0 - 0.7 * open_land));
+					dc = mix(dc, mix(vec3(0.20, 0.175, 0.145), vec3(0.335, 0.30, 0.25), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7) * (1.0 - 0.28 * open_land), s2 * close * 0.85 * (1.0 - 0.9 * open_land));
+					stones = mix(stones, 0.55, s1 * close * (1.0 - 0.5 * open_land));
+					stones = mix(stones, 0.95, s2 * close * (1.0 - 0.9 * open_land));
 				}
 				tp_fallen(dc, stones, xz, ddx, ddy, 0.03, close);
 			}
@@ -264,7 +266,7 @@ void fragment() {
 	}
 
 	// grit thrown out of the lane, and washed against stones
-	float thrown = max(foot, smoothstep(0.10, 0.40, m.r) * (1.0 - smoothstep(0.10, 0.45, into)) * 0.75);
+	float thrown = max(foot, smoothstep(0.10, 0.40, m.r) * (1.0 - smoothstep(0.10, 0.45, into)) * 0.75 * (1.0 - 0.7 * open_land));
 	if (thrown > 0.05 && close > 0.01 && !buried) {
 		tp_grit(c, hgt, xz, ddx, ddy, thrown, close);
 	}

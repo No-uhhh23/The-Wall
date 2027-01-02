@@ -631,8 +631,8 @@ static func _bed(c: Vector2i) -> Dictionary:
 	return kinds
 
 
-## The sun stands behind the Wall, so out here one always looks at the shaded side of things. In the town's streets that shade
-## is a cool blue; in the open the sunny land throws its warm light back, and stones are not black.
+## Out here one often looks at the shaded side of things (the sun stands over the cliff). In the town's streets that shade
+## is a cool blue; in the open the sunny land throws its warm light back, and neither stones nor old wood are black.
 static var _open_mats := {}
 static func in_open(root: Node) -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -658,7 +658,9 @@ static func lift(mesh: ArrayMesh, graves := false) -> void:
 		var own: ShaderMaterial = mats.get(mesh.surface_get_material(i))
 		if own:
 			mesh.surface_set_material(i, own)
-const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut"]
+const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut",
+	"weathered", "weathered_dark", "weathered_new", "weathered_red", "hand_straw", "hand_straw_new", "hand_reed", "straw_old", "reed_mauve", "reed_grey", "hessian", "clay_daub", "rope_old", "iron_rust",
+	"bark", "bark_pale", "bark_felled", "bark_log", "split_wood", "log_end", "log_end_split"]
 
 
 func _place(n: String) -> void:

@@ -671,7 +671,7 @@ const BLACK := Bits.SOOT      ## iron gone black with soot and stove polish ("ir
 static func _stove(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
 	tm.box(Vector3(STOVE.x, 0.010, STOVE.z + 0.02), Vector3(1.30, 0.03, 1.16), "stone_dark", Vector3.ZERO, false)      # what shows between the slabs
 	for k in 9:      # it stands on a tray of stones
-		Stones.block(tm, Vector3(STOVE.x - 0.44 + 0.44 * (k % 3), 0.012, STOVE.z - 0.38 + 0.40 * (k / 3)), Vector3(0.425, 0.06, 0.385), "stone_dark_cut" if k % 2 else "ancient_cut", Vector3(0, r.randfn(0, 0.8), 0), 4, 0.05)
+		Stones.block(tm, Vector3(STOVE.x - 0.44 + 0.44 * (k % 3), 0.012, STOVE.z - 0.38 + 0.40 * (k / 3)), Vector3(0.425, 0.06, 0.385), "hearth_dark_cut" if k % 2 else "hearth_cut", Vector3(0, r.randfn(0, 0.8), 0), 4, 0.05)
 	tm.push_at(Vector3(STOVE.x, 0.04, STOVE.z))
 	for x: float in [-0.30, 0.30]:
 		for z: float in [-0.20, 0.20]:

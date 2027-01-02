@@ -26,6 +26,10 @@ const SURFACES := {
 	"stone_rune": [P.MASONRY, Color(0.36, 0.385, 0.43), Color(0.19, 0.205, 0.24), Vector2(0.62, 0.36), {"alt_color": Color(0.30, 0.31, 0.41), "alt_amount": 0.45, "grime": 0.45, "streak_amount": 0.75, "moss_amount": 0.35, "patch_amount": 0.4, "crack_amount": 0.35, "edge_wear": 0.7}],
 	"stone_blue": [P.MASONRY, Color(0.55, 0.555, 0.55), Color(0.3, 0.31, 0.35), Vector2(0.5, 0.3), {}],
 	# the old city (town_terraces.gd, town_ruins.gd): big worn blocks, carved stone gone soft with rain
+	# the same three under a roof: nothing grows on them
+	"hearth": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3, "moss_amount": 0.0, "lichen_amount": 0.0}],
+	"hearth_dark": [P.MASONRY, Color(0.45, 0.43, 0.42), Color(0.25, 0.24, 0.25), Vector2(0.7, 0.4), {"alt_color": Color(0.35, 0.45, 0.28), "alt_amount": 0.4, "moss_amount": 0.0, "lichen_amount": 0.0}],
+	"hearth_pale": [P.MASONRY, Color(0.62, 0.58, 0.51), Color(0.36, 0.33, 0.3), Vector2(0.55, 0.32), {"alt_color": Color(0.45, 0.52, 0.3), "alt_amount": 0.35, "moss_amount": 0.0, "lichen_amount": 0.0}],
 	"ancient": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09,
 		"moss_amount": 0.62, "lichen_amount": 0.45, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3}],
 	"ancient_slab": [P.FLAGSTONE, Color(0.55, 0.52, 0.46), Color(0.22, 0.21, 0.18), Vector2(1.5, 1.5), {"moss_amount": 0.7, "lichen_amount": 0.4, "crack_amount": 0.8, "streak_amount": 0.4, "bump_strength": 1.4}],
@@ -541,7 +545,7 @@ static func get_mat(key: String) -> Material:
 			for e: Array in [["heart", Color(0.50, 0.35, 0.22)], ["sap", Color(0.69, 0.565, 0.40)], ["grey", Color(0.50, 0.455, 0.385)]]:
 				lm.set_shader_parameter(e[0], e[1])
 		m = lm
-	elif key in ["bark", "bark_pale", "bark_felled"]:
+	elif key in ["bark", "bark_pale", "bark_felled", "bark_log"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()
 		bm.shader = load("res://art/shaders/great_bark.gdshader")
@@ -549,6 +553,9 @@ static func get_mat(key: String) -> Material:
 		bm.set_shader_parameter("moss_low", 0.08)
 		if key == "bark_felled":      # brought in this season: hardly any moss on it yet
 			for e: Array in [["moss_low", -0.22], ["moss_most", 0.5], ["wander", 0.22], ["fineness", 1.5]]:
+				bm.set_shader_parameter(e[0], e[1])
+		if key == "bark_log":      # on firewood, under a roof since autumn
+			for e: Array in [["moss_low", -1.0], ["moss_most", 0.0], ["wander", 0.16], ["fineness", 2.6]]:
 				bm.set_shader_parameter(e[0], e[1])
 		if key == "bark_pale":
 			bm.set_shader_parameter("furrow", Color(0.27, 0.25, 0.23))

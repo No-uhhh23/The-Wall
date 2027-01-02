@@ -472,7 +472,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 				if out.z < 0.0:
 					out = -out
 				var c := (a + b) * 0.5 - out * (0.285 + 0.06 * y + r.randfn(0, 0.008))
-				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["ancient_cut", "stone_dark_cut", "ancient_cut", "stone_cut", "stone_dark_cut"][r.randi() % 5],
+				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["hearth_cut", "hearth_dark_cut", "hearth_cut", "hearth_pale_cut", "hearth_dark_cut"][r.randi() % 5],
 					Vector3(r.randfn(0, 0.8), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 1.0), r.randfn(0, 0.7)), 4, 0.07)
 			y += high
 	# her planking, seen from the bed
