@@ -362,6 +362,16 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 - Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
   pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
 
+## Light, fog and puddles (Jan 1, thread "Improve the lighting and fog")
+- **White mountains at night**: while a scene is being changed no scene is current, and `CliffVista` and `TheWall` then took the first light and air in the whole tree: the bag
+  menu's own little picture (always day, no sky). Anything that looks for the sun or the air must ask for its own `get_world_3d()`. Check: `tests/town_far_shots.gd -- --land --bag`.
+- **Town**: `day_night.gd` has an `AFTERGLOW`: until the sun is at -0.20 the bright sky still lights one side of things (never flatter than `LOWEST`), then the moon takes over;
+  `moon_energy` is stronger in town than beyond (`BeyondAtmosphere` sets its own). `town_surface.gdshaderinc` sets AO by direction (open sky above and away from the Wall), so walls and statues have shape in shade.
+- **Mist at the Wall's foot** (`MawBank`): 16 to 35 m high and before the pillars. At 118 m and between them it stood like pale columns with cut edges.
+- **Rain beyond**: `depth` in `weather.gd` KINDS: thinner grey air, darker than the sky's bright edge, so ridges stand in layers. `_evening()` in `beyond_atmosphere.gd` lifts the shade when the sun is low.
+- **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
+- Not timed on a real graphics card; no new pass, light or texture was added.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
