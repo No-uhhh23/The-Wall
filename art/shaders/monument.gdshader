@@ -72,7 +72,7 @@ void vertex() {
 	v_m = VERTEX;
 	v_mn = NORMAL;
 	v_o = VERTEX * length(MODEL_MATRIX[0].xyz);
-	v_ground = NODE_POSITION_WORLD.y;
+	v_ground = MODEL_MATRIX[3].y;      // (each one of a MultiMesh for itself: the node may lie anywhere)
 }
 
 float tri(vec3 p, vec3 w) {

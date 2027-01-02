@@ -486,10 +486,10 @@ def rider_dress(P, I, top):
         J = [q for r in range(5) for e in range(4) for q in ((r * 4 + e, r * 4 + e + 4, r * 4 + (e + 1) % 4), (r * 4 + (e + 1) % 4, r * 4 + e + 4, r * 4 + (e + 1) % 4 + 4))]
         parts.append((np.array(V), np.array(J)))
     n = 170; U, T = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, 80)); u = U.ravel()      # the cloak, in tongues of different length with deep tears between them
-    tear = np.array([-1.04, -.71, -.47, -.12, .13, .52, .74, 1.04]); reach = np.array([.66, .93, .74, 1., .80, .97, .70]); deep = np.array([0, .30, .17, .42, .22, .36, .20, 0])
+    tear = np.array([-1.04, -.71, -.47, -.12, .13, .52, .74, 1.04]); reach = np.array([.80, .96, .86, 1., .90, .98, .78]); deep = np.array([0, .16, .08, .24, .10, .19, .09, 0])
     k = np.clip(np.searchsorted(tear, u) - 1, 0, 6); f = (u - tear[k]) / (tear[k + 1] - tear[k]); edge = np.where(f < .5, deep[k], deep[k + 1])
     long = reach[k] - edge * (1 - np.sin(np.pi * np.clip(f, 0, 1)) ** .55) - .035 * np.abs(np.sin(u * 41)); t = T.ravel() * long
-    root = top + [-.06, -.15, .02]; wide = .10 + .24 * t ** .8
+    root = top + [-.05, -.25, .05]; wide = .13 + .30 * t ** .8
     fold = np.sin(u * 9 + t * 3.5) * .030 * t ** .5 + np.sin(u * 17 - t * 5 + 1) * .011 * t ** .5
     X = root[0] - t * .72 - .05 * np.sin(t * 7); Y = root[1] + .05 * np.sin(t * 6.5) - .16 * t + u * wide * .78 + fold * .3; Z = root[2] + .04 + t * .22 + fold + u * wide * .35
     V = np.stack([X, Y, Z], -1); q = (np.arange(79)[:, None] * n + np.arange(n - 1)).ravel()

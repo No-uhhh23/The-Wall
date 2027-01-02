@@ -224,6 +224,9 @@ const OWN := {
 		["place_ash_back", 71.0, -21.5, 3.2, 165.0, Vector2(0, 3), 0.04, 0.0, true],
 		["place_ash_trudge", 60.0, -33.0, 2.8, 140.0, Vector2(4, 0), 0.04, 0.0, true],
 		["place_ash_kneel", 78.0, -17.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true],
+		["place_ash_kneel", 104.0, -66.0, 7.5, 128.0, Vector2(3, 0), 0.05, 0.0, true],      # three who would not serve him, left on the hill where they were put to their knees
+		["place_ash_kneel", 122.0, -81.0, 9.5, 118.0, Vector2(6, 3), 0.05, 0.0, true],
+		["place_ash_kneel", 146.0, -90.0, 11.5, 110.0, Vector2(4, -3), 0.05, 0.0, true],
 		["wonder_crag", 94.0, -92.0, 14.0, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
 		["wonder_keep", 118.0, -92.0, 18.0, -20.0, Vector2(-3, -3), 0.0, -4.0, true],
 		["wonder_crag", 116.0, 82.0, 11.0, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
@@ -766,6 +769,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 	if spawn == &"frostpeak_ledge":
 		_cold_heart(pieces)
 		_last_fires(gen, spawn)
+		_pilgrims(pieces, gen, spawn)
 	if spawn == &"old_root_grove":
 		await _overgrow(pieces)
 		if not is_inside_tree():
@@ -1883,6 +1887,33 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				cs.position = at + Vector3.UP * (size - deep)
 			body.add_child(cs)
 		d += 9.5
+	var small: Array[Transform3D] = []      # its young sit along the way up to it, worn down and sunk in the sand
+	for n in 6:
+		var off := 34.0 + 15.0 * (n / 2)
+		var t := off / run * (line.size() - 1)
+		var on := (line[line.size() - 1] - line[0]).normalized()
+		var side := -1.0 if n % 2 else 1.0
+		var q := line[int(t)].lerp(line[mini(int(t) + 1, line.size() - 1)], fposmod(t, 1.0)) + Vector2(-on.y, on.x) * side * 15.5
+		if off > run or Trails.near_trail(q.x, q.y, 5.0):
+			continue
+		var size := 5.6 + 0.8 * sin(n * 2.7)
+		var to := -on.rotated(-0.5 * side)
+		small.append(Transform3D((Basis(Vector3.UP, atan2(-to.x, -to.y)) * Basis.from_euler(Vector3(0.10 * sin(n * 2.1), 0, 0.14 * sin(n * 1.7 + 1.0)))).scaled_local(Vector3.ONE * size), Vector3(q.x, gen.drawn_height_at(q.x, q.y) + size * (0.12 - 0.16 * fposmod(n * 0.618, 1.0)), q.y)))
+		var block := CollisionShape3D.new()
+		var whole := CylinderShape3D.new()
+		whole.radius = size * 0.34
+		whole.height = size * 2.4
+		block.shape = whole
+		block.position = small.back().origin
+		body.add_child(block)
+	for one in small:
+		var cub := MeshInstance3D.new()
+		cub.name = "YoungLion"
+		cub.mesh = load(DIR % "wonder_sand_lion")
+		cub.material_override = _material("wonder_crag", "sunscar")
+		cub.transform = one
+		cub.visibility_range_end = 400.0
+		add_child(cub, true)
 	add_child(body)
 	_lay(load(DIR % "wonder_pillar"), stand, _material("wonder_pillar", "sunscar"), "Columns", 420.0)
 	_lay(load(DIR % "wonder_pillar_fallen"), lie, _material("wonder_pillar", "sunscar"), "FallenColumns", 260.0)
@@ -1898,7 +1929,7 @@ func _burning(pieces: Array) -> void:
 	var fires: Array[Array] = []
 	# [where it burns, from root to end, least and greatest height of a flame]
 	for line: Array in [[[Vector3(-0.011, 1.067, 0.017), Vector3(0.017, 1.135, -0.005), Vector3(0.043, 1.161, -0.046), Vector3(0.092, 1.199, -0.052), Vector3(0.144, 1.228, -0.088), Vector3(0.191, 1.256, -0.092)], 0.16, 0.30],
-			[[Vector3(-0.56, 1.327, -0.05), Vector3(-0.68, 1.312, -0.09), Vector3(-0.80, 1.262, -0.13), Vector3(-0.92, 1.182, -0.17)], 0.12, 0.24],
+			[[Vector3(-0.56, 1.235, -0.02), Vector3(-0.68, 1.215, -0.06), Vector3(-0.80, 1.165, -0.10), Vector3(-0.92, 1.085, -0.14)], 0.12, 0.24],
 			[[Vector3(-0.372, 0.558, 0.191), Vector3(-0.459, 0.466, 0.247), Vector3(-0.501, 0.353, 0.315), Vector3(-0.542, 0.236, 0.337)], 0.16, 0.30]]:
 		var crest: Array = line[0]
 		for i in crest.size() * 2:
@@ -1927,7 +1958,7 @@ const UNDERGROWTH := {
 const WOODS := {
 	"deepwood": [["mossy", 100.0, 250.0, -170.0, -34.0, 46, 1.5, 2.7, Color(0.15, 0.22, 0.09)], ["spruce", 90.0, 220.0, -150.0, -30.0, 26, 0.8, 1.7, Color(0.10, 0.17, 0.10)],
 		["mossy", 110.0, 250.0, 48.0, 150.0, 30, 1.5, 2.6, Color(0.15, 0.22, 0.09)]],
-	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 34, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 66.0, 150.0, -165.0, -48.0, 56, 1.0, 2.1, Color(0.17, 0.19, 0.08)],
+	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 16, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 66.0, 150.0, -165.0, -62.0, 30, 1.0, 2.1, Color(0.17, 0.19, 0.08)],
 		["dead", 120.0, 260.0, 50.0, 170.0, 30, 0.9, 1.9, Color(0.14, 0.12, 0.09)]],
 }
 
@@ -2056,8 +2087,11 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 	var look := _material("rim_clinker" if region == "ashen" else "wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
 	if region == "frost":      # no hall here: fangs of old ice
 		for k in stand.size():
-			stand[k] = stand[k].scaled_local(Vector3(0.42, 1.25, 0.42))
-		_lay(load(DIR % "wonder_crag"), stand, _material("wonder_crag", region), "IceFangs", 420.0)
+			stand[k] = stand[k].scaled_local(Vector3(0.58, 0.95, 0.58))
+		var clear: ShaderMaterial = _material("wonder_crag", region).duplicate()      # old ice, blue in the depth, snow only on its ledges
+		for k: Array in [["base", Color(0.34, 0.52, 0.66)], ["band", Color(0.16, 0.33, 0.50)], ["deep", Color(0.015, 0.06, 0.14)], ["carved", 0.9], ["dust_amount", 0.55], ["buried", 1.2], ["weathered", 0.0], ["cracked", 0.6], ["rock", 0.9], ["tint", 0.5], ["rock_size", Vector2(9.0, 2.6)], ["bed_size", 9.0], ["rim_light", Vector3(0.05, 0.16, 0.28)]]:
+			clear.set_shader_parameter(k[0], k[1])
+		_lay(load(DIR % "wonder_crag"), stand, clear, "IceFangs", 420.0)
 	elif region == "stonehorn":      # blades he made and threw away
 		for k in stand.size():
 			stand[k] = Transform3D(stand[k].basis * Basis(Vector3.BACK, 0.5 * sin(k * 2.7)) * 0.95, stand[k].origin)
@@ -2086,6 +2120,44 @@ func _host(gen: BeyondWorldGen, spawn: StringName) -> void:
 		ranks[[0, 1, 0, 2, 1, 3][i % 6]].append(Transform3D(turn.scaled_local(Vector3.ONE * lerpf(2.6, 3.8, fposmod(f * 7.3, 1.0))), at))
 	for k in kinds.size():
 		_lay(load(DIR % kinds[k]), ranks[k], _material(kinds[k], "ashen"), "Host", 360.0)
+
+
+## They walked toward the blue light in the bones, one behind the other, and froze on the way. Every third one's lantern has not gone out.
+func _pilgrims(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var ends := way_ends(pieces, gen, spawn)
+	if ends.is_empty():
+		return
+	var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
+	var gap: float = float(ends[2]) / 15.0
+	var kinds: Array[String] = ["place_ash_trudge", "place_ash_staff", "place_ash_carry", "place_ash_back"]
+	var file: Array[Array] = [[], [], [], []]
+	var lit: Array[Transform3D] = []
+	var i := 0
+	var d := 30.0
+	while d < float(ends[2]) - 3.0:
+		i += 1
+		var f := fposmod(i * 0.618, 1.0)
+		var k := mini(int(d / gap), 14)
+		var at := line[k].lerp(line[k + 1], d / gap - k)
+		var on := (line[k + 1] - line[k]).normalized()
+		var side := Vector2(-on.y, on.x)
+		at -= side * (4.6 + 0.9 * f)      # beside the way, so that it stays open
+		d += 3.0 + 1.5 * f
+		if Trails.near_trail(at.x, at.y, 1.2):
+			at -= side * 2.0
+		var foot := Vector3(at.x, gen.drawn_height_at(at.x, at.y) - 0.12, at.y)
+		var turn := Basis(Vector3.UP, atan2(on.x, on.y) + 0.24 * sin(i * 2.3)) * Basis.from_euler(Vector3(0.10 + 0.06 * sin(i * 3.1), 0, 0.06 * sin(i * 4.7)))
+		file[i % 4].append(Transform3D(turn.scaled_local(Vector3.ONE * (1.25 + 0.25 * f)), foot))
+		if i % 3 == 0:
+			lit.append(Transform3D(Basis(Vector3.UP, f * TAU).scaled_local(Vector3.ONE * 0.8), foot - Vector3(side.x, 0, side.y) * 1.1))
+	for k in kinds.size():
+		_lay(load(DIR % kinds[k]), file[k], _material(kinds[k], "frost"), "Pilgrims", 320.0)
+	var wrought := ShaderMaterial.new()
+	wrought.shader = load("res://art/shaders/fen_hut.gdshader")
+	var post: Array = load("res://models/beyond/fen_huts.res").get_meta("post")
+	_lay(post[0], lit, wrought, "PilgrimLamps", 320.0)
+	for t in lit:
+		_gleam(t * (post[1] as PackedVector3Array)[0], 2.6, Color(1.0, 0.62, 0.28), 0.34)
 
 
 ## Flames in one draw: [foot, height, half width].
