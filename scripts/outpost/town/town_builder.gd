@@ -83,6 +83,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
+const DuelArena := preload("res://scripts/outpost/town/duel_arena.gd")
 const CACHE_HASHED := ["res://scripts/outpost/outpost_rock.gd", "res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://scripts/outpost/rise.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
@@ -164,6 +165,7 @@ func build(shaft_xs: Array) -> void:
 		var wild := Meadow.begin(self)
 		await Cobbles.lay(self, ground)
 		await Meadow.lay(self, wild)
+		DuelArena.raise(self, _gy)
 		_stalls = _stalls.filter(_standing)
 		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
@@ -230,6 +232,7 @@ func build(shaft_xs: Array) -> void:
 	var wild := Meadow.begin(self)
 	await Cobbles.lay(self, ground)
 	await Meadow.lay(self, wild)
+	DuelArena.raise(self, _gy)
 	_stalls = _stalls.filter(_standing)
 	await _prepare_nav()
 
@@ -1650,6 +1653,9 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 		if absf(angle_difference(m, 0.0)) < step * 0.5 + 0.11 or absf(angle_difference(m, PI)) < step * 0.5 + 0.11:
 			a += step
 			continue
+		if absf(angle_difference(fposmod(m, PI / 4.0), PI / 8.0)) < step * 0.5 + 0.064:      # a dragon stands here
+			a += step
+			continue
 		var marker := fposmod(m * 8.0 / TAU, 1.0) < step * 8.0 / TAU
 		var at := Vector3(cos(m) * 13.0, h * 0.5, sin(m) * 13.0)
 		tm.push(Transform3D(Basis(Vector3.UP, -m), dr + at))
@@ -1713,37 +1719,13 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 				arc += step
 
 
-## The ring's banner pole: a young tree, its bark off, a yard lashed across for
-## the cloth, last year's ribbons under it.
-func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 9200 + seed_value
-	var top := p + Vector3(r.randf_range(-0.12, 0.12), 5.9, r.randf_range(-0.12, 0.12))
-	TownProps.MarketStall.pole(tm, p + Vector3(0, -0.3, 0), top, 0.105, 0.055, r, "timber_old", 3.0)
-	for k in 5:
-		var a := TAU * k / 5.0
-		tm.hewn(p + Vector3(cos(a) * 0.2, 0.06, sin(a) * 0.2), Vector3(0.26, 0.3, 0.22), "ancient", Vector3(r.randf_range(-8, 8), rad_to_deg(-a), 9), false)
-	var yard := p.lerp(top, 0.94)
-	TownProps.MarketStall.pole(tm, yard - Vector3(0.35, -0.04, 0), yard + Vector3(1.55, 0.05, 0), 0.04, 0.03, r, "timber_old", 1.0)
-	TownProps.MarketStall.lash(tm, yard, Vector3.UP, 0.075, r, 4)
-	StreetArt.gonfalon(tm, yard + Vector3(0.78, -0.03, 0), Vector3.RIGHT, 1.25, r.randf_range(2.6, 3.3), ["cloth_wine", "cloth_slate"][seed_value % 2], seed_value * 5, 2 + seed_value % 2)
-	StreetArt._beast_head(tm, Transform3D(Basis(Vector3.UP, r.randf() * TAU), top), 0.4, "timber_old", seed_value % 2)
-
-
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
-	var dr := Vector3(-58, _gy(-58, -112), -112)
-	# (its floor is cobbles, laid by cobbles.gd where _stamp_all paints them)
+	var dr := Vector3(-58, DuelArena.rim(_gy), -112)
+	# (its floor, its dragons and its fires: duel_arena.gd; its steps and its banners: places/duel_ring.gd)
 	_duel_seats(tm, dr)
 	await Pace.rest("town: district piece")
-	for i in 4:
-		await Pace.rest("town: district piece")
-		var a := TAU * i / 4.0 + PI / 4
-		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
-		StreetArt.cresset(tm, p, i)
-		TownFx.light(self, p + Vector3(0, 2.3, 0), Color(1, 0.55, 0.25), 1.8, 10)
-		_banner_pole(tm, p + Vector3(0.9, 0, 0), i)
 	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
 	await Pace.rest("town: district piece")
 	marker_nodes["TourDuelRing"] = dr + Vector3(15.8, 0, 0)      # by the way in: the Ring behind him, no fire between
