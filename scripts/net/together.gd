@@ -433,8 +433,7 @@ func _hear(from: ENetPacketPeer, kind: int, what: Variant) -> void:
 		joined = true
 		_knock_t = 0.0
 		host_name = _word(what.get("name"), 28)
-		if what.get("folk") is int:
-			Townsfolk.seed_ = what.folk
+		Townsfolk.told(what.get("folk"), what.get("names"))
 		if _retry_left > 0.0:
 			Notices.tell("You are back in %s's world." % host_name)
 		_retry_left = 0.0
@@ -512,7 +511,7 @@ func _greet(from: ENetPacketPeer, hello: Dictionary) -> void:
 	joined = true
 	_told.clear()
 	_heard = Time.get_ticks_msec()
-	_send(Kind.WELCOME, {"name": PlayerChoice.display_name(), "print": fingerprint(), "folk": Townsfolk.seed_})
+	_send(Kind.WELCOME, {"name": PlayerChoice.display_name(), "print": fingerprint(), "folk": Townsfolk.seed_, "names": Townsfolk.cast})
 	_say("Somebody is on the way into your world.%s" % _other_version(hello))
 
 

@@ -274,6 +274,8 @@ func progress(id: StringName, which := -1, by_friend := false) -> bool:
 		if which in s.found:
 			return false
 		s.found.append(which)
+	elif int(s.n) >= goal(st):      # that was done already, and its last words are being said
+		return false
 	s.n = int(s.n) + 1
 	if st.has("timer") and float(s.t) < 0.0:
 		s.t = float(st.timer)

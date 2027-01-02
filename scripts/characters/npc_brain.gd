@@ -109,6 +109,8 @@ const LAG := 1.2             # m behind is near enough
 const LOST := 14.0           # further than this they are simply put there, when nobody looks
 
 var _led_until := 0          # msec
+var _way_again := 0          # msec
+var _own_pace := 0.0         # while they are led: a longer stride makes up for what they are behind
 var _led := [Vector3.INF, 0.0, -1]
 
 
@@ -136,11 +138,11 @@ func _go_along(delta: float) -> void:
 			_taken.erase(_errand)
 		_errand = errand
 		_put_to_work(burden)
+		body.remove_meta("browsing")
 		if errand >= 0:
 			_taken[errand] = self
 	var to := (at - body.global_position) * Vector3(1, 0, 1)
 	var far := to.length()
-	body.wants_sprint = far > 5.0
 	if far > LOST or absf(at.y - body.global_position.y) > 4.0 or _stuck > 2.5:
 		var eye := get_viewport().get_camera_3d()
 		if eye == null or not _seen_by(eye, body.global_position) and not _seen_by(eye, at):
@@ -155,17 +157,34 @@ func _go_along(delta: float) -> void:
 	_homeward = far > (0.35 if _homeward else LAG)
 	if _homeward:
 		_wait = 0.0
-		body.nav_goal = at
-		body.move_intent = TalkView.round_us(body.global_position, to / far)
+		var goal := at
+		if far > 8.0 and town:      # by the streets
+			if _path.is_empty() or _path[-1].distance_to(at) > 8.0 and Time.get_ticks_msec() > _way_again:
+				_path = town.route(body.global_position, at)
+				_way_again = Time.get_ticks_msec() + randi_range(1500, 3000)
+			while _path.size() > 1 and ((_path[0] - body.global_position) * Vector3(1, 0, 1)).length() < 2.0:
+				_path.remove_at(0)
+			goal = _path[0]
+		else:
+			_path = PackedVector3Array()
+		body.wants_sprint = far > 12.0
+		if _own_pace == 0.0:
+			_own_pace = body.walk_speed
+		body.walk_speed = _own_pace * clampf(0.85 + far * 0.13, 1.0, 1.6)
+		body.nav_goal = goal
+		body.move_intent = TalkView.round_us(body.global_position, ((goal - body.global_position) * Vector3(1, 0, 1)).normalized())
 		_stuck = _stuck + delta if body.is_on_wall() and body.get_real_velocity().length() < 0.4 else maxf(_stuck - delta, 0.0)
 		if _stuck > 0.35 and body.is_on_floor():
 			body.step_up(body.move_intent)
 		return
 	_stuck = 0.0
+	body.wants_sprint = false
 	body.move_intent = Vector3.ZERO
 	_turn(_led[1], 1.0 - exp(-4.0 * delta))
 	_wait = 1.0
 	if errand >= 0:
+		if not body.has_meta("browsing"):
+			body.set_meta("browsing", true)
 		_put_to_work(_kind_now())
 
 
@@ -179,7 +198,11 @@ func _physics_process(delta: float) -> void:
 			_go_along(delta)
 			return
 		_led_until = 0
-		_wait = 0.5      # and then wherever they like
+		if _own_pace > 0.0:
+			body.walk_speed = _own_pace
+			_own_pace = 0.0
+		_path = PackedVector3Array()
+		_wait = randf_range(10.0, 60.0) if _errand >= 0 else randf_range(0.5, 9.0)      # and then wherever they like, not all at once
 	if post.is_finite():
 		_keep_post(delta)
 		return
@@ -403,7 +426,8 @@ func _pick_target() -> void:
 	_path = PackedVector3Array()
 	if _errand >= 0:
 		var left := _partner()
-		_taken.erase(_errand)
+		if _taken.get(_errand) == self:
+			_taken.erase(_errand)
 		_put_to_work(burden)
 		if left:      # nobody left to talk to
 			left._put_to_work(left._kind_now())

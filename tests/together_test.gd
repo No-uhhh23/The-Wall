@@ -422,26 +422,30 @@ func _folk() -> void:
 		var out := {}
 		for a: Node in current_scene.get_node("NPCs").get_children():
 			if a.has_meta("stroller"):
-				out[a.get_meta("stroller")] = [a.display_name, a.class_id, a.get_meta("wardrobe", ""), a.global_position, a.get_node("NpcBrain").errand_now()]
+				out[a.get_meta("stroller")] = [a.display_name, a.class_id, a.get_meta("wardrobe", ""), a.global_position, a.get_node("NpcBrain").errand_now(), a.sex]
 		return out
 	await wait(25.0)
 	if me == "host":
+		await hear("folk_go")
 		tell("folk", look.call())
 		await hear("folk_seen")
 		return
+	tell("folk_go")
 	var theirs: Dictionary = await hear("folk")
 	var mine: Dictionary = look.call()
 	var same := 0
 	var near := 0
 	var errands := [0, 0]
+	var off := []
 	for k: int in theirs:
 		if mine.has(k):
-			same += int(mine[k][0] == theirs[k][0] and mine[k][2] == theirs[k][2])
+			same += int(mine[k][0] == theirs[k][0] and mine[k][1] == theirs[k][1] and mine[k][2] == theirs[k][2] and mine[k][5] == theirs[k][5])
+			off.append(snappedf(mine[k][3].distance_to(theirs[k][3]), 0.1))
 			near += int(mine[k][3].distance_to(theirs[k][3]) < 5.0)
 			errands[0] += int(theirs[k][4] >= 0)
 			errands[1] += int(theirs[k][4] >= 0 and mine[k][4] == theirs[k][4])
-	ok(theirs.size() > 15 and same >= theirs.size() - 2, "the same people: %d of %d" % [same, theirs.size()])
-	ok(near >= theirs.size() - 4, "in the same places: %d of %d" % [near, theirs.size()])
+	ok(theirs.size() > 15 and same == theirs.size(), "the same people: %d of %d" % [same, theirs.size()])
+	ok(near >= theirs.size() - 4, "in the same places: %d of %d (m off: %s)" % [near, theirs.size(), off])
 	ok(errands[1] >= errands[0] - 2, "at the same errands: %d of %d" % [errands[1], errands[0]])
 	tell("folk_seen")
 
@@ -499,6 +503,13 @@ func _quest() -> void:
 	ok(await until(func() -> bool: return s.state(&"sq_stew").found == [1], 6.0) and PlayerData.count_of(&"q_gigglecap") == 1, "one picked is picked for both: %s" % [s.state(&"sq_stew")])
 	await wait(1.0)
 	ok(s.state(&"sq_stew").n == 1, "once")
+	# Kills past the last one, while its words are still being said, end nothing twice.
+	s.accept(&"sq_barrow_crown")
+	var q: Dictionary = s.state(&"sq_barrow_crown")
+	var goal_: int = s.goal(s.step(&"sq_barrow_crown"))
+	q.n = goal_ - 1
+	ok(s.progress(&"sq_barrow_crown", -1, true) and not s.progress(&"sq_barrow_crown", -1, true) and q.n == goal_, "the last kill ends a fight once")
+	s.abandon(&"sq_barrow_crown")
 	# Too far apart, each for themselves; and never what the other has not taken.
 	tell("picked")
 	await hear("picked")

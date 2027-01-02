@@ -6,13 +6,14 @@ extends Node
 ## QuestBeyond.friend_did), so each gets their own items, words and rewards, and nothing that arrives is written down as it
 ## came. Talks, choices, visions, duels and going to a place are each player's own, and so are quests only one has taken.
 ##
-## On the line, Kind.QUEST: ["story", quest, step] ["side", quest, step, which] ["at", quest, step, words]
+## On the line, Kind.QUEST: ["story", quest, step, how many are done] ["side", quest, step, which] ["at", quest, step, words]
 
 const NEAR := 200.0          # m from each other
 
 var net: Node
 var theirs := {}             # {quest, step, words}: where the other's story stands
 var _hearing := false
+var _both := false           # yours is a step that two can do together
 
 
 func _init(together: Node) -> void:
@@ -21,7 +22,7 @@ func _init(together: Node) -> void:
 
 
 func _ready() -> void:
-	get_node("/root/Journey").step_moved.connect(func(quest: StringName, step: String) -> void: _tell(["story", String(quest), step]))
+	get_node("/root/Journey").step_moved.connect(func(quest: StringName, step: String, count: int) -> void: _tell(["story", String(quest), step, count]))
 	get_node("/root/SideQuests").step_moved.connect(func(id: StringName, step: String, which: int) -> void: _tell(["side", String(id), step, which]))
 
 
@@ -38,6 +39,7 @@ func _together() -> bool:
 ## Where your story stands, for their Friends page.
 func standing() -> Array:
 	var c: Dictionary = (load("res://scripts/story/main_quest.gd") as GDScript).call("current")      # (named outright, tests could not load this file)
+	_both = not c.is_empty() and (load("res://scripts/story/story_beyond.gd") as GDScript).call("can_share", String(c.step.id), c.target)
 	return ["at", "", "", ""] if c.is_empty() else ["at", String(c.quest), String(c.step.id), get_node("/root/Journey").step_label(c.step)]
 
 
@@ -46,8 +48,8 @@ func words() -> String:
 	if theirs.get("words", "") == "":
 		return ""
 	var mine := standing()
-	var same: bool = mine[1] == theirs.quest and mine[2] == theirs.step
-	return "%s's story: %s.%s" % [net.friend_name(), theirs.words, " You are at the same step, and what one of you does for it beyond the Wall counts for both." if same else ""]
+	var same: bool = mine[1] == theirs.quest and mine[2] == theirs.step and _both
+	return "%s's story: %s.%s" % [net.friend_name(), theirs.words, " You are at the same step, and what either of you does for it counts for both while you are near each other." if same else ""]
 
 
 func hear(m: Array) -> void:
@@ -61,9 +63,9 @@ func hear(m: Array) -> void:
 		return
 	var scene := get_tree().current_scene
 	_hearing = true
-	if m[0] == "story":
+	if m[0] == "story" and m.size() == 4 and m[3] is int:
 		for s: Node in scene.find_children("*", "StoryBeyond", true, false):
-			s.friend_did(StringName(m[1]), m[2])
+			s.friend_did(StringName(m[1]), m[2], m[3])
 	elif m[0] == "side" and m.size() == 4 and m[3] is int:
 		var s := scene.get_node_or_null("SideQuestScene")
 		if s:

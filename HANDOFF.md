@@ -225,7 +225,7 @@ shelf, duels, quest steps, the strollers).
   find or pick up. `Journey.step_moved` and `SideQuests.step_moved` say so; `StoryBeyond.friend_did` and `QuestBeyond.friend_did` then do for their own player what
   they always do, so each gets their own items and words. Left to each alone: going somewhere, talks, choices, visions, duels, rivals, escorts, riddles, tones, and a
   quest only one has. A new kind of step that two can do together needs a line in `friend_did`. The Friends page says where the other's story stands.
-- **Strollers** (`townsfolk.gd`): the 24 in the streets are the same people in both games (`seed_`, told at the door) and the guest's walk after the host's
+- **Strollers** (`townsfolk.gd`): the 24 in the streets are the same people in both games (`seed_` and `cast`, told at the door) and the guest's walk after the host's
   (`NpcBrain.follow`, four times a second). Householders and shopkeepers live by the hour, which is shared already. The regulars (`PeopleOutpost`) are not led: whether they
   are in town and how they feel about you is in each save.
 - A trade and a bottle bought are the only things from the other side that reach a save.

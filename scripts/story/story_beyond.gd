@@ -202,6 +202,10 @@ func _process(delta: float) -> void:
 		_greeted = true
 		if c["key"] == "mq1_dimming_shard/find_camp" and BeyondTravel.last_spawn == MainQuest.CAMP_SPAWN:
 			thought(L.STEPPE_ARRIVE)
+	if _found_for_you == c["key"] and DialogueBox.speaking == 0 and not Combat.combatant_of(player).in_combat():
+		_found_for_you = ""
+		_pick_up(site)
+		return
 	match c["key"]:
 		"mq1_dimming_shard/find_camp":
 			if d < float(c["target"].get("radius", 55.0)):
@@ -1084,8 +1088,19 @@ func _boss_fell(quest: StringName, step_id: String, t: Dictionary, where: Vector
 	Journey.complete_step(quest, step_id)
 
 
+const FELLED := ["clear_camp", "clear_castle", "defend_beacon"]
+const FOUND := ["search_camp", "take_sigil"]
+
+var _found_for_you := ""
+
+
+## Is this a step that two can do together (friend_did)?
+static func can_share(step_id: String, target: Dictionary) -> bool:
+	return target.get("kind", "") in ["lights", "boss", "pickup"] or step_id in FELLED or step_id in FOUND
+
+
 ## The other player did it, near you, and you are at the same step (SharedQuests).
-func friend_did(quest: StringName, step_id: String) -> void:
+func friend_did(quest: StringName, step_id: String, count: int) -> void:
 	var c := MainQuest.current()
 	if player == null or c.is_empty() or c["quest"] != quest:
 		return
@@ -1097,16 +1112,17 @@ func friend_did(quest: StringName, step_id: String) -> void:
 	var t: Dictionary = c["target"]
 	match t.get("kind", ""):
 		"lights":
-			_light_found(c)
+			if count > int(c["step"].get("count", 0)):      # not the one you have both just walked up to
+				_light_found(c)
 		"boss":
 			_boss_fell(quest, step_id, t, site_position(t["site"]))
 		"pickup":
 			_take_pickup(c)
 		"":
-			if step_id in ["clear_camp", "clear_castle", "defend_beacon"]:
+			if step_id in FELLED:
 				Journey.add_step_progress(quest, step_id)
-			elif step_id in ["search_camp", "take_sigil"] and not _busy:
-				_pick_up(t["site"])
+			elif step_id in FOUND:
+				_found_for_you = c["key"]      # its words wait until you can read them (_process)
 
 
 # --- Act II pick-ups ----------------------------------------------------------

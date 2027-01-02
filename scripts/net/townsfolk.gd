@@ -1,8 +1,8 @@
 extends Node
 ## The people who stroll through the town are the same ones, in the same place, in both games (child of Together).
 ##
-## Their names, looks and clothes are drawn from one number (`seed_`), which the guest hears at the door, before its town is
-## built. Where they go is the host's affair: it tells four times a second where each is and what it is at, and the guest's
+## Their looks and clothes are drawn from one number (`seed_`), and their names are listed (`cast`): the guest hears both at
+## the door, before its town is built. Where they go is the host's affair: it tells four times a second where each is and what it is at, and the guest's
 ## own walk there on their own feet (NpcBrain.follow). Nothing told for a while, or a fight: they go their own way again.
 ## Whoever lives by the hour (householders, shopkeepers, the regulars) has the host's hour already, and what they think of
 ## you is each player's own.
@@ -12,6 +12,7 @@ extends Node
 const EVERY := 0.25
 
 static var seed_ := 0        # of the town that stands, or of the host's for a guest
+static var cast := []        # their names, by number: whose are free depends on each player's own rivals, so they are told
 
 var net: Node
 var _t := 0.0
@@ -26,9 +27,31 @@ func _init(together: Node) -> void:
 static func draw(together: Node) -> RandomNumberGenerator:
 	if together == null or not together.joined or seed_ == 0:
 		seed_ = (randi() >> 1) + 1
+		cast = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	return rng
+
+
+## Their name in the host's town, or the one they were given here.
+static func named(i: int, here: String) -> String:
+	if i < cast.size():
+		return cast[i]
+	cast.append(here)
+	return here
+
+
+## Guest, at the door.
+static func told(number: Variant, names: Variant) -> void:
+	if not number is int or number == 0:
+		return
+	seed_ = number
+	cast = []
+	if names is Array and names.size() <= 64:
+		for n: Variant in names:
+			cast.append((n as String).strip_escapes().left(28) if n is String else "")
+		if "" in cast:
+			cast = []
 
 
 func _strollers() -> Array:

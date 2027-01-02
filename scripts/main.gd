@@ -152,7 +152,8 @@ func _physics_process(delta: float) -> void:
 
 func _spawn_npcs() -> void:
 	var names: Array = NpcBrain.NAMES.duplicate()
-	var rng := preload("res://scripts/net/townsfolk.gd").draw(get_node_or_null("/root/Together"))
+	var folk := preload("res://scripts/net/townsfolk.gd")
+	var rng := folk.draw(get_node_or_null("/root/Together"))
 	for i in range(names.size() - 1, 0, -1):      # (Array.shuffle doesn't go by `rng`)
 		var k := rng.randi_range(0, i)
 		var was: String = names[i]
@@ -162,6 +163,8 @@ func _spawn_npcs() -> void:
 	for i in npc_count:
 		var npc: Adventurer = NPC_SCENE.instantiate()
 		npc.display_name = NameTags.unused(names, rng)
+		npc.class_id = ClassCatalog.random_id(rng)
+		npc.sex = ClassCatalog.random_sex(rng)
 		npc.position = town.street_point(rng) + Vector3(0, 0.6, 0)
 		var brain: NpcBrain = npc.get_node("NpcBrain")
 		brain.area_min = Vector2(-200, -185)
@@ -169,6 +172,7 @@ func _spawn_npcs() -> void:
 		brain.shaft_point = outpost.random_trail_start()
 		brain.town = town
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
+		npc.display_name = folk.named(i, npc.display_name)
 		brain.shopper = i < SHOPPERS
 		brain.burden = BURDENS[i] if i < BURDENS.size() else ""
 		var errand := brain.begin_errand()
