@@ -16,6 +16,16 @@ any person or place, hour, weather, gates.
 - **A story step that gives or takes a thing, or sets a flag or a choice, needs its line in `GIVES`** (`test_journey.gd`), or a jump past it leaves you without.
 - Test: `tests/test_menu_test.gd` (its head says how): `-- paper` about a minute after a quest change; `-- places` goes everywhere, 15 minutes;
   `-- --pictures=DIR` draws every page. Tests given to `--script` can't name autoloads, so the checks sit in `test_menu_checks.gd`.
+## West of the town: gentler land, carved name stones, a crofter's home (Jan 2)
+- Hills west of the town are 5 m high, not 15 (`ReachShape.HILLS_WEST`); the royal barrows keep their height. Bake again after any change: `tools/reach/bake_reach.gd -- west`.
+- Name stones outside the town (`Carving.old_stone`): shape and letters are carved by `tools/reach/name_stones.py <cairns|kindled|crowns>`, packed by `tools/reach/pack_name_stones.gd`, then `--import`. Shader `name_stone.gdshader`.
+- `places/steading.gd` draws a small home with its room: `draw()` on the worker, `finish()` for door, lights and smoke. Kind "croft" so far; not set down anywhere yet, farms follow.
+  A new kind uses `_wall`, `_floor`, `_hearth`, `_pallet`, `_stone`, then `_settle()` (gives limewash, mud and floor their metres, so damp, soot and cracks run on) and `_handle()` (old dark wood).
+- `places/straw_roof.gd`: thatch straw by straw with ropes and weights. Material keys in `town_mats.gd`: `hand_straw` (`_in`, `_new`), `hand_hay`, `croft_wash`, `clay_daub`, `earth_floor`, `field_stone`, `house_stone`,
+  `hessian`, `roof_moss`, `house_wood` (`_dark`). Shaders `croft`, `straw`, `roof_moss`. A door look may carry `iron`, a colour for rusty fittings.
+- One piece alone, a few seconds a picture: `tests/west_studio.gd --what=home:croft:3` or `stone:cairns`. Critic: land 8, stones 8, home 8 outside and inside. About 300,000 triangles and 220 draws close by.
+
+
 ## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
 - Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
   `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
@@ -379,6 +389,16 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
   Draws (Vulkan): from town (7,-121) 1402 before, 1460 now; on the trail (-7,-239) 890 before, 1020 now.
 - Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
   pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
+
+## Light, fog and puddles (Jan 1, thread "Improve the lighting and fog")
+- **White mountains at night**: while a scene is being changed no scene is current, and `CliffVista` and `TheWall` then took the first light and air in the whole tree: the bag
+  menu's own little picture (always day, no sky). Anything that looks for the sun or the air must ask for its own `get_world_3d()`. Check: `tests/town_far_shots.gd -- --land --bag`.
+- **Town**: `day_night.gd` has an `AFTERGLOW`: until the sun is at -0.20 the bright sky still lights one side of things (never flatter than `LOWEST`), then the moon takes over;
+  `moon_energy` is stronger in town than beyond (`BeyondAtmosphere` sets its own). `town_surface.gdshaderinc` sets AO by direction (open sky above and away from the Wall), so walls and statues have shape in shade.
+- **Mist at the Wall's foot** (`MawBank`): 16 to 35 m high and before the pillars. At 118 m and between them it stood like pale columns with cut edges.
+- **Rain beyond**: `depth` in `weather.gd` KINDS: thinner grey air, darker than the sky's bright edge, so ridges stand in layers. `_evening()` in `beyond_atmosphere.gd` lifts the shade when the sun is low.
+- **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
+- Not timed on a real graphics card; no new pass, light or texture was added.
 
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
@@ -5440,9 +5460,15 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Running on foot (Jan 1, thread "Make running look natural")
+- `scripts/characters/anim/run_gait.gd`: a running leg by where it is in its stride. On the ground the foot follows the floor (two-bone reach), in the swing hip and knee go through `KEYS`; `arm()` has the arms, `drop()` the hips. `CharacterLook._process` blends it over the walk from 2.4 m/s on (`runs`), jog to sprint over 4 to 8.5 m/s (`hard`). Same for townspeople and the player.
+- Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
+- Pictures of a stride: `tests/run_shots.gd` (pace, view, clothes, weapon); numbers: `tests/walk_metrics.gd` (sprint head bob under 3.5 cm, Noah wants it smooth).
+
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
 - The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
+- The player on foot too (Jan 1): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
 - No steering in the air: `Adventurer._in_a_leap` keeps the speed and direction of take-off until a mount lands; from a stand the first direction asked for counts, at half speed; wedged for 0.35 s it can be steered out. Flying (gravity_scale 0), swimming and climbing are not touched.
 - In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
 - Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.

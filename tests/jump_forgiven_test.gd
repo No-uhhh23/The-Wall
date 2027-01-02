@@ -70,6 +70,79 @@ func _off_edge(late: int, sprint := true) -> Dictionary:
 	return {"rise": top - y, "speed": speed}
 
 
+func _hold(keys: Array) -> void:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint"]:
+		if a in keys:
+			Input.action_press(a)
+		else:
+			Input.action_release(a)
+
+
+func _level() -> Vector2:
+	return Vector2(p.velocity.x, p.velocity.z)
+
+
+## Once off the feet, neither the keys nor the sprint change speed or direction (Noah, Jan 1).
+func _no_steering() -> void:
+	for turn in [["move_left"], ["move_back"], []]:
+		await _stand(Vector3(0, 6.05, 8))
+		_hold(["move_forward", "sprint"])
+		await _tick(40)
+		await _press()
+		var before := _level()
+		var faced := p.rotation.y
+		var off := 0.0
+		_hold(turn)
+		while not p.is_on_floor():
+			off = maxf(off, _level().distance_to(before))
+			await _tick()
+		_check(before.length() > 6.0 and off < 0.05 and absf(angle_difference(faced, p.rotation.y)) < 0.1, "running jump, then %s: flies on as it was (%.1f m/s, off by %.2f)" % [turn, before.length(), off])
+		await _tick(30)
+		_check(_level().length() < 0.1 if turn.is_empty() else _level().length() > 3.0, "  and steers again on the ground")
+	await _stand()
+	_hold([])
+	await _press()
+	await _tick(12)
+	_hold(["move_forward"])
+	await _tick(8)
+	var first := _level()
+	_hold(["move_back"])
+	await _tick(8)
+	_check(absf(first.length() - p.walk_speed * 0.5) < 0.1 and _level().distance_to(first) < 0.05, "from a stand: half a walk the way first asked for, no turning back %s" % first)
+	# a dodge over the edge goes on, no faster than a walk
+	await _stand(Vector3(0, 6.05, -9.7))
+	var cb: Combatant = p.get_node("Combatant")
+	_hold(["move_forward"])
+	await _tick(2)
+	cb._try_dodge()
+	_hold([])
+	while p.is_on_floor():
+		await _tick()
+	while cb.state == Combatant.State.DODGE:
+		await _tick()
+	await _tick(12)
+	_check(not p.is_on_floor() and _level().length() <= p.walk_speed + 0.05, "a dodge over an edge: %.1f m/s afterwards" % _level().length())
+	# set down somewhere in mid flight: straight down from there
+	await _stand(Vector3(0, 6.05, 8))
+	_hold(["move_forward", "sprint"])
+	await _tick(40)
+	await _press()
+	_hold([])
+	p.velocity = Vector3.ZERO
+	p.global_position = Vector3(0, 9, 0)
+	await _tick(10)
+	_check(_level().length() < 0.1, "set down elsewhere in the air: the leap is over")
+	# a ledge: jumping against it, the speed comes back above the edge
+	_box(Vector3(0, 6.9, -6), Vector3(4, 0.9, 4))
+	await _stand(Vector3(0, 6.05, -3.3))
+	_hold(["move_forward"])
+	await _tick(20)
+	await _press()
+	await _tick(60)
+	_check(p.global_position.y > 6.8, "up a ledge pressed against it (y %.2f)" % p.global_position.y)
+	_hold([])
+
+
 ## Drops from `up` metres and presses `early` ticks before the feet touch. Ticks from landing to leaving again, or -1.
 func _before_landing(early: int, up := 2.0, meanwhile := Callable()) -> int:
 	# once without a press, to know when it lands
@@ -122,6 +195,8 @@ func _initialize() -> void:
 	for late in [9, 14]:
 		var r: Dictionary = await _off_edge(late)
 		_check(r.speed < 0.0 and r.rise <= 0.0, "%d ticks after the edge: no jump (speed %.2f)" % [late, r.speed])
+
+	await _no_steering()
 
 	# no second one
 	for gap in [0, 1, 3, 5, 10, 20]:

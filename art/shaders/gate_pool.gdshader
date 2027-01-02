@@ -24,25 +24,28 @@ void fragment() {
 	float lies = sn_fbm(q * 0.15 + 3.0) * 0.72 + sn_noise(q * 0.62 + 11.0) * 0.20 + sn_noise(q * 2.6) * 0.08;
 	lies += 0.22 * max(exp(-dot(q - first_step, q - first_step) / 15.0), exp(-dot(q - further_on, q - further_on) / 24.0));
 	float level = lies - (1.0 - COLOR.r) * (0.15 + 0.9 * sn_noise(q * 0.45 + 50.0)) - (1.0 - COLOR.g) * 0.5 - (1.0 - cover);
-	float wet = smoothstep(0.0, mix(0.045, 0.016, ice), level + 0.016 * (sn_noise(q * 7.0) - 0.5));
-	float damp = smoothstep(-0.085, 0.0, level) * (1.0 - ice);
+	float wet = smoothstep(0.0, mix(0.085, 0.016, ice), level + 0.016 * (sn_noise(q * 7.0) - 0.5));
+	float damp = smoothstep(-0.13, 0.01, level + 0.05 * (sn_noise(q * 5.0 + 3.0) - 0.5)) * (1.0 - ice);
 	ALPHA = 0.0;
 	ALBEDO = deep * 0.25;
 	if (damp + wet > 0.0) {
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
 		float far_ = length(here - CAMERA_POSITION_WORLD);
 		float calm_ = mix(1.0, 0.25, ice) * mix(1.0, 0.35, smoothstep(5.0, 22.0, far_));      // (seen flat along it, a ripple throws the picture far off)
-		vec2 wave = vec2(sn_noise(q * 1.7 + TIME * 0.25) - 0.5, sn_noise(q * 1.7 + 30.0 - TIME * 0.22) - 0.5) * 0.030 + vec2(sn_noise(q * 6.0 + TIME * 0.5) - 0.5, sn_noise(q * 6.0 + 9.0 - TIME * 0.4) - 0.5) * 0.012;
+		vec2 wave = vec2(sn_noise(q * 1.7 + TIME * 0.25) - 0.5, sn_noise(q * 1.7 + 30.0 - TIME * 0.22) - 0.5) * 0.055 + vec2(sn_noise(q * 6.0 + TIME * 0.5) - 0.5, sn_noise(q * 6.0 + 9.0 - TIME * 0.4) - 0.5) * 0.030;
 		vec3 up = normalize(vec3(wave.x * calm_, 1.0, wave.y * calm_));
 		vec3 back = reflect(view, up);
 		back.y = max(back.y, 0.01);
 		vec3 seen = in_the_mirror(here, back, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-		float glance = pow(1.0 - clamp(back.y, 0.0, 1.0), 2.5);
-		float mirror = mix(0.22, 0.92, glance) * bright;
+		float mirror = mix(glance_of(back) * 1.3, mix(0.22, 0.92, pow(1.0 - clamp(back.y, 0.0, 1.0), 2.5)), ice * 0.5) * bright;
 		// On a mere gloss the giant shows and little else: the edge of a hill in it would read as a seam in the ground.
 		vec2 to_him = normalize(giant.xz - here.xz);
 		mirror *= mix(1.0, mix(0.30, 1.0, smoothstep(0.80, 0.96, dot(normalize(back.xz), to_him))), ice);
-		ALBEDO = mix(mix(deep * 0.25, deep * hour * 0.5 + seen * mirror, wet), seen, ice);
-		ALPHA = mix(max(damp * 0.55, wet * 0.94), wet * mirror, ice) * smoothstep(95.0, 70.0, far_);
+		// The ground shows through: wet and dark under it, a little browner where it is deeper, the picture laid faintly over that.
+		float hides = mix(damp * 0.48, mix(0.50, 0.72, smoothstep(0.05, 0.22, level)), wet);
+		float whole = mirror * wet + hides * (1.0 - mirror * wet);
+		vec3 water = (seen * mirror * wet + deep * hour * mix(0.10, 0.30, wet) * hides * (1.0 - mirror * wet)) / max(whole, 0.001);
+		ALBEDO = mix(water, seen, ice);
+		ALPHA = mix(whole, wet * mirror, ice) * smoothstep(95.0, 70.0, far_);
 	}
 }
