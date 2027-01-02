@@ -1,0 +1,477 @@
+Part F, 2 January 2027: twelve starts with nothing prepared, old and faster engine in turns, closing 1 s after reaching the town.
+Starts 1-7 (old1, new1, old2, new2, old3, new3, old4) on a2a3667e, starts 8-12 (new4, old5, new5, old6, new6) on 3b1976c0; same shader part.
+A start not in the town after 240 s counts as a freeze. The graphics driver's own shader cache was not cleared.
+Result: 2 of 12 froze, G_old5 (old engine) and G_new6 (faster engine), both on 3b1976c0. The series stopped there; the two starts on the full copy were not run.
+Before, main without the change: 1 of 10 with nothing prepared, 0 of 7 on the full copy with the town to build.
+Closes: starts 1-7 crashed in the old closing code (0x65787f old engine, 0x5a448d faster engine); the three finished starts on 3b1976c0 closed clean.
+
+==== result_G.txt
+2027-01-02T03:49:10 find is C:\windows\system32\find.exe
+2027-01-02T03:49:55 == G_prep
+2027-01-02T03:49:57 game folder at a2a3667e5f726b6e4bf0f097fcc926494009b11a
+2027-01-02T03:50:22 import exit 0
+2027-01-02T03:50:25 real saves, settings and logs unchanged: True
+2027-01-02T03:51:11 == G_old1
+2027-01-02T03:51:17 G_old1: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T03:51:30 G_old1: store 12 s into the start: 3147380 bytes
+2027-01-02T03:53:55 G_old1: game closed by itself, exit code 0xc0000005, open for 158 s
+2027-01-02T03:54:06      20.5 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T03:54:06      20.7 s  title is up
+2027-01-02T03:54:06      30.9 s  stop of 1004 ms, while loading
+2027-01-02T03:54:06      32.5 s  stop of 1595 ms, while loading
+2027-01-02T03:54:06      33.1 s  stop of 569 ms, while loading
+2027-01-02T03:54:06      33.8 s  stop of 566 ms, while loading
+2027-01-02T03:54:06      38.2 s  stop of 2489 ms, while loading
+2027-01-02T03:54:06      40.4 s  stop of 644 ms, while loading
+2027-01-02T03:54:06     132.2 s  stop of 517 ms, while loading
+2027-01-02T03:54:06     133.1 s  stop of 547 ms, while loading
+2027-01-02T03:54:06     143.8 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T03:54:06     144.8 s  START PROBE done, 24 fps
+2027-01-02T03:54:06   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131935940 bytes, 48 + data_size = 131935940, whole (magic 869)
+2027-01-02T03:54:06   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T03:54:06   log: [shaders] compiled in 1.9 s
+2027-01-02T03:54:06   log: Town ahead: still waking up, the loading builds it
+2027-01-02T03:54:06   log: [closing] waited 0 ms for jobs, 24 ms for shaders
+2027-01-02T03:54:06   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T03:54:09 real saves, settings and logs unchanged: True
+2027-01-02T03:54:55 == G_new1
+2027-01-02T03:55:01 G_new1: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T03:55:14 G_new1: store 12 s into the start: 3147380 bytes
+2027-01-02T03:57:19 G_new1: game closed by itself, exit code 0xc0000005, open for 138 s
+2027-01-02T03:57:30      11.2 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T03:57:30      11.3 s  title is up
+2027-01-02T03:57:30      21.4 s  stop of 1004 ms, while loading
+2027-01-02T03:57:30      22.9 s  stop of 1561 ms, while loading
+2027-01-02T03:57:30      23.9 s  stop of 1007 ms, while loading
+2027-01-02T03:57:30      24.8 s  stop of 843 ms, while loading
+2027-01-02T03:57:30      26.4 s  stop of 1064 ms, while loading
+2027-01-02T03:57:30      28.3 s  stop of 1899 ms, while loading
+2027-01-02T03:57:30      30.5 s  stop of 610 ms, while loading
+2027-01-02T03:57:30     112.7 s  stop of 511 ms, while loading
+2027-01-02T03:57:30     118.1 s  stop of 624 ms, while loading
+2027-01-02T03:57:30     123.9 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T03:57:30     124.9 s  START PROBE done, 18 fps
+2027-01-02T03:57:30   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 132002111 bytes, 48 + data_size = 132002111, whole (magic 869)
+2027-01-02T03:57:30   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T03:57:30   log: [shaders] compiled in 1.7 s
+2027-01-02T03:57:30   log: Town ahead: still waking up, the loading builds it
+2027-01-02T03:57:30   log: [closing] waited 1 ms for jobs, 12 ms for shaders
+2027-01-02T03:57:31   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T03:57:34 real saves, settings and logs unchanged: True
+2027-01-02T03:58:20 == G_old2
+2027-01-02T03:58:26 G_old2: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T03:58:39 G_old2: store 12 s into the start: 3147380 bytes
+2027-01-02T04:01:03 G_old2: game closed by itself, exit code 0xc0000005, open for 157 s
+2027-01-02T04:01:14      20.5 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T04:01:14      20.5 s  title is up
+2027-01-02T04:01:14      30.7 s  stop of 999 ms, while loading
+2027-01-02T04:01:14      32.4 s  stop of 1612 ms, while loading
+2027-01-02T04:01:14      33.0 s  stop of 698 ms, while loading
+2027-01-02T04:01:14      38.0 s  stop of 2798 ms, while loading
+2027-01-02T04:01:14      40.6 s  stop of 587 ms, while loading
+2027-01-02T04:01:14     131.3 s  stop of 520 ms, while loading
+2027-01-02T04:01:14     132.3 s  stop of 566 ms, while loading
+2027-01-02T04:01:14     137.0 s  stop of 626 ms, while loading
+2027-01-02T04:01:14     143.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T04:01:14     144.0 s  START PROBE done, 16 fps
+2027-01-02T04:01:14   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131408949 bytes, 48 + data_size = 131408949, whole (magic 869)
+2027-01-02T04:01:14   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T04:01:14   log: [shaders] compiled in 1.8 s
+2027-01-02T04:01:14   log: Town ahead: still waking up, the loading builds it
+2027-01-02T04:01:14   log: [closing] waited 1 ms for jobs, 74 ms for shaders
+2027-01-02T04:01:14   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T04:01:17 real saves, settings and logs unchanged: True
+2027-01-02T04:02:03 == G_new2
+2027-01-02T04:02:09 G_new2: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T04:02:22 G_new2: store 12 s into the start: 3147380 bytes
+2027-01-02T04:04:28 G_new2: game closed by itself, exit code 0xc0000005, open for 138 s
+2027-01-02T04:04:39      11.1 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T04:04:39      11.3 s  title is up
+2027-01-02T04:04:39      21.3 s  stop of 1020 ms, while loading
+2027-01-02T04:04:39      22.9 s  stop of 1616 ms, while loading
+2027-01-02T04:04:39      23.9 s  stop of 1005 ms, while loading
+2027-01-02T04:04:39      24.7 s  stop of 781 ms, while loading
+2027-01-02T04:04:39      28.2 s  stop of 2900 ms, while loading
+2027-01-02T04:04:39      30.2 s  stop of 659 ms, while loading
+2027-01-02T04:04:39     113.4 s  stop of 566 ms, while loading
+2027-01-02T04:04:39     114.3 s  stop of 531 ms, while loading
+2027-01-02T04:04:39     124.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T04:04:39     125.5 s  START PROBE done, 39 fps
+2027-01-02T04:04:39   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131942421 bytes, 48 + data_size = 131942421, whole (magic 869)
+2027-01-02T04:04:39   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T04:04:39   log: [shaders] compiled in 1.8 s
+2027-01-02T04:04:39   log: Town ahead: still waking up, the loading builds it
+2027-01-02T04:04:39   log: [closing] waited 1 ms for jobs, 12 ms for shaders
+2027-01-02T04:04:39   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T04:04:42 real saves, settings and logs unchanged: True
+2027-01-02T04:05:28 == G_old3
+2027-01-02T04:05:34 G_old3: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T04:05:47 G_old3: store 12 s into the start: 3147380 bytes
+2027-01-02T04:08:11 G_old3: game closed by itself, exit code 0xc0000005, open for 157 s
+2027-01-02T04:08:22      20.4 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T04:08:22      20.6 s  title is up
+2027-01-02T04:08:22      30.8 s  stop of 1017 ms, while loading
+2027-01-02T04:08:22      32.4 s  stop of 1557 ms, while loading
+2027-01-02T04:08:22      32.9 s  stop of 581 ms, while loading
+2027-01-02T04:08:22      33.6 s  stop of 547 ms, while loading
+2027-01-02T04:08:22      34.5 s  stop of 544 ms, while loading
+2027-01-02T04:08:22      37.9 s  stop of 2503 ms, while loading
+2027-01-02T04:08:22      40.5 s  stop of 647 ms, while loading
+2027-01-02T04:08:22     131.7 s  stop of 512 ms, while loading
+2027-01-02T04:08:22     132.6 s  stop of 554 ms, while loading
+2027-01-02T04:08:22     136.9 s  stop of 503 ms, while loading
+2027-01-02T04:08:22     143.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T04:08:23     144.2 s  START PROBE done, 52 fps
+2027-01-02T04:08:23   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131741565 bytes, 48 + data_size = 131741565, whole (magic 869)
+2027-01-02T04:08:23   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T04:08:23   log: [shaders] compiled in 1.8 s
+2027-01-02T04:08:23   log: Town ahead: still waking up, the loading builds it
+2027-01-02T04:08:23   log: [closing] waited 1 ms for jobs, 21 ms for shaders
+2027-01-02T04:08:23   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T04:08:26 real saves, settings and logs unchanged: True
+2027-01-02T04:09:11 == G_new3
+2027-01-02T04:09:18 G_new3: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T04:09:31 G_new3: store 12 s into the start: 3147380 bytes
+2027-01-02T04:11:35 G_new3: game closed by itself, exit code 0xc0000005, open for 137 s
+2027-01-02T04:11:46      11.1 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T04:11:46      11.2 s  title is up
+2027-01-02T04:11:46      21.2 s  stop of 1005 ms, while loading
+2027-01-02T04:11:46      22.7 s  stop of 1546 ms, while loading
+2027-01-02T04:11:46      23.7 s  stop of 952 ms, while loading
+2027-01-02T04:11:46      24.5 s  stop of 774 ms, while loading
+2027-01-02T04:11:46      28.0 s  stop of 2583 ms, while loading
+2027-01-02T04:11:46      29.9 s  stop of 631 ms, while loading
+2027-01-02T04:11:46     112.5 s  stop of 516 ms, while loading
+2027-01-02T04:11:46     113.4 s  stop of 513 ms, while loading
+2027-01-02T04:11:46     120.2 s  stop of 586 ms, while loading
+2027-01-02T04:11:46     123.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T04:11:46     124.4 s  START PROBE done, 48 fps
+2027-01-02T04:11:46   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 132090678 bytes, 48 + data_size = 132090678, whole (magic 869)
+2027-01-02T04:11:46   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T04:11:46   log: [shaders] compiled in 1.7 s
+2027-01-02T04:11:46   log: Town ahead: still waking up, the loading builds it
+2027-01-02T04:11:46   log: [closing] waited 1 ms for jobs, 54 ms for shaders
+2027-01-02T04:11:46   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T04:11:50 real saves, settings and logs unchanged: True
+2027-01-02T04:12:35 == G_old4
+2027-01-02T04:12:42 G_old4: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T04:12:54 G_old4: store 12 s into the start: 3147380 bytes
+2027-01-02T04:15:19 G_old4: game closed by itself, exit code 0xc0000005, open for 157 s
+2027-01-02T04:15:30      20.6 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T04:15:30      20.7 s  title is up
+2027-01-02T04:15:30      30.9 s  stop of 1008 ms, while loading
+2027-01-02T04:15:30      32.5 s  stop of 1572 ms, while loading
+2027-01-02T04:15:30      33.1 s  stop of 591 ms, while loading
+2027-01-02T04:15:30      34.8 s  stop of 626 ms, while loading
+2027-01-02T04:15:30      37.3 s  stop of 1637 ms, while loading
+2027-01-02T04:15:30      38.6 s  stop of 616 ms, while loading
+2027-01-02T04:15:30      41.1 s  stop of 580 ms, while loading
+2027-01-02T04:15:30     131.6 s  stop of 512 ms, while loading
+2027-01-02T04:15:30     132.6 s  stop of 558 ms, while loading
+2027-01-02T04:15:30     137.0 s  stop of 543 ms, while loading
+2027-01-02T04:15:30     143.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T04:15:30     144.4 s  START PROBE done, 40 fps
+2027-01-02T04:15:30   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131816470 bytes, 48 + data_size = 131816470, whole (magic 869)
+2027-01-02T04:15:30   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T04:15:30   log: [shaders] compiled in 1.8 s
+2027-01-02T04:15:30   log: Town ahead: still waking up, the loading builds it
+2027-01-02T04:15:30   log: [closing] waited 1 ms for jobs, 22 ms for shaders
+2027-01-02T04:15:30   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T04:15:34 real saves, settings and logs unchanged: True
+==== result_F.txt
+2027-01-02T05:07:11 find is C:\windows\system32\find.exe
+2027-01-02T05:07:57 == G_prep
+2027-01-02T05:07:58 game folder at 3b1976c0f49eb9b9aaf7312acf908a0f9ca1bf3d
+2027-01-02T05:08:24 import exit 0
+2027-01-02T05:08:27 real saves, settings and logs unchanged: True
+2027-01-02T05:09:12 == G_new4
+2027-01-02T05:09:19 G_new4: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T05:09:32 G_new4: store 12 s into the start: 3147380 bytes
+2027-01-02T05:11:20 G_new4: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T05:11:31      11.9 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T05:11:31      12.0 s  title is up
+2027-01-02T05:11:31      22.0 s  stop of 1017 ms, while loading
+2027-01-02T05:11:31      23.6 s  stop of 1544 ms, while loading
+2027-01-02T05:11:31      24.2 s  stop of 581 ms, while loading
+2027-01-02T05:11:31      24.8 s  stop of 552 ms, while loading
+2027-01-02T05:11:31      25.9 s  stop of 646 ms, while loading
+2027-01-02T05:11:31      28.9 s  stop of 2674 ms, while loading
+2027-01-02T05:11:31      29.4 s  stop of 508 ms, while loading
+2027-01-02T05:11:31      31.2 s  stop of 632 ms, while loading
+2027-01-02T05:11:31     115.1 s  stop of 508 ms, while loading
+2027-01-02T05:11:31     116.0 s  stop of 518 ms, while loading
+2027-01-02T05:11:31     120.2 s  stop of 542 ms, while loading
+2027-01-02T05:11:31     126.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T05:11:31     127.1 s  START PROBE done, 56 fps
+2027-01-02T05:11:31   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 132002111 bytes, 48 + data_size = 132002111, whole (magic 869)
+2027-01-02T05:11:31   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T05:11:31   log: [shaders] compiled in 1.7 s
+2027-01-02T05:11:31   log: Town ahead: still waking up, the loading builds it
+2027-01-02T05:11:31   log: [closing] waited 0 ms for jobs, 12 ms for shaders
+2027-01-02T05:11:31   log: [closing] saved; the game ends here, 190 ms after closing began
+2027-01-02T05:11:35 real saves, settings and logs unchanged: True
+2027-01-02T05:12:20 == G_old5
+2027-01-02T05:12:26 G_old5: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T05:12:39 G_old5: store 12 s into the start: 3147380 bytes
+2027-01-02T05:16:27 G_old5: FAIL, not in the town after 240 s, ended by the test
+2027-01-02T05:16:28   dump written: True
+2027-01-02T05:16:28   stacks: 35 threads
+2027-01-02T05:16:36 G_old5: helper still there, ended: TheWall.exe (engine\TheWall.exe)
+2027-01-02T05:16:39      20.6 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T05:16:39      20.7 s  title is up
+2027-01-02T05:16:39      30.9 s  stop of 998 ms, while loading
+2027-01-02T05:16:39      32.5 s  stop of 1559 ms, while loading
+2027-01-02T05:16:39      33.1 s  stop of 573 ms, while loading
+2027-01-02T05:16:39      34.0 s  stop of 761 ms, while loading
+2027-01-02T05:16:39      34.9 s  stop of 505 ms, while loading
+2027-01-02T05:16:39      37.2 s  stop of 1865 ms, while loading
+2027-01-02T05:16:39      38.4 s  stop of 501 ms, while loading
+2027-01-02T05:16:39      41.1 s  stop of 573 ms, while loading
+2027-01-02T05:16:39     137.0 s  stop of 536 ms, while loading
+2027-01-02T05:16:39     138.0 s  stop of 559 ms, while loading
+2027-01-02T05:16:39   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 93028142 bytes, 48 + data_size = 93028142, whole (magic 869)
+2027-01-02T05:16:39   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T05:16:39   log: [shaders] compiled in 1.9 s
+2027-01-02T05:16:40   log: Town ahead: still waking up, the loading builds it
+2027-01-02T05:16:40   log: [main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+2027-01-02T05:16:40   log: [main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+2027-01-02T05:16:43 real saves, settings and logs unchanged: True
+2027-01-02T05:17:28 == G_new5
+2027-01-02T05:17:35 G_new5: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T05:17:48 G_new5: store 12 s into the start: 3147380 bytes
+2027-01-02T05:19:35 G_new5: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T05:19:46      11.1 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T05:19:46      11.3 s  title is up
+2027-01-02T05:19:46      21.3 s  stop of 1020 ms, while loading
+2027-01-02T05:19:46      22.8 s  stop of 1538 ms, while loading
+2027-01-02T05:19:47      23.4 s  stop of 571 ms, while loading
+2027-01-02T05:19:47      24.2 s  stop of 713 ms, while loading
+2027-01-02T05:19:47      25.3 s  stop of 577 ms, while loading
+2027-01-02T05:19:47      27.4 s  stop of 1709 ms, while loading
+2027-01-02T05:19:47      28.6 s  stop of 618 ms, while loading
+2027-01-02T05:19:47      31.1 s  stop of 633 ms, while loading
+2027-01-02T05:19:47     113.0 s  stop of 532 ms, while loading
+2027-01-02T05:19:47     113.9 s  stop of 515 ms, while loading
+2027-01-02T05:19:47     118.4 s  stop of 624 ms, while loading
+2027-01-02T05:19:47     124.1 s  stop of 629 ms, while loading
+2027-01-02T05:19:47     124.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T05:19:47     125.4 s  START PROBE done, 38 fps
+2027-01-02T05:19:47   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131928178 bytes, 48 + data_size = 131928178, whole (magic 869)
+2027-01-02T05:19:47   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T05:19:47   log: [shaders] compiled in 1.8 s
+2027-01-02T05:19:47   log: Town ahead: still waking up, the loading builds it
+2027-01-02T05:19:47   log: [closing] waited 1 ms for jobs, 12 ms for shaders
+2027-01-02T05:19:47   log: [closing] saved; the game ends here, 191 ms after closing began
+2027-01-02T05:19:50 real saves, settings and logs unchanged: True
+2027-01-02T05:20:36 == G_old6
+2027-01-02T05:20:42 G_old6: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T05:20:55 G_old6: store 12 s into the start: 3147380 bytes
+2027-01-02T05:23:01 G_old6: game closed by itself, exit code 0x00000000, open for 139 s
+2027-01-02T05:23:12      20.6 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T05:23:12      20.7 s  title is up
+2027-01-02T05:23:12      30.9 s  stop of 1007 ms, while loading
+2027-01-02T05:23:12      32.5 s  stop of 1585 ms, while loading
+2027-01-02T05:23:12      33.1 s  stop of 562 ms, while loading
+2027-01-02T05:23:12      33.9 s  stop of 557 ms, while loading
+2027-01-02T05:23:12      38.0 s  stop of 2660 ms, while loading
+2027-01-02T05:23:12      40.4 s  stop of 612 ms, while loading
+2027-01-02T05:23:12     132.0 s  stop of 515 ms, while loading
+2027-01-02T05:23:12     133.0 s  stop of 557 ms, while loading
+2027-01-02T05:23:12     137.7 s  stop of 597 ms, while loading
+2027-01-02T05:23:12     138.3 s  stop of 515 ms, while loading
+2027-01-02T05:23:12     143.8 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T05:23:12     144.8 s  START PROBE done, 17 fps
+2027-01-02T05:23:12   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131806780 bytes, 48 + data_size = 131806780, whole (magic 869)
+2027-01-02T05:23:12   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T05:23:12   log: [shaders] compiled in 1.9 s
+2027-01-02T05:23:12   log: Town ahead: still waking up, the loading builds it
+2027-01-02T05:23:12   log: [closing] waited 0 ms for jobs, 71 ms for shaders
+2027-01-02T05:23:12   log: [closing] saved; the game ends here, 257 ms after closing began
+2027-01-02T05:23:16 real saves, settings and logs unchanged: True
+2027-01-02T05:24:01 == G_new6
+2027-01-02T05:24:07 G_new6: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T05:24:20 G_new6: store 12 s into the start: 3147380 bytes
+2027-01-02T05:28:07 G_new6: FAIL, not in the town after 240 s, ended by the test
+2027-01-02T05:28:08   dump written: True
+2027-01-02T05:28:08   stacks: 35 threads
+2027-01-02T05:28:16 G_new6: helper still there, ended: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T05:28:19      11.0 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T05:28:19      11.1 s  title is up
+2027-01-02T05:28:19      21.1 s  stop of 1007 ms, while loading
+2027-01-02T05:28:19      22.8 s  stop of 1657 ms, while loading
+2027-01-02T05:28:19      23.4 s  stop of 591 ms, while loading
+2027-01-02T05:28:19      28.1 s  stop of 2552 ms, while loading
+2027-01-02T05:28:19      28.6 s  stop of 505 ms, while loading
+2027-01-02T05:28:19      30.3 s  stop of 638 ms, while loading
+2027-01-02T05:28:19     112.5 s  stop of 517 ms, while loading
+2027-01-02T05:28:19     113.4 s  stop of 514 ms, while loading
+2027-01-02T05:28:19   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 96506008 bytes, 48 + data_size = 96506008, whole (magic 869)
+2027-01-02T05:28:19   log: [shaders] 327 new or changed: compiled one at a time
+2027-01-02T05:28:19   log: [shaders] compiled in 1.7 s
+2027-01-02T05:28:19   log: Town ahead: still waking up, the loading builds it
+2027-01-02T05:28:19   log: [main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+2027-01-02T05:28:19   log: [main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+2027-01-02T05:28:22 real saves, settings and logs unchanged: True
+2027-01-02T05:28:22 H_full1 left out: two freezes
+2027-01-02T05:28:22 H_full2 left out: two freezes
+2027-01-02T05:28:22 finished
+
+==== G_old5: last 40 log lines before the freeze
+[stall] 264 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 244.9, scripts 1.6, physics 8.2, late 7.4, rest (drawing, graphics card, OS) 1.9 ms, objects 18590, memory 1351 MB
+[stall] 219 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 213.4, scripts 0.4, physics 0.1, late 3.2, rest (drawing, graphics card, OS) 2.4 ms, objects 18853, memory 1360 MB
+[stall] 334 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 328.8, scripts 0.4, physics 0.1, late 3.1, rest (drawing, graphics card, OS) 1.6 ms, last piece "house: ground floor", objects 19198, memory 1347 MB
+[stall] 224 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 218.5, scripts 0.4, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 1.8 ms, last piece "house: character", objects 19492, memory 1364 MB
+[stall] 205 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 198.3, scripts 0.4, physics 0.1, late 3.3, rest (drawing, graphics card, OS) 3.0 ms, last piece "house: furnishing", objects 19676, memory 1359 MB
+[stall] 224 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 27.1, scripts 0.8, physics 0.2, late 9.0, rest (drawing, graphics card, OS) 186.7 ms, pipelines made: surface 6, objects 20782, memory 1377 MB
+[stall] 238 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 232.7, scripts 0.4, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 1.8 ms, last piece "house: upstairs", objects 21005, memory 1388 MB
+[stall] 298 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 292.1, scripts 0.5, physics 0.0, late 3.6, rest (drawing, graphics card, OS) 1.8 ms, last piece "cathedral: choir", objects 21530, memory 1411 MB
+[stall] 219 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 212.7, scripts 0.4, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 2.7 ms, last piece "house: furnishing", objects 21680, memory 1401 MB
+[stall] 223 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 216.8, scripts 0.4, physics 0.0, late 3.2, rest (drawing, graphics card, OS) 2.3 ms, last piece "house: character", objects 22591, memory 1412 MB
+[stall] 227 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 217.9, scripts 0.6, physics 0.0, late 6.1, rest (drawing, graphics card, OS) 2.0 ms, last piece "town: district piece", objects 25105, memory 1451 MB
+[stall] 362 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 356.1, scripts 0.4, physics 0.1, late 3.2, rest (drawing, graphics card, OS) 2.0 ms, last piece "cliff wall: gate", objects 26671, memory 1489 MB
+[stall] 243 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 237.6, scripts 0.4, physics 0.0, late 3.1, rest (drawing, graphics card, OS) 2.0 ms, last piece "cliff wall: guard", objects 26918, memory 1491 MB
+[frames] ? at (0.0, 3.0, 24.0): 134 fps, 1% low 11 fps, worst 1840 ms, 573 frames over 25 ms, 182 over 50 ms, 0 pipelines made while drawing, gpu 1.2 ms, 427 draws, 1491 MB, video memory 2510 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 285 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 279.1, scripts 0.4, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 1.9 ms, objects 31162, memory 1689 MB
+[stall] 266 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 260.5, scripts 0.4, physics 0.0, late 3.1, rest (drawing, graphics card, OS) 1.9 ms, objects 31174, memory 1695 MB
+[stall] 262 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 256.7, scripts 0.5, physics 0.0, late 3.2, rest (drawing, graphics card, OS) 1.9 ms, objects 31177, memory 1700 MB
+[stall] 264 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 258.3, scripts 0.4, physics 0.0, late 3.2, rest (drawing, graphics card, OS) 1.8 ms, objects 30493, memory 1717 MB
+[stall] 268 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 261.1, scripts 0.4, physics 0.2, late 3.4, rest (drawing, graphics card, OS) 2.9 ms, objects 30505, memory 1722 MB
+[stall] 266 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 260.8, scripts 0.4, physics 0.1, late 3.2, rest (drawing, graphics card, OS) 1.9 ms, objects 30510, memory 1726 MB
+[stall] 243 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 237.6, scripts 0.4, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 1.9 ms, objects 34417, memory 1702 MB
+[stall] 273 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.2, scripts 0.8, physics 0.1, late 6.9, rest (drawing, graphics card, OS) 249.4 ms, objects 43094, memory 1884 MB
+[stall] 543 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 527.7, scripts 1.0, physics 0.0, late 9.6, rest (drawing, graphics card, OS) 4.3 ms, objects 45890, memory 1916 MB
+[stall] 559 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 66.6, scripts 1.3, physics 0.5, late 6.5, rest (drawing, graphics card, OS) 484.3 ms, last piece "apothecary: yard", pipelines made: surface 18, objects 45938, memory 1972 MB
+[stall] 348 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 40.1, scripts 0.8, physics 0.5, late 6.1, rest (drawing, graphics card, OS) 300.4 ms, last piece "apothecary: soil", pipelines made: surface 19, objects 45949, memory 1975 MB
+[stall] 275 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 102.2, scripts 0.7, physics 0.6, late 3.9, rest (drawing, graphics card, OS) 168.0 ms, last piece "apothecary: flowers", pipelines made: surface 7, objects 45955, memory 1964 MB
+[stall] 365 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 21.6, scripts 1.6, physics 0.5, late 8.3, rest (drawing, graphics card, OS) 333.2 ms, last piece "fountain: falls", pipelines made: surface 17, objects 45986, memory 1970 MB
+[stall] 247 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 86.7, scripts 0.8, physics 0.2, late 5.9, rest (drawing, graphics card, OS) 153.6 ms, last piece "court: stone", pipelines made: surface 3, objects 46100, memory 1980 MB
+[stall] 299 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 19.7, scripts 1.1, physics 0.9, late 8.7, rest (drawing, graphics card, OS) 268.7 ms, last piece "court: soil", pipelines made: surface 10, objects 46168, memory 1976 MB
+[stall] 262 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 126.1, scripts 0.7, physics 0.5, late 3.5, rest (drawing, graphics card, OS) 131.4 ms, last piece "court: flowers", pipelines made: surface 4, objects 46176, memory 1971 MB
+[stall] 465 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 83.5, scripts 0.9, physics 0.3, late 6.2, rest (drawing, graphics card, OS) 373.9 ms, last piece "garden: flowers", objects 46298, memory 1989 MB
+[stall] 368 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 36.0, scripts 1.6, physics 0.2, late 13.1, rest (drawing, graphics card, OS) 317.5 ms, pipelines made: surface 38, objects 46355, memory 1979 MB
+[frames] ? at (0.0, 3.0, 24.0): 32 fps, 1% low 6 fps, worst 559 ms, 579 frames over 25 ms, 140 over 50 ms, 0 pipelines made while drawing, gpu 2.5 ms, 427 draws, 1981 MB, video memory 2849 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 248 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 69.4, scripts 0.6, physics 0.3, late 3.6, rest (drawing, graphics card, OS) 174.5 ms, pipelines made: surface 9, objects 48132, memory 1990 MB
+[stall] 260 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 252.0, scripts 0.6, physics 0.1, late 3.9, rest (drawing, graphics card, OS) 3.6 ms, objects 48475, memory 1991 MB
+[stall] 424 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 406.9, scripts 2.6, physics 0.2, late 8.1, rest (drawing, graphics card, OS) 6.0 ms, last piece "main: townsperson", objects 48277, memory 1925 MB
+[stall] 302 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 41.8, scripts 3.6, physics 4.2, late 11.5, rest (drawing, graphics card, OS) 241.0 ms, pipelines made: surface 20, objects 48196, memory 1905 MB
+[stall] 267 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 252.4, scripts 2.4, physics 0.8, late 9.1, rest (drawing, graphics card, OS) 2.8 ms, last piece "main: townsperson", objects 48446, memory 1920 MB
+[main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+
+==== G_old5: thread stacks (module+offset)
+thread 30548 cpu 98.6 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWall.exe+0x3282cfe TheWall.exe+0x3282b8f TheWall.exe+0x3374594 TheWall.exe+0x3374661 TheWall.exe+0x3373f6c TheWall.exe+0x3371a5c TheWall.exe+0x33c53e7 TheWall.exe+0x31917ca TheWall.exe+0x2def39c TheWall.exe+0x3977270 TheWall.exe+0x513883c TheWall.exe+0x4bb9bcb TheWall.exe+0x39696d9 TheWall.exe+0x513883c TheWall.exe+0x4c7ce7b TheWall.exe+0x39696d9 TheWall.exe+0x3c44aa1 TheWall.exe+0x58e584f TheWall.exe+0x6576d7 TheWall.exe+0x561464 TheWall.exe+0x39d1672 TheWall.exe+0x66fd18 TheWall.exe+0x561464 TheWall.exe+0x39d1672 TheWall.exe+0x6521cf TheWall.exe+0x55ef31 TheWall.exe+0x3c05006 TheWall.exe+0x39d1672 TheWall.exe+0x66fd18 TheWall.exe+0x55ef31 TheWall.exe+0x3c05006 TheWall.exe+0x39d1672 TheWall.exe+0x66fd18 TheWall.exe+0x55ef31 TheWall.exe+0x3c05006 TheWall.exe+0x39d1672 TheWall.exe+0x66fd18 TheWall.exe+0x55ef31 TheWall.exe+0x23c3e3d TheWall.exe+0x4f5f6e5 TheWall.exe+0x3c04c71 TheWall.exe+0x23ed65a TheWall.exe+0x23edf49 TheWall.exe+0x23eeb66 TheWall.exe+0x7982e TheWall.exe+0x74c85 TheWall.exe+0x63039f3 TheWall.exe+0x10c9 TheWall.exe+0x13f6 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20716 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 CoreMessaging.dll+0x4caf8 CoreMessaging.dll+0x4c7d3 CoreMessaging.dll+0x4c42e CoreMessaging.dll+0x4b47c CoreMessaging.dll+0x4aa07 CoreMessaging.dll+0x1f734 CoreMessaging.dll+0x1f2cd CoreMessaging.dll+0x1e8d8 CoreMessaging.dll+0x8b2d6 CoreMessaging.dll+0x83caf CoreMessaging.dll+0x5d75b inputhost.dll+0x123e9 inputhost.dll+0x12329 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20932 cpu 0.0 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x4c07d05 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 26068 cpu 27.0 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 14048 cpu 31.8 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 28800 cpu 26.6 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7460 cpu 25.0 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 2612 cpu 27.3 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24868 cpu 26.6 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWall.exe+0x3c43760 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 26592 cpu 26.7 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWall.exe+0x3c3f730 TheWall.exe+0x32303cf TheWall.exe+0x325d181 TheWall.exe+0x3414657 TheWall.exe+0x4b84bf0 TheWall.exe+0x3c435c4 TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25276 cpu 27.6 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWall.exe+0x3c4311b TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 15596 cpu 31.2 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWall.exe+0x3c4311b TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30112 cpu 27.9 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWall.exe+0x323034b TheWall.exe+0x325d181 TheWall.exe+0x3414657 TheWall.exe+0x4b84bf0 TheWall.exe+0x3c435c4 TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 18680 cpu 27.0 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWall.exe+0x323034b TheWall.exe+0x325d181 TheWall.exe+0x3414657 TheWall.exe+0x4b84bf0 TheWall.exe+0x3c435c4 TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24812 cpu 26.9 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWall.exe+0x323034b TheWall.exe+0x325d181 TheWall.exe+0x3414657 TheWall.exe+0x4b84bf0 TheWall.exe+0x3c435c4 TheWall.exe+0x3c43674 TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 19752 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 combase.dll+0x136656 combase.dll+0x136456 combase.dll+0x13629f KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20384 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 10656 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 14056 cpu 0.3 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3dfa2 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 14016 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf4e312 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 18500 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf69070 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30572 cpu 0.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3b79d nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 4276 cpu 0.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0x1080356 nvoglv64.dll+0x1076ae8 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29236 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f TheWall.exe+0x15947ce TheWall.exe+0x1590030 TheWall.exe+0x159e4d1 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29788 cpu 0.0 s: win32u.dll+0x1364 user32.dll+0x2ae52 TheWall.exe+0x14d32e5 TheWall.exe+0x1590030 TheWall.exe+0x159e4d1 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25928 cpu 3.5 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWall.exe+0x13695fb TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 10984 cpu 0.0 s: win32u.dll+0xaf64 nvoglv64.dll+0xa31c7f KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 21052 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 TheWall.exe+0x480a2b9 TheWall.exe+0x480a55d TheWall.exe+0x480ac06 TheWall.exe+0x4eecd9d TheWall.exe+0x630367f TheWall.exe+0x480d97b msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29212 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20772 cpu 0.0 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWall.exe+0x657875 TheWall.exe+0x561464 TheWall.exe+0x396a5a1 TheWall.exe+0x37412ae TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25424 cpu 3.9 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWall.exe+0x657875 TheWall.exe+0x55ef31 TheWall.exe+0x3c05006 TheWall.exe+0x396a5a1 TheWall.exe+0x37412ae TheWall.exe+0x377b64d TheWall.exe+0x4b661fa msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29408 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 4700 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30344 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+
+
+
+==== G_new6: last 40 log lines before the freeze
+[stall] 360 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 130.9, scripts 1.4, physics 0.1, late 0.6, rest (drawing, graphics card, OS) 227.3 ms, pipelines made: surface 9, objects 11897, memory 0 MB
+[stall] 408 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.5, scripts 2.8, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 387.1 ms, objects 13204, memory 0 MB
+Town ahead: still waking up, the loading builds it
+[stall] 444 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 60.4, scripts 2.0, physics 7.8, late 1.5, rest (drawing, graphics card, OS) 372.8 ms, last piece "house: ground floor", pipelines made: surface 16, objects 17708, memory 0 MB
+[stall] 204 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 192.1, scripts 0.9, physics 8.7, late 0.5, rest (drawing, graphics card, OS) 1.9 ms, last piece "house: inside (inn)", objects 18855, memory 0 MB
+[stall] 291 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 288.5, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.3 ms, last piece "town: building", objects 19062, memory 0 MB
+[stall] 227 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 22.3, scripts 0.9, physics 0.2, late 0.6, rest (drawing, graphics card, OS) 203.1 ms, pipelines made: surface 6, objects 20677, memory 0 MB
+[stall] 206 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 203.5, scripts 0.5, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.9 ms, last piece "house: upstairs", objects 20901, memory 0 MB
+[stall] 247 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 244.2, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.8 ms, last piece "cathedral: choir", objects 21423, memory 0 MB
+[stall] 281 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.0, scripts 1.2, physics 0.1, late 1.3, rest (drawing, graphics card, OS) 262.4 ms, last piece "heart tree: lantern", pipelines made: surface 19, objects 24978, memory 0 MB
+[stall] 263 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 26.6, scripts 0.8, physics 0.3, late 27.0, rest (drawing, graphics card, OS) 208.7 ms, last piece "town: district piece", pipelines made: surface 7, objects 26057, memory 0 MB
+[stall] 316 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 313.4, scripts 0.5, physics 0.1, late 0.3, rest (drawing, graphics card, OS) 1.5 ms, last piece "cliff wall: gate", objects 26555, memory 0 MB
+[stall] 210 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 207.8, scripts 0.5, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.6 ms, last piece "cliff wall: guard", objects 26802, memory 0 MB
+[stall] 229 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 227.2, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.2 ms, objects 31055, memory 0 MB
+[stall] 220 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 217.1, scripts 0.6, physics 0.1, late 0.3, rest (drawing, graphics card, OS) 1.8 ms, objects 31067, memory 0 MB
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 215.1, scripts 0.6, physics 0.1, late 0.3, rest (drawing, graphics card, OS) 1.2 ms, objects 31072, memory 0 MB
+[frames] ? at (0.0, 3.0, 24.0): 146 fps, 1% low 14 fps, worst 2558 ms, 401 frames over 25 ms, 147 over 50 ms, 0 pipelines made while drawing, gpu 1.2 ms, 135 draws, 0 MB, video memory 2550 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 215 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 213.1, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.2 ms, objects 30388, memory 0 MB
+[stall] 216 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 213.2, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 2.2 ms, objects 30400, memory 0 MB
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 215.2, scripts 0.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.1 ms, objects 30405, memory 0 MB
+[stall] 214 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 212.2, scripts 0.5, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.3 ms, objects 34319, memory 0 MB
+[stall] 266 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.0, scripts 1.0, physics 0.2, late 0.8, rest (drawing, graphics card, OS) 247.7 ms, last piece "plants: far cell heather", objects 43009, memory 0 MB
+[stall] 519 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 512.6, scripts 1.6, physics 0.0, late 1.4, rest (drawing, graphics card, OS) 3.9 ms, last piece "meadow: plant", objects 45449, memory 0 MB
+[stall] 514 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 58.7, scripts 1.5, physics 0.4, late 0.9, rest (drawing, graphics card, OS) 452.7 ms, last piece "apothecary: yard", pipelines made: surface 18, objects 45497, memory 0 MB
+[stall] 371 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 37.5, scripts 1.1, physics 0.8, late 0.8, rest (drawing, graphics card, OS) 330.8 ms, last piece "apothecary: soil", pipelines made: surface 19, objects 45499, memory 0 MB
+[stall] 248 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 75.2, scripts 0.8, physics 0.3, late 0.5, rest (drawing, graphics card, OS) 171.7 ms, last piece "apothecary: flowers", pipelines made: surface 7, objects 45508, memory 0 MB
+[stall] 453 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 18.4, scripts 2.2, physics 0.3, late 99.8, rest (drawing, graphics card, OS) 332.6 ms, last piece "fountain: falls", pipelines made: surface 17, objects 45537, memory 0 MB
+[stall] 299 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 18.3, scripts 1.5, physics 0.2, late 1.1, rest (drawing, graphics card, OS) 278.2 ms, last piece "court: soil", pipelines made: surface 10, objects 45715, memory 0 MB
+[stall] 249 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 108.4, scripts 1.0, physics 0.3, late 0.3, rest (drawing, graphics card, OS) 139.4 ms, last piece "court: flowers", pipelines made: surface 4, objects 45727, memory 0 MB
+[stall] 472 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 82.5, scripts 1.0, physics 0.3, late 0.6, rest (drawing, graphics card, OS) 387.8 ms, last piece "garden: flowers", objects 45847, memory 0 MB
+[stall] 352 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 30.0, scripts 1.9, physics 0.4, late 0.9, rest (drawing, graphics card, OS) 318.9 ms, pipelines made: surface 38, objects 45907, memory 0 MB
+[stall] 229 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 42.2, scripts 0.8, physics 0.4, late 0.3, rest (drawing, graphics card, OS) 184.9 ms, pipelines made: surface 9, objects 47689, memory 0 MB
+[stall] 210 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 206.1, scripts 0.6, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 2.3 ms, objects 48029, memory 0 MB
+[stall] 561 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 365.6, scripts 2.4, physics 0.2, late 187.7, rest (drawing, graphics card, OS) 5.1 ms, last piece "main: townsperson", objects 48360, memory 0 MB
+[stall] 223 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 122.6, scripts 1.3, physics 2.4, late 1.4, rest (drawing, graphics card, OS) 95.2 ms, pipelines made: surface 25, objects 47927, memory 0 MB
+[stall] 278 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 267.3, scripts 2.9, physics 0.9, late 2.5, rest (drawing, graphics card, OS) 4.2 ms, objects 48026, memory 0 MB
+[stall] 383 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 332.9, scripts 2.8, physics 0.9, late 2.8, rest (drawing, graphics card, OS) 43.3 ms, last piece "reach: grave", objects 48394, memory 0 MB
+[stall] 262 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 251.3, scripts 2.3, physics 1.0, late 2.9, rest (drawing, graphics card, OS) 5.0 ms, objects 48421, memory 0 MB
+[main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+
+==== G_new6: thread stacks (module+offset)
+thread 16456 cpu 73.0 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x2444183 TheWallFast.exe+0x244411f TheWallFast.exe+0x256bfb1 TheWallFast.exe+0x256c081 TheWallFast.exe+0x256b0e2 TheWallFast.exe+0x256bd04 TheWallFast.exe+0x25d1b67 TheWallFast.exe+0x2352f4a TheWallFast.exe+0x1fe987a TheWallFast.exe+0x2b59438 TheWallFast.exe+0x3e10733 TheWallFast.exe+0x2b45689 TheWallFast.exe+0x3e98e13 TheWallFast.exe+0x2b45689 TheWallFast.exe+0x2db13e2 TheWallFast.exe+0x473b0d8 TheWallFast.exe+0x5a42dd TheWallFast.exe+0x4e222f TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4e222f TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x15f0d73 TheWallFast.exe+0x412d605 TheWallFast.exe+0x2d7c1d1 TheWallFast.exe+0x162010e TheWallFast.exe+0x1620cac TheWallFast.exe+0x1622fd1 TheWallFast.exe+0x80b25 TheWallFast.exe+0x7b03a TheWallFast.exe+0x4d5af03 TheWallFast.exe+0x10c9 TheWallFast.exe+0x13f6 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30032 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 CoreMessaging.dll+0x4caf8 CoreMessaging.dll+0x4c7d3 CoreMessaging.dll+0x4c42e CoreMessaging.dll+0x4b47c CoreMessaging.dll+0x4aa07 CoreMessaging.dll+0x1f734 CoreMessaging.dll+0x1f2cd CoreMessaging.dll+0x1e8d8 CoreMessaging.dll+0x8b2d6 CoreMessaging.dll+0x83caf CoreMessaging.dll+0x5d75b inputhost.dll+0x123e9 inputhost.dll+0x12329 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30588 cpu 0.0 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x3e4bbc5 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25264 cpu 26.8 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 26304 cpu 26.7 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24280 cpu 30.2 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 12356 cpu 30.9 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24248 cpu 29.8 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30064 cpu 29.0 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 15016 cpu 29.5 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29140 cpu 28.6 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 11680 cpu 28.3 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWallFast.exe+0x2daa2a1 TheWallFast.exe+0x24178df TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25616 cpu 25.4 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29740 cpu 23.2 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7704 cpu 27.7 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWallFast.exe+0x2dae8eb TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24196 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 combase.dll+0x136656 combase.dll+0x136456 combase.dll+0x13629f KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27064 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24424 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25836 cpu 0.3 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 nvoglv64.dll+0xf3e0e5 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 15760 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf4e312 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27924 cpu 1.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf69070 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 6504 cpu 0.1 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3b79d nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27796 cpu 0.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0x1080356 nvoglv64.dll+0x1076ae8 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 9512 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f TheWallFast.exe+0x15458ee TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 14088 cpu 0.0 s: win32u.dll+0x1364 user32.dll+0x2ae52 TheWallFast.exe+0x144e7b5 TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 28172 cpu 3.5 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x12ab7cc TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 11216 cpu 0.0 s: win32u.dll+0xaf64 nvoglv64.dll+0xa31c7f KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27052 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 TheWallFast.exe+0x3b639a9 TheWallFast.exe+0x3b63c4d TheWallFast.exe+0x3b642f6 TheWallFast.exe+0x4ce852d TheWallFast.exe+0x4d5ac5f TheWallFast.exe+0x3b6707b msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 8052 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24688 cpu 0.0 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4e222f TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27544 cpu 3.9 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 18884 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30164 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20712 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+
+
