@@ -11,6 +11,7 @@ const Stones := Kit.Stones
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const Farm := preload("res://scripts/outpost/reach/places/farm_things.gd")
+const Bits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 
 const HX := 2.75
 const HZ := 1.85
@@ -22,7 +23,7 @@ const LAMP := Vector3(0.35, 1.98, 0.15)
 
 
 static func lift(o: Dictionary) -> float:      ## how high its floor lies over the ground
-	return 0.46 if o.get("afloat", false) else 0.30
+	return 0.98 if o.get("afloat", false) else 0.30
 
 
 ## The underside of the roof over z.
@@ -33,16 +34,18 @@ static func _roof(z: float) -> float:
 static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int, o := {}) -> Array:
 	var laid := []
 	tm.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
+	room.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	tm.weather()
 	_frame(tm, seed_value)
 	_boards(tm, seed_value)
 	_roofing(tm, seed_value, o, laid)
-	_windows(tm, seed_value)
+	_windows(tm, room, seed_value)
+	if o.get("loft", false):
+		_loft(tm, room, seed_value, lift(o))
 	_door(tm, seed_value)
 	_under(tm, h, at, yaw, seed_value, o, laid)
 	tm.weather(false)
 	tm.pop()
-	room.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	_inside(room, seed_value, o, laid)
 	room.pop()
 	return laid
@@ -153,26 +156,23 @@ static func _roofing(tm: TownMesh, seed_value: int, o: Dictionary, laid: Array) 
 			line.append(Vector3(x, _roof(z) + 0.03, z))
 		J.sweep(tm, line, 0.05, 0.16, "timber_old", seed_value + 230 + int(x), {"arris": 0.012})
 	if not o.get("afloat", false):      # cured leaves over the boards, each lapping the next, held by poles and stones on ropes
-		for s: float in [-1.0, 1.0]:
-			for row in 2:
-				for k in 9:
-					var x := -HX + 0.05 + k * (HX * 2.0 - 0.1) / 8.0 + r.randfn(0, 0.06) + 0.18 * (row % 2)
-					if absf(x - STOVE.x) < 0.35 and s < 0.0:
-						x += 0.34 * signf(x - STOVE.x + 0.01)
-					var wide := r.randf_range(0.48, 0.62)
-					var long := r.randf_range(1.12, 1.32)
-					var from := 0.02 + row * 0.86
-					var ph := r.randf() * TAU
-					var lay := 0.14 + 0.03 * (1 - row) + 0.006 * (k % 3)
-					J.sheet(tm, 12, 9, LEAVES[(k + row * 3 + int(s > 0.0)) % LEAVES.size()], Vector3(0, 1, 0.4 * s), Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
-						var c := u * 2.0 - 1.0
-						var w := wide * (1.0 - 0.72 * pow(v, 2.4)) * (1.0 + 0.05 * sin(v * 14.0 + ph))
-						var z := from + v * long
-						var y := _roof(minf(z, HZ * 1.13)) - maxf(z - HZ * 1.13, 0.0) * 1.5
-						return Vector3(x + c * w, y + lay + 0.026 * absf(sin(u * PI * 5.0)) * (1.0 - 0.4 * v) + 0.03 * absf(c) * sin(v * 6.0 + ph), minf(z, HZ * 1.13 + 0.05) * s), true)
+		for s: float in [-1.0, 1.0]:      # the same leaves that grow beside it, three courses, each over the next lower one
+			for row in 4:
+				for k in 11 + row % 2:
+					var x := -HX - 0.05 + (k + (0.0 if row % 2 else 0.5)) * (HX * 2.0 + 0.1) / 11.0 + r.randfn(0, 0.04)
+					var z := maxf(HZ * 1.10 - 0.66 - row * 0.52, 0.02)
+					if absf(x - STOVE.x) < 0.30 and s < 0.0 and z < 1.5 and z > 0.6:
+						continue
+					var z2 := z + 0.42
+					var down := Vector3(0, _roof(minf(z2, HZ * 1.1)) - _roof(z), z2 - z).normalized()
+					var up := Vector3(0, down.z, -down.y)
+					down.z *= s
+					up.z *= s
+					var b := Basis(up, -down, up.cross(-down))
+					_note(tm, laid, "cutleaf", Transform3D((b * Basis(Vector3.RIGHT, r.randfn(0, 0.07)) * Basis(Vector3.BACK, -0.05)).scaled_local(Vector3(0.45, r.randf_range(0.56, 0.66), 0.62)), Vector3(x, _roof(z) + 0.135 + 0.022 * row + 0.006 * (k % 3), z * s)))
 		for e: Vector2 in [Vector2(0.45, 0.20), Vector2(-0.45, 0.20), Vector2(1.45, 0.20), Vector2(-1.45, 0.20)]:
 			Kit.limb(tm, [Vector3(-HX - 0.35, _roof(e.x) + 0.23, e.x), Vector3(0, _roof(e.x) + 0.25, e.x + 0.02), Vector3(HX + 0.38, _roof(e.x) + 0.23, e.x)], 0.032, 0.026, "timber_old", seed_value + 240 + int(e.x * 9.0), 7, 0.08, 0.1)
-		for x: float in [-2.2, 1.0, 2.35]:
+		for x: float in [-2.2, -0.75] if o.get("loft", false) else [-2.2, 1.0, 2.35]:
 			var line := []
 			for k in 23:
 				var z := lerpf(-HZ * 1.16, HZ * 1.16, k / 22.0)
@@ -193,10 +193,7 @@ static func _roofing(tm: TownMesh, seed_value: int, o: Dictionary, laid: Array) 
 		tm.tube([Vector3(STOVE.x + 0.03 + cos(a) * 0.08, y + 1.22, STOVE.z + sin(a) * 0.08), Vector3(STOVE.x + 0.03 + cos(a) * 0.13, y + 1.36, STOVE.z + sin(a) * 0.13)], [0.009, 0.009], "iron", 4)
 
 
-const LEAVES := ["cloth_moss", "cloth_deep_moss", "cloth_brown", "cloth_deep_moss", "cloth_moss", "cloth_deep_brown"]
-
-
-static func _pane(tm: TownMesh, seed_value: int, a: Vector3, b: Vector3, out: Vector3, mend := false) -> void:      # a low corner, its opposite
+static func _pane(tm: TownMesh, room: TownMesh, seed_value: int, a: Vector3, b: Vector3, out: Vector3, mend := false) -> void:      # a low corner, its opposite
 	var side := ((b - a) * Vector3(1, 0, 1)).normalized()
 	var w := ((b - a) * Vector3(1, 0, 1)).length()
 	var high := b.y - a.y
@@ -207,23 +204,91 @@ static func _pane(tm: TownMesh, seed_value: int, a: Vector3, b: Vector3, out: Ve
 		J.beam(tm, a + Vector3(0, high * k / 3.0, 0) + out * 0.03, a + side * w + Vector3(0, high * k / 3.0, 0) + out * 0.03, 0.022, 0.04, "timber_fresh", seed_value + 9 + k, {"arris": 0.004, "up": out})
 	for k in 9:
 		var c := a + side * w * ((k % 3) + 0.5) / 3.0 + Vector3(0, high * ((k / 3) + 0.5) / 3.0, 0) + out * 0.03
-		var size := side.abs() * (w / 3.0 - 0.02) + Vector3(0, high / 3.0 - 0.02, 0) + out.abs() * 0.010
-		tm.box(c, size, "parchment" if mend and k == 4 else "window", Vector3.ZERO, false)
+		Bits.pane(room, tm, c, out, Vector2(w / 3.0 - 0.012, high / 3.0 - 0.012), mend and k == 4)
 
 
-static func _windows(tm: TownMesh, seed_value: int) -> void:
+static func _windows(tm: TownMesh, room: TownMesh, seed_value: int) -> void:
 	for k in 3:
-		_pane(tm, seed_value + 300 + k * 20, Vector3(HX, 0.92, LIGHTS[k][0]), Vector3(HX, 1.70, LIGHTS[k][1]), Vector3.RIGHT, k == seed_value % 3)
+		_pane(tm, room, seed_value + 300 + k * 20, Vector3(HX, 0.92, LIGHTS[k][0]), Vector3(HX, 1.70, LIGHTS[k][1]), Vector3.RIGHT, k == seed_value % 3)
 	for z: float in [-0.40, 0.40, -1.20, 1.20]:
 		J.beam(tm, Vector3(HX + 0.06, 0.86, z), Vector3(HX + 0.06, 1.76, z), 0.10, 0.12, "timber_old", seed_value + 360 + int(z * 9.0), {"arris": 0.014, "up": Vector3.RIGHT})
 	for y: float in [0.84, 1.79]:
 		J.beam(tm, Vector3(HX + 0.09, y, -1.36), Vector3(HX + 0.09, y, 1.36), 0.12, 0.17, "timber_old", seed_value + 370 + int(y), {"arris": 0.02, "up": Vector3.UP})
 	for s: float in [-1.0, 1.0]:      # two carved knees under the sill, as she carried them over the sea
 		J.sweep(tm, Kit.curve([Vector3(HX + 0.05, 0.28, s * 1.05), Vector3(HX + 0.08, 0.52, s * 1.05), Vector3(HX + 0.20, 0.76, s * 1.05)], 4), 0.10, 0.07, "timber_old", seed_value + 375 + int(s), {"arris": 0.016, "up": Vector3.BACK})
-	_pane(tm, seed_value + 380, Vector3(SIDE[0] + 0.05, float(SIDE[2]) + 0.04, HZ), Vector3(SIDE[1] - 0.05, float(SIDE[3]) - 0.03, HZ), Vector3.BACK)
+	for off: float in [-0.020, 0.072]:      # boards round the small one, in and out: no daylight past its frame
+		for y: float in [float(SIDE[2]) - 0.06, float(SIDE[3]) + 0.075]:
+			J.beam(tm, Vector3(float(SIDE[0]) - 0.14, y, HZ + off), Vector3(float(SIDE[1]) + 0.14, y, HZ + off), 0.19, 0.026, "timber_old", seed_value + 383 + int(y * 9.0), {"arris": 0.007, "up": Vector3.BACK})
+		for x: float in [float(SIDE[0]) - 0.045, float(SIDE[1]) + 0.045]:
+			J.beam(tm, Vector3(x, float(SIDE[2]) - 0.1, HZ + off), Vector3(x, float(SIDE[3]) + 0.1, HZ + off), 0.13, 0.026, "timber_old", seed_value + 386 + int(x * 9.0), {"arris": 0.007, "up": Vector3.BACK})
+	_pane(tm, room, seed_value + 380, Vector3(SIDE[0] + 0.05, float(SIDE[2]) + 0.04, HZ), Vector3(SIDE[1] - 0.05, float(SIDE[3]) - 0.03, HZ), Vector3.BACK)
 	J.beam(tm, Vector3(float(SIDE[0]) - 0.1, float(SIDE[2]) - 0.02, HZ + 0.13), Vector3(float(SIDE[1]) + 0.1, float(SIDE[2]) - 0.02, HZ + 0.13), 0.19, 0.04, "timber_old", seed_value + 390, {"arris": 0.008, "up": Vector3.UP})
 	for k in 3:
 		tm.pot(["bowl", "planter", "jug"][k], Vector3(float(SIDE[0]) + 0.10 + 0.24 * k, float(SIDE[2]) + 0.0, HZ + 0.14), seed_value + 391 + k, 0.36)
+
+
+## On the leaf farm her lookout's hutch still stands on the roof, and somebody sleeps in it: a ladder goes up to its hatch.
+static func _loft(tm: TownMesh, room: TownMesh, seed_value: int, up: float) -> void:
+	var r := J.dice(seed_value + 9)
+	var x0 := 0.55
+	var x1 := 2.35
+	var z := 0.88
+	var foot := _roof(z) + 0.03
+	var top := foot + 1.28
+	for x: float in [x0, x1]:
+		for s: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(x, foot, z * s), Vector3(x, top + 0.05, z * s), 0.13, 0.13, "timber_old", seed_value + 800 + int(x * 3.0 + s), {"arris": 0.016})
+	for s: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(x0 - 0.1, top + 0.02, z * s), Vector3(x1 + 0.1, top + 0.02, z * s), 0.12, 0.12, "timber_old", seed_value + 806 + int(s), {"arris": 0.014})
+	var gable := func(q: float) -> float: return top + 0.10 + 0.50 * (1.0 - absf(q) / z)
+	for wall in 4:
+		var n := 11 if wall < 2 else 11
+		for k in n:
+			var q := (k + 0.5) / n
+			var wide := ((x1 - x0) if wall < 2 else z * 2.0) / n
+			var mat := "timber_old" if r.randf() < 0.62 else ("timber_fresh" if r.randf() < 0.7 else "paint_ochre")
+			var a := Vector3.ZERO
+			var out := Vector3.ZERO
+			var high := top
+			if wall < 2:
+				var s := 1.0 if wall == 0 else -1.0
+				out = Vector3(0, 0, s)
+				a = Vector3(lerpf(x0, x1, q), foot, (z + 0.02) * s)
+			else:
+				var s := 1.0 if wall == 2 else -1.0
+				out = Vector3(s, 0, 0)
+				a = Vector3((x1 + 0.02) if s > 0.0 else (x0 - 0.02), foot, lerpf(-z, z, q))
+				a.y = _roof(a.z) + 0.03
+				high = gable.call(a.z)
+			J.beam(tm, a, Vector3(a.x, high + r.randfn(0, 0.006), a.z), wide * 1.01, 0.034, mat, seed_value + 810 + wall * 20 + k, {"arris": 0.007, "up": out})
+	tm.box(Vector3((x0 + x1) * 0.5, (EAVE + RISE + 0.03 + top) * 0.5, 0), Vector3(x1 - x0 - 0.05, top - EAVE - RISE - 0.03, z * 2.0 - 0.05), "ancient_dark", Vector3.ZERO, false)
+	for s: float in [-1.0, 1.0]:      # its roof, and the boards along the gables
+		for k in 6:
+			var t := (k + 0.5) / 6.0
+			var w := (z + 0.24) * (1.0 - t)
+			J.beam(tm, Vector3(x0 - 0.26 + r.randfn(0, 0.02), top + 0.20 + 0.62 * t - 0.10, w * s), Vector3(x1 + 0.26 + r.randfn(0, 0.02), top + 0.20 + 0.62 * t - 0.10 + r.randfn(0, 0.01), w * s), 0.255, 0.028, "timber_old" if k % 3 else "timber_fresh", seed_value + 900 + k + int(s) * 10, {"arris": 0.007, "up": Vector3(0, 0.875, 0.485 * s + 0.0)})
+		for x: float in [x0 - 0.25, x1 + 0.25]:
+			J.beam(tm, Vector3(x, top + 0.02, (z + 0.26) * s), Vector3(x, top + 0.71, 0), 0.045, 0.14, "timber_old", seed_value + 920 + int(x * 4.0 + s), {"arris": 0.01, "up": Vector3.RIGHT})
+	J.beam(tm, Vector3(x0 - 0.30, top + 0.77, 0), Vector3(x1 + 0.30, top + 0.77, 0), 0.15, 0.06, "timber_old", seed_value + 930, {"arris": 0.016})
+	# a window to the east, the hatch and its ladder to the south
+	_pane(tm, room, seed_value + 940, Vector3(x1 + 0.02, foot + 0.50, -0.34), Vector3(x1 + 0.02, foot + 1.08, 0.34), Vector3.RIGHT, true)
+	_pane(tm, room, seed_value + 950, Vector3(0.78, foot + 0.52, z + 0.02), Vector3(1.30, foot + 1.04, z + 0.02), Vector3.BACK)
+	for k in 4:
+		J.beam(tm, Vector3(1.62 + k * 0.155, foot + 0.20, z + 0.055), Vector3(1.62 + k * 0.155, foot + 1.14, z + 0.055), 0.150, 0.03, "timber_fresh" if k == 1 else "timber_old", seed_value + 960 + k, {"arris": 0.007, "up": Vector3.BACK})
+	for y: float in [foot + 0.36, foot + 0.96]:
+		J.beam(tm, Vector3(1.54, y, z + 0.082), Vector3(2.16, y, z + 0.082), 0.09, 0.026, "timber_old", seed_value + 966 + int(y * 9.0), {"arris": 0.006, "up": Vector3.BACK})
+	tm.blob(Vector3(1.66, foot + 0.66, z + 0.10), Vector3(0.026, 0.026, 0.026), "brass", 8, 6)
+	var a := Vector3(1.88, -up, HZ + 0.95)
+	var b := Vector3(1.86, foot + 0.50, HZ * 1.13 - 0.55)
+	for s: float in [-0.23, 0.23]:
+		Kit.limb(tm, [a + Vector3(s * 1.15, 0, 0), a.lerp(b, 0.5) + Vector3(s * 1.05, 0.02, 0), b + Vector3(s, 0, 0)], 0.036, 0.030, "timber_fresh", seed_value + 970 + int(s * 9.0), 8, 0.06, 0.05)
+	for k in 11:
+		var p := a.lerp(b, 0.07 + k * 0.083)
+		Kit.limb(tm, [p - Vector3(0.28, 0, 0), p + Vector3(0.28, r.randfn(0, 0.012), 0)], 0.019, 0.017, "timber_old", seed_value + 975 + k, 7, 0.08)
+	for x: float in [x0, x1]:      # stays to her rail
+		for s: float in [-1.0, 1.0]:
+			Kit.rope(tm, Vector3(x, top, (z + 0.07) * s), Vector3(x + (0.35 if x > 1.0 else -0.35), _roof(HZ) + 0.12, (HZ + 0.10) * s), 0.02, 0.012, "rope", 5)
+	tm.add_shape(TownMesh.box_shape(Vector3(x1 - x0, 1.9, z * 2.0)), Transform3D(Basis(), Vector3((x0 + x1) * 0.5, foot + 0.9, 0)), "timber")
 
 
 static func _door(tm: TownMesh, seed_value: int) -> void:
@@ -266,14 +331,14 @@ static func _under(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_valu
 			W._bound(tm, sill, 0.14, 4, "rope", 0.015)
 		for k in 5:      # weed and old line trail under it
 			var p := Vector3(r.randf_range(-HX, HX), -0.22, HZ * (1.0 if k % 2 else -1.0))
-			Kit.rope(tm, p, p - Vector3(r.randfn(0, 0.08), r.randf_range(0.12, 0.22), 0), 0.0, 0.009, "rope", 3)
+			Kit.rope(tm, p, p - Vector3(r.randfn(0, 0.08), r.randf_range(0.25, 0.60), 0), 0.0, 0.009, "rope", 3)
 		# the gangplank, cleats across it and a rope to hold on to
 		var a := Vector3(mid_x, -0.02, HZ + 0.06)
-		var b := Vector3(mid_x + 0.08, -up + 0.02, HZ + 2.15)
+		var b := Vector3(mid_x + 0.08, -up + 0.02, HZ + 2.75)
 		for s: float in [-0.19, 0.19]:
 			J.beam(tm, a + Vector3(s, 0, 0), b + Vector3(s, 0, 0), 0.36, 0.05, "timber_old", seed_value + 450 + int(s * 9.0), {"arris": 0.01, "up": Vector3.UP})
-		for k in 6:
-			var p := a.lerp(b, 0.12 + k * 0.15) + Vector3(0, 0.035, 0)
+		for k in 9:
+			var p := a.lerp(b, 0.08 + k * 0.105) + Vector3(0, 0.035, 0)
 			J.beam(tm, p - Vector3(0.33, 0, 0), p + Vector3(0.33, 0, 0), 0.05, 0.028, "timber_fresh", seed_value + 455 + k, {"arris": 0.006})
 		var run := b - a
 		tm.add_shape(TownMesh.box_shape(Vector3(0.95, 0.10, run.length() + 0.25)), Transform3D(Basis.looking_at(-run.normalized()), (a + b) * 0.5 - Vector3(0, 0.03, 0)), "timber")
@@ -317,7 +382,7 @@ static func _inside(tm: TownMesh, seed_value: int, o: Dictionary, laid: Array) -
 		var z := lerpf(-HZ + 0.04, HZ - 0.04, k / 23.0)
 		var c := r.randf_range(-1.2, 1.2)
 		for e: Vector2 in [Vector2(-HX - 0.05, c - 0.004), Vector2(c + 0.004, HX + 0.05)]:
-			J.beam(tm, Vector3(e.x, -0.025 + r.randfn(0, 0.002), z), Vector3(e.y, -0.025 + r.randfn(0, 0.002), z), 0.159, 0.05, "wood" if r.randf() < 0.7 else "timber_fresh", seed_value + 500 + k, {"arris": 0.006, "up": Vector3.UP})
+			J.beam(tm, Vector3(e.x, -0.025 + r.randfn(0, 0.002), z), Vector3(e.y, -0.025 + r.randfn(0, 0.002), z), 0.159, 0.05, ["wood", "timber_old", "wood", "wood_dark", "timber_old", "timber_fresh"][r.randi() % 6], seed_value + 500 + k, {"arris": 0.006, "up": Vector3.UP})
 	for s: float in [-1.0, 1.0]:      # the ceiling, plank by plank, and her beams under it
 		for q in 9:
 			var z0 := HZ * (1.0 - q / 9.0)
@@ -338,7 +403,7 @@ static func _inside(tm: TownMesh, seed_value: int, o: Dictionary, laid: Array) -
 	_walls_inside(tm, seed_value, r, o, laid)
 
 
-const BLACK := "coal"      ## iron gone black with soot and stove polish ("iron" shows its rust in flakes, too big for this)
+const BLACK := Bits.SOOT      ## iron gone black with soot and stove polish ("iron" and "coal" have flakes too big for this)
 
 
 ## The galley's stove: an iron box on feet, its door ajar, a pot and a kettle on it, tin behind it against the heat.
@@ -394,7 +459,7 @@ static func _seat(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> vo
 	for k in 4:
 		J.cushion(tm, Vector3(x + 0.0, 0.50, -1.28 + k * 0.855), Vector3(0.50, 0.14, 0.83), ["cloth_deep_rust", "cloth_moss", "cloth_oat", "cloth_deep_slate"][(k + seed_value) % 4], seed_value + 610 + k, 0.4)
 	for e: Array in [[-1.45, "cloth_cream", 20.0], [-0.72, "cloth_wine", -14.0], [1.42, "cloth_slate", -24.0]]:
-		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(e[2])) * Basis(Vector3.BACK, deg_to_rad(-68.0)), Vector3(x + 0.14, 0.74, e[0])))
+		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(e[2])) * Basis(Vector3.BACK, deg_to_rad(-76.0)), Vector3(x + 0.215, 0.735, e[0])))
 		J.cushion(tm, Vector3.ZERO, Vector3(0.36, 0.13, 0.38), e[1], seed_value + 615 + int(float(e[2])), 0.5)
 		tm.pop()
 	W.open_book(tm, Vector3(x - 0.05, 0.575, 0.55), 70.0, 0.9)
@@ -479,9 +544,11 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 		J.beam(tm, Vector3(1.28, y, -HZ + 0.19), Vector3(2.06, y, -HZ + 0.19), 0.24, 0.028, "wood", seed_value + 700 + int(y * 9.0), {"arris": 0.006, "up": Vector3.UP})
 		J.beam(tm, Vector3(1.28, y + 0.05, -HZ + 0.30), Vector3(2.06, y + 0.05, -HZ + 0.30), 0.03, 0.014, "timber_fresh", seed_value + 705 + int(y * 9.0), {"arris": 0.004, "up": Vector3.BACK})      # the fiddle that kept them there in a swell
 		for k in 4:
-			var p := Vector3(1.38 + k * 0.19, y + 0.015, -HZ + 0.17)
+			if k == 3 and y > 1.0:
+				continue
+			var p := Vector3(1.38 + k * (0.19 if y < 1.0 else 0.29), y + 0.015, -HZ + 0.17)
 			if y > 1.5:
-				W.jar(tm, p, "clay" if k % 2 else "stone_warm", r.randf_range(0.62, 0.82), k % 2 == 0)
+				W.jar(tm, p, "clay" if k % 2 else "stone_warm", r.randf_range(0.60, 0.74), k % 2 == 0)
 			elif y > 1.0:
 				tm.push(Transform3D(Basis(Vector3.RIGHT, 1.30), p + Vector3(0, 0.145, -0.055)))
 				J.turned(tm, Vector3.ZERO, [Vector2(0, 0), Vector2(0.07, 0), Vector2(0.10, 0.008), Vector2(0.135, 0.020), Vector2(0.134, 0.025), Vector2(0.10, 0.014), Vector2(0, 0.011)], 20, "clay" if k % 3 else "wood")

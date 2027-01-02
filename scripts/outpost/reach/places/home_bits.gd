@@ -1,0 +1,117 @@
+extends RefCounted
+## What the small homes outside the town share: panes of bottle glass, and a hearth of packed field stones.
+##   HomeBits.pane(room, tm, middle, out, size, mend)    (worker) notes a pane in `room`'s "panes"; HomeBits.glaze(root, panes) lays them (main)
+##   HomeBits.hearth(tm, at, back, top, seed)            a fireplace against a wall, its breast going up to whatever roof there is
+
+const Kit := preload("res://scripts/outpost/town/places/kit.gd")
+const J := Kit.J
+const Stones := Kit.Stones
+const W := preload("res://scripts/outpost/town/town_wares.gd")
+const CLAY := "wash_moss"      ## what the stones inside are bedded in
+const SOOT := "ancient_dark"
+
+static var _glass: ShaderMaterial
+
+
+static func pane(room: TownMesh, tm: TownMesh, mid: Vector3, out: Vector3, size: Vector2, mend := false) -> void:
+	if not room.has_meta("panes"):
+		room.set_meta("panes", [])
+	var side := Vector3.UP.cross(out).normalized()
+	room.get_meta("panes").append([tm.xf * Transform3D(Basis(side * size.x, Vector3.UP * size.y, out), mid), mend])
+
+
+static func glaze(root: Node3D, panes: Array) -> void:
+	if panes.is_empty():
+		return
+	if _glass == null:
+		_glass = ShaderMaterial.new()
+		_glass.shader = preload("res://art/shaders/home_pane.gdshader")
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = panes.size()
+	var mid: Vector3 = (panes[0][0] as Transform3D).origin
+	for k in panes.size():
+		var t: Transform3D = panes[k][0]
+		mm.set_instance_transform(k, Transform3D(t.basis, t.origin - mid))
+		mm.set_instance_custom_data(k, Color(fposmod(k * 0.618, 1.0), 1.0 if panes[k][1] else 0.0, 0, 0))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Panes"
+	mmi.multimesh = mm
+	mmi.material_override = _glass
+	mmi.position = mid
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 220.0
+	root.add_child(mmi)
+
+
+## at: on the floor, at the wall; it opens toward +Z. back(y) -> how far behind `at` the wall is up there (z, negative = behind),
+## top: how high the front of the breast goes before it meets the roof.
+static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	var keys := ["stone_cut", "ancient_cut", "stone_dark_cut", "stone_warm_cut", "ancient_cut", "stone_dark_cut"]
+	tm.push_at(at)
+	var deep := 0.60
+	# its floor: three flags, and the sooty bed the fire lies on
+	for e: Array in [[-0.52, 0.66], [0.10, 0.60], [0.62, 0.46]]:
+		Stones.block(tm, Vector3(e[0], 0.015, deep + 0.10), Vector3(e[1], 0.10, 0.52 + r.randfn(0, 0.02)), keys[r.randi() % 3], Vector3(0, r.randfn(0, 2), 0), 4, 0.08)
+	tm.box(Vector3(0, 0.03, 0.28), Vector3(0.92, 0.06, 0.62), SOOT, Vector3.ZERO, false)
+	# one course: stones side by side over the front, each running back into the wall, in clay
+	var course := func(x0: float, x1: float, y: float, high: float, z0: float, z1: float) -> void:
+		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.08, high + 0.01, z1 - z0 - 0.09), CLAY, Vector3.ZERO, false)
+		var x := x0
+		while x < x1 - 0.02:
+			var long := r.randf_range(0.20, 0.40)
+			if x1 - x - long < 0.15:
+				long = x1 - x
+			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), (z0 + z1) * 0.5 + r.randfn(0, 0.008)), Vector3(long - 0.012, high - 0.010, z1 - z0),
+				keys[r.randi() % keys.size()], Vector3(r.randfn(0, 1.0), r.randfn(0, 1.2), r.randfn(0, 0.9)), 4, 0.09)
+			x += long
+	var y := 0.0
+	while y < 0.98:      # the two cheeks
+		var high := minf(r.randf_range(0.15, 0.23), 0.99 - y)
+		if 0.99 - y - high < 0.08:
+			high = 0.99 - y
+		course.call(-0.78, -0.46, y, high, back.call(y), deep)
+		course.call(0.46, 0.78, y, high, back.call(y), deep)
+		y += high
+	# black behind the fire, and up into the flue
+	J.sheet(tm, 6, 5, SOOT, Vector3.BACK, Vector2(1, 1), func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.98, v * 1.25, 0.17 + 0.12 * v * v))
+	for s: float in [-1.0, 1.0]:
+		tm.box(Vector3(s * 0.462, 0.5, 0.24), Vector3(0.012, 1.0, 0.46), SOOT, Vector3.ZERO, false)
+	# one great stone over the opening, hung with a cloth against the smoke
+	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "stone_dark_cut", Vector3(0.6, 0, 0.5), 6, 0.06)
+	y = 1.23
+	var first := true
+	while y < top:
+		var high := r.randf_range(0.16, 0.24)
+		var w := lerpf(0.72, 0.47, smoothstep(1.2, minf(top, 2.5), y))
+		course.call(-w, w, y, high, back.call(y), deep - 0.03)
+		if first:      # the mantel: a hatch coaming, let in over the first course
+			J.beam(tm, Vector3(-0.90, y + high + 0.02, deep * 0.5 + 0.10), Vector3(0.90, y + high + 0.035, deep * 0.5 + 0.10), 0.46, 0.065, "timber_old", seed_value + 3, {"arris": 0.014, "up": Vector3.UP})
+			var on := y + high + 0.06
+			W.candle(tm, Vector3(-0.70, on, deep - 0.02), 0.13)
+			W.jar(tm, Vector3(0.66, on, deep - 0.04), "clay", 0.6)
+			W.tankard(tm, Vector3(0.44, on, deep + 0.01), 30.0)
+			tm.pot("jug", Vector3(-0.42, on, deep + 0.0), seed_value + 4, 0.34)
+			y += 0.06
+			first = false
+		y += high
+	# the fire: dogs, logs, embers, and a pot on its chain
+	for x: float in [-0.27, 0.27]:
+		tm.tube([Vector3(x, 0.06, 0.10), Vector3(x, 0.17, 0.14), Vector3(x, 0.17, 0.46), Vector3(x, 0.24, 0.52), Vector3(x, 0.40, 0.53)], [0.014, 0.014, 0.014, 0.016, 0.013], SOOT, 7)
+		tm.tube([Vector3(x, 0.17, 0.48), Vector3(x - 0.07, 0.06, 0.55)], [0.013, 0.013], SOOT, 6)
+		tm.tube([Vector3(x, 0.17, 0.48), Vector3(x + 0.07, 0.06, 0.55)], [0.013, 0.013], SOOT, 6)
+		tm.blob(Vector3(x, 0.41, 0.53), Vector3(0.026, 0.026, 0.026), SOOT, 8, 6)
+	for e: Array in [[0.16, 0.235, 0.065], [0.34, 0.23, 0.060], [0.25, 0.335, 0.052]]:
+		Kit.limb(tm, [Vector3(-0.38, float(e[1]) + r.randfn(0, 0.02), e[0]), Vector3(0, e[1], float(e[0]) + 0.01), Vector3(0.37, float(e[1]) + r.randfn(0, 0.02), float(e[0]) + r.randfn(0, 0.03))], e[2], float(e[2]) * 0.86, "log", seed_value + 10 + int(float(e[1]) * 100.0), 9, 0.12, 0.2)
+	for k in 26:
+		tm.blob(Vector3(r.randfn(0, 0.19), 0.075, r.randf_range(0.10, 0.46)), Vector3(r.randf_range(0.02, 0.045), 0.022, r.randf_range(0.02, 0.04)), "fire" if k % 4 == 0 else SOOT, 6, 4)
+	tm.flame(Vector3(0, 0.20, 0.26), 0.50, 0.52)
+	tm.flame(Vector3(-0.17, 0.17, 0.32), 0.34, 0.38)
+	tm.flame(Vector3(0.18, 0.17, 0.30), 0.36, 0.40)
+	tm.add_shape(TownMesh.box_shape(Vector3(1.6, 2.6, deep + 0.1)), Transform3D(Basis(), Vector3(0, 1.3, deep * 0.5)), "stone")
+	tm.pop()

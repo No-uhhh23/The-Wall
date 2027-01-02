@@ -18,17 +18,18 @@ const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Yard := preload("res://scripts/outpost/reach/places/yard_things.gd")
 const HullHome := preload("res://scripts/outpost/reach/places/hull_home.gd")
 const DeckHome := preload("res://scripts/outpost/reach/places/deck_home.gd")
+const HomeBits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 
 ## what grows on ReachPlaces.FIELDS[k], how it is set, and its fence: kind, metres off the field, where the gate is (FarmThings.round_field)
 const SOWN := [
-	["pennon", {"row": 0.62, "step": 0.44, "bald": 0.04}, "rib", 1.5, [1, -0.62, 2.9]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34}, "rib", 1.5, [1, -0.62, 2.9]],
 	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.10}, "rib", 1.6, [0, 0.55, 2.9]],
 	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.06}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.14}, "rib", 1.5, [0, 0.45, 2.8]],
-	["pennon", {"row": 0.62, "step": 0.44, "bald": 0.05}, "wattle", 1.2, [0, -0.30, 2.4]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
@@ -87,9 +88,9 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
 	for e: Array in _homes(k):
 		if e[3] == "hull":
-			HullHome.draw(tm, _rooms[k], h, e[0], e[1], e[2])
+			HullHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"porch": k == 3})
 		else:
-			for w: Array in DeckHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"afloat": e[3] == "afloat"}):
+			for w: Array in DeckHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"afloat": e[3] == "afloat", "loft": k == 2}):
 				_note(k, w[0], w[1])
 	tm.weather()
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
@@ -113,6 +114,8 @@ static func finish(root: Node3D, k: int) -> void:
 		_hang_hen_house(root)
 	var room: TownMesh = _rooms.get(k)
 	_rooms.erase(k)
+	if room:
+		HomeBits.glaze(root, room.get_meta("panes", []))
 	if room and not room.is_empty():
 		var inside := Node3D.new()
 		inside.name = "Inside"
@@ -144,12 +147,12 @@ static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: flo
 
 
 static func _stook(k: int, at: Vector3, h: Callable, r: RandomNumberGenerator) -> void:      # sheaves set up leaning on each other
-	var n := r.randi_range(5, 7)
+	var n := r.randi_range(4, 5)
 	var turn := r.randf() * 360.0
 	for q in n:
 		var a := deg_to_rad(turn + 360.0 * q / n)
 		var d := Vector3(cos(a), 0, sin(a))
-		var p := at + d * r.randf_range(0.30, 0.38)
+		var p := at + d * r.randf_range(0.34, 0.44)
 		p.y = float(h.call(p.x, p.z)) - 0.02
 		var lean := Basis(d.cross(Vector3.UP).normalized(), deg_to_rad(r.randf_range(13.0, 19.0)))
 		_note(k, "sheaf", Transform3D(lean * Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.92, 1.14)), p))
@@ -168,7 +171,7 @@ static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
 		_stook(0, _at(h, 0, p[0] + r.randfn(0, 0.2), p[1] + r.randfn(0, 0.2)), h, r)
 	Farm.cart(tm, _at(h, 0, -15.8, -14.4), 24.0, 4121, func(t: TownMesh, _r: RandomNumberGenerator) -> void:
 		for q in 7:
-			_note(0, "sheaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(-84.0 + 4.0 * (q % 3))) * Basis(Vector3.UP, q * 1.3), Vector3(-0.75 + 0.16 * (q % 2), 0.86 + 0.20 * (q / 4), -0.36 + 0.24 * (q % 4) + 0.10 * (q / 4)))), 9.0)
+			_note(0, "sheaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(-84.0 + 4.0 * (q % 3))) * Basis(Vector3.UP, q * 1.3), Vector3(-0.95 + 0.16 * (q % 2), 0.86 + 0.20 * (q / 4), -0.36 + 0.24 * (q % 4) + 0.10 * (q / 4)))), 9.0)
 	Farm.plough(tm, _at(h, 0, 4.0, -11.2), 200.0, 4130)
 	Farm.figurehead(tm, _at(h, 0, -14.0, 20.6), 168.0, 4140)
 	Farm.figurehead(tm, _at(h, 0, 24.6, 4.0), 250.0, 4141)
@@ -315,7 +318,11 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 	for e: Array in [[0.38, 0.60, 7], [0.70, 0.40, 6]]:
 		for q: int in e[2]:
 			for s: float in [-1.0, 1.0]:
-				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.5, 1.5, (q + 0.5) / e[2]) + r.randfn(0, 0.03), e[0] + 0.05, s * (float(e[1]) - 0.10)), 90.0 + r.randfn(0, 9), r.randf_range(0.50, 0.66), Vector2(s * 20.0 + r.randfn(0, 5), 0)))
+				var x := lerpf(-1.5, 1.5, (q + 0.5) / e[2]) + r.randfn(0, 0.03)
+				_note(3, "keel", tm.xf * _turned(Vector3(x, e[0] + 0.005, s * (float(e[1]) - 0.15)), 90.0 + r.randfn(0, 9), r.randf_range(0.50, 0.66), Vector2(s * 12.0 + r.randfn(0, 5), 0)))
+				for d: float in [-0.07, 0.07]:      # each is tied down over its keel
+					var z := s * (float(e[1]) - 0.16)
+					tm.tube([Vector3(x + d, e[0] - 0.05, z + 0.05), Vector3(x + d, e[0] + 0.05, z + 0.125), Vector3(x + d, e[0] + 0.155, z), Vector3(x + d, e[0] + 0.05, z - 0.125), Vector3(x + d, e[0] - 0.05, z - 0.05)], [0.006, 0.006, 0.006, 0.006, 0.006], "rope", 4)
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.95, 1.1)), Transform3D(Basis(), Vector3(0, 0.48, 0)), "timber")
 	tm.pop()
 	for q in 26:      # and a heap as they came
@@ -352,14 +359,13 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		for q in strakes:
 			var a0 := float(q) / strakes
 			var a1 := (q + 1.18) / strakes
-			var gone := 0.55 if (q == 4 and s > 0.0) else 1.0      # the sprung one ends short, its end standing off
+			var sprung := 1.0 if (q == 4 and s > 0.0) else 0.0      # one has sprung: its end stands off
 			for face: float in [1.0, -1.0]:
 				J.sheet(tm, 18, 2, "timber_old" if q % 3 else "timber_fresh", Vector3(0, -0.3, s) * face, Vector2(half * 2.0, 0.16), func(u: float, v: float) -> Vector3:
-					var t := lerpf(-1.0, 1.0, u * gone)
+					var t := lerpf(-1.0, 1.0, u)
 					var p: Vector3 = hull.call(lerpf(a0, minf(a1, 1.02), v), t)
 					var off := 0.020 * (1.0 - v) + (0.011 if face > 0.0 else -0.005)
-					if gone < 1.0:
-						off += 0.13 * smoothstep(0.72, 1.0, u)
+					off += sprung * 0.085 * smoothstep(0.80, 1.0, u)
 					return Vector3(p.x, p.y, s * (p.z + off)))
 	for s: float in [-1.0, 1.0]:      # gunwales
 		var rail := PackedVector3Array()

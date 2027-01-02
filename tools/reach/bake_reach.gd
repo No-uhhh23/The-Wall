@@ -164,9 +164,9 @@ func _paint(name: String) -> void:
 			for j in steps:
 				n += 1
 				var p := a.lerp(b, float(j) / steps) + Vector2(0.28 * sin(n * 0.9), 0.28 * sin(n * 1.3 + 1.0))
-				stamp.call(ReachPlaces.at(e[0]) + p, 0.62 + 0.22 * (n % 3), 0.42 + 0.12 * (n % 2))
+				stamp.call(ReachPlaces.at(e[0]) + p, 0.82 + 0.20 * (n % 3), 0.74 + 0.10 * (n % 2))
 		for q in 6:      # before a door or a gate many feet turn
-			stamp.call(ReachPlaces.at(e[0]) + (on[-1] as Vector2) + Vector2.from_angle(q * 2.4) * sqrt(float(q)) * 0.55, 0.9 + 0.2 * (q % 2), 0.5)
+			stamp.call(ReachPlaces.at(e[0]) + (on[-1] as Vector2) + Vector2.from_angle(q * 2.4) * sqrt(float(q)) * 0.55, 0.9 + 0.2 * (q % 2), 0.8)
 	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
 		var o := ReachFolk.spot(i).origin
 		if o.x * side > 0.0:

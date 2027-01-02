@@ -2,7 +2,7 @@ extends RefCounted
 ## What the east side of the outpost grows, between the old ships and the wind. Nobody has eaten any of it elsewhere:
 ##   liftgourd  seamed bladders full of light air; they would be gone by noon if each were not pegged down by a rope
 ##   sailleaf   one leaf as tall as a man on a mast and a yard, sheeted home like a sail (masts: FarmThings.masts)
-##   pennon     a grain whose ears are ribbons, all of them streaming downwind
+##   pennon     a stout reed that flies one flag over the other, like a signal hoist; the flags are what is eaten, steamed
 ##   keelroot   a ribbed root that breaks the soil like a small upturned boat, its ribs for leaves
 ## FarmCrops.meshes("pennon") -> [[near, far], ...], a few plants of each kind, for FarmThings.plant().
 ## Foot at the origin, +Y up, the row runs along Z. Vertex layout: art/shaders/farm_crops.gdshader.
@@ -14,11 +14,11 @@ const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
 	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
-	"pennon": [Color(0.88, 0.78, 0.50), Color(0.62, 0.38, 0.36)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
+	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.42, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
-	"pennon": {"mottle": 0.18, "translucency": 0.5, "translucency_color": Color(1.0, 0.80, 0.55), "supple": 2.6},
+	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
 
 const FROM := {"gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
@@ -270,7 +270,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			return
 		for k in 7:      # lacing along the yard
 			var p: Vector3 = at_.call((k + 0.5) / 7.0, 0.0)
-			cord([p + Vector3(0.01, -0.05, 0), p + Vector3(0.035, 0.045, 0.01), p + Vector3(-0.07, 0.075, 0.0), p + Vector3(-0.08, 0.0, -0.01), p + Vector3(0.0, -0.04, 0)], 0.0085, 0.0085, Color(0.60, 0.51, 0.36, 0.0), 4)
+			var hub := Vector3(0.040, (p.y - 0.045 + YARD[1] + 0.045) * 0.5, p.z)      # round the yard and through the leaf
+			var reach := Vector2(0.050, (YARD[1] + 0.045 - p.y + 0.045) * 0.5)
+			for turn in 2:
+				cord(range(11).map(func(i: int) -> Vector3: return hub + Vector3(cos(TAU * i / 10.0) * reach.x, sin(TAU * i / 10.0) * reach.y, 0.022 * turn + 0.022 * i / 10.0)), 0.0068, 0.0068, Color(0.56, 0.47, 0.33, 0.0), 4)
 		for s: float in [-1.0, 1.0]:      # and its two sheets, to a peg on either side
 			var clew: Vector3 = at_.call(0.5 + s * 0.46, 0.62)
 			cord([clew, clew.lerp(Vector3(0.20, 0.05, s * 0.72), 0.5) - Vector3(0, 0.02, 0), Vector3(0.20, 0.05, s * 0.72)], 0.008, 0.008, Color(0.56, 0.47, 0.33, 0.0), 4)
@@ -323,69 +326,99 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	# ------------------------------------------------------------ pennon
 
-	## Eight stalks or so, and from the bowed head of each two or three ribbons, which the shader lays down the wind.
-	func pennon(_kind: int) -> void:
+	const HEM := Color(0.72, 0.58, 0.34, 0.25)
+	const FLAG := Color(0.44, 0.44, 0.48, 0.95)
+	const REED := Color(0.36, 0.25, 0.27, 0.0)
+
+	## Two to four reeds, man-high, knotted like cane; from every knot of the upper half flies a flag, the widest in the middle.
+	func pennon(kind: int) -> void:
 		heart = Vector3(0, 0.1, 0)
-		var stalks := 4 if far else rng.randi_range(7, 9)
-		for k in (0 if far else 9):
-			_grass_blade(k, 0.07, rng.randf_range(0.35, 0.72), rng.randf_range(0.25, 0.7), 0.011)
-		for k in stalks:
+		var reeds: int = 2 if far else [3, 2, 4][kind]
+		for k in (0 if far else 7):      # strap leaves at the foot
+			var a := k * 2.4 + rng.randf() * 0.5
+			var s := rng.randf_range(0.24, 0.42)
+			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.06, _out(a, rng.randf_range(0.5, 1.4)), Vector3.UP, s, s * 0.22, _green(0.05).lerp(Color(0.30, 0.34, 0.30, 0.0), 0.5), 0.3, 0.4)
+		for k in reeds:
 			var a := k * 2.4 + rng.randf()
 			var d := Vector3(cos(a), 0, sin(a))
-			var o := d * 0.055 * sqrt(float(k)) * (1.7 if far else 1.0)
-			var h := rng.randf_range(0.86, 1.24)
-			var bow := rng.randf_range(0.05, 0.16)
-			var pts := [o - Vector3(0, 0.03, 0), o + d * bow * 0.35 + Vector3(0, h * 0.55, 0), o + d * bow + Vector3(0, h, 0)]
-			var low := Color(0.45, 0.43, 0.24, 0.0)
-			swing_by = func(p: Vector3) -> float: return 0.16 * p.y * p.y
+			var o := d * 0.085 * sqrt(float(k) + 0.3) * (1.3 if far else 1.0)
+			var h := rng.randf_range(0.95, 1.75) * (1.0 - 0.10 * k)
+			var bow := rng.randf_range(0.04, 0.20)
+			var at_ := func(t: float) -> Vector3: return o + d * bow * t * t + Vector3(0, h * t - 0.03, 0)
+			swing_by = func(p: Vector3) -> float: return 0.10 * p.y * p.y
 			if far:
-				var side := Vector3(-d.z, 0, d.x) * 0.011
-				for e: Array in [[pts[0] - side, low], [pts[0] + side, low], [pts[2], Color(0.66, 0.50, 0.32, 0.0)]]:
+				var side := Vector3(-d.z, 0, d.x) * 0.017
+				for e: Array in [[(at_.call(0.0) as Vector3) - side, REED], [(at_.call(0.0) as Vector3) + side, REED], [at_.call(1.0), REED.lerp(HEM, 0.5)]]:
 					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
 			else:
-				cord(pts, 0.0062, 0.0042, low.lerp(Color(0.66, 0.52, 0.32, 0.0), rng.randf() * 0.8), 3)
-			var tip: Vector3 = pts[2]
-			for b in (1 if far else rng.randi_range(2, 3)):
-				_ribbon(tip - Vector3(0, 0.05 * b, 0), rng.randf_range(0.34, 0.62) * (1.0 - 0.14 * b), rng.randf_range(0.0075, 0.0135) * (3.0 if far else 1.0), 0.16 * tip.y * tip.y)
+				cord([at_.call(0.0), at_.call(0.35), at_.call(0.7), at_.call(1.06)], 0.0125, 0.0045, REED, 5)
+			var flags: int = 3 if far else clampi(roundi(h * 4.0), 4, 6)
+			for b in flags:
+				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
+				var p: Vector3 = at_.call(t)
+				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.82, 1.12)
+				if not far:      # its knot
+					cord([p - Vector3(0, 0.016, 0), p + Vector3(0, 0.016, 0)], 0.019, 0.015, REED.lerp(HEM, 0.35), 5)
+				_flag(p, 0.42 * big, 0.062 * big * (1.35 if far else 1.0), 0.10 * p.y * p.y)
 		swing_by = Callable()
 
-	## A bound sheaf, standing on its feet.
+	## Cut and furled: the reeds bound in three places, their flags hanging limp round them like colours on a still day.
 	func sheaf(_kind: int) -> void:
-		heart = Vector3(0, 0.2, 0)
-		for k in (12 if far else 46):
+		heart = Vector3(0, 0.3, 0)
+		var many := 5 if far else 13
+		for k in many:
 			var a := k * 2.4 + rng.randf() * 0.4
-			var q := sqrt((k + 0.5) / (12.0 if far else 46.0))
+			var q := sqrt((k + 0.5) / many)
 			var d := Vector3(cos(a), 0, sin(a))
-			var h := rng.randf_range(0.82, 1.06) - 0.10 * q
-			var tip := d * (0.05 + 0.20 * q) + Vector3(0, h, 0)
-			var col := Color(0.52, 0.42, 0.24, 0.0).lerp(Color(0.70, 0.56, 0.33, 0.0), rng.randf())
+			var h := rng.randf_range(1.15, 1.48)
 			swing = 0.0
-			cord([d * 0.19 * q, d * 0.085 * q + Vector3(0, 0.44, 0), tip], 0.007 if not far else 0.014, 0.005, col, 3)
-			for b in (1 if far else 2):
-				_ribbon(tip - Vector3(0, 0.05 * b, 0), rng.randf_range(0.20, 0.42), rng.randf_range(0.0075, 0.013) * (2.4 if far else 1.0), 0.0)
-		for q in 4 if not far else 1:
-			cord(range(11).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 10.0) * 0.098, 0.42 + 0.02 * q + 0.008 * sin(i * 1.3), sin(TAU * i / 10.0) * 0.098)), 0.013, 0.013, Color(0.50, 0.40, 0.22, 0.0), 4)
+			cord([d * 0.13 * q, d * 0.055 * q + Vector3(0, 0.40, 0), d * 0.060 * q + Vector3(0, 0.95, 0), d * (0.03 + 0.15 * q) + Vector3(0, h, 0)], 0.0125 if not far else 0.02, 0.005, REED.lerp(HEM, rng.randf() * 0.35), 4 if not far else 3)
+			for b in (1 if far else 3):
+				var y := h - 0.05 - 0.17 * b
+				_limp(d * (0.03 + 0.14 * q) * smoothstep(0.85, 1.3, y) + d * 0.075 + Vector3(0, y, 0), a + rng.randfn(0, 0.3), rng.randf_range(0.26, 0.44), rng.randf_range(0.045, 0.07) * (1.7 if far else 1.0))
+		for y: float in [0.38, 0.92]:
+			for q in 3 if not far else 1:
+				cord(range(11).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 10.0) * 0.078, y + 0.021 * q + 0.008 * sin(i * 1.3), sin(TAU * i / 10.0) * 0.078)), 0.012, 0.012, Color(0.56, 0.47, 0.33, 0.0), 4)
 
-	func _ribbon(at: Vector3, long: float, wide: float, sway: float) -> void:
-		var parts := 3 if far else 6
-		var was_d := 0.012
+	## Laid downwind by the shader: wide where it is tied, drawn in, and forked at the fly.
+	func _flag(at: Vector3, long: float, wide: float, sway: float) -> void:
+		var parts := 2 if far else 5
 		var k0 := rng.randf_range(0.80, 1.12)
+		var half := func(t: float) -> float: return wide * (0.55 + 0.75 * sin(PI * minf(t * 0.62 + 0.16, 1.0)))
 		for j in parts:
 			var t0 := float(j) / parts
 			var t1 := (j + 1.0) / parts
-			var w0 := wide * (0.45 + 0.75 * sin(PI * minf(t0 * 0.8 + 0.18, 1.0)))
-			var w1 := wide * (0.45 + 0.75 * sin(PI * minf(t1 * 0.8 + 0.18, 1.0))) * (0.15 if j == parts - 1 else 1.0)
-			var d1 := maxf(t1 * long, 0.013)
-			var c0 := shade(Color(0.80, 0.62, 0.48, 0.9).lerp(Color(0.98, 0.84, 0.56, 0.45), t0 * t0), k0)
-			var c1 := shade(Color(0.80, 0.62, 0.48, 0.9).lerp(Color(0.98, 0.84, 0.56, 0.45), t1 * t1), k0)
-			for e: Array in [[w0, was_d, c0], [-w0, was_d, c0], [-w1, d1, c1], [w0, was_d, c0], [-w1, d1, c1], [w1, d1, c1]]:
-				_settle()
-				v.append(at + Vector3(0, e[0], 0))
-				n.append(Vector3.UP)
-				c.append(e[2])
-				uv.append(Vector2(0.0, 0.0))
-				uv2.append(Vector2(sway, e[1]))
-			was_d = d1
+			for s: float in [-1.0, 1.0]:      # two halves along a pale rib, so that it can fork
+				var w0: float = half.call(t0) * s
+				var w1: float = half.call(t1) * s
+				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
+				var fly := 0.16 * long if j == parts - 1 else 0.0
+				var rib0 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t0), k0)
+				var rib1 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t1), k0)
+				var hem0 := shade(FLAG.lerp(Color(0.30, 0.25, 0.36, 0.9), 0.25 + 0.5 * t0), k0)
+				var hem1 := shade(FLAG.lerp(HEM, 0.75 if j == parts - 1 else 0.12), k0)
+				var a := [0.0, maxf(t0 * long, 0.012), rib0]
+				var b := [w0, maxf(t0 * long, 0.012), hem0]
+				var c_ := [w1, t1 * long + fly, hem1]
+				var e_ := [in1, t1 * long - fly * 0.6, rib1]
+				for e: Array in [a, b, c_, a, c_, e_]:
+					_settle()
+					v.append(at + Vector3(0, e[0], 0))
+					n.append(Vector3.UP)
+					c.append(e[2])
+					uv.append(Vector2(0.0, 0.0))
+					uv2.append(Vector2(sway, e[1]))
+
+	## The same with no wind in it: down the sheaf, folded a little along its rib.
+	func _limp(at: Vector3, a: float, long: float, wide: float) -> void:
+		var k0 := rng.randf_range(0.90, 1.22)
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x)
+		skin(2, 2 if far else 4, func(u: float, w: float) -> Vector3:
+			var s := u * 2.0 - 1.0
+			return at + side * s * wide * (0.35 + 0.8 * sin(PI * (0.12 + 0.72 * w))) * (1.0 - 0.3 * w) + out * (0.035 * (1.0 - absf(s)) + 0.03 * sin(w * 5.0 + a)) - Vector3(0, w * long * (1.0 + 0.12 * absf(s)), 0),
+			func(u: float, w: float) -> Color: return shade(FLAG.lerp(HEM, 0.5 * (1.0 - absf(u * 2.0 - 1.0)) * (1.0 - w) + 0.6 * smoothstep(0.85, 1.0, w)), k0),
+			0.5, at - out * 0.4 - Vector3(0, long * 0.5, 0))
 
 	# ------------------------------------------------------------ keelroot
 

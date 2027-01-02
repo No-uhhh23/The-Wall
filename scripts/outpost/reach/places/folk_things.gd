@@ -44,8 +44,10 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 		"sew":
 			W.basket(tm, by.call(0.9, 0.3), "cloth", r, 1.2)
 			for k in 3:
-				var a: Vector3 = by.call(1.7, -0.3 + k * 0.38) + Vector3(0, 0.15, 0)
-				tm.tube([a, a + spot.basis.x * hand * 1.1], [0.15, 0.15], ["cloth_rust", "cloth_cream", "cloth_slate"][k], 12)
+				var a: Vector3 = by.call(2.2, -0.3 + k * 0.33) + Vector3(0, 0.02, 0)      # bolts on their cores, the loose ends trailing
+				tm.push(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y + r.randfn(0, 0.09)).scaled(Vector3(1.35, 1.75, 1.75)), a))
+				W.cloth_roll(tm, Vector3.ZERO, 0.0, ["cloth_rust", "cloth_cream", "cloth_slate"][k], r.randf_range(0.66, 0.86))
+				tm.pop()
 			F.stool(tm, by.call(0.5, 1.2))
 		"stir":
 			F.crate(tm, by.call(1.5, 0.4), 0.6, 20.0)
@@ -53,7 +55,7 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 			W.sack(tm, by.call(1.9, 1.1), 40.0)
 		"reach":
 			for k in 5:
-				W.sack(tm, by.call(1.1 + 0.55 * (k % 3), 0.2 + 0.5 * (k / 3)), k * 47.0)
+				W.sack(tm, by.call(1.1 + 0.55 * (k % 3) + r.randfn(0, 0.05), 0.2 + 0.5 * (k / 3)), k * 47.0, "sackcloth", r.randf_range(0.78, 1.12), k == 1)
 		"sweep":
 			W.basket(tm, by.call(1.2, 0.9), "herbs", r, 1.3)
 			var heap: Vector3 = by.call(-0.9, -0.9)
@@ -79,6 +81,13 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 					var a: Vector3 = by.call(-0.8 + 0.8 * k, -0.95) + Vector3(0, 0.1, 0)
 					tm.tube([a - spot.basis.x * 0.6, a, a + spot.basis.x * 0.6], [0.11, 0.07, 0.15], "straw", 8)
 				W.bucket(tm, by.call(1.3, 0.8))
+				return
+			if post[4] == "A Flag-cutter":
+				for k in 11:      # reeds stripped of their flags
+					var a: Vector3 = by.call(r.randf_range(-0.7, 0.5), -0.85 + 0.055 * k) + Vector3(0, 0.03 + 0.03 * (k % 3), 0)
+					var d: Vector3 = spot.basis.x.rotated(Vector3.UP, r.randfn(0, 0.12)) * 0.7
+					tm.tube([a - d, a + Vector3(0, 0.02, 0), a + d], [0.014, 0.012, 0.006], "timber_old", 5)
+				W.basket(tm, by.call(1.1, 0.5), "cloth", r, 1.1)
 				return
 			if post[4] == "A Sailmaker":
 				W.basket(tm, by.call(0.9, 0.1), "cloth", r, 1.1)

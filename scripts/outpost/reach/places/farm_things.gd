@@ -157,7 +157,10 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 			var w := _in(plot, p)
 			var s := lerpf(size.x, size.y, r.randf()) * (1.0 + 0.35 * grown)
 			var yaw: float = plot.yaw + (r.randf() * TAU if turn >= 360.0 else deg_to_rad(r.randfn(0, turn)))
-			out.append(Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.035), yaw, r.randfn(0, 0.035))).scaled(Vector3(s, s * r.randf_range(0.92, 1.10), s)),
+			var laid := Vector2.ZERO      # where the wind has pushed a patch of them over
+			if plot.has("laid"):
+				laid = Vector2(noise.get_noise_2d(x * 1.7 - 90.0, at_z * 1.7), noise.get_noise_2d(x * 1.7, at_z * 1.7 + 170.0)) * float(plot.laid)
+			out.append(Transform3D((Basis.from_euler(Vector3(r.randfn(0, 0.035) + laid.x, 0, r.randfn(0, 0.035) + laid.y)) * Basis(Vector3.UP, yaw)).scaled(Vector3(s, s * r.randf_range(0.92, 1.10), s)),
 				Vector3(w.x, h.call(w.x, w.y) + _furrow(plot, p, noise).x - 0.035, w.y)))
 	return out
 
@@ -618,7 +621,7 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 ## An anchor, most of it in the ground: what holds down whatever is lighter than it should be. `up`: how far its shank stands out.
 static func anchor(tm: TownMesh, at: Vector3, yaw: float, s: float, seed_value: int) -> Vector3:
 	var r := J.dice(seed_value)
-	tm.push_at(at + Vector3(0, 0.16 * s, 0), yaw, Vector3(r.randfn(0, 4.0), 0, 38.0))
+	tm.push_at(at + Vector3(0, 0.33 * s, 0), yaw, Vector3(r.randfn(0, 4.0), 0, 38.0))
 	var ring := Vector3(0, 1.10 * s, 0)
 	tm.tube([Vector3(0, -0.5 * s, 0), Vector3(0, 0.3 * s, 0), Vector3(0, 1.02 * s, 0)], [0.062 * s, 0.050 * s, 0.040 * s], "iron", 8)
 	for side: float in [-1.0, 1.0]:      # one arm in the earth, the other's fluke above it

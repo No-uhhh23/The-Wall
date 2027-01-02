@@ -3,6 +3,7 @@ extends RefCounted
 ## a strake had gone, and the door in what was her stern. Whoever lives here owns little, and every bit of it was made to last.
 ##   HullHome.draw(tm, room, h, at: Vector2, yaw in degrees, seed)      (worker)   the door looks along the home's own -X;
 ##                                                                          room: a mesh of its own for what is inside, seen from near by only
+## how: {"porch": true}: half her boat is the roof over the door, and a stump of a mast stands on her with a rag for the wind.
 ##   HullHome.finish(root, h, at, yaw, seed)                      (main)     its fire light, lamp, smoke
 ## Weather (tm.weather()) is switched on and off here: the outside is old, what stands inside is kept with care.
 
@@ -13,6 +14,7 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Farm := preload("res://scripts/outpost/reach/places/farm_things.gd")
+const Bits := preload("res://scripts/outpost/reach/places/home_bits.gd")
 
 const BACK := -4.1         ## her stern, where the door is
 const FRONT := 5.0         ## her stem
@@ -53,18 +55,20 @@ static func under(x: float, z: float) -> float:
 	return _rail(t) + (_ridge(t) - _rail(t)) * pow(sin(q), 1.10)
 
 
-static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
+static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int, how := {}) -> void:
 	var o := Kit.on(h, at.x, at.y)
+	room.push_at(o, yaw)
 	tm.push_at(o, yaw)
 	tm.weather()
 	_walls(tm, seed_value)
 	_ship(tm, seed_value)
-	_stern(tm, seed_value)
+	_stern(tm, room, seed_value, how.get("porch", false))
 	_chimney(tm, seed_value)
+	if how.get("porch", false):
+		_porch(tm, seed_value)
 	_about(tm, seed_value)
 	tm.weather(false)
 	tm.pop()
-	room.push_at(o, yaw)
 	_inside(room, seed_value)
 	room.pop()
 
@@ -104,6 +108,14 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(size * 1.02, tall * r.randf_range(0.95, 1.07), r.randf_range(0.50, 0.60)), key,
 					Vector3(r.randfn(0, 2.5), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.14)
 			y += high
+		J.sheet(tm, 30, 4, Bits.CLAY, Vector3(0, 0, -s), Vector2(9.0, 1.4), func(u: float, v: float) -> Vector3:      # within, the stones lie in clay up to their faces; it closes the top of the wall too
+			var t := lerpf(-1.0, 0.97, u)
+			var p := _hull(0.0, t)
+			var top := _rail(t) - 0.03
+			if v > 0.76:
+				return Vector3(p.x, top, maxf(p.z - 0.04, 0.0) * s)
+			var up := lerpf(-0.1, top, v / 0.75)
+			return Vector3(p.x, up, maxf(p.z - lerpf(0.295, 0.385, clampf(up, 0.0, 1.2) / 1.2) + 0.010 * sin(u * 91.0 + v * 9.0), 0.0) * s), true)
 		var core := []      # no light through its joints
 		for q in 21:
 			var p := _hull(0.0, lerpf(-1.0, 1.0, q / 20.0))
@@ -207,7 +219,7 @@ static func _ship(tm: TownMesh, seed_value: int) -> void:
 
 
 ## The stern: her transom boards, the door in the middle, a pane on either side of it, and her name board over it, worn blank.
-static func _stern(tm: TownMesh, seed_value: int) -> void:
+static func _stern(tm: TownMesh, room: TownMesh, seed_value: int, porch: bool) -> void:
 	var r := J.dice(seed_value + 3)
 	var x := BACK + 0.06
 	var half := WIDE * _full(-1.0)
@@ -232,6 +244,19 @@ static func _stern(tm: TownMesh, seed_value: int) -> void:
 				if deep > 0.0 and (absf(z2) > half - 0.06 or (float(e[0]) < 0.0 and az < DOOR + w)):
 					continue
 				J.beam(tm, Vector3(x + deep, e[0], z2), Vector3(x + deep + r.randfn(0, 0.004), minf(e[1], under(BACK + 0.02, absf(z2) + w * 0.5) - 0.03), z2 + r.randfn(0, 0.004)), w * 1.01, 0.045, mat, seed_value + 200 + k + int(deep * 900.0), {"arris": 0.008, "up": Vector3.RIGHT})
+	var slip := -half + 0.03
+	while slip < half - 0.03:      # tarred felt between the two skins
+		var az := absf(slip)
+		var top := under(BACK + 0.02, az + 0.025) - 0.03
+		var spans := [[-0.1, top]]
+		if az < DOOR + 0.04:
+			spans = [[LINTEL, top]]
+		elif az > float(pane[0]) and az < float(pane[1]):
+			spans = [[-0.1, pane[2]], [pane[3], top]]
+		for e: Array in spans:
+			if float(e[1]) > float(e[0]) + 0.02:
+				tm.box(Vector3(x + 0.028, (float(e[0]) + float(e[1])) * 0.5, slip), Vector3(0.006, float(e[1]) - float(e[0]), 0.052), "wood_dark", Vector3.ZERO, false)
+		slip += 0.05
 	for s: float in [-1.0, 1.0]:      # the fashion piece: one bent timber round her stern, which the strakes end on
 		var line := PackedVector3Array()
 		for k in 15:
@@ -253,16 +278,20 @@ static func _stern(tm: TownMesh, seed_value: int) -> void:
 		J.beam(tm, Vector3(x - 0.02, my, z0 * s), Vector3(x - 0.02, my, z1 * s), 0.032, 0.05, "timber_fresh", seed_value + 256, {"arris": 0.005, "up": Vector3.RIGHT})
 		for k in 4:
 			var c := Vector3(x - 0.015, lerpf(pane[2], pane[3], 0.25 + 0.5 * (k / 2)), lerpf(z0, z1, 0.25 + 0.5 * (k % 2)) * s)
-			tm.box(c, Vector3(0.012, 0.26, 0.25), "window" if k != seed_value % 4 else "parchment", Vector3.ZERO, false)
+			Bits.pane(room, tm, c, Vector3.LEFT, Vector2(0.25, 0.27), k == seed_value % 4)
+		for e: Array in [[z1 + 0.115, 0.16], [z0 - 0.085, 0.10]]:      # boards beside it, in and out: no light past the frame
+			for off: float in [-0.012, 0.105]:
+				J.beam(tm, Vector3(x + off, float(pane[2]) - 0.07, float(e[0]) * s), Vector3(x + off, float(pane[3]) + 0.07, float(e[0]) * s), e[1], 0.03, "timber_old", seed_value + 263 + int(float(e[0]) * 9.0), {"arris": 0.006, "up": Vector3.RIGHT})
 		J.beam(tm, Vector3(x - 0.10, float(pane[2]) - 0.05, z0 * s - 0.08 * s), Vector3(x - 0.10, float(pane[2]) - 0.05, z1 * s + 0.08 * s), 0.17, 0.04, "timber_old", seed_value + 258, {"arris": 0.008, "up": Vector3.UP})
 		for k in 3:      # something growing on the sill
 			tm.pot(["planter", "jug", "bowl"][k], Vector3(x - 0.11, float(pane[2]) - 0.03, lerpf(z0, z1, 0.14 + 0.36 * k) * s), seed_value + 260 + k + int(s) * 3, 0.36)
 	J.beam(tm, Vector3(x - 0.05, LINTEL + 0.10, -DOOR - 0.34), Vector3(x - 0.05, LINTEL + 0.10, DOOR + 0.34), 0.20, 0.22, "timber_old", seed_value + 245, {"arris": 0.025, "up": Vector3.RIGHT})
-	# her name board, cut letters gone under the knife of the weather
-	J.beam(tm, Vector3(x - 0.07, LINTEL + 0.48, -0.86), Vector3(x - 0.07, LINTEL + 0.52, 0.86), 0.25, 0.045, "paint_ochre", seed_value + 246, {"arris": 0.012, "up": Vector3.RIGHT})
-	for s: float in [-1.0, 1.0]:      # scrolled ends
-		for k in 3:
-			W._hoop(tm, Vector3(x - 0.10, LINTEL + 0.50, s * (0.72 - k * 0.07)), 0.055 - k * 0.012, 0.012, "timber_old", 12)
+	if not porch:
+		# her name board, cut letters gone under the knife of the weather
+		J.beam(tm, Vector3(x - 0.07, LINTEL + 0.48, -0.86), Vector3(x - 0.07, LINTEL + 0.52, 0.86), 0.25, 0.045, "paint_ochre", seed_value + 246, {"arris": 0.012, "up": Vector3.RIGHT})
+		for s: float in [-1.0, 1.0]:      # scrolled ends
+			for k in 3:
+				W._hoop(tm, Vector3(x - 0.10, LINTEL + 0.50, s * (0.72 - k * 0.07)), 0.055 - k * 0.012, 0.012, "timber_old", 12)
 	# the door itself stands open against the boards: planks, two bars, straps, a worn rope for a handle
 	tm.push_at(Vector3(x - 0.10, FLOOR, DOOR + 0.02), -16.0 + r.randfn(0, 3.0))
 	for k in 5:
@@ -281,13 +310,64 @@ static func _stern(tm: TownMesh, seed_value: int) -> void:
 		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [0.0, -0.06, -0.09][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "stone_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
 
 
+## Half of her boat, keel up, on two oars before the door; on her own keel the stump of a mast and a rag that tells the wind.
+static func _porch(tm: TownMesh, seed_value: int) -> void:
+	var out := 1.75
+	var y0 := LINTEL + 0.24
+	var boat := func(a: float, t: float) -> Vector3:      # a 0 gunwale .. 1 keel, t 0 at the wall .. 1 her stem
+		var full := pow(maxf(1.0 - pow(t, 2.3), 0.0), 0.62)
+		var q := a * PI * 0.5
+		return Vector3(BACK + 0.10 - t * out - 0.10 * t * (1.0 - a), y0 + 0.10 * t * t + (0.60 - 0.22 * pow(t, 3.0)) * pow(sin(q), 1.05) * lerpf(1.0, 0.72, t * t), 0.96 * full * pow(maxf(cos(q), 0.0), 0.72))
+	for s: float in [-1.0, 1.0]:
+		for q in 6:
+			var mat: String = ["paint_ochre", "timber_old", "timber_fresh", "timber_old", "timber_old", "timber_fresh"][q]
+			J.sheet(tm, 12, 2, mat, Vector3(0, 0.6, s), Vector2(1.9, 0.2), func(u: float, v: float) -> Vector3:
+				var p: Vector3 = boat.call(minf((q + v * 1.15) / 6.0, 1.0), u)
+				return Vector3(p.x, p.y + 0.024 * (1.0 - v), (p.z + 0.020 * (1.0 - v)) * s), true)
+		var rail := PackedVector3Array()
+		for k in 13:
+			var p: Vector3 = boat.call(0.0, k / 12.0)
+			rail.append(Vector3(p.x, p.y - 0.01, p.z * s))
+		J.sweep(tm, rail, 0.07, 0.06, "timber_old", seed_value + 360 + int(s), {"arris": 0.010})
+		Farm.oar(tm, Vector3(BACK - 1.22, 0.0, s * 0.98), Vector3(BACK - 1.10, y0 + 0.08, s * 0.68), seed_value + 364 + int(s), Vector3.BACK, "paint_red" if s > 0.0 else "")
+		W._bound(tm, Vector3(BACK - 1.10, y0 + 0.01, s * 0.69), 0.05, 4, "rope", 0.011)
+	for t: float in [0.12, 0.42, 0.70]:
+		var rib := PackedVector3Array()
+		for k in 15:
+			var a := k / 7.0 - 1.0
+			var p: Vector3 = boat.call(1.0 - absf(a), t)
+			rib.append(Vector3(p.x, p.y - 0.028, signf(a) * maxf(p.z - 0.02, 0.0)))
+		J.sweep(tm, rib, 0.045, 0.034, "timber_old", seed_value + 368 + int(t * 10.0), {"arris": 0.008, "up": Vector3.RIGHT})
+	var spine := PackedVector3Array()
+	for k in 9:
+		spine.append((boat.call(1.0, k / 8.0) as Vector3) + Vector3(0, 0.035, 0))
+	spine.append(Vector3(BACK + 0.06 - out - 0.13, y0 - 0.06, 0))
+	J.sweep(tm, spine, 0.07, 0.10, "timber_old", seed_value + 372, {"arris": 0.014})
+	tm.add_shape(TownMesh.box_shape(Vector3(1.6, 0.5, 1.7)), Transform3D(Basis(), Vector3(BACK - 0.75, y0 + 0.40, 0)), "timber")
+	F.lantern(tm, Vector3(BACK - 1.05, y0 - 0.06, 0), "lantern", 0.62)
+	Kit.rope(tm, Vector3(BACK - 1.05, y0 + 0.42, 0), Vector3(BACK - 1.05, y0 + 0.20, 0), 0.0, 0.008, "rope", 2)
+	# the mast
+	var foot := Vector3(1.9, _ridge((1.9 - BACK) / (FRONT - BACK) * 2.0 - 1.0) - 0.2, 0)
+	var top := foot + Vector3(-0.10, 2.9, 0.05)
+	Kit.limb(tm, [foot, foot + Vector3(0, 1.5, 0), top], 0.085, 0.045, "timber_old", seed_value + 380, 10, 0.06, 0.1)
+	for k in 4:
+		tm.box(foot + Vector3(0, 0.30 + 0.10 * (k % 2), 0).rotated(Vector3.UP, 0) + Vector3(cos(k * PI * 0.5), 0, sin(k * PI * 0.5)) * 0.11, Vector3(0.10, 0.24, 0.07), "timber_old", Vector3(0, -k * 90.0, 8), false)
+	for e: Array in [[-1.9, 1.0], [-1.9, -1.0], [4.0, 1.0], [4.0, -1.0]]:
+		var p := _hull(0.25, (float(e[0]) - BACK) / (FRONT - BACK) * 2.0 - 1.0)
+		Kit.rope(tm, top - Vector3(0, 0.25, 0), Vector3(p.x, p.y + 0.05, (p.z + 0.03) * float(e[1])), 0.06, 0.012, "rope", 8)
+	W._bound(tm, top - Vector3(0, 0.25, 0), 0.055, 5, "rope", 0.012)
+	J.cloth(tm, 14, 5, "cloth_rust", 1, Vector2(1.15, 0.36), func(u: float, v: float) -> Vector3:
+		return top + Vector3(-0.03, -0.08, 0) + Vector3(-0.35 * u, 0, 1.06 * u) + Vector3(0.10 * sin(u * 8.0), -0.22 * u * u + 0.04 * sin(u * 6.0 + 1.0) - v * 0.34 * (1.0 - 0.55 * u), 0), "rtb", 3.0)
+
+
 static func _chimney(tm: TownMesh, seed_value: int) -> void:
 	var r := J.dice(seed_value + 4)
 	var c := Vector2(HEARTH.x, HEARTH.y + 0.20)
-	var y := under(c.x, c.y + 0.3) - 0.55
+	var y := under(c.x, absf(c.y) + 0.44) - 0.16
 	while y < 4.35:
 		var high := r.randf_range(0.17, 0.26)
 		var s := lerpf(1.08, 0.86, smoothstep(2.4, 4.3, y))
+		tm.box(Vector3(c.x, y + high * 0.5, c.y), Vector3(1.02 * s, high + 0.02, 0.70 * s), "stone_smoked", Vector3.ZERO, false)      # bedded in clay and soot
 		for e: Array in [[-0.27, 0.19, 0.52], [0.27, 0.19, 0.52], [-0.27, -0.19, 0.5], [0.27, -0.19, 0.5]]:
 			var shift := (0.10 if int(y * 7.0) % 2 else -0.10)
 			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["stone_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
@@ -358,7 +438,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 		var cut := lerpf(x0, x1, r.randf_range(0.3, 0.7))
 		for e: Vector2 in [Vector2(x0, cut - 0.004), Vector2(cut + 0.004, x1)]:
 			if e.y - e.x > 0.1:
-				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, "wood" if r.randf() < 0.7 else "timber_fresh", seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
+				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["wood", "timber_old", "wood", "wood_dark", "timber_old", "timber_fresh"][r.randi() % 6], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
 	tm.add_shape(TownMesh.box_shape(Vector3(FRONT - BACK - 0.5, 0.3, 3.9)), Transform3D(Basis(), Vector3((FRONT + BACK) * 0.5 - 0.2, FLOOR - 0.15, 0)), "wood")
 	# her planking, seen from the bed
 	for s: float in [-1.0, 1.0]:
@@ -368,6 +448,9 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 			J.sheet(tm, 22, 2, mat, Vector3(0, -0.5, -s), Vector2(8.8, 0.3), func(u: float, v: float) -> Vector3:
 				var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, u))
 				return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s))
+		J.sheet(tm, 30, 9, "ancient_dark", Vector3(0, -0.5, -s), Vector2(8.8, 3.0), func(u: float, v: float) -> Vector3:      # tar between her two skins: no daylight at the seams
+			var p := _hull(clampf(v * 1.02 - 0.01, 0.0, 1.0), lerpf(-1.0, 1.0, u))
+			return Vector3(p.x, p.y - 0.022, maxf(p.z - 0.022, 0.0) * s), true)
 	# her ribs, and the keelson over one's head
 	for k in 11:
 		var t := -0.90 + k * 0.165
@@ -384,13 +467,11 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 			var p := _hull(0.36, lerpf(-0.95, 0.62, k / 12.0))
 			line.append(Vector3(p.x, p.y - 0.14, (p.z - 0.20) * s))
 		J.sweep(tm, line, 0.07, 0.13, "timber_old", seed_value + 475 + int(s), {"arris": 0.012, "up": Vector3.UP})
-	var was: Variant = tm.get_meta("trade") if tm.has_meta("trade") else null
-	tm.set_meta("trade", "inn")      # the hearth of field stones
-	F.fireplace(tm, Vector3(HEARTH.x, FLOOR, HEARTH.y + 0.02), 0.0, 1.62)
-	if was == null:
-		tm.remove_meta("trade")
-	else:
-		tm.set_meta("trade", was)
+	Bits.hearth(tm, Vector3(HEARTH.x, FLOOR, HEARTH.y + 0.02), func(y: float) -> float:      # its stones run back to her planking
+		var z := 2.2
+		while z > 1.5 and under(HEARTH.x, z) < y + FLOOR + 0.26:
+			z -= 0.03
+		return -(z - 0.10) - HEARTH.y if y + FLOOR > 0.95 else -0.14, under(HEARTH.x, 1.42) - FLOOR - 0.02, seed_value + 480)
 	_bed(tm, seed_value, r)
 	_table(tm, seed_value, r)
 	_store(tm, seed_value, r)
