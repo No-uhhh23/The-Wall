@@ -478,13 +478,14 @@ def rider_dress(P, I, top):
             for e in ((1, 0), (0, 1), (-1, 0), (0, -1)): V.append(at + out * [1, 1, 1.2] * (.094 + .040 * t * t) + np.array([0, t * tall, 0]) + (side * e[0] * .019 + out * e[1] * .009) * (1 - t) ** .8)
         J = [q for r in range(5) for e in range(4) for q in ((r * 4 + e, r * 4 + e + 4, r * 4 + (e + 1) % 4), (r * 4 + (e + 1) % 4, r * 4 + e + 4, r * 4 + (e + 1) % 4 + 4))]
         parts.append((np.array(V), np.array(J)))
-    U, T = np.meshgrid(np.linspace(-1, 1, 70), np.linspace(0, 1, 90)); u, t = U.ravel(), T.ravel()      # the cloak
+    n = 170; U, T = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, 80)); u = U.ravel()      # the cloak, in tongues of different length with deep tears between them
+    tear = np.array([-1.04, -.71, -.47, -.12, .13, .52, .74, 1.04]); reach = np.array([.66, .93, .74, 1., .80, .97, .70]); deep = np.array([0, .30, .17, .42, .22, .36, .20, 0])
+    k = np.clip(np.searchsorted(tear, u) - 1, 0, 6); f = (u - tear[k]) / (tear[k + 1] - tear[k]); edge = np.where(f < .5, deep[k], deep[k + 1])
+    long = reach[k] - edge * (1 - np.sin(np.pi * np.clip(f, 0, 1)) ** .55) - .035 * np.abs(np.sin(u * 41)); t = T.ravel() * long
     root = top + [-.06, -.15, .02]; wide = .10 + .24 * t ** .8
     fold = np.sin(u * 9 + t * 3.5) * .030 * t ** .5 + np.sin(u * 17 - t * 5 + 1) * .011 * t ** .5
     X = root[0] - t * .72 - .05 * np.sin(t * 7); Y = root[1] + .05 * np.sin(t * 6.5) - .16 * t + u * wide * .78 + fold * .3; Z = root[2] + .04 + t * .22 + fold + u * wide * .35
-    long = 1 - .34 * np.abs(np.sin(u * 7.3 + 1.1)) * (.5 + .5 * np.sin(u * 23)) - .22 * np.abs(u) ** 3
-    hole = ss(.55, .9, t) * (np.sin(u * 13 + t * 9) * np.sin(t * 21 - u * 4) > .55)
-    V = np.stack([X, Y, Z], -1); n = 70; q = (np.arange(89)[:, None] * n + np.arange(69)).ravel(); q = q[(t[q] < long[q]) & ~(hole[q] > .5)]
+    V = np.stack([X, Y, Z], -1); q = (np.arange(79)[:, None] * n + np.arange(n - 1)).ravel()
     J = np.concatenate([np.stack([q, q + n, q + 1], -1), np.stack([q + 1, q + n, q + n + 1], -1)]); m = len(V)
     parts.append(tidy(np.concatenate([V, V + [.004, .004, -.010]]), np.concatenate([J, J[:, ::-1] + m])))
     return done(*join(*parts))

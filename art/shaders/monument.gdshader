@@ -348,6 +348,20 @@ void fragment() {
 		float fire_ = 0.78 + 0.22 * sin(TIME * 2.1 + up_ * 9.0) * sin(TIME * 0.83);
 		hot = mix(hot, (smoothstep(0.004, -0.004, row) * 1.2 + 0.26 * exp(-max(row, 0.0) * 42.0)) * fire_ * bars, in_helm * molten);
 		ALBEDO *= 1.0 - hot;
+		if (up_ > 0.014 && v_m.z > -0.79) {      // he himself is old bronze: bright where the wind has rubbed it, green where the rain runs, black in the folds
+			float rubbed = smoothstep(0.48, 0.86, cav + 0.16 * (fine - 0.5));
+			vec3 bronze = mix(vec3(0.050, 0.034, 0.026), mix(vec3(0.19, 0.125, 0.075), vec3(0.50, 0.345, 0.19), rubbed * rubbed), smoothstep(0.12, 0.62, cav));
+			float drip = smoothstep(0.50, 0.68, sn_noise(vec2((v_m.x + v_m.z * 0.8) * 46.0, up_ * 5.5)) * 0.62 + sn_noise(vec2((v_m.x - v_m.z) * 14.0, up_ * 11.0)) * 0.38) * (1.0 - 0.75 * rubbed);
+			bronze = mix(bronze, vec3(0.085, 0.185, 0.160) * (0.6 + 0.8 * fine), drip * 0.72);
+			bronze = mix(bronze, mix(vec3(0.045, 0.040, 0.042), vec3(0.47, 0.41, 0.36), smoothstep(0.42, 0.80, cav)), in_helm * 0.85);      // his helmet is bare steel
+			ALBEDO = mix(ALBEDO, bronze * (0.82 + 0.36 * mid), 0.88) * (1.0 - hot);
+			ROUGHNESS = mix(0.68, 0.40, max(rubbed, in_helm * 0.8));
+			// what runs from his beard lights him from the front
+			vec3 hot_at = vec3(-0.05, clamp(up_, 0.10, 1.45), -mix(0.56, 0.10, smoothstep(0.55, 1.05, up_)) - 0.14) - v_m;
+			float falls = length(hot_at);
+			vec3 to_hot = normalize(mat3(MODEL_MATRIX) * hot_at);
+			EMISSION += ALBEDO * vec3(1.0, 0.36, 0.085) * 7.0 * exp(-falls * 5.2) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
+		}
 		if (up_ < 0.014 || (v_m.z < -0.79 && up_ < 0.10)) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.76, -0.73, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;

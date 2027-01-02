@@ -1879,7 +1879,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 		mid += Vector3(0, 0.010, -0.022) * minf(f * 4.0, 1.0)
 		var on := (pour.sample_baked(minf(f * long + 0.02, long)) - pour.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 		var wide := lerpf(0.042, 0.125, f * f) * (1.0 + 0.10 * sin(i * 0.31) + 0.06 * sin(i * 0.83 + 1.0))
-		wide *= 1.0 + 0.55 * (1.0 - absf(on.y)) * f      # it spreads where it lands
+		wide *= 1.0 + 0.10 * (1.0 - absf(on.y)) * f
 		for k in 7:
 			var s := k / 3.0 - 1.0
 			run.set_uv(Vector2(s * wide * size, f * long * size))
