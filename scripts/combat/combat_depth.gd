@@ -70,6 +70,7 @@ const WEAKNESS := {
 	&"revenant": [["blunt", "fire"], ["pierce", "shadow"]],
 	&"revenant_archer": [["blunt", "fire"], ["pierce", "shadow"]],
 	&"rootwarden": [["fire"], ["nature", "pierce"]],
+	&"leafmother": [["fire"], ["nature"]],
 	&"ashmaw": [["frost"], ["fire"]],
 	&"hrimgar": [["fire"], ["frost"]],
 	&"hollow_king": [["fire", "blunt"], ["shadow"]],

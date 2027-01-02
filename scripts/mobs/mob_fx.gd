@@ -253,6 +253,9 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		SpellArt.puffs(parent, at + Vector3(0, 0.2, 0), SpellArt.METAL, {"amount": 9, "life": 0.45, "speed": 9.0, "spread": 24.0, "size": 0.05, "stretch": 5.0, "tint": color, "box": Vector3(radius * 0.6, 0.1, radius * 0.6)})
 		dust(parent, at, Color(0.66, 0.62, 0.55), radius * 0.8, 8)
 		return
+	if kind == "bough":     # roots as thick as a man, out of the Leafmother's hill
+		_boughs(parent, at, radius)
+		return
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.global_position = at
@@ -277,6 +280,31 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		tw.tween_property(mi, "position:y", -h * 1.1, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dust(parent, at, Color(0.66, 0.6, 0.52).lerp(color, 0.2), radius * 0.6, 10)
 	holder.get_tree().create_timer(1.2, false).timeout.connect(holder.queue_free)
+
+
+const MotherBody := preload("res://scripts/bosses/colossus/mother_body.gd")
+
+static func _boughs(parent: Node3D, at: Vector3, radius: float) -> void:
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.global_position = at
+	for i in 4:
+		var mi := MeshInstance3D.new()
+		mi.mesh = MotherBody.bough(randi() % 3)
+		mi.material_override = MotherBody.bough_bark()
+		var ang := TAU * i / 4.0 + randf() * 0.8
+		var r := radius * (0.1 if i == 0 else randf_range(0.35, 0.7))
+		var h := radius * (1.35 if i == 0 else randf_range(0.65, 1.0))
+		mi.rotation = Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2))
+		mi.scale = Vector3(h, h, h)
+		mi.position = Vector3(cos(ang) * r, -h * 1.15, sin(ang) * r)
+		holder.add_child(mi)
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "position:y", -0.05, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.75 + randf() * 0.2)
+		tw.tween_property(mi, "position:y", -h * 1.2, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	dust(parent, at, Color(0.34, 0.27, 0.19), radius * 0.7, 12)
+	holder.get_tree().create_timer(1.8, false).timeout.connect(holder.queue_free)
 
 
 ## Hollow quills knocking together, faster and faster: the warning before they fly.

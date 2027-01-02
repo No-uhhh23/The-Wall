@@ -82,6 +82,15 @@ func _build() -> void:
 			add_child(q)
 			SpellArt.trail(self, Color(0.30, 0.27, 0.24), 0.7, 0.03)
 			return
+		"leaf":
+			var leaf := MeshInstance3D.new()
+			leaf.mesh = _leaf()
+			leaf.rotation.z = randf() * TAU
+			leaf.scale = Vector3.ONE * 1.9
+			add_child(leaf)
+			leaf.create_tween().set_loops().tween_property(leaf, "rotation:z", TAU, 0.35).as_relative()
+			SpellArt.trail(self, Color(0.75, 0.30, 0.10), 3.2, 0.20)
+			return
 		"bomb":
 			var rock := MeshInstance3D.new()
 			rock.mesh = _clinker()
@@ -255,3 +264,32 @@ func _burst() -> void:
 					i["knockback"] = (t.global_position - global_position).normalized() * 6.0 + Vector3(0, 3, 0)
 					owner_mob.deal_damage_to(t, damage * 0.6, i)
 	queue_free()
+
+
+## A leaf as long as an arm, its edge like a blade's, folded along the rib.
+static var _leaf_mesh: ArrayMesh
+static func _leaf() -> ArrayMesh:
+	if _leaf_mesh:
+		return _leaf_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := [0.0, 0.13, 0.19, 0.15, 0.17, 0.09, 0.0]
+	for sd: float in [-1.0, 1.0]:
+		for i in 6:
+			var z0 := 0.42 - 0.14 * i
+			var a := Vector3(0, 0.0, z0)
+			var b := Vector3(0, 0.0, z0 - 0.14)
+			var c := Vector3(sd * half[i], 0.05 * half[i] / 0.19, z0 + 0.03)
+			var d := Vector3(sd * half[i + 1], 0.05 * half[i + 1] / 0.19, z0 - 0.11)
+			for q: Vector3 in [a, c, b, b, c, d]:
+				st.set_color(Color(0.50, 0.09, 0.02).lerp(Color(0.86, 0.42, 0.10), clampf(absf(q.x) * 5.0, 0.0, 1.0)))
+				st.add_vertex(q)
+	st.generate_normals()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.6
+	st.set_material(m)
+	_leaf_mesh = st.commit()
+	return _leaf_mesh

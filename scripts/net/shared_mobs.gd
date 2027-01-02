@@ -171,7 +171,7 @@ func _off(m: Mob) -> float:
 
 func _scan() -> void:
 	for m: Node in get_tree().get_nodes_in_group("mobs"):
-		if not m is Mob or m.afar or m.is_dead() or not m.is_inside_tree() or m.is_queued_for_deletion() or m.has_meta("net_id"):
+		if not m is Mob or m.afar or m.is_dead() or not m.is_inside_tree() or m.is_queued_for_deletion() or m.has_meta("net_id") or m.has_meta(&"own_fight"):
 			continue
 		if _off(m) < SHOW:
 			_show(m)

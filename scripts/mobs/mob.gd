@@ -167,7 +167,8 @@ static var _combat_checked := false
 
 
 static func create(id: StringName, lvl: int = 1) -> Mob:
-	var m := Mob.new()
+	var own: String = MobCatalog.MOBS.get(id, {}).get("own_mob", "")
+	var m: Mob = Mob.new() if own == "" else load(own).new()
 	m.mob_id = id
 	m.level = lvl
 	return m

@@ -1,0 +1,46 @@
+shader_type spatial;
+// The Leafmother's eyes (scripts/bosses/colossus/mother_body.gd): resin set in wood, the iris ringed like a cut trunk.
+// The lids are part of the ball: `open` draws them apart. -Z looks out; `gaze` is where the iris is.
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+uniform vec3 amber : source_color = vec3(0.72, 0.27, 0.035);
+uniform vec3 wood : source_color = vec3(0.30, 0.165, 0.08);
+uniform vec3 gaze = vec3(0.0, 0.0, -1.0);
+uniform float open : hint_range(0.0, 1.0) = 0.0;
+uniform float glow : hint_range(0.0, 2.0) = 0.0;
+varying vec3 v_p;
+void vertex() { v_p = normalize(VERTEX); }
+#include "res://art/shaders/include/first_pass.gdshaderinc"
+void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
+	vec3 p = normalize(v_p);
+	vec3 g = normalize(gaze);
+	vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), g));
+	vec3 u = cross(g, r);
+	vec2 q = vec2(dot(p, r), dot(p, u));
+	float d = length(q);
+	float a = atan(q.y, q.x);
+	float ring = 0.5 + 0.5 * sin(d * 70.0 + sn_noise(vec2(a * 2.0, d * 9.0)) * 7.0);
+	float fib = sn_noise(vec2(a * 16.0, d * 7.0));
+	vec3 iris = mix(amber * vec3(0.45, 0.28, 0.2), amber, smoothstep(0.64, 0.2, d)) * (0.45 + 0.45 * ring + 0.4 * fib);
+	float pupil = smoothstep(0.24, 0.20, length(q * vec2(1.35, 0.95)));
+	vec3 sap = mix(vec3(0.16, 0.085, 0.045), vec3(0.055, 0.030, 0.020), sn_fbm(p.xy * 6.0 + p.z));
+	float in_ = smoothstep(0.66, 0.62, d);
+	vec3 c = mix(sap, iris, in_);
+	c *= 1.0 - 0.85 * smoothstep(0.05, 0.0, abs(d - 0.645));
+	c = mix(c, vec3(0.004), pupil);
+	// The lids: grown wood, creased where they meet.
+	float line = -0.10 + 0.16 * p.x * p.x;
+	float up_ = line + 0.40 * open * (1.0 - 0.8 * p.x * p.x);
+	float lo = line - 0.30 * open * (1.0 - 0.8 * p.x * p.x);
+	float lid = max(smoothstep(up_ - 0.012, up_ + 0.012, p.y), smoothstep(lo + 0.012, lo - 0.012, p.y));
+	float edge = min(abs(p.y - up_), abs(p.y - lo));
+	float grain = sn_noise(vec2(p.x * 3.0, p.y * 26.0 + sn_noise(p.xy * 4.0) * 5.0));
+	vec3 w = wood * (0.55 + 0.6 * grain) * mix(0.35, 1.0, smoothstep(0.0, 0.07, edge));
+	float shade = mix(0.35, 1.0, smoothstep(0.0, 0.16, up_ - p.y));
+	ALBEDO = mix(c * shade, w, lid);
+	ROUGHNESS = mix(0.34, 0.8, lid);
+	SPECULAR = mix(0.35, 0.2, lid);
+	EMISSION = amber * (0.35 + 0.65 * ring) * in_ * (1.0 - pupil) * (1.0 - lid) * shade * glow;
+}
+}
