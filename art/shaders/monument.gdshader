@@ -373,7 +373,7 @@ void fragment() {
 			vec3 hot_at = vec3(-0.05, clamp(up_, 0.10, 1.45), -mix(0.56, 0.10, smoothstep(0.55, 1.05, up_)) - 0.14) - v_m;
 			float falls = length(hot_at);
 			vec3 to_hot = normalize(mat3(MODEL_MATRIX) * hot_at);
-			EMISSION += ALBEDO * vec3(1.0, 0.34, 0.075) * 13.0 * exp(-falls * 7.5) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
+			EMISSION += ALBEDO * vec3(1.0, 0.34, 0.075) * 9.0 * exp(-falls * 13.0) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
 		}
 		if (up_ < 0.014 || (v_m.z < -0.79 && up_ < 0.10)) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.76, -0.73, up_);
@@ -507,7 +507,7 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
 		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
-		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * turned_ * mix(0.35, 1.0, cav);
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.7 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {
