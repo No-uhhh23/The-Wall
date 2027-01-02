@@ -512,7 +512,7 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
 		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
-		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.7 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {

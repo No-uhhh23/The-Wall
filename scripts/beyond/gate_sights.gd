@@ -1484,7 +1484,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		var tall := 11.0 + 8.0 * f
 		var lean := Basis.from_euler(Vector3(0.22 * (f - 0.5), 0, 0.30 * (fposmod(f * 5.7, 1.0) - 0.5)))
 		poles.append(Transform3D(lean.scaled_local(Vector3(0.14, tall, 0.14)), at + lean.y * (tall * 0.5 - 0.6)))
-		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.215, 0.012, 0.012) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
+		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.135, 0.009, 0.010) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
 	var lamps_: Array[Transform3D] = []
 	for c in get_children():
 		if c is MultiMeshInstance3D and c.name.begins_with("HisStair"):
