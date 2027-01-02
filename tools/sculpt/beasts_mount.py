@@ -48,7 +48,7 @@ class Wing:
 
     def skin(s, r, bone, web, edge, vein, sag=.055, scallop=.20, ragged=0.):
         """The fingers, the skin between them, and the thumb claw."""
-        b, W, rg = s.b, s.W, s.b.rng
+        b, W, rg = s.b, s.W, s.b.rng; b.meta["veins"] = True
         tip = [W + d * l for d, l in zip(s.d, s.ln)]
         curve = lambda i, t: lerp(W, tip[i], t) + V3(0, 1, 0) * s.ln[i] * (.10 * np.sin(np.pi * t) - .03 * t) + V3(0, 0, -1) * s.ln[i] * .10 * t * t * (1 - i / 4)
         for i in range(4):
@@ -242,10 +242,10 @@ def feline(s, big=1., mane=False):
     s.add("head", L([R(-.80 * hz, .0, .70 * hx, .70 * hy, .70 * hy), R(-.20 * hz, .10 * hy, .95 * hx, .84 * hy, .74 * hy), R(.25 * hz, .08 * hy, .84 * hx, .72 * hy, .60 * hy), R(a + .1 * sn, .0, .54 * hx, .50 * hy, .46 * hy)]), .03)
     s.add("head", L([R(.15 * hz, .52 * hy, .24 * hx, .16 * hy, .2 * hy), R(a + .3 * sn, .30 * hy, .19 * hx, .13 * hy, .2 * hy), R(a + .95 * sn, .10 * hy, .17 * hx, .11 * hy, .16 * hy)]), .02)                               # the bridge of the nose
     s.add("head", Ball(H(.02 * hz, -.16 * hy, .66 * hx), (.36 * hx, .50 * hy, .46 * hz), s.ang), .03)                                                                                                    # cheek bones
-    s.use(pale); s.add("head", L([R(a + .10 * sn, -.18 * hy, .30 * hx, .26 * hy, .22 * hy, .20 * hx), R(a + .62 * sn, -.20 * hy, .27 * hx, .26 * hy, .22 * hy, .20 * hx), R(a + 1.0 * sn, -.20 * hy, .17 * hx, .18 * hy, .17 * hy, .15 * hx)]), .018)             # whisker pads
+    s.use(pale); s.add("head", L([R(a + .10 * sn, -.16 * hy, .33 * hx, .30 * hy, .24 * hy, .22 * hx), R(a + .66 * sn, -.17 * hy, .34 * hx, .32 * hy, .25 * hy, .22 * hx), R(a + 1.0 * sn, -.20 * hy, .17 * hx, .18 * hy, .17 * hy, .15 * hx)]), .018)             # whisker pads
     s.add("jaw", L([R(-.10 * hz, -.60 * hy, .56 * hx, .26 * hy, .24 * hy), R(.45 * hz, -.66 * hy, .44 * hx, .18 * hy, .20 * hy), R(a + .60 * sn, -.62 * hy, .31 * hx, .15 * hy, .19 * hy), R(a + .92 * sn, -.60 * hy, .22 * hx, .13 * hy, .18 * hy)]), .016)
     s.mouth(.30 * hz, a + 1.5 * sn, -.46 * hy, 1.3 * hx, .010, .05 * hy); s.use(mix(NOSE, (.30, .14, .13), .5), SKIN)
-    s.add("head", L([R(a + .92 * sn, .13 * hy, .22 * hx, .07 * hy, .10 * hy), R(a + 1.12 * sn, .03 * hy, .17 * hx, .08 * hy, .12 * hy)]), .008); s.use(NOSE * .3); s.add("head", Ball(H(a + 1.17 * sn, .02 * hy, .10 * hx), (.05 * hx, .05 * hy, .05 * hx)), .004, cut=True)
+    s.add("head", L([R(a + .92 * sn, .13 * hy, .22 * hx, .07 * hy, .10 * hy), R(a + 1.14 * sn, .03 * hy, .23 * hx, .11 * hy, .14 * hy)]), .008); s.use(NOSE * .3); s.add("head", Ball(H(a + 1.17 * sn, .02 * hy, .10 * hx), (.05 * hx, .05 * hy, .05 * hx)), .004, cut=True)
     s.eye_at(.40 * hz, .27 * hy, .55 * hx, .135 * hx, (.62, .16, .78), .95, "round"); s.fangs(a + .92 * sn, -.36 * hy, -.52 * hy, .24 * hx, .26 * hy, 6, 1.15 * big); s.tongue(.1 * hz, a + .8 * sn, -.52 * hy, .20 * hx); s.at_mouth = H(a + sn, -.4 * hy)
 
 
@@ -384,7 +384,7 @@ def umbrel(d):
         t = 8 - 3.6 * r.random() ** 1.3; q = min(int(t), 7); a = lerp(s.T[q], s.T[q + 1], t - q); dr = unit(s.T[q + 1] - s.T[q]); o = unit(r.normal(size=3)); o = unit(o - dr * (o @ dr)); wisp(s, a + o * .010, dr + o * .55, r.uniform(.16, .36) * (.5 + .12 * (t - 4)), r.uniform(.005, .012), "tail%d" % q, c * 1.2, mix(haze, V3(.42, .36, .62), r.random()), curl=r.uniform(.6, 1.2))
     for k in range(9): a = s.T[-1] + r.normal(size=3) * V3(.10, .10, .13) + V3(0, .10, -.14); s.ball(a, r.uniform(.003, .007), "tail7", (1, 1, 1), surf="glow", seg=5, rings=3)                      # and sparks in it
     for k in range(4):                                                                     # whiskers
-        o = s.H(.55 * hz + .75 * s.sn, (-.12 - .05 * k) * hy, .40 * hx); s.tube([tuple(o) + (.0022,), tuple(o + V3(.09, .015 - .012 * k, -.01)) + (.0016,), tuple(o + V3(.17, -.005 - .025 * k, -.05)) + (.0004,)], "head", (.62, .62, .68), None, HORN, sides=3, n=5, mirror=True)
+        o = s.H(.55 * hz + .75 * s.sn, (-.12 - .05 * k) * hy, .40 * hx); s.tube([tuple(o) + (.0022,), tuple(o + V3(.08, .030 - .008 * k, -.05)) + (.0014,), tuple(o + V3(.15, .030 - .020 * k, -.13)) + (.0003,)], "head", (.62, .62, .68), None, HORN, sides=3, n=5, mirror=True)
     return s
 
 

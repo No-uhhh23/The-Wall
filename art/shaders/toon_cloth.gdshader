@@ -17,6 +17,8 @@ uniform vec4 inner_color : source_color = vec4(0.25, 0.05, 0.08, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec2 uv_scale = vec2(1.0);
 uniform bool use_vertex_color = false;
+// The skin of a wing: veins that branch from the fingers (UV.y runs out to the free edge), blotches and creases, 0..1.
+uniform float veins : hint_range(0.0, 1.0) = 0.0;
 group_uniforms trim;
 // Trim along UV.y near 1.0 (the hem). Width 0 disables it.
 uniform vec4 trim_color : source_color = vec4(0.85, 0.66, 0.3, 1.0);
@@ -57,6 +59,25 @@ void fragment() {
 	}
 	if (darkest > 0.0) {
 		c = dark_floor(c, darkest);
+	}
+	if (veins > 0.0) {
+		vec2 w = UV * vec2(3.0, 9.0);
+		float wander = sn_noise(w * 0.9) - 0.5;
+		float off = abs(UV.x - 0.5);
+		float main_ = abs(fract(UV.y * 6.0 - off * 3.4 + wander * 0.7) - 0.5);              // from the middle of the panel out to both fingers
+		float side = abs(fract(UV.x * 9.0 + UV.y * 5.0 + wander * 1.9) - 0.5);
+		float fine = abs(sn_noise(UV * vec2(26.0, 60.0)) - 0.5);
+		float line = max(smoothstep(0.455, 0.492, main_), 0.65 * smoothstep(0.45, 0.495, side));
+		line = max(line, 0.35 * (1.0 - smoothstep(0.0, 0.05, fine)));
+		float blotch = sn_noise(UV * vec2(5.0, 9.0) + 7.0) * 0.6 + sn_noise(UV * vec2(17.0, 34.0)) * 0.4;
+		c *= mix(1.0, (0.62 + 0.72 * blotch) * (1.0 - 0.62 * line) * mix(1.0, 0.45, smoothstep(0.86, 1.0, UV.y)), veins);
+		float hs = (line * 0.006 + blotch * 0.010 + sn_noise(UV * vec2(40.0, 12.0)) * 0.003) * veins;      // it stands in ridges and sags between them
+		vec3 dpx = dFdx(VERTEX);
+		vec3 dpy = dFdy(VERTEX);
+		vec3 r1 = cross(dpy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpx);
+		float det = dot(dpx, r1);
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hs) * r1 + dFdy(hs) * r2), det));
 	}
 	float edge = trim_width > 0.0 ? smoothstep(1.0 - trim_width - 0.005, 1.0 - trim_width + 0.005, UV.y) : 0.0;
 	c = mix(c, trim_color.rgb, edge);

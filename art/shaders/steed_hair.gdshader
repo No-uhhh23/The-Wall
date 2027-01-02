@@ -7,7 +7,7 @@ shader_type spatial;
 // that is cut into single hairs here, each ending where it likes:
 //   UV2.x across it, 0..1   UV.x 0 root .. 1 tip   UV.y how many hairs + its own number 0..1
 // Too far off to tell them apart it is whole again, only pointed.
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque, alpha_to_coverage;      // each hair's edge in four steps where there is MSAA
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/dark_floor.gdshaderinc"
@@ -39,20 +39,24 @@ void vertex() {
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	float one = 0.5;        // this hair's own number
+	float whole = 1.0;
 	float body = 0.5;       // 1 on its middle .. 0 at its edge
 	if (v_kind > 11.5) {
 		float many = floor(UV.y);
 		float id = fract(UV.y) * 91.0;
 		float x = UV2.x * many + (sn_noise(vec2(id, v_along * 13.0)) - 0.5) * 3.0 * UV.x + (sn_noise(vec2(id + 7.0, UV2.x * 3.0 + v_along * 30.0)) - 0.5) * 0.9 * UV.x;
-		float far = smoothstep(0.60, 1.5, fwidth(x));
+		float wide = fwidth(UV2.x) * many;                 // hairs in a pixel: from the plain coordinates, which have no jumps in them
+		float far = smoothstep(0.60, 1.5, wide);
 		one = sn_hash(vec2(floor(x), floor(id * 8.0)));
 		body = 1.0 - abs(fract(x) - 0.5) * 2.0;
 		float out_ = abs(UV2.x - 0.5) * 2.0;
 		float ends = mix(1.04, 0.42, pow(out_, 1.4)) * mix(0.66 + 0.40 * one, 0.97, far);
 		float t = UV.x / ends;
 		float gap = mix(0.06, 0.86, smoothstep(0.02, 0.95, t)) * (1.0 - far);
-		if (t > 1.0 || body < gap) { discard; }
+		whole = min((body - gap) / clamp(wide * 2.0, 0.02, 1.0) + 0.5, (1.0 - t) / clamp(fwidth(UV.x) / ends, 0.01, 0.12));
 	}
+	ALPHA = clamp(whole, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.3;
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float near = 1.0 - smoothstep(9.0, 22.0, length(VERTEX));
 	float strand = v_kind > 11.5 ? 0.72 : sn_noise(vec2((v_obj.x + v_obj.z) * 170.0 + v_obj.y * 40.0, v_along * 9.0));

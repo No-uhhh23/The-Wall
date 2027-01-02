@@ -181,7 +181,7 @@ class Beast(Animal):
     def tube(s, rows, bones, col, tip=None, kind=HORN, sides=7, n=10, flat=1., up=(0, 1, 0), ridge=0., **kw):
         hair = kind == FUR and kw.get("surf", "extra" if s.d.get("plan") == "steed" else "hair") == "hair" and s.rich and not callable(bones)
         if hair:                                                             # steed_hair.gdshader cuts it into single hairs: it stays broad, and they end one by one
-            rows = A(rows).copy(); w = rows[:, 3].max(); rows[1:, 3] = np.maximum(rows[1:, 3], w * .62); rows[:, 3] *= 1.18; sides = 4 if sides < 6 else 6; kind = HAIR; kw["surf"] = "hair"; s.meta["strands"] = True
+            rows = A(rows).copy(); w = rows[:, 3].max(); rows[1:, 3] = np.maximum(rows[1:, 3], w * .62); rows[:, 3] *= 1.18; sides = 4 if sides < 6 or flat > 1 else 6; kind = HAIR; kw["surf"] = "hair"; s.meta["strands"] = True
         P, N, I, L = tube(rows, sides=sides, n=n, up=up, flat=flat)
         C = spline(A(rows)[:, :3], n); ln = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
         ring = np.repeat(np.arange(n), sides)
@@ -190,7 +190,7 @@ class Beast(Animal):
         if ridge: c = c * (1 - .22 * ((ring + 1) % 2))[:, None]
         s.mesh(P, N, I, bones, col, kind, along=L * ln, cols=c, **kw)
         if hair:
-            k = np.tile(np.arange(sides), n); over = np.abs(2 * k / sides - 1); many = np.clip(np.round(w * 2.36 * max(1, flat if sides == 4 else 1) / .0026), 5, 22)
+            k = (np.tile(np.arange(sides), n) + (1 if flat > 1 else 0)) % sides; over = np.abs(2 * k / sides - 1); many = np.clip(np.round(w * 2.36 * max(1, flat if sides == 4 else 1) / .0026), 5, 22)
             for q in s.solid["hair"][-2 if kw.get("mirror") else -1:]: q["open"] = over; q["UV"] = np.column_stack([L, np.full(len(L), many + s.rng.uniform(.02, .98))])
 
     def spike(s, at, d, r, ln, bones, col, tip=None, bend=(0, 0, 0), sides=5, n=5, **kw):
@@ -258,6 +258,7 @@ class Beast(Animal):
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; v = np.repeat(np.linspace(0, 1, R), K)
         cc = kw.pop("cols", None); C = cc if cc is not None else A(col)[:3] * (1 - v)[:, None] + A(edge if edge is not None else col)[:3] * v[:, None]
         s.mesh(P, N, I, bones, col, 0, along=v, surf=surf, cols=C, **kw)
+        for q in s.solid[surf][-2 if kw.get("mirror") else -1:]: q["UV"] = np.column_stack([np.tile(np.linspace(0, 1, K), R), v])      # toon_cloth.gdshader draws the veins along these
 
     def shell(s, G, bones, col, kind=METAL, edge=None, thick=.012, mirror=False, C=None, inner=.35, out=None):
         """A curved plate from rows of points, with a rim and a dark inside."""

@@ -171,6 +171,8 @@ func _material(part: String) -> Material:
 			var w := ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.9, 0.9, 0.94),
 				"darkest": 0.07,      # dark cloth stays dark: the usual floor turned it pink and blue
 				"translucency": 0.12 if rig.plan == "biped" or rig.def.get("rags", false) else 0.7, "translucency_color": Color(1.0, 0.72, 0.5)})
+			if info.get("veins", false):
+				w.set_shader_parameter("veins", 1.0)
 			rig._flash_mats.append(w)
 			w.set_meta("rim", 0.35)
 			return w

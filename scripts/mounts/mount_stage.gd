@@ -101,6 +101,10 @@ func _ready() -> void:
 	_env.glow_intensity = 0.35
 	_env.glow_bloom = 0.0
 	_env.glow_hdr_threshold = 1.0
+	_env.ssao_enabled = true      # the dark where feet meet the ground and plates meet skin
+	_env.ssao_radius = 0.35
+	_env.ssao_intensity = 2.2
+	_env.ssao_light_affect = 0.35
 	we.environment = _env
 	add_child(we)
 	_mat = ShaderMaterial.new()
@@ -290,7 +294,7 @@ func _place_camera() -> void:
 	var k := smoothstep(0.0, 1.0, _close)
 	# far enough that it fits, whichever way it is turned
 	var half := tan(deg_to_rad(_cam.fov * 0.5))
-	var span := maxf(_tall * 1.40, _long * 1.10 / maxf(wide * (1.0 - absf(aside) * 2.0), 0.5))
+	var span := maxf(_tall * (1.72 if rig and rig._beast and rig._beast.poses._wings else 1.40), _long * 1.10 / maxf(wide * (1.0 - absf(aside) * 2.0), 0.5))
 	var far := span * 0.5 / (half * (1.0 - above)) + _long * 0.25
 	var near := maxf(_tall * 0.30, 0.62) / half
 	var dist := lerpf(far, near, k)
@@ -301,7 +305,7 @@ func _place_camera() -> void:
 	var spot := _spot("foot").lerp(_spot("body"), clampf(_rise * 2.0, 0.0, 1.0)).lerp(_spot("head"), clampf(_rise * 2.0 - 1.0, 0.0, 1.0))
 	_eye = spot if _eye == Vector3.INF else _eye.lerp(spot, 0.12)
 	at = at.lerp(_eye, k)
-	_cam.position = at + Vector3(0, lerpf(_tall * 0.24, _tall * lerpf(0.30, 0.04, _rise), k), dist)
+	_cam.position = at + Vector3(0, lerpf(_tall * (1.5 if _body else 0.24), _tall * lerpf(0.30, 0.04, _rise), k), dist)
 	_cam.look_at(at)
 	_cam.h_offset = aside * dist * half * wide * -2.0
 	_cam.v_offset = above * dist * half * -2.0

@@ -629,28 +629,29 @@ def swiftfang():
     s.shade(black, np.where(s.isin("ear"), .75, 0)); s.shade(V3(.30, .215, .185), np.where(s.isin("ear") & (N[:, 2] > .35), .8, 0))
     s.shade(black * .45, np.maximum(np.where(s.isin("head"), ss(.366, .376, s.ht) * ss(-.040, -.032, s.hu), 0), s.m_rim * .9)); s.shade(silver, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
     for rows, bones, shade, kw in s.horns: hard(s, rows, bones, kw, V3(.10, .09, .085), V3(.24, .22, .20))
-    ruffc = [V3(.36, .35, .34), V3(.52, .505, .48), ink * 1.2, V3(.44, .43, .41)]; tips = [V3(.60, .585, .56), silver, V3(.22, .22, .24), silver * 1.1]
+    ruffc = [V3(.36, .35, .34), V3(.52, .505, .48), V3(.27, .262, .262), V3(.44, .43, .41)]; tips = [V3(.60, .585, .56), silver, V3(.22, .22, .24), silver * 1.1]
     for i, (rows, bones, shade, kw) in enumerate(s.hairs):
-        if len(rows) == 4 and (i % 5 == 4 or r.random() < .25): continue
+        if len(rows) == 4: continue                                         # not the long spines behind the legs: soft fur instead, below
         b_ = str(bones); j = r.integers(4) if "neck" in b_ else r.integers(3); q0 = A(rows[0][:3])
         rows = [tuple(q[:3]) + (q[3] * (1.0 if "tail" in b_ else .92),) for q in rows]
         if "neck" in b_ and q0[1] > 1.36 - .0: rows = [rows[0]] + [tuple(A(q[:3]) + V3(0, .035, -.05) * k) + (q[3],) for k, q in enumerate(rows[1:], 1)]
         s.lock(rows, bones, ruffc[j], silver if "tail3" in b_ else tips[j], sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"))
     back = lambda p, n: (0, -.12, -1)                                       # everything on it lies the way the wind went
     s.tufts(330, lambda P, N, b: s.isin("body") * ss(-.5, .4, s.lat), .080, .011, None, None, lift=.16, flow=back)
-    s.tufts(380, lambda P, N, b: s.isin("head", "jaw") * ss(.022, .034, x_) * ss(.345, .28, s.ht) * ss(.0, .06, s.ht) * (np.hypot(s.ht - .152, s.hu - .015) > .036), .040, .0036, None, None, lift=.05, flow=lambda p, n: (np.sign(p[0]) * .15, -.18, -1), jitter=.18)      # short fur all down the snout
+    s.tufts(320, lambda P, N, b: s.leg_ * ss(.2, -.5, N[:, 2]) * ss(s.HL[2][1] * .5, s.HL[2][1] * .9, s.y), .11, .012, None, None, lift=.16, flow=lambda p, n: (0, -1, -.55))
+    s.tufts(200, lambda P, N, b: s.isin("body", "neck") * ss(.0, -.6, N[:, 1]) * ss(-.1, .3, s.f), .13, .016, None, silver, lift=.18, flow=lambda p, n: (0, -1, -.5))
     s.tufts(70, lambda P, N, b: s.isin("head", "jaw") * ss(.08, .0, s.ht) * ss(.2, -.4, s.hu), .12, .013, None, pale, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .4, -.5, -1))
     line = [p for p in ((0, float(P[(~s.leg_) & s.isin("neck", "body", "neck1") & (np.abs(P[:, 2] - f) < .02) & (np.abs(P[:, 0]) < .03)][:, 1].max()), f) for f in np.linspace(.86, .40, 24))]
     for k, p in enumerate(line):                                             # the crest, blown flat out behind
         for j in range(3): x = r.normal() * .022; ln = r.uniform(.20, .32); a = A(p) + V3(x, -.010, 0); s.lock([tuple(a) + (.011,), tuple(a + V3(x * .5, .045, -ln * .35)) + (.017,), tuple(a + V3(x * 1.2, .050 + r.normal() * .012, -ln * .75)) + (.012,), tuple(a + V3(x * 1.8, .030 + r.normal() * .02, -ln * 1.1)) + (.001,)], s.on_skin(p), (ink, ink * 1.5, V3(.45, .44, .43))[j], (V3(.20, .20, .22), V3(.50, .49, .49), silver * 1.1)[j], sides=4, n=7, up=(1, 0, 0), flat=.45)
     for sg, side in ((-1, "l"), (1, "r")):                                   # feathers at the elbows, heels and wrists: long, layered, trailing like a hawk's
-        for bone, n_, ln, y0, y1 in (("f%s1" % side, 12, .22, .74, .46), ("h%s1" % side, 16, .26, .74, .50), ("h%s2" % side, 13, .24, .46, .22), ("f%s2" % side, 7, .13, .36, .20)):
+        for bone, n_, ln, y0, y1 in (("f%s1" % side, 34, .17, .74, .44), ("h%s1" % side, 40, .18, .74, .48), ("h%s2" % side, 34, .12, .46, .22), ("f%s2" % side, 20, .08, .36, .20)):
             m = np.where((s.dom == bone) if s.dom.dtype.kind in "UO" else s.isin(bone))[0]; Q = P[m]
             for k in range(n_):
                 t = k / (n_ - 1); y = y0 + (y1 - y0) * t; near = np.where(np.abs(Q[:, 1] - y) < .02)[0]
                 if not len(near): continue
-                j = near[np.argmin(Q[near][:, 2] - .15 * np.abs(Q[near][:, 0]))]; p = Q[j]; L_ = ln * (1 - .45 * t) * r.uniform(.85, 1.1); d = unit(V3(sg * .10 + r.normal() * .06, .10 - .55 * t, -1)); cc = mix(ink, ink * 1.7, r.random())
-                s.lock([tuple(p + V3(0, 0, .010)) + (.008,), tuple(p + d * L_ * .35 + V3(0, .010, 0)) + (.017,), tuple(p + d * L_ * .75) + (.013,), tuple(p + d * L_ + V3(0, -.02, 0)) + (.001,)], bone, cc, mix(cc, silver, .25 + .75 * t), sides=4, n=6, up=(1, 0, 0), flat=.35)
+                j = near[np.argmin(Q[near][:, 2] - .15 * np.abs(Q[near][:, 0]))]; p = Q[j]; L_ = ln * (1 - .45 * t) * r.uniform(.85, 1.1); d = unit(V3(sg * .10 + r.normal() * .16, -.75 - .6 * t + r.normal() * .18, -1)); cc = mix(c * .55, c * .9, r.random())
+                s.lock([tuple(p + V3(0, 0, .010)) + (.014,), tuple(p + d * L_ * .35 + V3(0, .004, 0)) + (.021,), tuple(p + d * L_ * .75) + (.019,), tuple(p + d * L_ + V3(0, -.02, 0)) + (.001,)], bone, cc, mix(cc, silver, .25 + .75 * t), sides=4, n=6, up=(1, 0, 0), flat=.35)
     pine, fur = V3(.095, .125, .085), V3(.40, .39, .38)
     s.tack(.0, pine, V3(.155, .092, .055), long=.82, skirt=.34, point=.14, high=.74, seam=V3(.30, .23, .12), pad=fur, lift=.014, horn=False, trim=BRASS); red = V3(.36, .055, .045); scarf(s, .60, .2, .030, (red, red * .85, red * 1.1))
     e = s.bridle(V3(.13, .08, .05), nose=.235, brow=.02, bit=(.300, -.058, .043), w=.010); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
