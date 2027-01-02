@@ -83,6 +83,10 @@ func _place(gen: BeyondWorldGen, key: StringName, kind: GDScript) -> void:
 		land = _land(gen, at.position)
 		await physics_frame
 	ok(not spots.is_empty(), "%s has nothing to do" % key)
+	if p.has_method("_unseal"):       # shut until its keepers fall (moonfall_test.gd kills them): can one walk in after that?
+		p.call("_unseal")
+		for i in 3:
+			await physics_frame
 	var ground := _walk(p)
 	for c: Node3D in chests:
 		ok(_near(ground, c.global_position) < 2.2, "%s: the chest is %.1f m from where you can walk" % [key, _near(ground, c.global_position)])

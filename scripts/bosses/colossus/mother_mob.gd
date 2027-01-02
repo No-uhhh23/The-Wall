@@ -273,6 +273,8 @@ func _physics_step(delta: float) -> void:
 		body.tick(delta)
 	if state == State.DEAD or not (ai_enabled or place == null):
 		return
+	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target) and target.is_in_group("players") and not target.is_in_group("friends"):
+		PlayerCombatInput.giant_until = Engine.get_physics_frames() + 30
 	body.look_at_point = target.global_position + Vector3(0, 1.4, 0) if _valid_target(target) else Vector3.INF
 	var off := angle_difference(base_yaw, rotation.y)
 	if down:

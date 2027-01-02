@@ -27,6 +27,8 @@ const SWITCH_GAP_MS := 140
 const SHEATHED_GAP_MS := 20000
 const DEV_ARSENAL := ["sword", "greatsword", "hammer", "spear", "crossbow", "bow", "staff", "wand", "dagger", "fists"]
 
+## A giant fights you until this physics frame (the bosses with bodies of their own set it): the camera stands further back.
+static var giant_until := 0
 var body: CharacterBody3D
 var combatant: Combatant
 var hud: CombatHud
@@ -294,6 +296,7 @@ func _update_aim_camera(delta: float) -> void:
 		if body is Adventurer and body.mount:      # further back from a dragon than from a pony
 			k *= body.mount.camera_room()
 		k *= 1.0 + _view.x
+		k *= 1.45 if Engine.get_physics_frames() < giant_until else 1.0      # so that the head above you is in the picture too
 		if not alive:
 			k = maxf(k, REST_ARM_K * 1.2)      # room for all of you, lying there
 		_arm.spring_length = lerpf(_arm.spring_length, _arm_length * k, 1.0 - exp(-6.0 * delta)) * (1.0 - fp)
