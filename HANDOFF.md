@@ -7,6 +7,17 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## One page at a time, and a little say in the air (Jan 2)
+- **Never two menus.** The land beyond had two `GameMenu`s (beyond.gd's and one from Journey): losing the window opened the hidden one, Esc then only reached the other. Journey's is gone, and `OneMenu`
+  (`scripts/ui/one_menu.gd`, one node in Essentials) watches over every page: the game menu gives way to a talk, shop, card or scene; of two other pages the newer stays; Esc nobody took closes the newest;
+  "talk / use" never reaches the world behind a page; death and setting out through a gate shut all; hands or pointer a page forgot to give back come back after half a second.
+  `GameMenu` doesn't open in the dark, on the way through a gate or in death. **A new page needs the group `modal_ui`, `is_open` and `close()`.**
+- Esc turns the page of a talk, and gives the last answer if that is a leaving one (`DialogueBox.LEAVING`). Fast travel: nothing hurts you from the first step until you see again. Any blow shuts any page that has `close()`.
+- Test: `tests/one_menu_test.gd` (108 pairs of pages, storms of keys, a gate, death; about 3 minutes).
+- **Skill tree:** a click (A) only chooses a star (`SkillsTab._picked`: heavy ring with four points); its card stays and IMPROVE on it spends the point. Hovering reads while nothing is chosen; a click on the sky or B lets go. Test: `tests/skill_choose_test.gd`.
+- **In the air** the player can bend or brake a jump by `Adventurer.AIR_CONTROL` (0.3) of its take-off speed, never faster, never round. Mounts: none, as before. Test: `jump_forgiven_test.gd`.
+
+
 ## Hidden test menu, F3 (Jan 1, `scripts/testing/`)
 Press F3 on the title screen for a test journey; F3 again in the game opens its menu: gold, level, gear, any item, any story or side quest step,
 any person or place, hour, weather, gates.
@@ -178,12 +189,15 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
 - Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6, 6.5, 6, 6.5, 6, 6, 6.5 (a critic alone swings by about 1).
-- **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
-  each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
+- **The spikes are ridges of the Wall itself: `FANS` / `ridges()` in `shards.py`** (Jan 2; Noah: "like they are just rocks that were glued on. It should look like the natural formation of the wall, almost
+  inlayed"). Each is one long pyramid whose foot is buried some fifty metres out in the cliff and whose point is over the dark; it is cut along the pillars' own joints, each piece a hand's breadth further in or
+  out, and wears the slate of the pillar it crosses. A darker bundle behind each, short ones along the brim. Four traps: a flake's plane must be flatter than the ridge but still lean with it, or it takes the
+  whole root off and leaves a flat cut; the foot goes under the LOWEST rock round it (`deep`), or its end shows in a gap; nothing is worn along a joint (`worn(joints)`), or pale lines cross the spike; only some joints cut through, each a little askew, or it looks sliced. Tried
+  and dropped: pillars that bend over into the spikes (read as ribs or tentacles), bundles of loose plates (`fans()`, glued on). The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
-- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
-  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
-  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- Rock that lies at its foot wears `OutpostRock.fallen()` (`loose()` in the face's dark colour; `Rockfall.strew` and `build` where `beside(x) > 0`): in the town's stone it lay there like chalk.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (`seam()`, light .49 = black from afar).
 - The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
   edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
@@ -399,6 +413,10 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 - **Rain beyond**: `depth` in `weather.gd` KINDS: thinner grey air, darker than the sky's bright edge, so ridges stand in layers. `_evening()` in `beyond_atmosphere.gd` lifts the shade when the sun is low.
 - **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
 - Not timed on a real graphics card; no new pass, light or texture was added.
+
+**Nothing may flash.** DayNight writes the plain light every 4th frame, BeyondAtmosphere (priority 100) tints it. Anything that reads `env` or the sun each frame must have `process_priority` above 100, or it sees plain and tinted by turns: a 15 Hz strobe (the Unfallen and all falling weather did, Jan 2). Check: `tests/no_flicker_test.gd`.
+
+**Lights on the fen's water** (`water_pbr.gdshader`, `fen_lights`): thin broken streaks under the giant hands' lights and the huts on the toad, put out when something stands before the light. Reeds taller than the eye stand small within 3 m of the camera (`plant_card_body.gdshaderinc`).
 
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
@@ -5460,6 +5478,12 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Windows seen from the room (Jan 2, thread "Fix the windows in town houses")
+- The sill reaches 0.29 m into the room, curtains hang at 0.19: every kind (`RoomArt._draw_curtains`) ends a finger above it, short ones hang between the casings. Nothing may hang past the sill.
+- `UpperRooms._ledge` (behind the stairwell of jettied houses) is as high as the sills and is the sill of the windows over it; `Fittings.windows(b, shelf)` draws only what is left of a sill beside it. Goods stand between the windows.
+- Beds stand beside windows, or `SILL` out from the wall (`o.under` asks for that). A partition that meets an outer wall goes into `TownBuilding.wall_ends`: no curtain on that side.
+- Pictures of every window: `tests/window_shots.gd` (names, `--most`, `--out`; all houses 2 minutes). After moving furniture upstairs: `tests/stairs_walk_test.gd` and `tests/householders_test.gd`.
+
 ## Running on foot (Jan 1, thread "Make running look natural")
 - `scripts/characters/anim/run_gait.gd`: a running leg by where it is in its stride. On the ground the foot follows the floor (two-bone reach), in the swing hip and knee go through `KEYS`; `arm()` has the arms, `drop()` the hips. `CharacterLook._process` blends it over the walk from 2.4 m/s on (`runs`), jog to sprint over 4 to 8.5 m/s (`hard`). Same for townspeople and the player.
 - Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
@@ -5468,7 +5492,7 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
 - The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
-- The player on foot too (Jan 1): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
+- The player on foot too (Jan 1; since Jan 2 with a little control, `AIR_CONTROL`): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
 - No steering in the air: `Adventurer._in_a_leap` keeps the speed and direction of take-off until a mount lands; from a stand the first direction asked for counts, at half speed; wedged for 0.35 s it can be steered out. Flying (gravity_scale 0), swimming and climbing are not touched.
 - In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
 - Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.
@@ -6056,3 +6080,15 @@ Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
 
 ## Rocks stand in the ground (Dec 30)
 Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "feet" (BeyondRocks.Shell). BeyondScatter._settle_rocks lets each planted rock down until all of them are under the ground, or leaves it out (SETTLE); basalt stands are also sheared to the slope. The instance colour's alpha is 0 where the ground is uneven: rock_prop_pbr then heaps no soil and no damp at the rock's own ground line, which on a slope was a stripe in mid air. For one mesh of many stones use BeyondRocks.material("boulder_bare"). Bump PLAN_VERSION after changing a rock's shape. Check: tests/rocks_grounded_test.gd (40 s).
+
+## The Duel Ring, sculpted (Jan 2, thread "Make the dueling ring insanely cool")
+
+- Noah: "gotta make the dueling ring look insanely cool". Replaces every older note on how the ring, its seats and its beast posts look (not on how duels work: `RingDuel` is untouched, the two still stand at z +5.4 and -5.4, and the floor is still level).
+- **What one sees**: a floor 0.6 m below the land with a seal of two dragons, pale (south, z > 0) and black (north), each coiled round the floor of its own fighter, heads meeting over the vow stone; a band of runes; steps; a serpent kerb; two banks of worn seats with one fallen end; eight dragons, each round one trunk, with fire in their jaws (three are damaged, one has lost its head and burns from the neck); four banners.
+- **When a duel starts** fire runs from the two fighters through the seal, round the runes, up the steps, and the posts breathe: gold on the pale side, cold blue on the black one. Heavy hits make it swell slowly (never flash: Noah, Jan 2), a yield lets it die down. `scripts/outpost/town/duel_arena.gd` (`set_state(t, left)`) does all of it from `Combat.events`. It processes only during a duel.
+- **Where it is made**: `tools/duel/` (README there): Python clay, baked onto light meshes, into `art/textures/duel/` and `models/duel/`. Nothing of it is drawn by TownMesh but the banner poles, planks, rubble; collision is in `places/duel_ring.gd` and `TownBuilder._duel_seats`. Change a shape in `stand.py` and the boxes there must follow.
+- **The relief** needs its own light (`include/duel_light.gdshaderinc`): the town's two toon bands swallowed it.
+- **Traps**: marching cubes gives the mesh inside out (`Clay.mesh` turns it by its volume; the dragons were inside out for hours and only looked "ragged"). Lean and turn maps are stacked grey pictures, because webp blurs colour.
+- **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
+- **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
+- **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.

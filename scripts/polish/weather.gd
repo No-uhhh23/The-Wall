@@ -67,6 +67,7 @@ static func attach(atmo: Node3D) -> Node3D:
 
 
 func _ready() -> void:
+	process_priority = 105      # after BeyondAtmosphere (100): _air_light() between it and DayNight made the flakes flash
 	_rng.randomize()
 	_fx = Fx.new()
 	_fx.gen = atmosphere.get("gen")

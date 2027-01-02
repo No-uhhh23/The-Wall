@@ -97,6 +97,7 @@ var top_hd: float
 ## Every window's middle and the way it faces, for tests (building space).
 var window_spots: Array = []
 var inner_windows: Array = []      # [frame, x, middle height, width, height] of those with a room behind (Fittings.windows)
+var wall_ends: Array[Vector3] = []      # where a partition meets an outer wall: no curtain hangs through it
 var upper_windows := {}            # floor -> the same, upstairs
 
 
@@ -1637,11 +1638,12 @@ func _inn_upstairs() -> void:
 		# partition between rooms
 		if i > 0:
 			tm.box(Vector3(x0, y + h / 2, (wall_z + ohd - T) / 2), Vector3(0.16, h, ohd - T - wall_z), wash)
+			wall_ends.append(Vector3(x0, y + h / 2, ohd - T))
 		# furniture
 		var rz0 := wall_z + 0.2
 		var rz1 := ohd - T
 		var first := i == 0
-		var bed_pos := Vector3(x0 + room_w - 0.75, y, rz1 - 1.15)
+		var bed_pos := Vector3(x0 + room_w - 0.75, y, rz1 - 1.42)      # its head clear of the windowsill
 		TownFurniture.bed(tm, bed_pos, 180, "rug_blue" if first else ["rug_red", "rug_green"][i % 2])
 		TownFurniture.chest(tm, Vector3(x0 + room_w - 2.0, y, rz1 - 0.45), 180, false)
 		TownFurniture.rug(tm, Vector3(x0 + room_w / 2, y, (rz0 + rz1) / 2), Vector2(1.6, 1.4), "rug_green")

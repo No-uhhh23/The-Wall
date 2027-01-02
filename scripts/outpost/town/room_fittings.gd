@@ -139,7 +139,9 @@ static func _around(a: float, b: float, h0: float, h1: float, cut: bool) -> Arra
 
 ## The windows seen from the room: [frame, x, middle height, width, height].
 ## Casing, a deep sill with something on it, curtains where somebody cares.
-static func windows(b) -> void:
+## shelf: a ledge along the wall, level with the sills, that is the sill of the
+## windows over it (UpperRooms._ledge).
+static func windows(b, shelf := Rect2()) -> void:
 	var tm: TownMesh = b.tm
 	var kind: String = b.spec.get("kind", "home")
 	var r := J.dice(hash(String(b.spec.name) + "sills"))
@@ -173,27 +175,39 @@ static func windows(b) -> void:
 			tm.box(Vector3(0, 0, 0.085), Vector3(0.028, 0.92, 0.028), "iron", Vector3.ZERO, false)
 			continue
 		tm.box(Vector3(0, 0, 0.014), Vector3(ww, wh, 0.02), "pane_cool", Vector3.ZERO, false)
-		J.stamp(tm, "window/%.2f/%d" % [wh, n % 2], Transform3D.IDENTITY, n, _draw_window.bind(ww, wh, n % 2))
+		var sill_x := Vector2(-ww * 0.5 - 0.18, ww * 0.5 + 0.18)
+		if shelf.has_area() and absf(tm.xf.origin.z - shelf.position.y) < 0.1:      # what the ledge leaves of it
+			var on := Vector2(shelf.position.x, shelf.end.x) - Vector2.ONE * tm.xf.origin.x
+			if on.x < sill_x.y and on.y > sill_x.x:
+				sill_x = Vector2(sill_x.x, on.x) if on.x - sill_x.x > sill_x.y - on.y else Vector2(on.y, sill_x.y)
+		J.stamp(tm, "window/%.2f/%d/%.2f/%.2f" % [wh, n % 2, sill_x.x, sill_x.y], Transform3D.IDENTITY, n, _draw_window.bind(ww, wh, n % 2, sill_x))
 		if drawn:
-			Art.curtains(tm, ww, wh, absi(hash(String(b.spec.name) + "stuff")), n)
+			var blocked := 0.0      # the side on which a partition stands against the window
+			for p: Vector3 in b.wall_ends:
+				var q := tm.xf.affine_inverse() * p
+				if absf(q.x) < 0.9 and absf(q.y) < 1.5 and absf(q.z) < 0.3:
+					blocked = signf(q.x)
+			Art.curtains(tm, ww, wh, absi(hash(String(b.spec.name) + "stuff")), n, blocked)
 		var sill := -wh * 0.5 + 0.004
 		match n % 5:
-			0: W.candle(tm, Vector3(r.randf_range(-0.25, 0.25), sill, 0.2), 0.13)
-			1: W.jar(tm, Vector3(r.randf_range(-0.3, 0.3), sill, 0.2), ["clay", "stone_warm"][n % 2], 0.7)
-			2: W.bottle(tm, Vector3(r.randf_range(-0.3, 0.3), sill, 0.2), ["glass_green", "glass_amber"][n % 2], 0.9)
+			0: W.candle(tm, Vector3(r.randf_range(-0.2, 0.2), sill, 0.2), 0.13)
+			1: W.jar(tm, Vector3(r.randf_range(-0.2, 0.2), sill, 0.2), ["clay", "stone_warm"][n % 2], 0.7)
+			2: W.bottle(tm, Vector3(r.randf_range(-0.2, 0.2), sill, 0.2), ["glass_green", "glass_amber"][n % 2], 0.9)
 			3:
 				if soft:
 					tm.pot("planter", Vector3(0, sill, 0.18), n % 97, 1.0, {"size": 0.2, "plant": "flowers", "moss": 0.0, "collide": false}, n % 7)
 	tm.xf = back
 
 
-static func _draw_window(t: TownMesh, ww: float, wh: float, style: int) -> void:
+static func _draw_window(t: TownMesh, ww: float, wh: float, style: int, sill: Vector2) -> void:
 	for sx: float in [-1.0, 1.0]:
 		J.plank(t, Vector3(sx * (ww * 0.5 + 0.05), 0, 0.055), Vector3(0.11, wh + 0.04, 0.11), "wood_dark", 3 + int(sx) + style * 4, {"arris": 0.014})
 	J.plank(t, Vector3(0, wh * 0.5 + 0.075, 0.06), Vector3(ww + 0.34, 0.15, 0.125), "wood_dark", 6 + style, {"arris": 0.018, "bow": Vector3(0, 0.02 * style, 0)})
 	J.plank(t, Vector3(0, 0, 0.035), Vector3(0.045, wh, 0.035), "wood_dark", 8)
 	J.plank(t, Vector3(0, 0.1, 0.035), Vector3(ww, 0.04, 0.032), "wood_dark", 9)
-	J.plank(t, Vector3(0, -wh * 0.5 - 0.025, 0.14), Vector3(ww + 0.36, 0.055, 0.3), "wood", 10 + style, {"arris": 0.016})
+	if sill.y - sill.x < 0.06:
+		return
+	J.plank(t, Vector3((sill.x + sill.y) * 0.5, -wh * 0.5 - 0.025, 0.14), Vector3(sill.y - sill.x, 0.055, 0.3), "wood", 10 + style, {"arris": 0.016})
 	J.plank(t, Vector3(0, -wh * 0.5 - 0.11, 0.03), Vector3(ww + 0.2, 0.12, 0.04), "wood_dark", 12)
 
 

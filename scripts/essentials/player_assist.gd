@@ -214,7 +214,7 @@ func mark_spot() -> void:
 ## A blow shuts a shop, the stash, a page of settings: whatever stands between you and your hands (GameMenu shuts itself).
 func _shut_counters() -> void:
 	for n in get_tree().get_nodes_in_group("modal_ui"):
-		if (n is ShopMenu or n is StashMenu or n is MountShop or n is SongbookMenu or n is EssentialsPanel) and n.get("is_open"):
+		if n.get("is_open") == true and n.has_method("close"):
 			n.close()
 			for m: GameMenu in get_tree().get_nodes_in_group("game_menu"):
 				m.struck()

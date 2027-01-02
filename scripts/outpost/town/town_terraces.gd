@@ -178,6 +178,7 @@ func holding(town: Node3D, p_ground: TownGround) -> Array:
 						out.append([(A.p as Vector2) + A.out * m * 1.6, 2.6])
 	for p in Levels.PITS:
 		out.append([p.c, float(p.r) + 3.0])
+	out.append([Vector2(-58, -112), 15.0])      # the Duel Ring
 	return out
 
 

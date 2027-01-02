@@ -499,6 +499,10 @@ func fast_travel(spawn: StringName) -> bool:
 	if gate_at_player() == &"" or not GateLocks.is_open(spawn):
 		return false
 	ready_to_play = false
+	OneMenu.shut_all(get_tree())
+	var health := Combat.health_of(player)
+	var was := health.invulnerable
+	health.invulnerable = true      # from the first step into the gate until you stand at the other and see
 	var fade := Blackout.sheet(self)
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.5)
@@ -510,7 +514,9 @@ func fast_travel(spawn: StringName) -> bool:
 	ready_to_play = true
 	tw = create_tween()
 	tw.tween_property(fade, "color:a", 0.0, 0.6)
-	tw.tween_callback(fade.queue_free)
+	tw.tween_callback(func() -> void:
+		fade.queue_free()
+		health.invulnerable = was)
 	return true
 
 
