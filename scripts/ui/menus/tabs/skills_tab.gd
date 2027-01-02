@@ -2,7 +2,8 @@ extends MenuTab
 ## Skills: one constellation at a time. Your class tree (three branches that
 ## meet in an ultimate) and the three disciplines anyone can learn are picked
 ## on the left, under your level, points and the ability bar. Hover a star to
-## read it, click to spend a point; actives can be put on keys 1-4.
+## read it, click to choose it: its card stays, and only IMPROVE on it spends a
+## point (Noah, Jan 2). Actives can be put on keys 1-4.
 
 const WeaponMastery := preload("res://scripts/skills/weapon_mastery.gd")
 const MasteryPage := preload("res://scripts/ui/menus/tabs/mastery_page.gd")
@@ -20,7 +21,8 @@ var _tree_list: VBoxContainer
 var _slots: HBoxContainer
 var _detail: VBoxContainer
 var _respec: Button
-var _focus: StringName = &""
+var _focus: StringName = &""          # the star on the card
+var _picked: StringName = &""         # ... and chosen: the card stays on it, whatever the pointer passes over
 var _tree_index := 0
 
 
@@ -81,8 +83,11 @@ func _ready() -> void:
 	_canvas = SkillCanvas.new()
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_canvas.hovered.connect(func(id): _focus = id; _show_detail())
-	_canvas.clicked.connect(_try_learn)
+	_canvas.hovered.connect(func(id: StringName) -> void:
+		if _picked == &"":
+			_focus = id
+			_show_detail())
+	_canvas.clicked.connect(_pick)
 	_sky = ScrollContainer.new()
 	_sky.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sky.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -93,7 +98,12 @@ func _ready() -> void:
 	sheet.add_child(_canvas)
 	_sky.add_child(sheet)
 	row.add_child(_sky)
-	_canvas.walked.connect(_show_star)
+	_canvas.walked.connect(func(id: StringName) -> void:      # by keys or pad: on to another star
+		if _picked != &"":
+			_pick(&"")
+			_focus = id
+			_show_detail()
+		_show_star(id))
 	_sky.resized.connect(_canvas._layout)
 	_sky.draw.connect(_draw_more)
 	_sky.get_v_scroll_bar().value_changed.connect(func(_y: float) -> void: _sky.queue_redraw())
@@ -122,7 +132,7 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return ([["Stick", "Read"], ["A", "Learn"]] if Controls.on_pad else [["Hover", "Read"], ["Click", "Learn"]]) + [["%s to %s" % [Controls.key("skill_1"), Controls.key("skill_4").get_slice(" + ", 1) if Controls.on_pad else Controls.key("skill_4")], "Use powers in the field"]]
+	return ([["Stick", "Read"], ["A", "Choose"]] if Controls.on_pad else [["Hover", "Read"], ["Click", "Choose"]]) + [["%s to %s" % [Controls.key("skill_1"), Controls.key("skill_4").get_slice(" + ", 1) if Controls.on_pad else Controls.key("skill_4")], "Use powers in the field"]]
 
 
 func refresh() -> void:
@@ -147,8 +157,11 @@ func refresh() -> void:
 	_respec.tooltip_text = "Only in the outpost." if not _respec_allowed() else ""
 	if _focus == &"" and not _on_mastery and _tree_index == 0 and PlayerData.points_spent() == 0 and PlayerData.skill_points > 0:
 		_focus = _first_power(trees[0])      # a new hero reads about a power first, and is free to choose another
+	if _picked != _focus:
+		_picked = &""
+	_canvas.picked = _picked
 	_canvas.set_tree(trees[_tree_index])
-	if _focus != &"" and _canvas._pos.has(_focus):
+	if _focus != &"" and _canvas._pos.has(_focus) and _canvas._hover == &"":
 		_canvas._hover = _focus
 	_canvas.visible = not _on_mastery
 	_mastery.visible = _on_mastery
@@ -259,6 +272,7 @@ func _build_slots() -> void:
 		s.pressed.connect(func():
 			if id != &"":
 				_focus = id
+				_picked = id
 				var t := SkillTreeData.tree_of(id)
 				_tree_index = SkillTreeData.trees().find(t)
 				_on_mastery = false
@@ -275,14 +289,56 @@ func _on_respec() -> void:
 			menu.call("toast", "Every skill unlearned. Your points are back.")
 
 
+## The first click: this star, or none (the sky between them).
+func _pick(id: StringName) -> void:
+	_picked = id
+	_canvas.picked = id
+	if id != &"":
+		_focus = id
+		UiSfx.play("click")
+	_show_detail()
+	var b := _improve_button()
+	if id != &"" and b and not b.disabled and (Controls.on_pad or _canvas.by_keys):
+		b.grab_focus()      # the next press improves it; B goes back to the stars
+
+
+func _improve_button() -> Button:
+	for c in _detail.get_children():
+		if c.name == &"Improve" and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## B on a chosen star: back among the stars first.
+func step_back() -> bool:
+	if _picked == &"" or not Controls.on_pad or _on_mastery:
+		return false
+	_pick(&"")
+	_canvas.grab_focus()
+	return true
+
+
 func _try_learn(id: StringName) -> void:
 	if PlayerData.learn(id):
 		_canvas.flash(id)
 
 
 func _show_detail() -> void:
+	var old := _improve_button()
+	var lit := old != null and old.has_focus()
 	for c in _detail.get_children():
+		_detail.remove_child(c)
 		c.queue_free()
+	_write_detail()
+	if lit:      # the card was written anew under the same button
+		var b := _improve_button()
+		if b and not b.disabled:
+			b.grab_focus()
+		elif _canvas.visible:
+			_canvas.grab_focus()
+
+
+func _write_detail() -> void:
 	if _on_mastery and _family != "":
 		var f: Dictionary = WeaponMastery.FAMILIES[_family]
 		var fr := WeaponMastery.rank(_family)
@@ -351,11 +407,16 @@ func _show_detail() -> void:
 		_detail.add_child(l)
 	_detail.add_child(UiTheme.spacer(6))
 	if rank < int(n.max):
-		var b := UiTheme.button("SWEAR IT" if n.get("kind", "") == "oath" else "LEARN" if rank == 0 else "IMPROVE", "PrimaryButton")
-		b.disabled = why != "" or PlayerData.skill_points <= 0
-		var id := _focus
-		b.pressed.connect(func(): _try_learn(id))
-		_detail.add_child(b)
+		if _picked == _focus:
+			var b := UiTheme.button("SWEAR IT" if n.get("kind", "") == "oath" else "IMPROVE", "PrimaryButton")
+			b.name = "Improve"
+			b.disabled = why != "" or PlayerData.skill_points <= 0
+			var id := _focus
+			b.pressed.connect(func(): _try_learn(id))
+			_detail.add_child(b)
+			_detail.add_child(UiTheme.label("Costs 1 skill point. You have %d." % PlayerData.skill_points, "Caption", true))
+		else:
+			_detail.add_child(UiTheme.label("%s to choose it. Costs 1 skill point." % ("Press A" if Controls.on_pad else "Click"), "Caption", true))
 	else:
 		_detail.add_child(UiTheme.label("MASTERED", "Subheading"))
 	if n.has("ability") and rank > 0:
@@ -417,6 +478,11 @@ class SkillCanvas extends Control:
 	var tree: Dictionary = {}
 	var _pos: Dictionary = {}        # id -> Vector2 (centre)
 	var _hover: StringName = &""
+	var picked: StringName = &"":
+		set(id):
+			picked = id
+			queue_redraw()
+	var by_keys := false             # the last star was chosen with keys or pad
 	var _flash_id: StringName = &""
 	var _flash_t := 0.0
 	var _time := 0.0
@@ -435,7 +501,7 @@ class SkillCanvas extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		# Pad / keyboard: the tree takes focus, the d-pad or arrows walk
-		# between stars and A / Enter learns the one under the ring.
+		# between stars and A / Enter chooses the one under the ring.
 		focus_mode = Control.FOCUS_ALL
 		resized.connect(_layout)
 		focus_entered.connect(func():
@@ -532,6 +598,7 @@ class SkillCanvas extends Control:
 
 	func _gui_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_accept") and _hover != &"":
+			by_keys = true
 			clicked.emit(_hover)
 			accept_event()
 			return
@@ -557,9 +624,9 @@ class SkillCanvas extends Control:
 					hovered.emit(h)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var h := _hit(event.position)
-			if h != &"":
-				hovered.emit(h)
-				clicked.emit(h)
+			by_keys = false
+			if h != picked:
+				clicked.emit(h)      # "" for the sky: none
 
 	func _hit(p: Vector2) -> StringName:
 		for id in _pos:
@@ -683,6 +750,10 @@ class SkillCanvas extends Control:
 			for i in 5:
 				draw_circle(c, r + 3 + i * 2.0, Color(C.gold_bright, 0.035))
 			draw_arc(c, r + 4, 0, TAU, 48, C.gold_bright, 1.4, true)
+		if n.id == picked:      # chosen: a heavy ring with four points, whatever the pointer does
+			draw_arc(c, r + 7, 0, TAU, 48, C.gold_bright, 2.6, true)
+			for dir in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+				UiTheme.draw_diamond(self, c + dir * (r + 8), 3.6, C.gold_bright, true, 1.0)
 		if n.id == _flash_id and _flash_t > 0.0:
 			draw_arc(c, r + 4 + (1.0 - _flash_t) * 26.0, 0, TAU, 48, Color(C.gold_bright, _flash_t), 2.0, true)
 		var rune_col: Color = C.ivory if rank > 0 else (Color(acc, 0.9) if avail else Color(C.faint, 0.7 if level_ok else 0.4))

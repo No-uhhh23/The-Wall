@@ -594,11 +594,7 @@ func _on_beyond_ready(beyond: Node) -> void:
 	_load()
 	came_from_beyond = true
 	notify(&"entered_beyond")
-	# The in-game menus (inventory, quests, map) in the land beyond too.
-	if beyond.get_node_or_null("GameMenu") == null:
-		var gm := GameMenu.new()
-		gm.name = "GameMenu"
-		beyond.add_child(gm)
+	# (The in-game menu is beyond.gd's own. One made here too, before that one stood, was a second menu behind the first.)
 	var sat := BeyondSatchels.new()
 	sat.name = "JourneySatchels"
 	beyond.add_child(sat)

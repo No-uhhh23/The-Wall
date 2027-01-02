@@ -115,4 +115,9 @@ static func pit(x: float, z: float) -> float:
 		var d := Vector2(x, z).distance_to(p.c)
 		if d < float(p.r) + 1.0:
 			return float(p.depth) * clampf(float(p.r) - d + 0.5, 0.0, 1.0)
-	return 0.0
+	return bowl(Vector2(x, z))
+
+
+## The Duel Ring's hollow: deeper than its floor (duel_arena.gd), which covers it to the rim.
+static func bowl(at: Vector2) -> float:
+	return clampf((12.9 - at.distance_to(Vector2(-58, -112))) * 0.9, 0.0, 1.15)

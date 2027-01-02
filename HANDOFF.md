@@ -7,6 +7,17 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## One page at a time, and a little say in the air (Jan 2)
+- **Never two menus.** The land beyond had two `GameMenu`s (beyond.gd's and one from Journey): losing the window opened the hidden one, Esc then only reached the other. Journey's is gone, and `OneMenu`
+  (`scripts/ui/one_menu.gd`, one node in Essentials) watches over every page: the game menu gives way to a talk, shop, card or scene; of two other pages the newer stays; Esc nobody took closes the newest;
+  "talk / use" never reaches the world behind a page; death and setting out through a gate shut all; hands or pointer a page forgot to give back come back after half a second.
+  `GameMenu` doesn't open in the dark, on the way through a gate or in death. **A new page needs the group `modal_ui`, `is_open` and `close()`.**
+- Esc turns the page of a talk, and gives the last answer if that is a leaving one (`DialogueBox.LEAVING`). Fast travel: nothing hurts you from the first step until you see again. Any blow shuts any page that has `close()`.
+- Test: `tests/one_menu_test.gd` (108 pairs of pages, storms of keys, a gate, death; about 3 minutes).
+- **Skill tree:** a click (A) only chooses a star (`SkillsTab._picked`: heavy ring with four points); its card stays and IMPROVE on it spends the point. Hovering reads while nothing is chosen; a click on the sky or B lets go. Test: `tests/skill_choose_test.gd`.
+- **In the air** the player can bend or brake a jump by `Adventurer.AIR_CONTROL` (0.3) of its take-off speed, never faster, never round. Mounts: none, as before. Test: `jump_forgiven_test.gd`.
+
+
 ## Hidden test menu, F3 (Jan 1, `scripts/testing/`)
 Press F3 on the title screen for a test journey; F3 again in the game opens its menu: gold, level, gear, any item, any story or side quest step,
 any person or place, hour, weather, gates.
@@ -403,6 +414,10 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 - **Rain beyond**: `depth` in `weather.gd` KINDS: thinner grey air, darker than the sky's bright edge, so ridges stand in layers. `_evening()` in `beyond_atmosphere.gd` lifts the shade when the sun is low.
 - **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
 - Not timed on a real graphics card; no new pass, light or texture was added.
+
+**Nothing may flash.** DayNight writes the plain light every 4th frame, BeyondAtmosphere (priority 100) tints it. Anything that reads `env` or the sun each frame must have `process_priority` above 100, or it sees plain and tinted by turns: a 15 Hz strobe (the Unfallen and all falling weather did, Jan 2). Check: `tests/no_flicker_test.gd`.
+
+**Lights on the fen's water** (`water_pbr.gdshader`, `fen_lights`): thin broken streaks under the giant hands' lights and the huts on the toad, put out when something stands before the light. Reeds taller than the eye stand small within 3 m of the camera (`plant_card_body.gdshaderinc`).
 
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
@@ -3897,6 +3912,15 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
   `Chronicle.attach` itself.
 
+## Loading screens, new toys (Jan 2)
+
+- All 12 redone. Every painting moves by its own `_art_shader()`. Helpers in `ART_COMMON`: `stream` and `twinkle` (macros: a function handed TEXTURE makes the engine log errors), `fbm`, `within`, `lit` with `set_lamp()`. The old backdrop shaders (never seen since the paintings came) are gone.
+- Toys: lanterns to fill and let go, constellations that get names, fireflies that form an animal while you hold, an aurora you draw, lilies to open, the desert sun with night and camp fires, drawing with embers and breathing with the volcano, crystals as an instrument, flocks that follow, silk ribbons, planting flowers, runes whose tune the relic plays back. `note()` plays on a five-note scale, so any order sounds well. Change `hint` at any time: the label follows.
+- Sprites and sounds: `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread. The title warms all 12 drawing programs off screen (`_warm_paintings`).
+- Without a mouse: stick and A, or arrows and Space (`steer`, `steer_press`). Tips turn by themselves, with Q/E or LB/RB. A held toy keeps the curtain up.
+- NOTHING MAY FLASH: run `tests/loading_flash_test.gd` after any change here (it caught the desert sun flicking day to night). Pictures: `tests/loading_play_shots.gd`. `tests/loading_flow_test.gd` also plays all 12 without a mouse.
+- Loading time against main: the same (trip beyond 38.6 s against 39.5, home 14.9 against 14.9, headless in the cloud).
+
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
 - Every heavy scene hop goes through `LoadingScreen.go(tree, path, info)`: title -> intro/outpost (GameFlow), prologue -> outpost, outpost <-> beyond (BeyondTravel), game -> title. The title -> class select hop stays direct (it's instant). If the autoload is missing, `go()` falls back to `change_scene_to_file`.
@@ -5478,7 +5502,7 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
 - The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
-- The player on foot too (Jan 1): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
+- The player on foot too (Jan 1; since Jan 2 with a little control, `AIR_CONTROL`): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
 - No steering in the air: `Adventurer._in_a_leap` keeps the speed and direction of take-off until a mount lands; from a stand the first direction asked for counts, at half speed; wedged for 0.35 s it can be steered out. Flying (gravity_scale 0), swimming and climbing are not touched.
 - In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
 - Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.
@@ -6066,3 +6090,15 @@ Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
 
 ## Rocks stand in the ground (Dec 30)
 Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "feet" (BeyondRocks.Shell). BeyondScatter._settle_rocks lets each planted rock down until all of them are under the ground, or leaves it out (SETTLE); basalt stands are also sheared to the slope. The instance colour's alpha is 0 where the ground is uneven: rock_prop_pbr then heaps no soil and no damp at the rock's own ground line, which on a slope was a stripe in mid air. For one mesh of many stones use BeyondRocks.material("boulder_bare"). Bump PLAN_VERSION after changing a rock's shape. Check: tests/rocks_grounded_test.gd (40 s).
+
+## The Duel Ring, sculpted (Jan 2, thread "Make the dueling ring insanely cool")
+
+- Noah: "gotta make the dueling ring look insanely cool". Replaces every older note on how the ring, its seats and its beast posts look (not on how duels work: `RingDuel` is untouched, the two still stand at z +5.4 and -5.4, and the floor is still level).
+- **What one sees**: a floor 0.6 m below the land with a seal of two dragons, pale (south, z > 0) and black (north), each coiled round the floor of its own fighter, heads meeting over the vow stone; a band of runes; steps; a serpent kerb; two banks of worn seats with one fallen end; eight dragons, each round one trunk, with fire in their jaws (three are damaged, one has lost its head and burns from the neck); four banners.
+- **When a duel starts** fire runs from the two fighters through the seal, round the runes, up the steps, and the posts breathe: gold on the pale side, cold blue on the black one. Heavy hits make it swell slowly (never flash: Noah, Jan 2), a yield lets it die down. `scripts/outpost/town/duel_arena.gd` (`set_state(t, left)`) does all of it from `Combat.events`. It processes only during a duel.
+- **Where it is made**: `tools/duel/` (README there): Python clay, baked onto light meshes, into `art/textures/duel/` and `models/duel/`. Nothing of it is drawn by TownMesh but the banner poles, planks, rubble; collision is in `places/duel_ring.gd` and `TownBuilder._duel_seats`. Change a shape in `stand.py` and the boxes there must follow.
+- **The relief** needs its own light (`include/duel_light.gdshaderinc`): the town's two toon bands swallowed it.
+- **Traps**: marching cubes gives the mesh inside out (`Clay.mesh` turns it by its volume; the dragons were inside out for hours and only looked "ragged"). Lean and turn maps are stacked grey pictures, because webp blurs colour.
+- **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
+- **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
+- **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.

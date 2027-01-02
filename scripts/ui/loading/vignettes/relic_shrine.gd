@@ -1,6 +1,7 @@
 extends LoadingVignette
 ## A forgotten shrine inside the Wall: a relic sleeping in a ring of runes,
-## lit by one shaft of daylight. Touch every rune to wake the relic.
+## lit by one shaft of daylight. Every rune has its note; once all of them
+## are lit the relic wakes and plays your tune back to you.
 
 var _runes: Array = []   # {ang, glyph: Array of PackedVector2Array, lit, glow}
 var _dust: Array = []
@@ -8,6 +9,19 @@ var _awake := 0.0
 var _spin := 0.0
 var _center := Vector2.ZERO
 var _radius := 0.0
+var _tune: Array = []      # the order you lit them in
+var _next_note := 0.0
+var _at_note := 0
+var _woken := 0
+
+
+## Cut with a straight chisel: strokes in a box from -1 to 1.
+const GLYPHS := [
+	[[[-.4, 1], [-.4, -1], [.5, -.4], [-.4, .2]]], [[[0, 1], [0, -1]], [[-.6, -.5], [0, -1], [.6, -.5]]],
+	[[[-.5, 1], [-.5, -1], [.5, 1], [.5, -1]]], [[[0, 1], [0, -1]], [[-.6, .1], [.6, -.5]]],
+	[[[-.5, 1], [-.5, -1]], [[-.5, -1], [.5, -.5]], [[-.5, -.2], [.5, .3]]], [[[-.6, -.9], [.6, .9]], [[.6, -.9], [-.6, .9]]],
+	[[[0, -1], [.6, 0], [0, 1], [-.6, 0], [0, -1]]], [[[-.5, 1], [-.5, -.5], [0, -1], [.5, -.5], [.5, 1]], [[-.5, .1], [.5, .1]]],
+	[[[-.2, 1], [-.2, -1]], [[-.2, -.3], [.5, -.9]], [[-.2, .2], [.5, .8]]]]
 
 
 func _init() -> void:
@@ -18,77 +32,48 @@ func _init() -> void:
 		"The shrines in the shafts are older than the outpost, and older than its oldest story.",
 		"Wake a relic and it remembers you. Whether that is good news depends on the relic.",
 	])
-	hint = "Touch each rune to wake the relic"
+	hint = "Every rune has a note. Light them all, in any order you like"
 	tags = [&"outpost", &"any", &"title"]
 
 
-func _shader() -> String:
+func _art_shader() -> String:
 	return """
 uniform float awake = 0.0;
-uniform float lit = 0.0;
+uniform float sung = 0.0;        // how many runes are lit, 0..1
 void fragment() {
-	vec2 uv = vec2(UV.x, 1.0 - UV.y);
-	float asp = res.x / res.y;
-	vec2 p = vec2(uv.x * asp, uv.y);
-	vec2 c = vec2(asp * 0.5, 0.55);
-	// carved stone wall
-	float blocks = fbm(p * vec2(6.0, 9.0) + seed);
-	vec3 stone = mix(vec3(0.06, 0.055, 0.07), vec3(0.15, 0.13, 0.14), blocks);
-	vec2 bq = p * vec2(5.0, 11.0);
-	float row = floor(bq.y);
-	bq.x = bq.x * (0.8 + 0.5 * hash(vec2(row, seed))) + hash(vec2(row, 3.0));
-	vec2 bf = fract(bq);
-	float mortar = 1.0 - smoothstep(0.0, 0.05, min(min(bf.x, 1.0 - bf.x) * 0.6, min(bf.y, 1.0 - bf.y)));
-	stone *= (0.82 + 0.3 * hash(floor(bq) + seed)) * (1.0 - mortar * 0.55);
-	// concentric carved rings around the relic
-	float r = length(p - c);
-	float rings = smoothstep(0.35, 0.5, sin(r * 70.0)) * (1.0 - smoothstep(0.18, 0.42, r));
-	float ring_glow = rings * (0.1 + lit * 0.6 + awake * 0.6);
-	stone += vec3(1.0, 0.7, 0.3) * ring_glow * 0.35;
-	stone -= vec3(0.03) * rings;
-	// arch around the alcove
-	float arch_r = length((p - vec2(c.x, 0.48)) * vec2(1.0, 0.8));
-	float alcove = 1.0 - smoothstep(0.38, 0.385, arch_r);
-	alcove = max(alcove * step(0.1, p.y), (1.0 - smoothstep(0.3, 0.305, abs(p.x - c.x) / 1.0)) * step(p.y, 0.48) * step(0.1, p.y));
-	vec3 col = mix(stone * 0.55, stone, alcove);
-	float arch_edge = (1.0 - smoothstep(0.0, 0.01, abs(arch_r - 0.385))) * step(0.48, p.y);
-	col += vec3(0.35, 0.28, 0.22) * arch_edge * 0.5;
-	// floor
-	float fl = below(p.y, 0.12);
-	col = mix(col, vec3(0.09, 0.08, 0.09) + vec3(0.2, 0.12, 0.05) * awake * exp(-abs(p.x - c.x) * 3.0), fl);
-	// a shaft of daylight from the upper left
-	vec2 sd = normalize(vec2(0.45, -1.0));
-	float across = dot(p - vec2(asp * 0.3, 1.0), vec2(-sd.y, sd.x));
-	float shaft = exp(-across * across * 90.0) * smoothstep(0.0, 0.8, p.y);
-	col += vec3(0.9, 0.85, 0.65) * shaft * 0.25 * (0.85 + 0.15 * fbm(vec2(across * 30.0, t * 0.1)));
-	// the relic's own light
-	col += vec3(1.0, 0.75, 0.35) * exp(-r * mix(9.0, 3.5, awake)) * (0.15 + 0.5 * awake + 0.2 * lit);
-	// rays when awake
-	float a = atan(p.y - c.y, p.x - c.x);
-	float rays = pow(0.5 + 0.5 * sin(a * 14.0 + t * 0.5), 8.0) * exp(-r * 2.5) * awake;
-	col += vec3(1.0, 0.85, 0.5) * rays * 0.6;
-	COLOR = vec4(finish(col, uv), 1.0);
+	vec2 uv = UV;
+	vec3 col = texture(TEXTURE, uv).rgb;
+	// daylight through the broken roof, dust turning in it
+	vec2 p = uv * vec2(1.7778, 1.0);
+	float across = dot(p - vec2(0.50, 0.0), normalize(vec2(1.0, -0.34)));
+	float shaft = exp(-across * across * 52.0) * (1.0 - smoothstep(0.1, 0.95, uv.y));
+	float dust = fbm(vec2(across * 9.0 + t * 0.03, uv.y * 4.0 - t * 0.05));
+	col *= 1.0 + shaft * (dust - 0.35) * 1.1;
+	col += vec3(0.95, 0.84, 0.58) * shaft * (0.03 + 0.14 * dust * dust);
+	// the relic's own light finds the carving
+	float d = length((uv - vec2(0.5, 0.45)) * vec2(1.7778, 1.0));
+	float beat = 0.93 + 0.07 * sin(t * 1.6);
+	float l = (0.30 + 0.45 * sung + 1.1 * awake) * beat;
+	col *= 1.0 + vec3(1.0, 0.66, 0.30) * l * exp(-d * mix(5.2, 2.6, awake));
+	float ang = atan(uv.y - 0.45, (uv.x - 0.5) * 1.7778);
+	float rays = noise(vec2(ang * 5.0 + t * 0.10, 3.0)) * noise(vec2(ang * 11.0 - t * 0.13, 8.0));
+	col += vec3(1.0, 0.74, 0.38) * rays * exp(-d * 3.6) * awake * 0.55;
+	COLOR = vec4(lit(col, uv), 1.0);
 }
 """
 
 
 func _setup() -> void:
+	if art_material:
+		art_material.set_shader_parameter("lamp_color", Vector3(1.0, 0.8, 0.5))
 	_center = art(0.5, 0.45)   # the painted arch
 	_radius = art_rect.size.y * 0.27
 	var n := rng.randi_range(6, 8)
+	var glyphs := GLYPHS.duplicate()
+	glyphs.shuffle()
 	for i in n:
-		var strokes: Array = []
-		var count := rng.randi_range(2, 4)
-		for s in count:
-			var pts := PackedVector2Array()
-			var segs := rng.randi_range(2, 3)
-			var pt := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-			pts.append(pt)
-			for k in segs:
-				pt = (pt + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))).clamp(Vector2(-1, -1), Vector2(1, 1))
-				pts.append(pt)
-			strokes.append(pts)
-		_runes.append({"ang": -PI * 0.5 + TAU * i / n, "glyph": strokes, "lit": false, "glow": 0.0, "hover": 0.0})
+		var strokes: Array = glyphs[i]
+		_runes.append({"i": i, "ring": -9.0, "ang": lerpf(-PI - 0.38, 0.38, float(i) / (n - 1)), "glyph": strokes, "lit": false, "glow": 0.0, "hover": 0.0})
 	for i in 70:
 		_dust.append({"pos": Vector2(rng.randf() * size.x, rng.randf() * size.y), "seed": rng.randf() * 30.0})
 
@@ -109,9 +94,18 @@ func _tick(delta: float) -> void:
 			lit_count += 1
 	var all_lit := lit_count == _runes.size()
 	_awake = lerpf(_awake, 1.0 if all_lit else 0.0, 1.0 - exp(-delta * (1.2 if all_lit else 3.0)))
-	_spin += delta * 0.25 * _awake
-	bg_material.set_shader_parameter("awake", _awake)
-	bg_material.set_shader_parameter("lit", float(lit_count) / float(_runes.size()))
+	_spin = 0.035 * sin(t * 0.5) * _awake      # awake, the whole ring stirs in the arch
+	if art_material:
+		art_material.set_shader_parameter("awake", _awake)
+		art_material.set_shader_parameter("sung", lerpf(0.0, float(lit_count) / _runes.size(), 1.0))
+	set_lamp(mouse, 0.45, 7.0)
+	# awake, it plays your tune back, twice, softly
+	if all_lit and _at_note < _tune.size() * 2 and t > _next_note:
+		var r: Dictionary = _runes[_tune[_at_note % _tune.size()]]
+		r.ring = t
+		note("bell", r.i, -22.0)
+		_at_note += 1
+		_next_note = t + (0.42 if _at_note % _tune.size() else 1.3)
 	for d in _dust:
 		var s: float = d.seed
 		d.pos += Vector2(sin(t * 0.2 + s) * 6.0, -4.0 + cos(t * 0.3 + s) * 4.0) * delta
@@ -137,7 +131,13 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		for r in _runes:
 			var p := _rune_pos(r)
 			var g: float = r.glow
-			glow(ci, p, 70.0 * sc, Color(1.0, 0.7, 0.3, 0.12 * g + 0.08 * r.hover))
+			glow(ci, p, 80.0 * sc, Color(1.0, 0.7, 0.3, 0.16 * g + 0.10 * r.hover))
+			var age: float = t - r.ring
+			if age < 1.5:
+				bit(ci, Bit.RING, p, (74.0 + 110.0 * age / 1.5) * sc, 0.0, Color(1.0, 0.82, 0.5, 0.6 * pow(1.0 - age / 1.5, 2.0)))
+			if g > 0.02:      # a thread of light to the relic
+				ci.draw_line(p.lerp(_center, 0.17), _center, Color(1.0, 0.75, 0.38, 0.10 * g), 5.0 * sc, true)
+				ci.draw_line(p.lerp(_center, 0.17), _center, Color(1.0, 0.86, 0.58, 0.22 * g), 1.4 * sc, true)
 		# the relic
 		var pulse := 0.8 + 0.2 * sin(t * 2.0)
 		glow(ci, _center, (60.0 + 140.0 * _awake) * sc, Color(1.0, 0.8, 0.45, (0.25 + 0.5 * _awake) * pulse))
@@ -146,27 +146,63 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 			var p := _rune_pos(r)
 			var g: float = r.glow
 			var h: float = r.hover
-			var base := Color(0.32, 0.27, 0.24).lerp(Color(1.0, 0.82, 0.45), g)
+			var base := Color(0.62, 0.53, 0.42).lerp(Color(1.0, 0.82, 0.45), g)
 			base = base.lerp(Color(0.75, 0.62, 0.45), h * (1.0 - g) * 0.6)
-			# stone disc
-			ci.draw_circle(p, 30.0 * sc, Color(0.1, 0.09, 0.1, 0.9))
-			ci.draw_arc(p, 30.0 * sc, 0, TAU, 40, base * Color(1, 1, 1, 0.8), 1.5, true)
+			# a worn stone disc, raised: its upper left edge has the light, its lower right the shade
+			var rad := 33.0 * sc
+			ci.draw_circle(p + Vector2(3, 5) * sc, rad * 1.06, Color(0, 0, 0, 0.45), true, -1.0, true)
+			ci.draw_circle(p, rad, Color(0.27, 0.235, 0.195).lerp(Color(0.24, 0.17, 0.10), g), true, -1.0, true)
+			ci.draw_circle(p + Vector2(1.5, 1.5) * sc, rad * 0.86, Color(0.17, 0.148, 0.125).lerp(Color(0.17, 0.11, 0.06), g), true, -1.0, true)
+			ci.draw_arc(p, rad - 1.0 * sc, PI * 0.95, PI * 1.75, 24, Color(0.46, 0.41, 0.33, 0.8), 1.8 * sc, true)
+			ci.draw_arc(p, rad - 1.0 * sc, PI * 0.0, PI * 0.7, 24, Color(0.02, 0.02, 0.02, 0.8), 2.2 * sc, true)
+			if g < 0.5:      # unlit ones catch a slow gleam, one after another: touch me
+				var gleam := pow(maxf(0.0, sin(t * 1.1 - float(r.i) * 0.8)), 6.0) * (1.0 - g * 2.0)
+				ci.draw_arc(p, rad + 3.0 * sc, 0.0, TAU, 44, Color(1.0, 0.86, 0.6, 0.12 + 0.4 * gleam), 2.0 * sc, true)
+			if g > 0.02:      # lit ones also carry a bright rim: told by shape, not only by colour
+				ci.draw_arc(p, rad + 5.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * g, 44, Color(1.0, 0.84, 0.52, 0.9 * g), 2.2 * sc, true)
 			for stroke in r.glyph:
 				var pts := PackedVector2Array()
 				for q in stroke:
-					pts.append(p + q * 15.0 * sc)
-				ci.draw_polyline(pts, base, 2.4 * sc, true)
-		# the relic: a faceted crystal
-		var bob := sin(t * 1.2) * 6.0 * sc
-		var c := _center + Vector2(0, bob)
-		var w := 26.0 * sc
-		var hgt := 48.0 * sc
-		var a := Color(0.95, 0.75, 0.4).lerp(Color(1.0, 0.95, 0.8), _awake)
-		var dark := Color(0.5, 0.32, 0.18).lerp(Color(1.0, 0.8, 0.5), _awake)
-		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -hgt), c + Vector2(w, -hgt * 0.15), c + Vector2(0, hgt * 0.7)]), dark)
-		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -hgt), c + Vector2(-w, -hgt * 0.15), c + Vector2(0, hgt * 0.7)]), a)
-		ci.draw_polyline(PackedVector2Array([c + Vector2(0, -hgt), c + Vector2(w, -hgt * 0.15), c + Vector2(0, hgt * 0.7),
-				c + Vector2(-w, -hgt * 0.15), c + Vector2(0, -hgt)]), Color(1.0, 0.95, 0.85, 0.7), 1.5, true)
+					pts.append(p + Vector2(q[0], q[1]) * 15.0 * sc)
+				for q in pts.size():
+					pts[q] += Vector2(1.2, 1.6) * sc
+				ci.draw_polyline(pts, Color(0, 0, 0, 0.6), 3.4 * sc, true)
+				for q in pts.size():
+					pts[q] -= Vector2(1.2, 1.6) * sc
+				ci.draw_polyline(pts, base, 3.3 * sc, true)
+		# the relic: a cut crystal, turning a little as it hangs
+		var c := _center + Vector2(0, sin(t * 1.2) * 6.0 * sc)
+		var a := Color(0.62, 0.52, 0.46).lerp(Color.WHITE, clampf(_awake + 0.35 * _song(), 0.0, 1.0))
+		bit(ci, Bit.CRYSTAL, c, 150.0 * sc, sin(t * 0.5) * 0.04, a, false, Vector2(0.94 + 0.06 * sin(t * 0.8), 1.0))
+
+
+func _song() -> float:
+	var n := 0.0
+	for r in _runes:
+		n += r.glow
+	return n / _runes.size()
+
+
+func _touch(pos: Vector2, take_back: bool) -> void:
+	for r in _runes:
+		if _rune_pos(r).distance_to(pos) < 46.0 * size.y / 1080.0:
+			if r.lit:
+				if take_back:
+					r.lit = false
+					_tune.erase(r.i)
+					note("bell", r.i - 5, -24.0)
+				return
+			r.lit = true
+			r.ring = t
+			_tune.append(r.i)
+			note("bell", r.i, -16.0)
+			if _tune.size() == _runes.size():
+				_at_note = 0
+				_next_note = t + 1.6
+				_woken += 1
+				note("hum", 2, -14.0)
+				hint = "It remembers your tune. Touch again to let it sleep"
+			return
 
 
 func _on_press(pos: Vector2) -> void:
@@ -174,7 +210,13 @@ func _on_press(pos: Vector2) -> void:
 		# a second touch lets it sleep again, so the toy can be replayed
 		for r in _runes:
 			r.lit = false
+		_tune.clear()
+		note("breath", -2, -20.0)
+		hint = "Light them in another order for another tune"
 		return
-	for r in _runes:
-		if _rune_pos(r).distance_to(pos) < 46.0 * size.y / 1080.0:
-			r.lit = not r.lit
+	_touch(pos, true)
+
+
+func _on_move(pos: Vector2, _rel: Vector2) -> void:
+	if mouse_down and _awake < 0.5:
+		_touch(pos, false)
