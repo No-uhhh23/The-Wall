@@ -27,6 +27,7 @@ var _gold: Label
 var _note: Label
 var _buy: Button
 var _view: SubViewportContainer
+var _hint: Control             # goes once the player has had a hand on the animal
 var _stage: SubViewport
 var _scene: MountStage
 var _preview: MountRig:
@@ -102,6 +103,8 @@ func _process(delta: float) -> void:
 
 ## The player's hand on the animal: drag to turn it (and, close by, to look higher or lower), wheel to come nearer.
 func _on_view_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _hint.modulate.a == 1.0:
+		create_tween().tween_property(_hint, "modulate:a", 0.0, 0.8)
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
@@ -207,7 +210,7 @@ func _build() -> void:
 	_stage = SubViewport.new()
 	_stage.own_world_3d = true
 	_stage.msaa_3d = Viewport.MSAA_4X
-	_stage.scaling_3d_scale = 1.25      # drawn finer than the screen: one animal and a painting cost little
+	_stage.scaling_3d_scale = 1.5      # drawn finer than the screen: one animal and a painting cost little
 	_stage.positional_shadow_atlas_size = 0
 	_stage.handle_input_locally = false
 	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -293,7 +296,8 @@ func _build() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	act.add_child(_note)
 	var hint := UiTheme.label(HINT, "Muted")
-	_plate(hint, 10).position = Vector2(400, 20)
+	_hint = _plate(hint, 10)
+	_hint.position = Vector2(400, 20)
 
 
 ## A dark ground under what stands on the painting, so it can be read over any sky.

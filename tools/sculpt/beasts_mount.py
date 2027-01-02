@@ -488,7 +488,7 @@ def griffin(d):
     def tint(p):
         up = ((p - s.NB) @ unit(s.P0 - s.NB)) / np.linalg.norm(s.P0 - s.NB); fr = p[2] - lerp(s.NB, s.P0, np.clip(up, 0, 1))[2]
         t = white if fr > .02 or p[1] < y else slate
-        if .34 < up < .78: t = ink * 1.3 if up < .70 else slate
+        if .34 < up < .78: t = slate * 1.7 if up < .70 else slate * 1.5
         if up > .78: t = ash
         return t * r.uniform(.82, 1.08)
     down = lambda p, n: V3(p[0] * .5, -1.0, -.30 if n[2] > 0 else -.75)

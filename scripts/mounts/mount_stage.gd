@@ -24,7 +24,7 @@ const SETS := {
 		"rock": Color(0.36, 0.28, 0.25), "top": Color(0.30, 0.30, 0.16), "air": Color(0.72, 0.52, 0.50), "mote": [Color(1.0, 0.82, 0.6), Vector3(0.3, 0.1, 0), 0.022, 50]},
 	"ram": {"grass": 0.7, "cover": 0.55, "sun": Color(1.0, 0.95, 0.84), "from": Vector2(44, 35), "fill": Color(0.55, 0.62, 0.74), "back": Color(0.90, 0.95, 1.0),
 		"rock": Color(0.35, 0.35, 0.36), "top": Color(0.29, 0.32, 0.14), "air": Color(0.66, 0.70, 0.76), "mote": [Color(1, 1, 1), Vector3(0.5, 0.02, 0), 0.020, 40]},
-	"destrier": {"cover": 0.25, "sun": Color(1.0, 0.62, 0.36), "from": Vector2(30, 30), "fill": Color(0.44, 0.34, 0.34), "back": Color(1.0, 0.36, 0.14),
+	"destrier": {"deep": 1.0, "cover": 0.25, "sun": Color(1.0, 0.62, 0.36), "from": Vector2(30, 30), "fill": Color(0.44, 0.34, 0.34), "back": Color(1.0, 0.36, 0.14),
 		"rock": Color(0.18, 0.15, 0.14), "top": Color(0.24, 0.16, 0.12), "air": Color(0.34, 0.15, 0.09), "mote": [Color(1.0, 0.42, 0.12), Vector3(0.3, 0.5, 0), 0.022, 110]},
 	"swiftfang": {"cover": 0.95, "sun": Color(0.72, 0.84, 1.0), "from": Vector2(46, 35), "fill": Color(0.30, 0.42, 0.54), "back": Color(0.50, 1.0, 0.82),
 		"rock": Color(0.26, 0.30, 0.35), "top": Color(0.72, 0.80, 0.90), "air": Color(0.20, 0.34, 0.40), "mote": [Color(0.9, 0.97, 1.0), Vector3(0.15, -0.35, 0), 0.022, 120]},
@@ -38,7 +38,7 @@ const SETS := {
 		"rock": Color(0.27, 0.22, 0.21), "top": Color(0.34, 0.22, 0.17), "air": Color(0.30, 0.10, 0.05), "mote": [Color(1.0, 0.42, 0.10), Vector3(0.2, 0.7, 0), 0.024, 140]},
 	"tideray": {"cover": 0.60, "sun": Color(0.72, 1.0, 0.96), "from": Vector2(56, 30), "fill": Color(0.24, 0.52, 0.56), "back": Color(0.45, 1.0, 0.95),
 		"rock": Color(0.20, 0.32, 0.34), "top": Color(0.22, 0.46, 0.42), "air": Color(0.07, 0.30, 0.34), "mote": [Color(0.5, 1.0, 0.95), Vector3(0.08, 0.16, 0), 0.030, 110]},
-	"umbrel": {"cover": 0.35, "sun": Color(0.84, 0.80, 1.0), "from": Vector2(46, 35), "fill": Color(0.34, 0.29, 0.52), "back": Color(0.74, 0.55, 1.0),
+	"umbrel": {"deep": 0.72, "cover": 0.35, "sun": Color(0.84, 0.80, 1.0), "from": Vector2(46, 35), "fill": Color(0.34, 0.29, 0.52), "back": Color(0.74, 0.55, 1.0),
 		"rock": Color(0.17, 0.15, 0.23), "top": Color(0.24, 0.19, 0.34), "air": Color(0.17, 0.11, 0.30), "mote": [Color(0.78, 0.6, 1.0), Vector3(0.05, 0.14, 0), 0.026, 80]},
 	"hoarking": {"cover": 1.00, "sun": Color(1.0, 0.90, 0.88), "from": Vector2(36, 32), "fill": Color(0.52, 0.58, 0.76), "back": Color(1.0, 0.82, 0.84),
 		"rock": Color(0.42, 0.45, 0.52), "top": Color(0.84, 0.88, 0.95), "air": Color(0.80, 0.76, 0.84), "mote": [Color(1, 1, 1), Vector3(0.35, -0.25, 0), 0.020, 120]},
@@ -95,7 +95,7 @@ func _ready() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.02, 0.02, 0.03)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_energy = 0.7
+	_env.ambient_light_energy = 0.42
 	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.35
@@ -114,21 +114,23 @@ func _ready() -> void:
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(quad)
 	_sun = DirectionalLight3D.new()
-	_sun.light_energy = 1.9
+	_sun.light_energy = 2.5
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 24.0
 	_sun.shadow_blur = 1.6
+	_sun.shadow_normal_bias = 3.0      # less of it weaves dots into fur
+	_sun.shadow_bias = 0.06
 	add_child(_sun)
 	_back = SpotLight3D.new()
 	_back.spot_range = 30.0
 	_back.spot_angle = 50.0
 	_back.spot_attenuation = 0.4
-	_back.light_energy = 2.2
+	_back.light_energy = 5.0
 	add_child(_back)
 	_fill = OmniLight3D.new()
 	_fill.omni_range = 16.0
-	_fill.light_energy = 1.3
+	_fill.light_energy = 0.55
 	add_child(_fill)
 	_rock = ShaderMaterial.new()
 	_rock.shader = load("res://art/title/select_crag.gdshader")
@@ -288,7 +290,7 @@ func _place_camera() -> void:
 	var k := smoothstep(0.0, 1.0, _close)
 	# far enough that it fits, whichever way it is turned
 	var half := tan(deg_to_rad(_cam.fov * 0.5))
-	var span := maxf(_tall * 1.62, _long * 1.22 / maxf(wide * (1.0 - absf(aside) * 2.0), 0.5))
+	var span := maxf(_tall * 1.40, _long * 1.10 / maxf(wide * (1.0 - absf(aside) * 2.0), 0.5))
 	var far := span * 0.5 / (half * (1.0 - above)) + _long * 0.25
 	var near := maxf(_tall * 0.30, 0.62) / half
 	var dist := lerpf(far, near, k)
@@ -390,6 +392,8 @@ func _stand(m: Dictionary) -> void:
 	_rise_to = 0.62
 	_idle = 1.5
 	_spin = 0.0
+	if rig._beast and rig._beast.poses:
+		rig._beast.poses.wide = 0.55      # its wings half open: they are what you pay for
 	_dress(rig)
 
 
@@ -432,12 +436,13 @@ func _dress(n: Node) -> void:
 				continue
 			var own := mat.duplicate() as ShaderMaterial
 			own.next_pass = null
-			own.set_shader_parameter("band_softness", 0.42)
+			own.set_shader_parameter("band_softness", 0.36)
 			own.set_shader_parameter("band_offset", -0.08)
-			own.set_shader_parameter("half_tone", 0.16)
+			own.set_shader_parameter("half_tone", 0.10)
 			own.set_shader_parameter("band_jitter", 0.03)
 			own.set_shader_parameter("specular_strength", 1.15)
-			own.set_shader_parameter("rim_strength", 0.45)
+			own.set_shader_parameter("rim_strength", 0.30)
+			own.set_shader_parameter("rim_sun_bias", 1.0)
 			own.set_shader_parameter("relief", 1.25)
 			if _to.has("deep") and mi.name in ["Mesh", "Skin"]:      # a black animal stays black under this much light
 				var own_c: Variant = mat.get_shader_parameter("base_color")
@@ -462,7 +467,7 @@ func _blend(k: float) -> Dictionary:
 func _light(k: float) -> void:
 	var c := _blend(k)
 	# the country tints the light, but a mount keeps its own colours
-	_sun.light_color = c.sun.lerp(Color.WHITE, 0.45)
+	_sun.light_color = c.sun.lerp(Color.WHITE, 0.25)
 	_sun.rotation_degrees = Vector3(-c.from.x, c.from.y, 0)
 	_env.ambient_light_color = c.fill.lerp(Color(c.fill.get_luminance(), c.fill.get_luminance(), c.fill.get_luminance()), 0.55)
 	_back.light_color = c.back
@@ -473,9 +478,9 @@ func _light(k: float) -> void:
 	_fill.position = Vector3(-_long * 1.1, _tall * 0.6, _long * 1.3)
 	_fill.omni_range = _long * 4.0
 	_rock.set_shader_parameter("base_color", c.rock * 1.1)
-	_rock.set_shader_parameter("top_color", c.top * 0.82)
+	_rock.set_shader_parameter("top_color", c.top * 0.66)
 	_rock.set_shader_parameter("cover", c.cover)
-	_grass_mat.albedo_color = c.top * 1.5
+	_grass_mat.albedo_color = c.top * 1.25
 	_mat.set_shader_parameter("haze", c.air)
 
 

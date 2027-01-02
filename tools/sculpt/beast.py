@@ -11,7 +11,7 @@ from sculpt import *
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER = range(12)
+SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER, HAIR = range(13)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V3 = lambda *a: A(a)
 unit = lambda v: A(v) / (np.linalg.norm(v) + 1e-9)
@@ -179,6 +179,9 @@ class Beast(Animal):
                 along=np.zeros(len(p)) if along is None else A(along), open=np.broadcast_to(A(open_), (len(p),)), B=[{fix(k): v for k, v in bb(i).items()} for i in range(len(p))]))
 
     def tube(s, rows, bones, col, tip=None, kind=HORN, sides=7, n=10, flat=1., up=(0, 1, 0), ridge=0., **kw):
+        hair = kind == FUR and kw.get("surf", "extra" if s.d.get("plan") == "steed" else "hair") == "hair" and s.rich and not callable(bones)
+        if hair:                                                             # steed_hair.gdshader cuts it into single hairs: it stays broad, and they end one by one
+            rows = A(rows).copy(); w = rows[:, 3].max(); rows[1:, 3] = np.maximum(rows[1:, 3], w * .62); rows[:, 3] *= 1.18; sides = 4 if sides < 6 else 6; kind = HAIR; kw["surf"] = "hair"; s.meta["strands"] = True
         P, N, I, L = tube(rows, sides=sides, n=n, up=up, flat=flat)
         C = spline(A(rows)[:, :3], n); ln = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
         ring = np.repeat(np.arange(n), sides)
@@ -186,6 +189,9 @@ class Beast(Animal):
         c = A(col)[:3] * (1 - L)[:, None] + (A(tip)[:3] if tip is not None else A(col)[:3]) * L[:, None]
         if ridge: c = c * (1 - .22 * ((ring + 1) % 2))[:, None]
         s.mesh(P, N, I, bones, col, kind, along=L * ln, cols=c, **kw)
+        if hair:
+            k = np.tile(np.arange(sides), n); over = np.abs(2 * k / sides - 1); many = np.clip(np.round(w * 2.36 * max(1, flat if sides == 4 else 1) / .0026), 5, 22)
+            for q in s.solid["hair"][-2 if kw.get("mirror") else -1:]: q["open"] = over; q["UV"] = np.column_stack([L, np.full(len(L), many + s.rng.uniform(.02, .98))])
 
     def spike(s, at, d, r, ln, bones, col, tip=None, bend=(0, 0, 0), sides=5, n=5, **kw):
         at, d, b = A(at), unit(d), A(bend)
@@ -428,7 +434,7 @@ class Beast(Animal):
                 t = sum(b.values())
                 for j, (k, w) in enumerate(list(b.items())[:4]): B[q, j] = keys.index(k); W[q, j] = w / t
             out[name] = dict(P=cat("P"), N=N, I=np.concatenate([i["I"] + o for i, o in zip(items, off)]), C=np.column_stack([lin(cat("C")), cat("code") / 255.]),
-                             UV=np.abs(N[:, [0, 2]]), UV2=np.stack([cat("open"), cat("along")], 1), B=B, W=W)
+                             UV=np.concatenate([i.get("UV", np.abs(A(i["N"])[:, [0, 2]])) for i in items]), UV2=np.stack([cat("open"), cat("along")], 1), B=B, W=W)
         if feet:                                                             # already thinned: they go past the skin's budget, whole
             e = out.get("extra"); out["extra"] = feet if e is None else {k: np.concatenate([e[k], feet[k] + (len(e["P"]) if k == "I" else 0)]) for k in e}
         s.meta["tris"] = tris; s.meta["legs"] = s.legs

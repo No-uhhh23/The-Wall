@@ -3,6 +3,10 @@ shader_type spatial;
 // Painted like the rest of the animal; every lock is drawn in strands, shines
 // in one soft band and moves with the wind and the ride.
 //   COLOR.rgb paint   UV2.y metres along the lock   CUSTOM0 rest pose
+// A lock of hair (kind 12 in COLOR.a, as in mob_hide.gdshader) is a broad strip
+// that is cut into single hairs here, each ending where it likes:
+//   UV2.x across it, 0..1   UV.x 0 root .. 1 tip   UV.y how many hairs + its own number 0..1
+// Too far off to tell them apart it is whole again, only pointed.
 render_mode cull_disabled, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -19,10 +23,12 @@ uniform vec3 drift = vec3(0.0);       // pushed back by speed, model space
 
 varying vec3 v_obj;
 varying float v_along;
+varying flat float v_kind;
 
 void vertex() {
 	v_obj = CUSTOM0.xyz;
 	v_along = UV2.y;
+	v_kind = floor(floor(COLOR.a * 255.0 + 0.5) / 16.0);
 	float t = clamp(UV2.y / 0.3, 0.0, 1.6);
 	t *= t;
 	vec3 p = VERTEX;
@@ -32,15 +38,36 @@ void vertex() {
 
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	float one = 0.5;        // this hair's own number
+	float body = 0.5;       // 1 on its middle .. 0 at its edge
+	if (v_kind > 11.5) {
+		float many = floor(UV.y);
+		float id = fract(UV.y) * 91.0;
+		float x = UV2.x * many + (sn_noise(vec2(id, v_along * 13.0)) - 0.5) * 3.0 * UV.x + (sn_noise(vec2(id + 7.0, UV2.x * 3.0 + v_along * 30.0)) - 0.5) * 0.9 * UV.x;
+		float far = smoothstep(0.60, 1.5, fwidth(x));
+		one = sn_hash(vec2(floor(x), floor(id * 8.0)));
+		body = 1.0 - abs(fract(x) - 0.5) * 2.0;
+		float out_ = abs(UV2.x - 0.5) * 2.0;
+		float ends = mix(1.04, 0.42, pow(out_, 1.4)) * mix(0.66 + 0.40 * one, 0.97, far);
+		float t = UV.x / ends;
+		float gap = mix(0.06, 0.86, smoothstep(0.02, 0.95, t)) * (1.0 - far);
+		if (t > 1.0 || body < gap) { discard; }
+	}
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	float near = 1.0 - smoothstep(9.0, 22.0, length(VERTEX));
-	float strand = sn_noise(vec2((v_obj.x + v_obj.z) * 170.0 + v_obj.y * 40.0, v_along * 9.0));
+	float strand = v_kind > 11.5 ? 0.72 : sn_noise(vec2((v_obj.x + v_obj.z) * 170.0 + v_obj.y * 40.0, v_along * 9.0));
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.06);
 	c *= mix(1.0, mix(0.62, 1.16, strand), near);
 	c *= mix(0.62, 1.0, smoothstep(0.0, 0.09, v_along));        // dark where it leaves the skin
 	v_paint = strand;
 	v_gloss = 0.16 * strand;
 	v_tight = 10.0;
+	if (v_kind > 11.5) {
+		c *= mix(1.0, mix(0.58, 1.34, one) * mix(0.62, 1.10, body), near) * mix(0.80, 1.18, UV.x);
+		v_paint = mix(0.5, one, near);
+		v_gloss = 0.42 * one * body;
+		v_tight = 22.0;
+	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

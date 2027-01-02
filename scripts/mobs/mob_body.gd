@@ -9,6 +9,7 @@ extends Skeleton3D
 
 const DIR := "res://models/mobs/"
 const HIDE := preload("res://art/shaders/mob_hide.gdshader")
+const HAIR := preload("res://art/shaders/steed_hair.gdshader")
 
 ## The toon light lifts colours; the paint comes down to meet it.
 const BRIGHT := Color(0.86, 0.85, 0.84)
@@ -174,7 +175,7 @@ func _material(part: String) -> Material:
 			w.set_meta("rim", 0.35)
 			return w
 	var m := ShaderMaterial.new()
-	m.shader = HIDE
+	m.shader = HAIR if part == "hair" and info.has("strands") else HIDE      # "strands": its locks are cut into single hairs
 	m.set_shader_parameter("base_color", _tint(c) * (rig.def.get("tint", Color.WHITE) as Color))   # "tint": another kind in this one's skin
 	if part == "glow":            # "doused": its flames are out, charred ends
 		m.set_shader_parameter("base_color", Color(0.055, 0.045, 0.04))
