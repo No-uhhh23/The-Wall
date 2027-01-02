@@ -390,7 +390,7 @@ const HEARTHS := {
 	"fieldstone_dark": {"tone": Color(0.359, 0.328, 0.294), "other": Color(0.342, 0.328, 0.321)},
 	"fieldstone_pale": {"tone": Color(0.467, 0.427, 0.365), "other": Color(0.439, 0.416, 0.376)},
 	"fieldstone_sooty": {"tone": Color(0.376, 0.336, 0.291), "soot": 0.38},
-	"clay_joint": {"kind": 1, "tone": Color(0.155, 0.125, 0.095)},
+	"clay_joint": {"kind": 1, "tone": Color(0.245, 0.205, 0.160)},
 	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
 	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},
 }

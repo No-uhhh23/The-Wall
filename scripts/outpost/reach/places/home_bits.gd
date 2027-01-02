@@ -106,7 +106,7 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	tm.box(Vector3(0, 0.03, 0.28), Vector3(0.92, 0.06, 0.62), SOOT, Vector3.ZERO, false)
 	# one course: stones side by side over the front, each running back into the wall, in clay
 	var course := func(x0: float, x1: float, y: float, high: float, z0: float, z1: float) -> void:
-		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.095, high + 0.01, z1 - z0 - 0.09), CLAY, Vector3.ZERO, false)
+		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.062, high + 0.01, z1 - z0 - 0.060), CLAY, Vector3.ZERO, false)
 		var x := x0
 		while x < x1 - 0.02:
 			var long := r.randf_range(0.20, 0.40)

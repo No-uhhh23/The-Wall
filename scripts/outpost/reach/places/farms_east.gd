@@ -29,7 +29,7 @@ const SOWN := [
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12}, "rib", 1.6, [0, 0.55, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
-	["sailleaf", {"row": 2.5, "step": 2.3, "turn": 7.0, "bald": 0.04, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
+	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.15}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
@@ -236,7 +236,7 @@ static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: floa
 
 
 ## What lies about in every yard and is never cleared away: a chopping block and its wood, a wheel nobody has mended, a coil of rope.
-const YARD := [[Vector2(5.2, -17.6), Vector2(-2.6, -18.8)], [Vector2(5.6, -16.4), Vector2(-4.4, -15.4)], [Vector2(8.0, -12.8), Vector2(-5.2, -13.0)], [Vector2(3.4, -18.6), Vector2(6.4, -17.4)]]
+const YARD := [[Vector2(5.2, -17.6), Vector2(7.6, -17.7)], [Vector2(5.6, -16.4), Vector2(8.3, -16.6)], [Vector2(8.0, -12.8), Vector2(10.6, -12.5)], [Vector2(3.4, -18.6), Vector2(6.0, -18.9)]]
 static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var r := J.dice(4900 + k)
 	var c: Vector2 = YARD[k][0]
@@ -299,9 +299,9 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			var a := r.randf() * TAU
 			var d := Vector3(cos(a), 0, sin(a)) * (0.30 + absf(r.randfn(0, 0.34)))
 			var b := r.randf() * TAU
-			var l := r.randf_range(0.014, 0.05)
+			var l := r.randf_range(0.014, 0.05) if q % 5 else r.randf_range(0.05, 0.11)      # every so often a long splinter
 			var p := Kit.on(h, at.x + d.x, at.z + d.z, 0.010)
-			J.beam(tm, p - Vector3(cos(b), 0, sin(b)) * l, p + Vector3(cos(b), r.randfn(0, 0.15), sin(b)) * l, r.randf_range(0.012, 0.034), r.randf_range(0.005, 0.012), "log_cleft", 4930 + q, {"arris": 0.002, "parts": 1})
+			J.beam(tm, p - Vector3(cos(b), 0, sin(b)) * l, p + Vector3(cos(b), r.randfn(0, 0.3), sin(b)) * l, r.randf_range(0.010, 0.036) if q % 5 else r.randf_range(0.004, 0.009), r.randf_range(0.003, 0.012), "log_cleft", 4930 + q, {"arris": 0.002, "parts": 1})
 	elif k == 1:      # a winter's wood stacked between two stakes, and not yet finished
 		tm.push_at(at, 62.0)
 		for s: float in [-1.0, 1.0]:
@@ -333,10 +333,36 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		3:
 			W.bucket(tm, at, false)
 			W.basket(tm, at + Vector3(0.7, 0, -0.3), "cloth", r, 1.2)
+	_sawhorse(tm, h, k, (YARD[k][0] as Vector2).lerp(YARD[k][1], 0.5) + [Vector2(0.3, 1.9), Vector2(-0.2, 1.7), Vector2(-0.6, 1.5), Vector2(0.5, 2.0)][k], 4990 + k * 20)
 	for q in 4:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
 		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.35, 0.75)
 		Kit.limb(tm, [p, p + d * 0.5 + Vector3(d.z, 0.03, -d.x) * r.randfn(0, 0.12), p + d], 0.030, 0.014, "timber_old", 4950 + k * 10 + q, 6, 0.2)
+
+
+## Two crossed pairs of legs with a pole laid in them, half sawn through; what has come off it lies underneath.
+static func _sawhorse(tm: TownMesh, h: Callable, k: int, c: Vector2, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	var at := _at(h, k, c.x, c.y)
+	tm.push_at(at, r.randf() * 360.0)
+	for x: float in [-0.36, 0.36]:
+		for s: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(x + s * 0.022, -0.05, s * 0.33), Vector3(x + s * 0.022, 0.84, -s * 0.21), 0.075, 0.045, "timber_old", seed_value + int(x * 9.0 + s * 2.0), {"arris": 0.009, "up": Vector3.RIGHT})
+		tm.tube([Vector3(x - 0.06, 0.52, 0), Vector3(x + 0.06, 0.52, 0)], [0.014, 0.014], "iron", 6)
+	for s: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(-0.44, 0.20, s * 0.20), Vector3(0.44, 0.22, s * 0.20), 0.06, 0.03, "timber_old", seed_value + 8 + int(s), {"arris": 0.007, "up": Vector3.UP})
+	_round(tm, Vector3(0.10, 0.615, 0), 0.02, 0.02, 0.86, 0.082, r)
+	J.beam(tm, Vector3(0.55, 0.755, -0.05), Vector3(0.55, 0.755, 0.05), 0.008, 0.05, "wood_dark", seed_value + 11, {"arris": 0.001})      # as far as the saw has got
+	for q in 3:
+		var p := Vector3(0.75 + r.randf_range(-0.12, 0.45), 0.055, r.randfn(0, 0.35))
+		_round(tm, p, r.randf() * TAU, r.randfn(0, 0.04), r.randf_range(0.13, 0.20), r.randf_range(0.07, 0.085), r)
+	tm.add_shape(TownMesh.box_shape(Vector3(1.0, 0.8, 0.5)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "timber")
+	tm.pop()
+	for q in 46:      # sawdust in crumbs, and bark
+		var d := Vector2.RIGHT.rotated(r.randf() * TAU) * absf(r.randfn(0, 0.42))
+		var p := Kit.on(h, at.x + d.x, at.z + d.y, 0.008)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.012, 0.045)
+		J.beam(tm, p - b, p + b + Vector3(0, r.randfn(0, 0.004), 0), r.randf_range(0.010, 0.034), r.randf_range(0.003, 0.008), "log_cleft" if q % 3 else "log_bark", seed_value + 12 + q, {"arris": 0.002, "parts": 1})
 
 
 ## Where the turf stops and bare earth begins (the painted land says where): tussocks across the edge, small stones in the earth.
@@ -351,7 +377,7 @@ static func _edges(k: int, h: Callable) -> void:
 	drift.seed = 77 + k
 	drift.frequency = 0.16
 	var n := [0, 0, 0, 0]
-	for q in 34000:
+	for q in 46000:
 		var p := c + Vector2(r.randf_range(-29.0, 29.0), r.randf_range(-27.0, 27.0))
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
 		var j := clampi(roundi(p.y - ReachShape.BACK), 1, _land.get_height() - 2)
@@ -362,13 +388,13 @@ static func _edges(k: int, h: Callable) -> void:
 		var at := Vector3(p.x, h.call(p.x, p.y), p.y)
 		var tilt := Basis.from_euler(Vector3(r.randfn(0, 0.06), r.randf() * TAU, r.randfn(0, 0.06)))
 		var headland := ReachPlaces.in_field(p, 4.6)      # nobody hoes the strip the beast is turned on
-		if headland and n[3] < 1700 and r.randf() < smoothstep(-0.06, 0.20, drift.get_noise_2d(p.x * 1.9 - 50.0, p.y * 1.9)):
+		if headland and n[3] < 2500 and r.randf() < 0.10 + smoothstep(-0.12, 0.16, drift.get_noise_2d(p.x * 1.9 - 50.0, p.y * 1.9)):
 			n[3] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at))
-		elif bare < 0.62 and n[0] < 2400 and r.randf() < 0.62 + 1.4 * thick:
+		elif bare < 0.62 and n[0] < 3400 and r.randf() < 0.72 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
-		elif bare > 0.25 and n[2] < 420 and r.randf() < 0.10 + 0.9 * smoothstep(0.10, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
+		elif bare > 0.08 and n[2] < 900 and r.randf() < 0.24 + 0.9 * smoothstep(0.10, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
 			n[2] += 1
 			_note(k, "wisp", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.4)), at + Vector3(0, 0.004, 0)))
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
@@ -382,10 +408,10 @@ static func _edges(k: int, h: Callable) -> void:
 			if not ends:
 				p = Vector2((1.0 if r.randf() < 0.5 else -1.0) * (plot.half.x + r.randf_range(-1.2, 0.8)), r.randf_range(-1.0, 1.0) * plot.half.y)
 			var in_ := Farm._inside(plot, p)
-			if in_ > 0.62 or r.randf() > (0.42 if in_ > 0.0 else 0.10):
+			if in_ > 0.62 or r.randf() > (0.42 if in_ > 0.0 else 0.22):
 				continue
 			var w := Farm._in(plot, p)
-			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) + 0.02, w.y)))
+			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) + 0.008, w.y)))
 		for q in 60:      # and what has seeded itself outside the rows
 			var s := 1.0 if r.randf() < 0.5 else -1.0
 			var p := Vector2(r.randf_range(-1.0, 1.0) * plot.half.x, s * (plot.half.y + r.randf_range(0.5, 1.7))) if r.randf() < 0.6 else Vector2(s * (plot.half.x + r.randf_range(0.3, 1.0)), r.randf_range(-0.9, 0.9) * plot.half.y)
@@ -449,7 +475,7 @@ static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
 	Farm.figurehead(tm, _at(h, 0, -14.0, 20.6), 168.0, 4140)
 	Farm.figurehead(tm, _at(h, 0, 24.6, 4.0), 250.0, 4141)
 	_clearing(tm, h, _at(h, 0, 3.2, 20.4), 4150)
-	W.pitchfork(tm, _at(h, 0, 3.0, -5.7), 30.0)
+	W.pitchfork(tm, _at(h, 0, 2.95, -5.95), 62.0, 27.0)
 
 
 static func _tether_farm(tm: TownMesh, h: Callable) -> void:

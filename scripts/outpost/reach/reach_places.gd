@@ -151,6 +151,9 @@ const TRODDEN := [
 	["farm_e1", [Vector2(0, -14), Vector2(6.0, -12.6), Vector2(11.9, -11.6)]], ["farm_e1", [Vector2(0, -14), Vector2(0.8, -9), Vector2(-3.0, -6)]], ["farm_e1", [Vector2(11.9, -11.6), Vector2(8.6, -4.6), Vector2(12.0, 2.6)]],
 	["farm_e2", [Vector2(0, -12), Vector2(5.4, -10.2), Vector2(14.6, -7.2)]], ["farm_e2", [Vector2(0, -12), Vector2(-1.0, -9), Vector2(-3.2, -6.6)]],
 	["farm_e3", [Vector2(0, -13), Vector2(3.6, -13.2), Vector2(7.6, -14.1)]], ["farm_e3", [Vector2(0, -13), Vector2(0.4, -9), Vector2(-4.6, -7.2)]], ["farm_e3", [Vector2(7.6, -14.1), Vector2(7.2, -8), Vector2(9.0, -4.6)]],
+	# to where wood is cut and things are mended, close by each home
+	["farm_e0", [Vector2(4.6, -18.0), Vector2(7.0, -16.6), Vector2(9.3, -10.3)]], ["farm_e1", [Vector2(5.0, -16.8), Vector2(7.6, -15.4), Vector2(11.9, -11.6)]],
+	["farm_e2", [Vector2(7.4, -13.2), Vector2(10.0, -11.0), Vector2(14.6, -7.2)]], ["farm_e3", [Vector2(2.8, -19.0), Vector2(5.4, -17.6), Vector2(7.6, -14.1)]],
 ]
 
 ## Is this under a roof of HOMES?

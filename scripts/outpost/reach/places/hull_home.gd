@@ -315,7 +315,7 @@ static func _stern(tm: TownMesh, room: TownMesh, seed_value: int, porch: bool) -
 	tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(1.3, 0.16, 1.1)), Transform3D(Basis(Vector3.BACK, atan2(FLOOR, 1.0)), Vector3(BACK - 0.44, FLOOR * 0.5 - 0.075, 0)), "stone")      # one walks up it without a stumble
 	for k in 3:      # the step: one broad stone, and two more where feet go
-		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [0.0, -0.06, -0.09][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "hearth_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
+		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [-0.02, -0.085, -0.115][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "hearth_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
 
 
 ## Half of her boat, keel up, on two oars before the door; on her own keel the stump of a mast and a rag that tells the wind.
@@ -570,9 +570,9 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 				var puff := lift * pow(maxf(sin(u * PI) * sin(v * PI), 0.0), 0.45)
 				var fold := 0.016 * sin(b * 23.0 + a * 4.0) * (1.0 - a) + 0.012 * sin(a * 15.0 + b * 9.0)
 				return p + Vector3(0, 0.026 + puff + fold, 0))
-	J.sheet(tm, 22, 5, "cloth_rust", Vector3(-1, 0.1, 0), Vector2(3.0, 0.3), func(u: float, v: float) -> Vector3:      # its border hangs over the board
+	J.sheet(tm, 30, 6, "cloth_oat", Vector3(-1, 0.1, 0), Vector2(3.0, 0.3), func(u: float, v: float) -> Vector3:      # its border hangs over the board
 		var p: Vector3 = bed.call(0.03, lerpf(0.015, 0.985, u))
-		return Vector3(x0 - 0.052 - 0.014 * sin(u * 31.0) * v - 0.02 * sin(v * PI), lerpf(p.y + 0.03, high - 0.085 - 0.010 * sin(u * 9.0), v), p.z), true)
+		return Vector3(x0 - 0.052 - 0.014 * sin(u * 31.0) * v - 0.02 * sin(v * PI), lerpf(p.y + 0.03, high - 0.085 - 0.014 * sin(u * 9.0) - 0.018 * absf(sin(u * 14.0)), v), p.z), true)
 	J.sheet(tm, 24, 5, "cloth_cream", Vector3.UP, Vector2(3.0, 0.3), func(u: float, v: float) -> Vector3:      # the sheet folded back over it
 		var p: Vector3 = bed.call(0.665 + v * 0.11, lerpf(0.02, 0.98, u))
 		return p + Vector3(0, 0.030 + 0.028 * sin(v * PI) + 0.006 * sin(u * 29.0 + v * 4.0), 0))

@@ -48,7 +48,7 @@ void fragment() {
 		float bed = sn_noise(vec2(w.y * 46.0 + 3.0 * broad, a * 50.0 + dot(w.xz, vec2(2.0))));      // the layers it was laid down in
 		c *= 1.0 - 0.13 * bed * step(0.55, b);
 		float pit = smoothstep(0.66, 0.80, grit) * smoothstep(0.35, 0.6, lump);
-		c *= (0.90 + 0.20 * mix(0.5, dust, near)) * (1.0 - 0.34 * pit * near);
+		c *= (0.90 + 0.20 * mix(0.5, dust, near)) * (1.0 - 0.26 * pit * near * b);
 		h = lump * 0.55 + grit * 0.25 * near - pit * 0.35 * near - bed * 0.10 * step(0.55, b);
 		float black = clamp(soot * (0.55 + 0.9 * broad) + 0.10 * smoothstep(0.6, 0.3, lump), 0.0, 0.92);
 		c = mix(c, vec3(0.022, 0.018, 0.015), black);

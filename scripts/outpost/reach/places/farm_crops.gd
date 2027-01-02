@@ -483,19 +483,40 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	## Earth the share has thrown out at the end of a furrow, baked hard: one great lump, smaller ones broken off it.
 	func clod(kind: int) -> void:
-		for k: int in ([8, 6, 10][kind] if not far else 3):
+		for k: int in ([17, 13, 21][kind] if not far else 4):
 			var a := k * 2.4 + rng.randf()
-			var p := Vector3(cos(a), 0, sin(a)) * (0.11 * sqrt(float(k)) + rng.randf() * 0.07)
-			var s := (0.082 if k == 0 else rng.randf_range(0.022, 0.066)) * rng.randf_range(0.8, 1.2)
+			var p := Vector3(cos(a), 0, sin(a)) * (0.085 * sqrt(float(k)) + rng.randf() * 0.07)
+			var s := (0.074 if k == 0 else 0.050 if k < 4 else rng.randf_range(0.011, 0.030)) * rng.randf_range(0.8, 1.2)
 			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.3), rng.randf() * TAU, rng.randfn(0, 0.3)))
 			var ph := rng.randf() * TAU
-			var tone := Color(0.36, 0.295, 0.235, 1.0).lerp(Color(0.47, 0.39, 0.31, 1.0), rng.randf())
-			skin(8 if not far else 4, 4 if not far else 2, func(u: float, w: float) -> Vector3:
-				var b := u * TAU
-				var h := w * PI * 0.5
-				var lump := 1.0 + 0.20 * sin(b * 2.0 + ph) + 0.17 * absf(sin(b * 1.5 + ph * 2.0 + w * 3.0)) - 0.15 * absf(sin(b * 2.5 - ph + w * 5.0))
-				return p + turn * (Vector3(cos(b) * cos(h) * 1.25 * lump, (sin(h) - 0.22) * 0.72 * (1.0 + 0.12 * sin(b * 2.0 + ph * 3.0)), sin(b) * cos(h) * lump) * s),
-				func(u: float, w: float) -> Color: return shade(tone, 0.62 + 0.46 * w + 0.10 * sin(u * 31.0 + ph + w * 9.0)), 0.0, p - Vector3(0, s, 0))
+			var tone := Color(0.415, 0.335, 0.250, 1.0).lerp(Color(0.50, 0.405, 0.305, 1.0), rng.randf())
+			# broken, not rolled: every face flat, no two alike, half of it still in the ground
+			var round_ := 7 if k < 4 and not far else 5
+			var rings := [[1.18, -0.30], [1.0, 0.16], [0.56, 0.52]] if k < 4 else [[1.1, -0.2], [0.72, 0.42]]
+			var pts := []
+			for e: Array in rings:
+				var row := []
+				for i in round_:
+					var b := TAU * i / round_ + ph + rng.randfn(0, 0.16)
+					row.append(p + turn * (Vector3(cos(b) * 1.2, 0, sin(b)) * float(e[0]) * rng.randf_range(0.76, 1.20) + Vector3(0, float(e[1]) + rng.randfn(0, 0.07), 0)) * s)
+				pts.append(row)
+			var tip := p + turn * Vector3(rng.randfn(0, 0.15), 0.62, rng.randfn(0, 0.15)) * s
+			var faces := []
+			for j in pts.size() - 1:
+				for i in round_:
+					var i2 := (i + 1) % round_
+					faces.append([pts[j][i], pts[j][i2], pts[j + 1][i2]])
+					faces.append([pts[j][i], pts[j + 1][i2], pts[j + 1][i]])
+			for i in round_:
+				faces.append([pts[-1][i], pts[-1][(i + 1) % round_], tip])
+			for f: Array in faces:
+				var n_: Vector3 = ((f[1] as Vector3) - f[0]).cross((f[2] as Vector3) - f[0]).normalized()
+				if n_.dot((f[0] as Vector3) - p + Vector3(0, s * 0.3, 0)) < 0.0:
+					n_ = -n_
+				n_ = n_.lerp(Vector3.UP, 0.35).normalized()
+				var col := shade(tone, rng.randf_range(0.84, 1.06))
+				for e: Vector3 in f:
+					put(e, n_, shade(col, 0.70 if e.y < p.y else 1.0), 0.0, 0.0)
 
 	## What the wind leaves in a yard: broken straw, a twig or two, lying where it fell.
 	func wisp(kind: int) -> void:
