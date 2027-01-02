@@ -581,6 +581,9 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 	Kit.rope(tm, Vector3(x0 - 0.10, 2.25, -1.62), Vector3(x0 - 0.10, 2.25, 1.62), 0.03, 0.010, "rope", 8)
 	# a shelf in the stem with what is dear
 	J.beam(tm, Vector3(3.86, 1.30, -0.62), Vector3(3.86, 1.30, 0.62), 0.20, 0.03, "wood", seed_value + 530, {"arris": 0.007, "up": Vector3.UP})
+	for s: float in [-0.52, 0.52]:      # slung from her last frame
+		Kit.rope(tm, Vector3(3.80, 1.28, s), Vector3(3.74, 1.86, s * 0.90), 0.0, 0.009, "rope", 3)
+		tm.blob(Vector3(3.80, 1.275, s), Vector3(0.020, 0.018, 0.020), "rope", 6, 4)
 	W.candle(tm, Vector3(3.84, 1.315, -0.42), 0.11)
 	W.book_stack(tm, Vector3(3.86, 1.315, 0.34), r, 2)
 	_toy_ship(tm, Vector3(3.84, 1.315, -0.04), 90.0, seed_value)

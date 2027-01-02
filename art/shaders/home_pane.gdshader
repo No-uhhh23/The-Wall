@@ -41,7 +41,8 @@ void fragment() {
 	vec3 view = mix(sky, vec3(0.30, 0.34, 0.20), land * 0.85) * mix(0.03, 0.92, day);
 
 	// in: dark, the lamp somewhere behind it, and a little of the sky on the glass
-	float lamp = smoothstep(0.75, 0.0, length(p - vec2(sin(own * 2.3), 0.3) * 0.35 + (wave - 0.5) * 0.5));
+	float there = sn_fbm(vec2(v_world.x + v_world.z, v_world.y) * 1.7 + 3.0);      // one room behind all the panes of a window
+	float lamp = smoothstep(0.36, 0.72, there + (wave - 0.5) * 0.22 + 0.05 * sin(own * 2.3));
 	vec3 room = mix(vec3(0.050, 0.034, 0.020), vec3(0.95, 0.50, 0.17) * mix(0.50, 1.25, night_amount), lamp * 0.75 + 0.12);
 	vec3 shine = reflect(look, v_out);
 	room += vec3(0.26, 0.32, 0.36) * smoothstep(0.0, 0.5, shine.y + (wave - 0.5) * 0.7) * 0.45 * day;

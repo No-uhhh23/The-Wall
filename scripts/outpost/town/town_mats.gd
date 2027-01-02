@@ -29,6 +29,7 @@ const SURFACES := {
 	# the same three under a roof: nothing grows on them
 	"hearth": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09, "streak_amount": 0.75, "edge_wear": 0.12, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3, "moss_amount": 0.08, "lichen_amount": 0.0}],
 	"hearth_dark": [P.MASONRY, Color(0.45, 0.43, 0.42), Color(0.25, 0.24, 0.25), Vector2(0.7, 0.4), {"alt_color": Color(0.35, 0.45, 0.28), "alt_amount": 0.4, "edge_wear": 0.12, "moss_amount": 0.08, "lichen_amount": 0.0}],
+	"ballast": [P.MASONRY, Color(0.285, 0.265, 0.24), Color(0.15, 0.14, 0.13), Vector2(0.7, 0.4), {"alt_color": Color(0.22, 0.25, 0.17), "alt_amount": 0.4, "edge_wear": 0.1, "moss_amount": 0.2, "lichen_amount": 0.0}],      # dull stones off a beach, hung on ricks
 	"hearth_pale": [P.MASONRY, Color(0.62, 0.58, 0.51), Color(0.36, 0.33, 0.3), Vector2(0.55, 0.32), {"alt_color": Color(0.45, 0.52, 0.3), "alt_amount": 0.35, "edge_wear": 0.12, "moss_amount": 0.08, "lichen_amount": 0.0}],
 	"ancient": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09,
 		"moss_amount": 0.62, "lichen_amount": 0.45, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3}],
@@ -165,8 +166,6 @@ const SURFACES := {
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"muck": [P.PLASTER, Color(0.31, 0.215, 0.12), Color(0.18, 0.12, 0.07), Vector2(0.5, 0.5), {"crack_amount": 0.0, "patch_amount": 0.0, "moss_amount": 0.0, "streak_amount": 0.0, "grime": 0.5, "bump_strength": 1.8}],
 	"straw_old": [P.THATCH, Color(0.40, 0.29, 0.14), Color(0.25, 0.18, 0.09), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],
-	"reed_mauve": [P.THATCH, Color(0.41, 0.31, 0.275), Color(0.25, 0.185, 0.165), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],      # last year's flag reed, gone to hay
-	"reed_grey": [P.THATCH, Color(0.385, 0.39, 0.375), Color(0.24, 0.245, 0.24), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],
 	"straw": [P.THATCH, Color(0.67, 0.53, 0.30), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],
 	"rug_red": [P.PLAIN, Color(0.6, 0.18, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rug_blue": [P.PLAIN, Color(0.2, 0.3, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -367,6 +366,13 @@ const CROFT := {
 	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "tilled": [7, Color(0.27, 0.19, 0.125)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)], "mound_turf": [6, Color(0.55, 0.52, 0.32)],
 }
 
+## last year's flag reed, gone to hay: pale, in the furrows (firewood.gdshader)
+const REEDS := {
+	"reed_mauve": [Color(0.41, 0.31, 0.275), Color(0.25, 0.185, 0.165)],
+	"reed_brown": [Color(0.37, 0.275, 0.175), Color(0.225, 0.16, 0.105)],
+	"reed_grey": [Color(0.415, 0.375, 0.325), Color(0.26, 0.235, 0.205)],
+}
+
 const WEATHERED := {
 	"weathered": {},
 	"weathered_dark": {"core": Color(0.30, 0.205, 0.14), "silver": Color(0.40, 0.365, 0.32), "age": 0.85},
@@ -556,6 +562,11 @@ static func get_mat(key: String) -> Material:
 		m = ShaderMaterial.new()
 		m.shader = load("res://art/shaders/firewood.gdshader")
 		m.set_shader_parameter("bark", 1.0 if key == "log_bark" else 0.0)
+	elif REEDS.has(key):
+		m = ShaderMaterial.new()
+		m.shader = load("res://art/shaders/firewood.gdshader")
+		for e: Array in [["bark", 0.0], ["stalk", 1.0], ["pale", REEDS[key][0]], ["deep", REEDS[key][1]]]:
+			m.set_shader_parameter(e[0], e[1])
 	elif key in ["bark", "bark_pale", "bark_felled"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()

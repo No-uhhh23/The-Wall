@@ -480,7 +480,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		rad *= 1.0 + 0.035 * sin(a * 2.0 + t * 9.0 + ph) * (1.0 - t)
 		return Vector3(cos(a) * rad + 0.10 * t * t * s, t * tall - 0.04, sin(a) * rad)
 	_shell(tm, at_, 30, 18, "hand_reed" if reeds else "hand_straw", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
-	for k in int(1500 * s):      # the straw itself, combed down by the rain: wisp upon wisp
+	for k in int(1900 * s):      # the straw itself, combed down by the rain: wisp upon wisp
 		var a := r.randf() * TAU
 		var t := lerpf(0.10, 0.99, pow(r.randf(), 1.35))
 		var a2 := a + r.randfn(0, 0.07)
@@ -488,7 +488,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		var p: Vector3 = at_.call(a, t)
 		var q: Vector3 = at_.call(a2, t2)
 		var out := Vector3(cos(a), 0.35, sin(a))
-		tm.tube([p + out * 0.004, p.lerp(q, 0.55) + out * r.randf_range(0.02, 0.065), q + out * r.randf_range(0.01, 0.13)], [0.010, r.randf_range(0.014, 0.032), 0.004], [pale, mat, mat, "straw_old" if reeds else "wood", mat][r.randi() % 5], 3, true)
+		tm.tube([p - out * 0.035, p.lerp(q, 0.55) + out * r.randf_range(0.02, 0.065), q + out * r.randf_range(0.01, 0.13)], [0.003, r.randf_range(0.011, 0.023), 0.003], [pale, mat, mat, "reed_brown" if reeds else "wood", mat][r.randi() % 5], 3, true)
 	for ring in 3:      # laid in three courses, each hanging over the next like a shaggy coat
 		for k in int(150 * s):
 			var a := TAU * k / (150.0 * s) + r.randfn(0, 0.03)
@@ -521,7 +521,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.014), "rope", 5)
 		for e: Vector3 in [line[0], line[-1]]:
 			Kit.rope(tm, e, e - Vector3(0, 0.34, 0), 0.0, 0.012, "rope", 2)
-			Stones.block(tm, e - Vector3(0, 0.46, 0), Vector3(0.24, 0.26, 0.2), "boulder", Vector3(r.randfn(0, 12), r.randf() * 90.0, r.randfn(0, 12)), 4, 0.2)
+			Stones.block(tm, e - Vector3(0, 0.46, 0), Vector3(r.randf_range(0.19, 0.25), r.randf_range(0.20, 0.27), 0.18), "ballast_cut", Vector3(r.randfn(0, 22), r.randf() * 90.0, r.randfn(0, 30)), 5, 0.42)
 			W._hoop(tm, e - Vector3(0, 0.48, 0), 0.135, 0.02, "rope", 10)
 	tm.add_shape(TownMesh.cyl_shape(1.05 * s, tall * 0.9), Transform3D(Basis(), Vector3(0, tall * 0.45, 0)), "straw")
 	if reeds:      # rags of their flags still on them
@@ -530,12 +530,12 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 			var t := r.randf_range(0.06, 0.9)
 			var p: Vector3 = at_.call(a, t)
 			var out := Vector3(cos(a), 0, sin(a))
-			var along := Vector3(-out.z, 0, out.x) * r.randf_range(0.03, 0.06)
-			var l := r.randf_range(0.14, 0.30)
+			var along := Vector3(-out.z, 0, out.x) * r.randf_range(0.014, 0.034)
+			var l := r.randf_range(0.16, 0.34)
 			var w0 := p + out * 0.05
 			var w1 := w0 + out * r.randf_range(0.02, 0.07) - Vector3(0, l * 0.55, 0) + along * r.randfn(0, 0.6)
 			var w2 := w1 + out * r.randf_range(0.0, 0.05) - Vector3(0, l * 0.5, 0)
-			var dye: String = ["reed_grey", "reed_mauve", "paint_red", "reed_grey"][r.randi() % 4]
+			var dye: String = ["reed_grey", "reed_mauve", "cloth_deep_wine", "reed_brown"][r.randi() % 4]
 			for face: float in [1.0, -1.0]:
 				var n := [out * face, out * face, out * face, out * face]
 				var quad := [w0 - along, w0 + along, w1 + along * 0.9, w1 - along * 0.8] if face > 0.0 else [w1 - along * 0.8, w1 + along * 0.9, w0 + along, w0 - along]

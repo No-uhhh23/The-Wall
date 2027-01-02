@@ -20,7 +20,7 @@ const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.22, "translucency_color": Color(0.95, 0.66, 0.60), "supple": 2.2, "sheer": 1.0},
-	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
+	"keelroot": {"mottle": 0.6, "rough": 1.0, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
 	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
@@ -421,7 +421,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				for e: Array in [[(at_.call(0.0) as Vector3) - side, REED], [(at_.call(0.0) as Vector3) + side, REED], [at_.call(1.0), REED.lerp(HEM, 0.5)]]:
 					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
 			else:
-				cord([at_.call(0.0), at_.call(0.35), at_.call(0.7), at_.call(1.06)], 0.0125, 0.0045, REED, 5)
+				cord(range(9).map(func(q: int) -> Vector3: return at_.call(1.06 * q / 8.0)), 0.0125, 0.0045, REED, 5)      # (close enough to at_ that its flags hang on it)
 			var flags: int = 4 if far else clampi(roundi(h * 4.0), 4, 6)
 			for b in flags:
 				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
@@ -430,7 +430,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					continue
 				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.42, 1.34)
 				if not far:      # its knot
-					cord([p - Vector3(0, 0.022, 0), p, p + Vector3(0, 0.020, 0)], 0.0155, 0.011, REED.lerp(HEM, 0.14), 7)
+					var r0 := lerpf(0.0125, 0.0045, t / 1.06)
+					var up: Vector3 = ((at_.call(t + 0.01) as Vector3) - p).normalized()
+					cord([p - up * 0.010, p - up * 0.003], r0 * 1.02, r0 * 1.34, shade(REED, 0.74), 6)
+					cord([p - up * 0.003, p + up * 0.007], r0 * 1.34, r0 * 1.0, shade(REED, 0.92), 6)
 				_flag(p, 0.42 * big * (0.86 if far else 1.0), 0.062 * big * (1.75 if far else 1.0), 0.10 * p.y * p.y)
 		swing_by = Callable()
 
@@ -552,8 +555,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var w1: float = half.call(t1) * s * (1.0 if far else nick[j + 1][0 if s < 0.0 else 1])
 				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
 				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
-				var rib0 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.56 + 0.20 * t0))
-				var rib1 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.56 + 0.20 * t1))
+				var rib0 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t0))
+				var rib1 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.78 + 0.12 * t1))
 				var hem0 := shade(FLAG.lerp(Color(0.34, 0.27, 0.33, 0.9), 0.16 + 0.34 * t0), k0)
 				var hem1 := shade(FLAG.lerp(Color(0.44, 0.31, 0.20, 0.5), burnt) if j == parts - 1 else FLAG.lerp(HEM, 0.08), k0)
 				var a := [droop * t0 * t0, maxf(t0 * long, 0.012), rib0]
@@ -563,23 +566,25 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				in1 += droop * t1 * t1
 				var c_ := [w1, t1 * long + fly, hem1]
 				var e_ := [in1, t1 * long - fly * 0.6, rib1]
+				var over := [1.0, 1.0 + s, 1.0 + s, 1.0, 1.0 + s, 1.0 if j < parts - 1 else 1.0 + 0.5 * s]      # how far across, for its veins
 				for e: Array in [a, b, c_, a, c_, e_]:
 					_settle()
 					v.append(at + Vector3(0, e[0], 0))
 					n.append(Vector3.UP)
 					c.append(e[2])
-					uv.append(Vector2(0.0, 0.0))
+					uv.append(Vector2(over.pop_front(), 0.0))
 					uv2.append(Vector2(sway, e[1]))
 
 	## The same with no wind in it: down the sheaf, folded a little along its rib.
 	func _limp(at: Vector3, a: float, long: float, wide: float) -> void:
-		var k0 := rng.randf_range(0.90, 1.22)
+		var k0 := rng.randf_range(0.66, 0.96)
+		var cut := [rng.randf_range(-0.10, 0.30), rng.randf_range(-0.10, 0.30), rng.randf_range(-0.25, 0.15)]      # no two torn alike
 		var out := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-out.z, 0, out.x)
 		skin(2, 2 if far else 4, func(u: float, w: float) -> Vector3:
 			var s := u * 2.0 - 1.0
-			return at + side * s * wide * (0.35 + 0.8 * sin(PI * (0.12 + 0.72 * w))) * (1.0 - 0.3 * w) + out * (0.035 * (1.0 - absf(s)) + 0.03 * sin(w * 5.0 + a)) - Vector3(0, w * long * (1.0 + 0.12 * absf(s)), 0),
-			func(u: float, w: float) -> Color: return shade(FLAG.lerp(HEM, 0.5 * (1.0 - absf(u * 2.0 - 1.0)) * (1.0 - w) + 0.6 * smoothstep(0.85, 1.0, w)), k0),
+			return at + side * s * wide * (0.35 + 0.8 * sin(PI * (0.12 + 0.72 * w))) * (1.0 - 0.3 * w) + out * (0.035 * (1.0 - absf(s)) + 0.03 * sin(w * 5.0 + a)) - Vector3(0, w * long * (1.0 + w * w * float(cut[clampi(roundi(s) + 1, 0, 2)])), 0),
+			func(u: float, w: float) -> Color: return shade(FLAG.lerp(HEM, 0.5 * (1.0 - absf(u * 2.0 - 1.0)) * (1.0 - w) + 0.28 * smoothstep(0.85, 1.0, w)), k0),
 			0.5, at - out * 0.4 - Vector3(0, long * 0.5, 0))
 
 	# ------------------------------------------------------------ keelroot
@@ -672,6 +677,12 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			pts.push_front(at.lerp(deep, 0.35))
 			pts.push_front(deep)
 			cord(pts, rng.randf_range(0.050, 0.076), 0.005, skin_, 8, 0.0, 0.42, Color(0.50, 0.41, 0.34, 0.25))
+			var root_ := Color(0.46, 0.38, 0.33, 0.5)      # the flesh of the root climbs a little way up it, in folds
+			var run := ((pts[3] as Vector3) - (pts[2] as Vector3))
+			var foot_: Vector3 = pts[2]
+			var fat := rng.randf_range(0.056, 0.072)
+			cord([deep.lerp(foot_, 0.45), foot_ + run * 0.02, foot_ + run * 0.20], fat * 1.35, fat * 0.80, root_, 9, 0.0, 0.8)
+			cord([foot_ + run * 0.16, foot_ + run * 0.34, foot_ + run * 0.44], fat * 0.90, fat * 0.54, shade(root_, 0.86), 9, 0.0, 0.9)
 			pts.pop_front()
 			pts.pop_front()
 		else:

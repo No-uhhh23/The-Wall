@@ -6,14 +6,22 @@ render_mode cull_back;
 #define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 uniform float bark = 1.0;
+uniform float stalk = 0.0;      // 1: a dry reed (bark 0), UV = (metres round it, metres along it)
 uniform vec3 pale : source_color = vec3(0.66, 0.53, 0.375);
 uniform vec3 deep : source_color = vec3(0.47, 0.335, 0.215);
 uniform vec3 plate : source_color = vec3(0.385, 0.325, 0.265);
-uniform vec3 furrow : source_color = vec3(0.215, 0.165, 0.125);
+uniform vec3 furrow : source_color = vec3(0.245, 0.195, 0.15);
+
+varying vec3 v_w;
+
+void vertex() {
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 // how high the bark stands: long scales, split from one another and broken across
 float scales(vec2 p, out float own) {
+	p.x += 0.030 * (sn_noise(p * vec2(17.0, 3.0) + 50.0) - 0.5);      // broad scales beside narrow ones
 	p.x += 0.034 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5) + 0.010 * (sn_noise(p * vec2(40.0, 26.0)) - 0.5);
 	float col = p.x / 0.027;
 	float i = floor(col);
@@ -23,7 +31,7 @@ float scales(vec2 p, out float own) {
 	own = sn_hash(vec2(i, j));
 	float gx = min(fract(col), 1.0 - fract(col)) * 0.027;
 	float gy = min(fract(y), 1.0 - fract(y)) * 0.15;
-	float gap = min(gx, gy * (own > 0.5 ? 1.2 : 4.0) + 0.0035);      // split lengthwise, only cracked across
+	float gap = min(gx, gy * (own > 0.4 ? 0.9 : 3.0) + 0.0012 * step(own, 0.75));      // split lengthwise, only cracked across
 	return smoothstep(0.0006, 0.0085, gap + 0.004 * (sn_noise(p * vec2(90.0, 34.0)) - 0.5)) * (0.72 + 0.28 * own);
 }
 
@@ -42,7 +50,7 @@ void fragment() {
 		c = mix(c, c * vec3(1.16, 1.00, 0.78), smoothstep(0.45, 0.7, sn_noise(UV * 7.0)));
 		c = mix(c, vec3(0.30, 0.33, 0.25) * (0.6 + 0.5 * own), 0.55 * h * smoothstep(0.60, 0.74, sn_fbm(UV * 9.0 + 30.0)));      // grey-green where it lay north
 	} else {
-		vec2 p = UV;
+		vec2 p = stalk > 0.5 ? UV.yx + vec2(0.0, 0.35 * floor(v_w.y * 3.0)) : UV;
 		p.y += 0.010 * sn_noise(vec2(p.x * 5.0, p.y * 9.0));
 		float year = sn_noise(vec2(p.x * 1.2, p.y * 95.0));
 		float fibre = sn_noise(vec2(p.x * 11.0, p.y * 420.0)) * 0.6 + sn_noise(vec2(p.x * 24.0, p.y * 900.0)) * 0.4;
@@ -52,6 +60,11 @@ void fragment() {
 		float shred = smoothstep(0.70, 0.80, sn_noise(vec2(p.x * 7.0, p.y * 150.0)));
 		c = mix(c, deep * 0.55, shred * 0.7 * near);      // splits that ran on
 		c = mix(c, c * vec3(0.82, 0.84, 0.88), 0.6 * smoothstep(0.42, 0.7, sn_fbm(p * vec2(4.0, 12.0) + 9.0)));      // some rain since
+		if (stalk > 0.5) {      // here bleached, there gone brown, and dark where it lies under another
+			float age = sn_fbm(v_w.xz * 2.1 + v_w.y * 1.7);
+			c *= 0.74 + 0.58 * sn_noise(v_w.xz * 13.0 + v_w.y * 5.0);
+			c = mix(c, c * vec3(1.20, 1.05, 0.80), smoothstep(0.42, 0.66, age));
+		}
 	}
 	// the relief, from the height itself
 	vec3 vx = dFdx(VERTEX);
