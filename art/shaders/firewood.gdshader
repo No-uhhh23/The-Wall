@@ -1,0 +1,69 @@
+shader_type spatial;
+// The Wall: wood for the fire. Its bark, and the faces the axe has opened (scripts/outpost/reach/places/farms_east.gd).
+// bark 1: UV = (metres round the log, metres along it). bark 0: UV = (metres along the grain, metres across it).
+render_mode cull_back;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+uniform float bark = 1.0;
+uniform vec3 pale : source_color = vec3(0.66, 0.53, 0.375);
+uniform vec3 deep : source_color = vec3(0.47, 0.335, 0.215);
+uniform vec3 plate : source_color = vec3(0.40, 0.345, 0.29);
+uniform vec3 furrow : source_color = vec3(0.155, 0.115, 0.085);
+
+#include "res://art/shaders/include/first_pass.gdshaderinc"
+// how high the bark stands: long scales, split from one another and broken across
+float scales(vec2 p, out float own) {
+	p.x += 0.020 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5);
+	float col = p.x / 0.034;
+	float i = floor(col);
+	float y = p.y / 0.105 + 7.0 * sn_hash(vec2(i, 3.0));
+	y += 0.35 * (sn_noise(p * 31.0) - 0.5);
+	float j = floor(y);
+	own = sn_hash(vec2(i, j));
+	float gx = min(fract(col), 1.0 - fract(col)) * 0.034;
+	float gy = min(fract(y), 1.0 - fract(y)) * 0.105;
+	float gap = min(gx, gy * (own > 0.35 ? 1.0 : 3.0) + 0.001);
+	return smoothstep(0.0006, 0.0085, gap + 0.004 * (sn_noise(p * vec2(90.0, 34.0)) - 0.5)) * (0.72 + 0.28 * own);
+}
+
+void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
+	float px = max(length(dFdx(UV)), length(dFdy(UV)));
+	float near = 1.0 - smoothstep(0.004, 0.016, px);
+	vec3 c;
+	float h;
+	if (bark > 0.5) {
+		float own;
+		h = scales(UV, own);
+		float fibre = sn_noise(UV * vec2(260.0, 30.0));
+		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.72, h, near));
+		c *= 0.84 + 0.32 * mix(0.5, fibre, near);
+		c = mix(c, c * vec3(1.16, 1.00, 0.78), smoothstep(0.45, 0.7, sn_noise(UV * 7.0)));
+		c = mix(c, vec3(0.30, 0.33, 0.25) * (0.6 + 0.5 * own), 0.55 * h * smoothstep(0.60, 0.74, sn_fbm(UV * 9.0 + 30.0)));      // grey-green where it lay north
+	} else {
+		vec2 p = UV;
+		p.y += 0.010 * sn_noise(vec2(p.x * 5.0, p.y * 9.0));
+		float year = sn_noise(vec2(p.x * 1.2, p.y * 95.0));
+		float fibre = sn_noise(vec2(p.x * 11.0, p.y * 420.0)) * 0.6 + sn_noise(vec2(p.x * 24.0, p.y * 900.0)) * 0.4;
+		h = mix(0.5, fibre * 0.6 + year * 0.4, near);
+		c = mix(deep, pale, 0.25 + 0.75 * smoothstep(0.25, 0.75, year));
+		c *= 0.80 + 0.40 * mix(0.5, fibre, near);
+		float shred = smoothstep(0.70, 0.80, sn_noise(vec2(p.x * 7.0, p.y * 150.0)));
+		c = mix(c, deep * 0.55, shred * 0.7 * near);      // splits that ran on
+		c = mix(c, c * vec3(0.82, 0.84, 0.88), 0.6 * smoothstep(0.42, 0.7, sn_fbm(p * vec2(4.0, 12.0) + 9.0)));      // some rain since
+	}
+	// the relief, from the height itself
+	vec3 vx = dFdx(VERTEX);
+	vec3 vy = dFdy(VERTEX);
+	vec3 r1 = cross(vy, NORMAL);
+	vec3 r2 = cross(NORMAL, vx);
+	float det = dot(vx, r1);
+	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * (bark > 0.5 ? 0.006 : 0.0016) * near;
+	NORMAL = normalize(max(abs(det), 1e-9) * NORMAL - clamp(grad, vec3(-abs(det)), vec3(abs(det))));
+	v_paint = h;
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}      // FIRST_PASS
+}

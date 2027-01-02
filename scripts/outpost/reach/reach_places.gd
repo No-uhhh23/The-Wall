@@ -12,7 +12,7 @@ const SPOTS := {
 	"rows_a": [-480.0, 38.0, 33.0], "rows_b": [-575.0, -44.0, 32.0], "kindled": [-655.0, 46.0, 24.0],
 	"cairns": [-930.0, 74.0, 44.0], "vigil": [-1010.0, -62.0, 44.0],
 	"barrow_0": [-1150.0, 46.0, 26.0], "barrow_1": [-1208.0, -44.0, 26.0], "barrow_2": [-1272.0, 44.0, 26.0], "barrow_3": [-1330.0, -46.0, 26.0], "barrow_4": [-1392.0, 40.0, 26.0],
-	"willows": [-1690.0, 28.0, 38.0], "last_bell": [-2126.0, 6.0, 10.0],
+	"willows": [-1690.0, 28.0, 38.0], "farm_wicks": [-792.0, 44.0, 27.0], "farm_ears": [-1540.0, -44.0, 27.0], "farm_bones": [-1758.0, 41.0, 28.0], "last_bell": [-2126.0, 6.0, 10.0],
 	# east
 	"harbour_gate": [322.0, 0.0, 10.0], "ropewalk": [395.0, -34.0, 24.0], "sail_loft": [455.0, 40.0, 17.0],
 	"shipyard": [655.0, 54.0, 56.0], "kites": [940.0, 48.0, 30.0],
@@ -28,6 +28,7 @@ const SPOTS := {
 const NAMES := {
 	"lychgate": ["The Long Rest", "graveyards", ""], "lodge": ["Gravekeeper's Lodge", "Ivo Sallow", "warden"], "kindled": ["Kindled's Row", "a stone for each time you fell", "shrine"],
 	"cairns": ["Climbers' Cairns", "", "lookout"], "vigil": ["The Kneeling Keeper", "", ""], "barrow_2": ["The Five Crowns", "royal barrows", ""],
+	"farm_wicks": ["Wick Garth", "lanterns for the graves, grown here", ""], "farm_ears": ["The Listening Acre", "every leaf turned to the Wall", ""], "farm_bones": ["Knucklefield", "bonegrain, and those who thresh it", ""],
 	"willows": ["The Lantern Willows", "", ""], "last_bell": ["Land's End, west", "the last bell", ""],
 	"harbour_gate": ["The Moorings", "the old sky-ship harbour", ""], "ropewalk": ["The Ropewalk", "", ""], "sail_loft": ["The Sail Loft", "", ""],
 	"shipyard": ["The Last Shipyard", "Marit Keel, shipwright", "yard"], "kites": ["Kite Meadow", "", ""], "wreck_a": ["Wreck Orchard", "", ""],
@@ -38,13 +39,14 @@ const NAMES := {
 const LEVEL := {
 	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [24.0, 13.0], "rows_b": [24.0, 13.0], "kindled": [15.0, 34.0], "vigil": [12.0, 34.0],
 	"barrow_0": [4.5, 12.5, 9.4], "barrow_1": [4.5, 12.5, 8.6], "barrow_2": [5.0, 13.5, 11.5], "barrow_3": [4.5, 12.5, 8.2], "barrow_4": [4.5, 12.5, 9.0],
+	"farm_wicks": [20.0, 20.0], "farm_ears": [20.0, 20.0], "farm_bones": [21.0, 20.0],
 	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
 	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [8.0, 17.0, 2.6], "mill_b": [8.0, 17.0, 2.6], "mill_c": [8.0, 17.0, 2.6], "beacon": [6.0, 8.0],
 	"farm_e0": [30.0, 42.0], "farm_e1": [28.0, 42.0], "farm_e2": [24.0, 36.0], "farm_e3": [27.0, 40.0],
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
-	["barrow_0", 22.0, 0.9], ["barrow_1", 22.0, 0.9], ["barrow_2", 22.0, 0.9], ["barrow_3", 22.0, 0.9], ["barrow_4", 22.0, 0.9], ["willows", 19.0, 0.8], ["last_bell", 0.0, 0.8, [Vector2(11, 0), Vector2(3, -5.6), Vector2(-6, -5.0), Vector2(-13, -3.2), Vector2(-17.5, -3.4)]],
+	["barrow_0", 22.0, 0.9], ["barrow_1", 22.0, 0.9], ["barrow_2", 22.0, 0.9], ["barrow_3", 22.0, 0.9], ["barrow_4", 22.0, 0.9], ["farm_wicks", 10.0, 1.1], ["farm_ears", 9.0, 1.1], ["farm_bones", 10.0, 1.1], ["willows", 19.0, 0.8], ["last_bell", 0.0, 0.8, [Vector2(11, 0), Vector2(3, -5.6), Vector2(-6, -5.0), Vector2(-13, -3.2), Vector2(-17.5, -3.4)]],
 	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 0.0, 1.7, [Vector2(-104, 0), Vector2(-74, -22), Vector2(-52, 4), Vector2(-33, 20), Vector2(-20, 9)]], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
 	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9],
 	["farm_e0", 17.0, 1.0], ["farm_e1", 15.0, 1.0], ["farm_e2", 13.0, 1.0], ["farm_e3", 14.0, 1.0]]
@@ -71,6 +73,11 @@ const LAST := Vector2(-20.0, -3.6)
 const STONES := [["cairns", Vector2(9.0, -30.0)], ["kindled", Vector2(12.0, -13.5)]]
 
 static var _pads: Array = []
+
+
+## Is this one of the four farms of the east (farms_east.gd)? The west's begin with farm_ too (farms.gd).
+static func east_farm(n: String) -> bool:
+	return n.begins_with("farm_e") and n.length() == 7
 
 
 static func at(name: String) -> Vector2:

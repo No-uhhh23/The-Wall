@@ -173,6 +173,8 @@ static func hit_span_of(node: Node) -> Vector2:
 static func aim_point_of(node: Node3D) -> Vector3:
 	if node == null or not is_instance_valid(node):
 		return Vector3.ZERO
+	if node.has_method("aim_point"):
+		return node.call("aim_point")
 	if node.has_method("collision_size"):
 		var sp := hit_span_of(node)
 		return node.global_position + Vector3(0, (sp.x + sp.y) * 0.5, 0)

@@ -132,6 +132,46 @@ func _place(n: String, c: Vector2) -> void:
 		_disc(c, 4.0, Color(0.66, 0.62, 0.56), 0.8)
 	elif n == "willows":
 		_disc(c, 7.0, WATER, 0.7)
+	elif ReachPlaces.east_farm(n):
+		var nth := int(n[-1])
+		for f: Array in ReachPlaces.FIELDS:
+			if f[0] != n:
+				continue
+			var turn := -deg_to_rad(f[3])
+			var half: Vector2 = f[2]
+			var at: Vector2 = c + f[1]
+			var tone: Color = [Color(0.66, 0.50, 0.56), Color(0.78, 0.68, 0.42), Color(0.50, 0.58, 0.36), Color(0.56, 0.60, 0.44)][nth]
+			var ring := PackedVector2Array()
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+				ring.append(at + (q * half).rotated(turn))
+			pen.fill(ring.slice(0, 4), Color(0.56, 0.42, 0.28))
+			var rows := int(half.y / 0.8)
+			for i in rows:
+				var y := lerpf(-half.y, half.y, (i + 0.5) / rows)
+				pen.stroke(at + Vector2(-half.x + 0.5, y).rotated(turn), at + Vector2(half.x - 0.5, y).rotated(turn), tone, 0.8)
+			pen.line(ring, INK, 0.6)
+		for e: Array in ReachPlaces.HOMES:
+			if e[0] == n:
+				_house({"kind": "stable", "at": c + (e[1] as Vector2), "half": Vector2(3.6, 2.5), "yaw": deg_to_rad(e[2]), "round": false, "front": false, "name": n})
+	elif n.begins_with("farm"):
+		var farm: Dictionary = load("res://scripts/outpost/reach/places/farms.gd").FARMS[n]
+		for f: Dictionary in farm.fields:
+			var half: Vector2 = f.half
+			var turn := -deg_to_rad(f.yaw)
+			var at: Vector2 = c + f.at
+			var tone: Color = {"wickgourd": Color(0.80, 0.58, 0.34), "earleaf": Color(0.62, 0.52, 0.46), "bonegrain": Color(0.90, 0.84, 0.66)}[f.crop]
+			var ring := PackedVector2Array()
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+				ring.append(at + (q * half).rotated(turn))
+			pen.fill(ring.slice(0, 4), Color(0.56, 0.42, 0.28))
+			var rows := int(half.y / 0.8)
+			for i in rows:
+				var y := lerpf(-half.y, half.y, (i + 0.5) / rows)
+				pen.stroke(at + Vector2(-half.x + 0.5, y).rotated(turn), at + Vector2(half.x - 0.5, y).rotated(turn), tone, 0.8)
+			pen.line(ring, INK, 0.6)
+		for e: Array in farm.homes:
+			var size: Vector2 = {"croft": Vector2(3.7, 2.7), "mound": Vector2(3.4, 3.4), "tree": Vector2(3.4, 3.4), "barn": Vector2(3.6, 2.5), "byre": Vector2(2.5, 1.9)}[e[0]]
+			_house({"kind": "stable", "at": c + (e[1] as Vector2), "half": size, "yaw": deg_to_rad(e[2]), "round": e[0] in ["mound", "tree"], "front": false, "name": n})
 	elif n in ["last_bell", "beacon"]:
 		_disc(c, 6.0, COBBLE)
 		_disc(c, 3.0, Color(0.86, 0.42, 0.16) if n == "beacon" else Color(0.85, 0.62, 0.22), 0.7)

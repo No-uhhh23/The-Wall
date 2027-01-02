@@ -467,7 +467,7 @@ static func tufts(side: float, a0: float) -> Array:
 			z += STEP
 			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
-			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.worked(p) or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or ReachPlaces.in_field(p, 2.0):
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.worked(p) or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or ReachPlaces.in_field(p, 2.0) or p.x < 0.0 and West.Farms.tilled(p, 1.7):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
@@ -662,7 +662,7 @@ static func lift(mesh: ArrayMesh, graves := false) -> void:
 			mesh.surface_set_material(i, own)
 const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut",
 	"weathered", "weathered_dark", "weathered_new", "weathered_red", "hand_straw", "hand_straw_new", "hand_reed", "straw_old", "reed_mauve", "reed_grey", "hessian", "clay_daub", "rope_old", "iron_rust",
-	"bark", "bark_pale", "bark_felled", "bark_log", "split_wood", "log_end", "log_end_split"]
+	"bark", "bark_pale", "bark_felled", "log_bark", "log_cleft", "split_wood", "log_end", "log_end_split"]
 
 
 func _place(n: String) -> void:
@@ -1075,7 +1075,7 @@ func _sow(c: Vector2i) -> void:
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
 const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 5.0]}
 static func bare(p: Vector2) -> bool:
-	if ReachPlaces.in_field(p, -0.35) or ReachPlaces.in_home(p) or ReachPlaces.at_cart(p):
+	if p.x < 0.0 and West.Farms.tilled(p) or p.x > 0.0 and (ReachPlaces.in_field(p, -0.35) or ReachPlaces.in_home(p) or ReachPlaces.at_cart(p)):
 		return true
 	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
 		return true

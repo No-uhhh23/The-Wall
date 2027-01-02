@@ -83,7 +83,7 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	tm.box(Vector3(0, 0.03, 0.28), Vector3(0.92, 0.06, 0.62), SOOT, Vector3.ZERO, false)
 	# one course: stones side by side over the front, each running back into the wall, in clay
 	var course := func(x0: float, x1: float, y: float, high: float, z0: float, z1: float) -> void:
-		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.08, high + 0.01, z1 - z0 - 0.09), CLAY, Vector3.ZERO, false)
+		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.055, high + 0.01, z1 - z0 - 0.055), CLAY, Vector3.ZERO, false)
 		var x := x0
 		while x < x1 - 0.02:
 			var long := r.randf_range(0.20, 0.40)
@@ -92,6 +92,16 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), (z0 + z1) * 0.5 + r.randfn(0, 0.008)), Vector3(long - 0.012, high - 0.010, z1 - z0),
 				keys[r.randi() % keys.size()], Vector3(r.randfn(0, 1.0), r.randfn(0, 1.2), r.randfn(0, 0.9)), 4, 0.09)
 			x += long
+			if x < x1 - 0.02:      # the joints are packed with whatever small stone fitted
+				var n := r.randi_range(2, 3)
+				for q in n:
+					var size := Vector3(r.randf_range(0.050, 0.095), high / n * r.randf_range(0.62, 0.95), 0.09)
+					Stones.block(tm, Vector3(x + r.randfn(0, 0.006), y + high * (q + 0.5) / n, z1 - 0.050 + r.randfn(0, 0.004)), size, keys[r.randi() % keys.size()], Vector3(r.randfn(0, 3), r.randfn(0, 4), r.randfn(0, 14)), 3, 0.16)
+		for q in int((x1 - x0) / 0.13):      # and so is the bed each course lies on
+			Stones.block(tm, Vector3(lerpf(x0 + 0.05, x1 - 0.05, r.randf()), y + r.randfn(0, 0.008), z1 - 0.046 + r.randfn(0, 0.004)), Vector3(r.randf_range(0.07, 0.15), r.randf_range(0.030, 0.050), 0.09), keys[r.randi() % keys.size()], Vector3(r.randfn(0, 3), r.randfn(0, 4), r.randfn(0, 6)), 3, 0.2)
+		for s: float in [-1.0, 1.0]:      # the same round the corner
+			for q in int((z1 - z0) / 0.16):
+				Stones.block(tm, Vector3((x0 if s < 0.0 else x1) - s * 0.046, y + (high if q % 2 else high * 0.5) + r.randfn(0, 0.02), lerpf(z0 + 0.06, z1 - 0.05, r.randf())), Vector3(0.09, r.randf_range(0.035, 0.08), r.randf_range(0.08, 0.16)), keys[r.randi() % keys.size()], Vector3(r.randfn(0, 6), r.randfn(0, 4), r.randfn(0, 3)), 3, 0.18)
 	var y := 0.0
 	while y < 0.98:      # the two cheeks
 		var high := minf(r.randf_range(0.15, 0.23), 0.99 - y)

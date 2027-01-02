@@ -62,6 +62,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   walking and striking, and fails below 95% of the skin). A new kind without a bake can only be hit in the trunk. Real arrows: `tests/head_shot_test.gd` (20 s).
 - Cost: nothing until the aim or a shot passes near. 60 in line with the aim at once: about 2 ms, aside: 0.05 ms (cloud).
 
+## Small homes and farms on the outpost's west side (Jan 2, thread "Polish the outpost's west side")
+
+- **Farms:** `scripts/outpost/reach/places/farms.gd`, all in one table, `FARMS`: Wick Garth (x -792, lantern gourds for the graves, an honesty table by the path), the Listening Acre (x -1540, earleaf, five seats facing the Wall and a wooden ear), Knucklefield (x -1758, bonegrain, a climber's coat on poles, a gate hung with sheaves, a threshing cloth). Homes, fields, fences, trodden earth (`worn`, a stamp for the baked land), where grass and stones keep out (`tilled`). Spots, names, level ground and ways are in `reach_places.gd`; people in `reach_folk.gd`; the map draws them from the same table. **Anything moved there: bake the land again** (`bake_reach.gd -- west`).
+- **Homes:** `steading.gd` (`draw`, `finish`; kinds croft, mound, tree, barn, byre; any seed gives another one). Each is open and furnished. The mound is `mound_home.gd`, the hollow tree `tree_home.gd`, barn and byre `farm_houses.gd`, the thatch `straw_roof.gd`.
+- **Crops:** `west_crops.gd` + `west_crops.gdshader`. Noah: no crop may be recognizable. Ears and gourds face the Wall (-z). Three finenesses a plant, a plain one throws the shade.
+- **A lamp with a shadow draws the whole farm six times more.** The hearth's shadow is only there within 10 m (`Steading._fire`); before that one farm cost 11M triangles a frame.
+- Pictures: `tests/west_studio.gd -- --what=home:croft:5 | crop:earleaf | bed:bonegrain | stone:...` (one thing alone, half a minute), `tests/town_far_shots.gd -- --land` (in the land; centres are at x above, z -79, -217 and about -174).
+- Critic: every home, outbuilding and crop 8 or more.
+
 ## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
 
 - **Map.** `reach_chart.gd` draws the whole outpost as one drawing: the town (`town_chart.gd`, its base) and the land on both sides; the Map tab shows it live (section above), the corner map has three pictures of it at one sharpness. Ground and wood edge come from the place in the world alone (`town_chart_ground.gdshader`).
@@ -623,6 +632,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - `beyond_atmosphere.gd` `DUSK`: a sky of its own per land. Deepwood's mist was halved: at 86 m it took three quarters of the giant.
   - `terrain_pbr.gdshader`: glacier ice and wind-cut snow in Frostpeaks, peat and still pools by the fen road, forked ripples in the desert. `molten_river.gdshader`: black crust that splits.
   - Trap in pictures: puddles mirror the sky of the gate drawn before. Draw the first land first in a fresh run. Not a fault in the game.
+- **Noah's seven notes from playing (Jan 2).** The striped "stream" on the meadow near the fen lakes was the thin east end of the frozen wave: `tools/unfallen/wave.py`
+  now sinks it. The pale peaks before the wave are hills (`BeyondWorldGen._shape_places`, VERSION 30, passes mended, trails baked). Falling water is one thing everywhere:
+  `scripts/beyond/falls.gd` + `art/shaders/beyond_fall.gdshader` (hidden places, floating islands). The swimming skeleton finds its own way through open air
+  (`gate_sights.gd open_air`, worked out on a worker), so it never goes through rock, and its vertebrae are spaced by their own size. Far flowers are torn clumps, not dots (`terrain_pbr`).
+  The giant toad is a scan of a living one (`tools/sculpt/great_toad.py` + `.gd`, its hide `art/shaders/great_toad.gdshader`: breath, slime, moss, mud); its eyes
+  (`great_toad_eye.gdshader`, `gate_sights.gd _wake/_stare`) turn to the camera and blink. Four stilt huts and a lantern post are built board by board by
+  `tools/sculpt/fen_huts.py` + `.gd` into `models/beyond/fen_huts.res`; `_village` places them, `ON_THE_TOAD` says where on its back (measured on the sculpt).
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
@@ -6189,3 +6205,14 @@ Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "f
 - **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
 - **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
 - **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.
+
+## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
+
+The seated tree giant is a boss. She sits still until you strike her, or stand near her for 7 s with empty hands; the leaf offering calms her for the day. Felled, she lies there until the next day and has left her hammer, once (`mothers_heart`, effect "rootburst": heavy blows raise roots).
+- `scripts/beyond/places/leafmother.gd` the place: asleep, watching, fighting, felled, the gift; `show_as(pose)` for pictures.
+- `scripts/bosses/colossus/mother_body.gd` the body: every joint is a goal and a spring (`aim("lean", 0.5, 4.0)`, `hand(i, where, turned, curl, eagerness)`). `mother_mob.gd` the fight: an ordinary Mob with BossFight, rooted, with four kinds of blow of its own (palm, fists, sweep, cry). What can be hit: `_limbs()` and `PARTS`. Break her stance and her heart rolls out. The body is the place's, not the Mob's, so she stays lying there.
+- Sculpt: `bash tools/sculpt/bake_mother.sh [parts]` (15 s). Joints: `mother_bones.gd`; move them with the sculpt.
+- A next giant: catalog entry with `"own_mob"` (script), a FIGHTS entry in boss_fight_moves.gd, meta `own_fight` (each player has a fight of their own; not shared over the network).
+- Effects for giants: `MobFx.heave` (ground breaks up in slabs), `MobFx.plume` (thrown earth), spike kind "bough" (thick roots).
+- Test: `tests/leafmother_test.gd` headless `--fixed-fps 60`, 2 min. Film: Vulkan, `--fixed-fps 10 ... -- --film=DIR --moves=palm,down,die [--wide] [--side]`; at most 3 moves a run, two runs at once at most (memory). In the first pictures her leaves can be missing: that is the picture run, not the game.
+- Blind critics: 6.5, 6, 6.8, 7.2, 7.2. Wishes left after the last round's answers: the face at fighting distance, finer bark on the arms, rock slabs less blocky. Not timed on a real graphics card; 319k triangles, parts of it one skinned mesh.

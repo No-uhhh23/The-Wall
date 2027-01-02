@@ -14,12 +14,12 @@ const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
 	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
-	"pennon": [Color(0.66, 0.77, 0.82), Color(0.97, 0.64, 0.57)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
+	"pennon": [Color(0.74, 0.74, 0.84), Color(0.92, 0.66, 0.63)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
 	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
-	"pennon": {"mottle": 0.34, "translucency": 0.38, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
+	"pennon": {"mottle": 0.34, "translucency": 0.38, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2, "sheer": 1.0},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
 	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}}
 
@@ -541,12 +541,15 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var torn2 := rng.randf_range(-0.9, 1.2)
 		var droop := rng.randf_range(-0.20, 0.06) * (0.0 if far else 1.0)
 		var burnt := rng.randf_range(0.15, 0.9)      # the wind has dried its tips
+		var nick := []      # the wind has been at its hems: here a bite, there hardly anything
+		for j in parts + 1:
+			nick.append([1.0 - 0.34 * pow(rng.randf(), 3.0), 1.0 - 0.34 * pow(rng.randf(), 3.0)])
 		for j in parts:
 			var t0 := float(j) / parts
 			var t1 := (j + 1.0) / parts
 			for s: float in [-1.0, 1.0]:      # two halves along a pale rib, so that it can fork
-				var w0: float = half.call(t0) * s
-				var w1: float = half.call(t1) * s
+				var w0: float = half.call(t0) * s * (1.0 if far else nick[j][0 if s < 0.0 else 1])
+				var w1: float = half.call(t1) * s * (1.0 if far else nick[j + 1][0 if s < 0.0 else 1])
 				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
 				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
 				var rib0 := shade(FLAG.lerp(HEM, 0.22), k0 * (0.72 + 0.20 * t0))
@@ -554,8 +557,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var hem0 := shade(FLAG.lerp(Color(0.34, 0.27, 0.33, 0.9), 0.16 + 0.34 * t0), k0)
 				var hem1 := shade(FLAG.lerp(Color(0.44, 0.31, 0.20, 0.5), burnt) if j == parts - 1 else FLAG.lerp(HEM, 0.08), k0)
 				var a := [droop * t0 * t0, maxf(t0 * long, 0.012), rib0]
-				var b := [w0, maxf(t0 * long, 0.012), hem0]
 				w0 += droop * t0 * t0
+				var b := [w0, maxf(t0 * long, 0.012), hem0]
 				w1 += droop * t1 * t1
 				in1 += droop * t1 * t1
 				var c_ := [w1, t1 * long + fly, hem1]
@@ -680,11 +683,11 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var run: Vector3 = (p - (pts[q - 1] as Vector3)).normalized()
 			var w := float(q) / parts
 			for side: float in [-1.0, 1.0]:
-				var col := Color(0.34, 0.40, 0.27, 0.0).lerp(Color(0.58, 0.40, 0.27, 0.25), w * w * 0.95) * rng.randf_range(0.86, 1.12)
+				var col := Color(0.34, 0.40, 0.27, 0.0).lerp(Color(0.58, 0.40, 0.27, 0.25), w * w * (0.40 if far else 0.95)) * rng.randf_range(0.86, 1.12) * (1.16 if far else 1.0)      # (from afar its green has to hold against the soil)
 				col.a = 0.2
 				var l := (0.19 if not far else 0.26) * size / 0.5 * (1.2 - 0.6 * w)
 				if far:
-					leaf(p, run * 0.7 + Vector3(s * 0.25, 0.1, side), Vector3(s, 0.8, 0), l, l * 0.38, col, 0.15, 0.3 + 0.6 * w)
+					leaf(p, run * 0.7 + Vector3(s * 0.25, 0.1, side), Vector3(s, 0.8, 0), l * 1.1, l * 0.52, col, 0.15, 0.3 + 0.6 * w)
 				else:
 					_sliver(p, (run * rng.randf_range(0.45, 1.0) + Vector3(s * 0.25, rng.randf_range(-0.15, 0.3), side)).normalized(), Vector3(s, 0.8, 0), l * rng.randf_range(0.75, 1.35), col, 0.3 + 0.6 * w)
 

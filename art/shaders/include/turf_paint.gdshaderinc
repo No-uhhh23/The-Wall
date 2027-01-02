@@ -55,10 +55,10 @@ vec4 tp_drift(vec2 xz) {
 		return vec4(0.0, 0.0, 0.0, 1.0);
 	}
 	vec2 q = vec2(xz.x * 0.86 + xz.y * 0.51, xz.y * 0.86 - xz.x * 0.51) * vec2(0.013, 0.027);
-	float ragged = (sn_noise(xz * 0.19 + 60.0) - 0.5) * 0.12 + (sn_noise(xz * 0.9 + 6.0) - 0.5) * 0.06;
+	float ragged = (sn_noise(xz * 0.19 + 60.0) - 0.5) * 0.20 + (sn_noise(xz * 0.9 + 6.0) - 0.5) * 0.15;
 	float a = sn_noise(q + 31.0) * 0.72 + sn_noise(q * 2.9 + 5.0) * 0.28 + ragged;
 	float b = sn_noise(q * 1.2 - 57.0) * 0.72 + sn_noise(q * 3.3 + 71.0) * 0.28 - ragged;
-	float straw = smoothstep(0.52, 0.64, a) * wild;
+	float straw = smoothstep(0.50, 0.68, a) * wild;
 	float sorrel = smoothstep(0.62, 0.72, b) * (1.0 - 0.6 * straw) * wild;
 	float deep = smoothstep(0.50, 0.34, b) * (1.0 - straw) * wild;
 	return vec4(straw, deep, sorrel, mix(mix(mix(1.0, 0.8, wild), 1.35, straw), 1.25, max(sorrel, deep * 0.6)));

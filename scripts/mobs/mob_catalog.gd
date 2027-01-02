@@ -1400,6 +1400,25 @@ const MOBS := {
 		],
 		"loot": [["heartwood", 1.0], ["warden_antler", 0.6], ["relic_verdant_crown", 0.15]],
 	},
+	# She sits on her hill (scripts/beyond/places/leafmother.gd); the fight is scripts/bosses/colossus/mother_mob.gd.
+	&"leafmother": {
+		"own_mob": "res://scripts/bosses/colossus/mother_mob.gd", "own_body": "res://scripts/bosses/colossus/mother_rig.gd",
+		"name": "The Leafmother", "plan": "biped", "biomes": [1], "size": 1.0, "boss": true,
+		"health": 2600.0, "walk": 0.0, "run": 0.0, "aggro": 0.0, "leash": 46.0,
+		"temperament": "passive", "poise": 190.0, "pack": [1, 1], "weight": 0.0,
+		"colors": {"skin": Color(0.36, 0.27, 0.20), "belly": Color(0.44, 0.34, 0.22),
+			"detail": Color(0.62, 0.30, 0.10), "eye": Color(1.0, 0.55, 0.18), "glow": Color(0.95, 0.55, 0.22)},
+		"shape": {}, "features": [],
+		"attacks": [
+			{"id": "palm", "anim": "smash", "kind": "palm", "hands": true, "damage": 40.0, "radius": 3.6, "range": 27.0, "windup": 1.55, "strike": 0.17,
+				"hold": 1.5, "recover": 0.7, "cooldown": 2.0, "type": &"blunt", "knockback": 11.0, "stagger": true, "weight": 1.5},
+			{"id": "sweep", "anim": "swipe", "kind": "sweep", "hands": true, "damage": 36.0, "range": 22.0, "windup": 1.35, "strike": 0.8,
+				"hold": 0.9, "recover": 0.7, "cooldown": 7.0, "type": &"blunt", "knockback": 14.0, "stagger": true, "unblockable": true},
+			{"id": "roots", "anim": "smash", "kind": "line", "hands": true, "damage": 32.0, "range": 38.0, "radius": 1.9, "windup": 1.25, "strike": 0.1,
+				"hold": 0.9, "recover": 0.7, "cooldown": 7.0, "type": &"pierce", "knockback": 8.0, "stagger": true, "spike": "bough"},
+		],
+		"loot": [["heartwood", 1.0], ["heartwood", 1.0], ["barkplate", 0.8], ["amber_drop", 0.8]],
+	},
 	&"ashmaw": {
 		"name": "Ashmaw, the Cinder Drake", "plan": "quadruped", "biomes": [5], "size": 3.6, "boss": true,
 		"health": 2600.0, "walk": 2.0, "run": 7.0, "aggro": 40.0, "leash": 80.0,

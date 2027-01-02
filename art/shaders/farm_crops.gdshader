@@ -14,6 +14,7 @@ render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 
 uniform float mottle = 0.5;        // blotches on the skin
 uniform float veins = 0.0;         // ribs of a big leaf, across UV.x
+uniform float sheer = 0.0;          // thin as a flag: both sides take the same light
 uniform float supple = 1.0;        // how far it gives way to whoever walks through
 
 varying vec3 v_col;
@@ -48,7 +49,7 @@ void vertex() {
 		float droop = mix(0.95, 0.35, clamp(g * 1.4, 0.0, 1.0));
 		VERTEX += w * d * (1.0 - 0.18 * droop) - vec3(0.0, d * d * droop, 0.0);
 		VERTEX += across * sin(beat) * 0.13 * d + vec3(0.0, sin(beat * 0.7 + 1.3) * 0.11 * d, 0.0);
-		v_nrm = normalize(across + w * cos(beat) * -0.9 + vec3(0.0, 0.55, 0.0));
+		v_nrm = normalize(across * 0.55 + w * cos(beat) * -0.42 + vec3(0.0, 0.95, 0.0));      // (mostly its plant's light: each leaf with its own made stripes)
 	}
 	// the whole plant leans and comes back, each on its own beat
 	VERTEX += (w * (0.30 + 0.75 * g + 0.25 * sin(t * 0.9 + own)) + across * 0.34 * sin(t * 0.63 + own * 1.7)) * UV2.x
@@ -72,7 +73,7 @@ void fragment() {
 	v_paint = blot;
 	ALBEDO = c;
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_nrm, 0.0)).xyz);
-	if (!FRONT_FACING) NORMAL = mix(NORMAL, -NORMAL, 0.55);
+	if (!FRONT_FACING && sheer < 0.5) NORMAL = mix(NORMAL, -NORMAL, 0.55);
 	NORMAL = normalize(NORMAL);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

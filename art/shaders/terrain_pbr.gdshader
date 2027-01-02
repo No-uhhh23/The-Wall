@@ -900,14 +900,14 @@ void fragment() {
 	if (bloom_ > 0.01) {
 		vec4 nw_ = noise_wide(p.xz * 2.7 + 90.0);
 		vec3 lots = smoothstep(vec3(0.50, 0.53, 0.55), vec3(0.62, 0.64, 0.66), vec3(nw_.r, nw_.g, nw_.b) + (nm.rgb - 0.5) * 0.30);
-		vec2 g4 = p.xz * 1.9;
-		vec2 c4 = floor(g4);
-		vec2 h4 = fract(sin(vec2(dot(c4, vec2(127.1, 311.7)), dot(c4, vec2(269.5, 183.3)))) * 43758.5453);
-		float dot_ = smoothstep(0.30, 0.16, length(g4 - c4 - 0.25 - 0.5 * h4)) * step(0.35, h4.x);
-		vec4 n5 = noise4(p.xz, 7.3);      // farther off they flow together into torn swathes
+		// Loose drifts in them, torn at their edges; each is a scatter of specks no two alike, which flow together farther off.
+		vec4 n5 = noise4(p.xz + (nm.rg - 0.5) * 5.0, 9.7);
 		vec4 n6 = noise4(p.xz * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)), 2.6);
-		float clump_ = smoothstep(0.52, 0.66, n5.r * 0.55 + n6.g * 0.45);
-		float seen_ = mix(dot_ * 0.95, mix(clump_ * 0.30, 0.08, smoothstep(150.0, 380.0, dist)), smoothstep(24.0, 70.0, dist));
+		vec2 s5 = p.xz * mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) + (n6.rb - 0.5) * 0.9;
+		float speck_ = smoothstep(0.54, 0.66, noise4(s5, 1.37).b * 0.55 + noise4(s5.yx + 3.1, 0.61).r * 0.45);
+		float clump_ = smoothstep(0.50, 0.66, n5.r * 0.6 + n6.g * 0.4);
+		float seen_ = clump_ * mix(0.10 + 0.55 * speck_, 0.30, smoothstep(50.0, 130.0, dist));
+		seen_ = mix(seen_, 0.08, smoothstep(150.0, 380.0, dist)) * smoothstep(30.0, 62.0, dist);      // nearer there are real ones
 		float l_ = dot(result.albedo, vec3(0.3, 0.6, 0.1));
 		result.albedo = mix(result.albedo, l_ * vec3(0.62, 1.28, 0.30), 0.55 * bloom_);      // and the grass between them is June's
 		result.albedo *= 1.0 + 0.35 * (nw_.a - 0.5) - 0.20 * max(lots.x, max(lots.y, lots.z));      // deeper grass between them

@@ -55,6 +55,34 @@ const FIGHTS := {
 				"wave": {"damage": 20.0, "speed": 10.0, "reach": 16.0}, "stage": 3},
 		],
 	},
+	# A giant who cannot walk. Teaches: make her strike the ground, hit the hand, break her, run for the heart.
+	&"leafmother": {
+		"stages": [
+			{"at": 1.0, "rest": [0.9, 1.5]},
+			{"at": 0.68, "name": "Her ribs come open", "open": "thorns", "tempo": 0.93, "rest": [0.7, 1.2]},
+			{"at": 0.34, "name": "The face splits", "open": "cry", "tempo": 0.85, "rest": [0.45, 0.9],
+				"ambient": {"every": 7.5, "count": 4, "area": 7.0, "gap": 0.22, "delay": 1.25, "drop_radius": 2.3, "damage": 18.0, "type": &"nature", "spike": "bough"}},
+		],
+		"moves": [
+			{"id": "palm", "combo": "palm_two", "combo_stage": 2, "combo_chance": 0.6, "delay": [0.25, 0.45]},
+			{"id": "palm_two", "anim": "smash", "kind": "palm", "hands": true, "other": true, "follow_only": true, "damage": 36.0, "radius": 3.6, "range": 27.0, "windup": 1.5,
+				"strike": 0.17, "hold": 1.6, "recover": 0.8, "cooldown": 1.0, "type": &"blunt", "knockback": 11.0, "stagger": true,
+				"combo": "fists", "combo_stage": 3, "combo_chance": 0.45},
+			{"id": "fists", "anim": "smash", "kind": "fists", "hands": true, "damage": 50.0, "radius": 5.4, "range": 27.0, "windup": 1.9, "strike": 0.17, "hold": 2.0,
+				"recover": 0.9, "cooldown": 11.0, "type": &"blunt", "knockback": 15.0, "stagger": true, "unblockable": true,
+				"wave": {"air": true, "damage": 20.0, "speed": 10.0, "reach": 20.0}, "s3": {"wave": {"air": true, "damage": 20.0, "speed": 11.0, "reach": 24.0, "count": 2, "gap": 0.7}}},
+			{"id": "leaves", "anim": "throw", "kind": "volley", "count": 9, "gap": 0.13, "damage": 11.0, "range": 60.0, "min_range": 12.0, "speed": 30.0, "windup": 1.2,
+				"recover": 0.7, "cooldown": 8.0, "type": &"slash", "projectile": "leaf", "s2": {"count": 13, "gap": 0.11}},
+			{"id": "rootfall", "anim": "smash", "kind": "rain", "count": 6, "area": 7.5, "gap": 0.2, "delay": 1.15, "drop_radius": 2.4, "damage": 24.0, "range": 60.0,
+				"windup": 0.8, "recover": 0.8, "cooldown": 10.0, "type": &"nature", "spike": "bough"},
+			{"id": "thorns", "anim": "smash", "kind": "spokes", "spokes": 9, "spike": "bough", "damage": 30.0, "range": 27.0, "radius": 1.7, "windup": 1.5, "strike": 0.1,
+				"hold": 0.9, "recover": 0.9, "cooldown": 12.0, "type": &"nature", "knockback": 8.0, "stagger": true, "stage": 2},
+			{"id": "gale", "anim": "throw", "kind": "gust", "count": 3, "apart": 7.5, "radius": 2.5, "reach": 34.0, "damage": 20.0, "range": 60.0, "min_range": 12.0, "windup": 1.5, "aim": 0.5,
+				"run": 26.0, "gap": 0.5, "knockback": 15.0, "recover": 0.8, "cooldown": 12.0, "type": &"slash", "stage": 2},
+			{"id": "cry", "anim": "alert", "kind": "cry", "damage": 24.0, "range": 60.0, "windup": 1.7, "strike": 0.3, "hold": 2.2, "recover": 0.9, "cooldown": 16.0, "type": &"magic",
+				"unblockable": true, "stage": 3, "wave": {"air": true, "damage": 24.0, "speed": 13.0, "reach": 40.0, "count": 3, "gap": 0.85}},
+		],
+	},
 	# Fast jaws up close, fire everywhere else.
 	&"ashmaw": {
 		"stages": [

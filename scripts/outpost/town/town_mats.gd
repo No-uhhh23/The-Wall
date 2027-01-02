@@ -198,6 +198,7 @@ const SURFACES := {
 	"feather_red": [P.PLAIN, Color(0.55, 0.19, 0.12), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"feather_dark": [P.PLAIN, Color(0.21, 0.185, 0.17), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"sackcloth": [P.PLAIN, Color(0.66, 0.56, 0.41), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"rope_old": [P.PLAIN, Color(0.345, 0.30, 0.23), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rope": [P.PLAIN, Color(0.62, 0.52, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rope_old": [P.PLAIN, Color(0.40, 0.335, 0.245), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],      # years of rain and hands
 	"wax": [P.PLAIN, Color(0.87, 0.79, 0.62), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -256,7 +257,7 @@ const WARES := {
 ## one draw instead of thirty. Iron and gold are not here: they are also the
 ## bars, hinges and lamps of the building itself, which are seen from afar.
 const GOODS := ["bread", "crust", "flour", "cheese", "meat", "meat_dark", "apple", "apple_green", "garlic", "stew", "bone", "fur", "fur_pale", "fur_dark", "leather", "leather_dark",
-	"feather", "feather_red", "feather_dark", "sackcloth", "rope", "wax", "ink", "glue", "coal", "clay", "glass_green", "glass_amber", "glass_dark", "glass_clear",
+	"feather", "feather_red", "feather_dark", "sackcloth", "rope", "rope_old", "wax", "ink", "glue", "coal", "clay", "glass_green", "glass_amber", "glass_dark", "glass_clear",
 	"steel", "copper", "mail", "brass", "parchment", "wicker", "book_red", "book_blue", "book_green", "gem_red", "gem_green", "gem_blue", "gem_violet", "gem_clear",
 	"potion_red", "potion_green", "potion_blue", "potion_amber", "potion_violet", "paint_red", "paint_blue", "paint_green", "paint_cream", "paint_ochre", "paint_black",
 	"fresco_red", "fresco_ochre", "fresco_blue", "fresco_green", "fresco_black"]
@@ -363,8 +364,8 @@ const STRAWS := {
 
 ## What the farms outside the town are made of (art/shaders/croft.gdshader): [kind, colour]
 const CROFT := {
-	"croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
-	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)],
+	"byre_wash": [0, Color(0.60, 0.53, 0.42)], "croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
+	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "tilled": [7, Color(0.27, 0.19, 0.125)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)], "mound_turf": [6, Color(0.55, 0.52, 0.32)],
 }
 
 const WEATHERED := {
@@ -530,9 +531,15 @@ static func get_mat(key: String) -> Material:
 		m = hm
 	elif CROFT.has(key):      # steading.gd
 		var cm := ShaderMaterial.new()
-		cm.shader = load("res://art/shaders/%s.gdshader" % ("roof_moss" if key == "roof_moss" else "croft"))
+		cm.shader = load("res://art/shaders/%s.gdshader" % ("roof_moss" if key in ["roof_moss", "mound_turf"] else "croft"))
+		if key == "mound_turf":
+			cm.set_shader_parameter("layer", 0.0)
+			cm.set_shader_parameter("tile", 1.5)
+			cm.set_shader_parameter("banks", true)
+			cm.set_shader_parameter("dead", Color(0.76, 0.64, 0.42))
 		cm.set_shader_parameter("kind", CROFT[key][0])
 		cm.set_shader_parameter("tone", CROFT[key][1])
+		cm.set_shader_parameter("beasts", 1.0 if key == "byre_wash" else 0.0)
 		if key == "house_stone":      # (indoors nothing grows on it)
 			cm.set_shader_parameter("moss", 0.0)
 		cm.set_shader_parameter("albedo_height", load(NatureMats.TERRAIN_ALB))
@@ -546,7 +553,11 @@ static func get_mat(key: String) -> Material:
 			for e: Array in [["heart", Color(0.50, 0.35, 0.22)], ["sap", Color(0.69, 0.565, 0.40)], ["grey", Color(0.50, 0.455, 0.385)]]:
 				lm.set_shader_parameter(e[0], e[1])
 		m = lm
-	elif key in ["bark", "bark_pale", "bark_felled", "bark_log"]:
+	elif key in ["log_bark", "log_cleft"]:      # firewood: outside, and where the axe went through
+		m = ShaderMaterial.new()
+		m.shader = load("res://art/shaders/firewood.gdshader")
+		m.set_shader_parameter("bark", 1.0 if key == "log_bark" else 0.0)
+	elif key in ["bark", "bark_pale", "bark_felled"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()
 		bm.shader = load("res://art/shaders/great_bark.gdshader")
@@ -554,9 +565,6 @@ static func get_mat(key: String) -> Material:
 		bm.set_shader_parameter("moss_low", 0.08)
 		if key == "bark_felled":      # brought in this season: hardly any moss on it yet
 			for e: Array in [["moss_low", -0.22], ["moss_most", 0.5], ["wander", 0.22], ["fineness", 1.5]]:
-				bm.set_shader_parameter(e[0], e[1])
-		if key == "bark_log":      # on firewood, under a roof since autumn
-			for e: Array in [["moss_low", -1.0], ["moss_most", 0.0], ["wander", 0.55], ["fineness", 2.0], ["furrow", Color(0.285, 0.232, 0.187)], ["plate_a", Color(0.40, 0.335, 0.27)], ["plate_b", Color(0.455, 0.395, 0.33)]]:
 				bm.set_shader_parameter(e[0], e[1])
 		if key == "bark_pale":
 			bm.set_shader_parameter("furrow", Color(0.27, 0.25, 0.23))

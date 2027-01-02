@@ -65,6 +65,13 @@ const POSTS := [
 	["willows", Vector2(-3.4, -20.6), Vector2(-1.0, -9.5), "mourn", "A Mourner", "male", "folk_coat", LONG, 0.0],
 	["last_bell", Vector2(3.2, 3.4), Vector2(-20.0, 8.0), "mourn", "A Pilgrim", "female", "folk_coat", LONG, 0.0],
 	["last_bell", Vector2(-17.6, -2.2), Vector2(-21.0, -3.0), "kneel", "A Pilgrim", "male", "folk_gown", LONG, 0.0],
+	# the western farms
+	["farm_wicks", Vector2(2.2, 2.6), Vector2(2.6, 6.0), "kneel", "A Lantern-grower", "female", "folk_gown", DAY, 0.0],
+	["farm_wicks", Vector2(-2.6, -13.2), Vector2(-4.6, -12.0), "sweep", "A Lantern-grower", "male", "folk_vest", DAY, 0.0],
+	["farm_ears", Vector2(0.9, -20.3), Vector2(0.4, -40.0), "marvel", "A Listener", "female", "folk_coat", LONG, 0.0],
+	["farm_ears", Vector2(5.4, -2.2), Vector2(5.0, -6.0), "kneel", "A Listener", "male", "folk_vest", DAY, 0.0],
+	["farm_bones", Vector2(-2.4, 3.6), Vector2(-2.8, 8.0), "kneel", "A Bone-reaper", "male", "folk_vest", DAY, 0.0],
+	["farm_bones", Vector2(0.6, -13.4), Vector2(-1.6, -14.6), "sweep", "A Thresher", "female", "folk_gown", DAY, 0.0],
 	["wagon_w2", Vector2(3.4, 5.4), Vector2(2.0, 4.6), "stir", "A Carter", "male", "folk_vest", DAY, 0.0],
 	# the farms of the east
 	["farm_e0", Vector2(-7.9, -11.4), Vector2(-6.4, -12.8), "kneel", "A Flag-cutter", "female", "folk_gown", DAY, 0.0],

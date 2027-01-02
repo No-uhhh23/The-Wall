@@ -472,22 +472,6 @@ def fire_horse():
     return done(P, I)
 
 
-def fen_toad():
-    """Mirefen: what everyone took for an island. It has not opened its eyes for a hundred years, they say, and it is not asleep.
-    (Fowler's toad, Model 11, Digital Life.)"""
-    P, I = weld(*read(fetch("268e8fe5175e49c38b632329337fd002")))
-    T = P[P[:, 1] > .08]; lo, hi = T.min(0), T.max(0); mid = (lo + hi) / 2                                  # the beast alone, without the sand it sat on
-    near = (np.hypot(P[:, 0] - mid[0], P[:, 2] - mid[2]) < .60 * max(hi[0] - lo[0], hi[2] - lo[2])) & (P[:, 1] > .045)
-    P, I = tidy(P, I[near[I].all(1)]); P = P - [mid[0], .022, mid[2]];
-    P = P * [-1, 1, -1]
-    P = P / P[:, 1].max()
-    Q = crisp(P, I, .3)                                                                                    # its eyes are put in by gate_sights.gd (_wake)
-    Q[:, 1] -= .30 * ss(.13, .05, Q[:, 1])                                                                  # its belly goes on down into the mud
-    a = .40 * ss(-.55, .35, Q[:, 2]); c, s_ = np.cos(a), np.sin(a); z = Q[:, 2] + .45                          # it bends down over whoever comes: both eyes on them, its mouth open at the water
-    Q = np.stack([Q[:, 0], Q[:, 1] * c - z * s_, z * c + Q[:, 1] * s_ - .45], -1)
-    return done(Q, I)
-
-
 def fallen_feathers():
     """Feathers off her wings, longer than a man, lying where they fell: a quill, barbs in their hundreds, splits, a broken end."""
     out = []
@@ -579,7 +563,7 @@ def keep():
     return done(P, I.astype(int))
 
 
-ALL = {"crag": (crag, 26000, 700), "keep": (keep, 26000, 700), "pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
+ALL = {"crag": (crag, 26000, 700), "keep": (keep, 26000, 700), "pillar": (pillar, 9000, 260), "pillar_fallen": (pillar_fallen, 9000, 300), "fallen_feathers": (fallen_feathers, 24000, 200), "sleeper": (sleeper, 400000, 3000), "sand_lion": (sand_lion, 200000, 4200), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 210000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image

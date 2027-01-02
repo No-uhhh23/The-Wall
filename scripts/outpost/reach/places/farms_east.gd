@@ -167,7 +167,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 	for q in long:
 		for i in range(1, 9):
 			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
-			tm.quad(face[0], face[1], face[2], face[3], "bark_log", face.map(func(p: Vector3) -> Vector2: return page + Vector2(atan2(p.z, p.y + rad * 0.55) * rad, p.x)), face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
+			tm.quad(face[0], face[1], face[2], face[3], "log_bark", face.map(func(p: Vector3) -> Vector2: return page + Vector2(atan2(p.z, p.y + rad * 0.55) * rad, p.x)), face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
 	for end: int in [0, long]:
 		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
 		var hub: Vector3 = rows[end][0]
@@ -179,7 +179,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
 		if away.z * float(side[1]) < 0.0:
 			away = -away
-		J.sheet(tm, 18 if fine else 9, 8 if fine else 5, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
+		J.sheet(tm, 18 if fine else 9, 8 if fine else 5, "log_cleft", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
 			var x := u * long
 			var q := mini(int(x), long - 1)
 			var a: Vector3 = (rows[q][0] as Vector3).lerp(rows[q + 1][0], x - q)
@@ -208,7 +208,7 @@ static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: floa
 	for q in 3:
 		for i in 10:
 			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
-			tm.quad(face[0], face[1], face[2], face[3], "bark_log", [[i, q], [i + 1, q], [i + 1, q + 1], [i, q + 1]].map(func(w: Array) -> Vector2: return page + Vector2(w[0] * 0.628 * rad, lerpf(-half, half, w[1] / 3.0))), face.map(func(p: Vector3) -> Vector3: return Vector3(0, p.y, p.z).normalized()))
+			tm.quad(face[0], face[1], face[2], face[3], "log_bark", [[i, q], [i + 1, q], [i + 1, q + 1], [i, q + 1]].map(func(w: Array) -> Vector2: return page + Vector2(w[0] * 0.628 * rad, lerpf(-half, half, w[1] / 3.0))), face.map(func(p: Vector3) -> Vector3: return Vector3(0, p.y, p.z).normalized()))
 	for end: int in [0, 3]:
 		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
 		var hub := Vector3(lerpf(-half, half, end / 3.0), 0, 0)
@@ -227,11 +227,21 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var at := _at(h, k, c.x, c.y)
 	if k in [0, 3]:
 		tm.push_at(at, r.randf() * 360.0)
-		Kit.trunk(tm, Vector3(0, 0.02, 0), Vector3(0.015, 0.462, 0.01), 0.275, 0.240, "bark_log", 4915 + k)
-		for q in 7:      # the feet of its roots
-			var a := TAU * q / 7.0 + r.randfn(0, 0.2)
-			var d := Vector3(cos(a), 0, sin(a))
-			Kit.trunk(tm, d * 0.15 + Vector3(0, 0.25, 0), d * r.randf_range(0.34, 0.44) - Vector3(0, 0.07, 0), 0.105, 0.05, "bark_log", 4980 + q)
+		var feet := []      # where its roots run out
+		for q in 5:
+			feet.append([TAU * q / 5.0 + r.randfn(0, 0.25), r.randf_range(0.13, 0.27), r.randf_range(0.22, 0.34)])
+		var ph := r.randf() * TAU
+		var girth := func(a: float, v: float) -> float:
+			var out := 0.240 + 0.03 * (1.0 - v) + 0.010 * sin(a * 2.0 + ph) + 0.007 * sin(a * 5.0 - ph + v * 2.0)
+			for f: Array in feet:
+				out += f[1] * pow(1.0 - v, 2.6) * exp(-pow(wrapf(a - f[0], -PI, PI) / f[2], 2.0))
+			return out
+		J.sheet(tm, 48, 12, "log_bark", Vector3.LEFT, Vector2(1.60, 0.52), func(u: float, v: float) -> Vector3:
+			return Vector3(cos(u * TAU), 0, sin(u * TAU)) * float(girth.call(u * TAU, v)) + Vector3(0, lerpf(-0.07, 0.462, v), 0))
+		var page := Vector2(16.0 * (7 + k), 0)
+		for q in 28:
+			var rim := [q, q + 1].map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 28.0), 0, sin(TAU * i / 28.0)) * float(girth.call(TAU * i / 28.0, 1.0)) + Vector3(0, 0.462, 0))
+			tm.tri(Vector3(0, 0.462, 0), rim[0], rim[1], "log_end", [page, page + Vector2(rim[0].x, rim[0].z), page + Vector2(rim[1].x, rim[1].z)], [Vector3.UP, Vector3.UP, Vector3.UP])
 		for q in 9:      # the axe has gone in here before
 			var a := r.randfn(0.4, 0.5)
 			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
