@@ -125,7 +125,7 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
   back unless `run/flush_stdout_on_print` is on (project.godot; without it godot.log stays empty). Tests on it: `/mnt/project-files/perf/release_engine/README.md`.
 - **A node kept outside the scene must be freed when the game closes**, or it outlives the renderer: the engine for finished games then crashes on every close (the editor engine usually gets away with it).
   `VrmBody` keeps the people read from files that way; `VrmBody.let_go()`, called as Journey leaves the tree, frees them. To look for more: `godot --headless --verbose`, quit, and search for "Leaked instance" of
-  a MeshInstance3D or MultiMeshInstance3D. Still open: closing while scenery is being built leaves what the parked builder held (rare, the save is written before).
+  a MeshInstance3D or MultiMeshInstance3D, or print `Node.get_orphan_node_ids()` while playing. A `X.new()` followed by `continue`, or assigned over, leaks a node each time (reach.gd did, 3,600 of them). Still open: closing while scenery is being built leaves what the parked builder held (rare, the save is written before).
 - **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
   VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
   (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
@@ -6208,6 +6208,16 @@ Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "f
 - **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
 - **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
 - **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.
+
+## Moonfall: two keepers, a seal, and what hatched inside (Jan 2, thread "Turn giant landmarks into bosses")
+
+The broken sphere on the pale flats is shut by a living skin until its two keepers are dead: Orrun (huge, slow, in shell plates) and Vael (thin, fast). When one falls the other goes straight into its wild stage. Leave with one dead and both are back. Inside hangs Ulune the Unhatched; low gravity in the shell; in the last stage it tears its cord, crawls, and six wall plates burst out. It leaves `first_crescent` once (effect "moonfall": heavy blows call down a small moon).
+- `scripts/beyond/places/moonfall.gd`: keepers, seal, sleep, waking, felled, gift; `show_as("sealed|hang|crawl|cry|dead")` for pictures: `tests/place_shots.gd -- --place=moonfall --view=name:eye,at,hour,0.1:pose`.
+- `scripts/bosses/hatchling/`: `hatch_body.gd` (joints as springs, like the Leafmother), `hatch_bones.gd` (joints and weights; move with the sculpt), `hatch_mob.gd` (palm, clap, rake, swoop, cry). Sculpts: `tools/sculpt/hatch.py` (`bake_mother.sh --hatch [trunk skull jaw hand heart]`), keepers `tools/sculpt/beasts_moon.py` (`bake_mobs.sh orrun vael`).
+- Shaders `hatch_skin`, `hatch_heart`, `moon_caul` (the seal, with the sleeper's shadow on it).
+- New for everybody: `BossFight.force_stage`, catalog `"breaks"` (a slam tips the ground up and cracks it), shape `"lies"` (how high a plated body lies when dead), `MobFx.dust_ring/shells/shell_drop`, `PlayerCombatInput.giant_until` (the camera stands 45 % further back while a giant fights you).
+- Test: `tests/moonfall_test.gd` headless `--fixed-fps 60` (20 s). Film as for the Leafmother: `--moves=keepers | orrun,quake | vael,reap | palm,clap | stage3,cry,die`, 640 wide (the `--wide` ones take minutes).
+- Blind critics: 4.9, 5.7, 5.1, 5.3. They like the creature inside; weakest: light in the shell by day, Vael's body hard to read from the front, blows that lack weight in stills. Not timed on a real graphics card.
 
 ## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
 

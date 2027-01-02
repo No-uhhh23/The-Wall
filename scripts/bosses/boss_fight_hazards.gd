@@ -169,6 +169,9 @@ func _tick_blast(it: Dictionary, foes: Array) -> bool:
 		it["node"] = _disc(it.at, it.radius, Color(PERIL, 0.35))
 	(it.node as Decal).modulate.a = 0.45 + 0.55 * clampf(it.t / it.delay, 0.0, 1.0)
 	MobTelegraphs.glow(it.node)
+	if it.spike == "shell" and not it.has("drop") and it.t > it.delay - 0.55:
+		it["drop"] = true
+		MobFx.shell_drop(mob.get_parent_node_3d(), it.at, it.radius, it.delay - it.t)
 	if it.t < it.delay:
 		return true
 	if it.spike != "":

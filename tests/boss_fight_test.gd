@@ -81,13 +81,14 @@ func _fight(id: StringName) -> void:
 	await _frames(5)
 	ok(f.engaged, "%s engages" % id)
 	var marks: Array = f.data.stages
-	ok(marks.size() >= 3, "%s has %d stages" % [id, marks.size()])
+	ok(marks.size() >= (2 if id in [&"orrun", &"vael"] else 3), "%s has %d stages" % [id, marks.size()])      # the two keepers of Moonfall are fought together
 	var used := 0
 	for n in range(1, marks.size() + 1):
 		if n > 1:
-			m.take_damage(m.max_health * 0.45, foe, {})
+			for blow in (1 if marks.size() > 2 else 2):      # one of half its life would be let through
+				m.take_damage(m.max_health * (0.45 if marks.size() > 2 else 0.35), foe, {})
 			ok(f.stage == n, "%s reaches stage %d (is %d)" % [id, n, f.stage])
-			ok(absf(m.health / m.max_health - float(marks[n - 1].at)) < 0.02, "%s stops at the mark" % id)
+			ok(absf(m.health / m.max_health - float(marks[n - 1].at)) < 0.02, "%s stops at the mark (%.2f)" % [id, m.health / m.max_health])
 			var before := m.health
 			m.take_damage(50.0, foe, {})
 			ok(m.health == before, "%s can't be hurt while it changes" % id)
