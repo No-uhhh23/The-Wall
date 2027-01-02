@@ -239,9 +239,10 @@ func first_crescent() -> float:
 	# The splinter of its heart.
 	loft("glow_frost", [[1.125, c.x, 0, 0.001, 0.001], [1.155, c.x, 0, 0.021, 0.017], [1.190, c.x, 0, 0.031, 0.025], [1.222, c.x, 0, 0.019, 0.016], [1.262, c.x, 0, 0.001, 0.001]], 6, 2.0, true)
 	for k in 4:           # strings that went with it
-		var a := k * PI * 0.5 + 0.55
+		var a: float = [0.55, -0.62, -2.45, -3.72][k]
 		var d := Vector3(cos(a), sin(a), 0)
-		tb("silver", [Vector3(c.x, c.y + 0.004, 0) + d * 0.036, Vector3(c.x, c.y, 0.006 * (k % 2 * 2 - 1)) + d * 0.085, Vector3(c.x, c.y, 0) + d * 0.142], [[0, 0.0007], [1, 0.0022]], {"sides": 5})
+		var far := 0.226 - 0.088 * pow(sin(PI * (a + 4.25) / 5.27), 0.62)
+		tb("silver", [Vector3(c.x, c.y + 0.004, 0) + d * 0.036, Vector3(c.x, c.y, 0.006 * (k % 2 * 2 - 1)) + d * far * 0.6, Vector3(c.x, c.y, 0) + d * far], [[0, 0.0007], [1, 0.0022]], {"sides": 5})
 	# Its cord, wound over horn and bone.
 	for k in 2:
 		coil("cloth_midnight", 0.80, 1.035, 0.0265, 7.0, 0.0062, {"a": k * PI, "sides": 6, "res": 18})

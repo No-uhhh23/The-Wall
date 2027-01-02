@@ -34,6 +34,8 @@ func _initialize() -> void:
 	for id: StringName in MobCatalog.ids():
 		if not only.is_empty() and not Array(only).any(func(o: String) -> bool: return String(id).contains(o)):
 			continue
+		if MobCatalog.MOBS[id].has("own_mob"):       # moves and is hit by parts of its own: leafmother_test, moonfall_test
+			continue
 		var r := await _look(id)
 		seen += 1
 		var wrong: bool = r.y < LEAST or r.z > HOLES.get(id, MOST_AIR)
