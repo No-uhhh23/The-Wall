@@ -57,7 +57,7 @@ static func trim() -> void:
 		var length := f.get_length()
 		if length > HEADER and f.get_32() == MAGIC:
 			var want := HEADER + f.get_32()
-			if length > want and _seen.get(p, -1) == length and f.resize(want) == OK:
+			if length > want and _seen.get(p, -1) == length and f.get_length() == length and f.resize(want) == OK:
 				print("[pipeline store] %s cut from %d to %d bytes" % [name, length, want])
 				length = want
 		f.close()
