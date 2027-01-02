@@ -25,6 +25,7 @@ extends RefCounted
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
+const Falls := preload("res://scripts/beyond/falls.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 var tm := TownMesh.new()
 var fine := TownMesh.new()   # goods, pots and plants: the town's own way of drawing them
@@ -714,41 +715,29 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 
 
 func _falls(top_centre: Vector3, width: float, height: float) -> void:
-	var sh := load("res://scenes/beyond/materials/beyond_falls.gdshader") as Shader
-	for layer in 3:      # three sheets a little apart, so it has depth
+	# One heavy sheet, and the threads the wind takes off it before.
+	const THROW := 1.15
+	for layer in 2:
 		var mi := MeshInstance3D.new()
 		mi.name = "Falls%d" % layer
-		var w := width * (1.0 - layer * 0.2)
-		var pts := []
-		for j in 13:      # leaves the lip in a curve, then drops
-			var t := j / 12.0
-			pts.append(Vector2(0.75 * (1.0 - pow(1.0 - minf(t * 2.2, 1.0), 2.0)), height * t))
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for j in 12:
-			for i in 10:
-				for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-					var u := (i + q.x) / 10.0
-					var o: Vector2 = pts[j + q.y]
-					st.set_uv(Vector2(u, (j + q.y) / 12.0))
-					st.set_normal(Vector3.BACK)
-					st.add_vertex(Vector3((u - 0.5) * w * (1.0 + 0.12 * (j + q.y) / 12.0), -o.y, o.x - layer * 0.22 - absf(u - 0.5) * 0.5))
-		mi.mesh = st.commit()
-		mi.position = top_centre
-		if sh:
-			var m := ShaderMaterial.new()
-			m.shader = sh
-			m.set_shader_parameter("foot", 0.86)
-			m.set_shader_parameter("speed", 0.3 + layer * 0.07)
-			if th.dress == "ice":
-				m.set_shader_parameter("water_color", Color(0.85, 0.95, 1.0))
-				m.set_shader_parameter("deep_color", Color(0.4, 0.62, 0.82))
-			mi.material_override = m
+		mi.mesh = Falls.sheet(width * (1.0 - layer * 0.12), height, THROW * (1.0 + 0.3 * layer), hash(String(def.id)) % 9000 + layer * 7)
+		mi.material_override = Falls.material(1.0, float(layer))
+		mi.position = top_centre + Vector3(0, 0.06, 0.02 * layer)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 220.0 if layer == 0 else 60.0
 		root.add_child(mi)
 		await Pace.rest("secret: falls")
 		if not is_instance_valid(root):
 			return
+	var lands := THROW * sqrt(2.0 * height / 9.8)
+	var boil := MeshInstance3D.new()      # where it strikes
+	boil.name = "Churn"
+	boil.mesh = Falls.churn(width, 2.3)
+	boil.material_override = Falls.material(1.0, 0.0, 1.0)
+	boil.position = Vector3(top_centre.x, 0.09, top_centre.z + lands)
+	boil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	boil.visibility_range_end = 120.0
+	root.add_child(boil)
 	# the lip it pours over, and the rock that parts it
 	for sx in [-1.0, 1.0]:
 		_crag(top_centre + Vector3(sx * width * 0.58, -0.3, -0.7), Vector3(1.3, 1.1, 1.3), _outcrop_mat(), 0.34)
@@ -761,21 +750,30 @@ func _falls(top_centre: Vector3, width: float, height: float) -> void:
 			await Pace.rest("secret: falls")
 	if not is_instance_valid(root):
 		return
-	var motes := CPUParticles3D.new()
-	motes.position = Vector3(top_centre.x, 0.4, top_centre.z + 0.8)
-	motes.amount = 36
-	motes.lifetime = 2.2
-	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	motes.emission_box_extents = Vector3(width * 0.5, 0.3, 0.5)
-	motes.direction = Vector3(0, 1, 0.4)
-	motes.spread = 30.0
-	motes.initial_velocity_min = 0.4
-	motes.initial_velocity_max = 1.2
-	motes.gravity = Vector3(0, -0.2, 0)
-	motes.scale_amount_min = 0.5
-	motes.scale_amount_max = 1.6
-	motes.mesh = SecretShapes.puff(1.1, Color(0.95, 0.98, 1.0, 0.16))
-	root.add_child(motes)
+	for drops: bool in [false, true]:      # mist that hangs about its foot, and the drops it throws up
+		var motes := CPUParticles3D.new()
+		motes.position = Vector3(top_centre.x, 0.25 if drops else 0.6, top_centre.z + lands)
+		motes.amount = 70 if drops else 30
+		motes.lifetime = 0.62 if drops else 3.0
+		motes.preprocess = motes.lifetime
+		motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		motes.emission_box_extents = Vector3(width * 0.45, 0.1, 0.25)
+		motes.direction = Vector3(0, 1, 0.45)
+		motes.spread = 38.0
+		motes.initial_velocity_min = 1.2 if drops else 0.25
+		motes.initial_velocity_max = 3.4 if drops else 0.8
+		motes.gravity = Vector3(0, -9.8 if drops else -0.06, 0)
+		motes.scale_amount_min = 0.5
+		motes.scale_amount_max = 1.5
+		motes.mesh = SecretShapes.puff(0.055 if drops else 2.0, Color(0.95, 0.98, 1.0, 0.75 if drops else 0.10))
+		if not drops:      # it thickens and thins again
+			var g := Gradient.new()
+			g.set_color(0, Color(1, 1, 1, 0))
+			g.set_color(1, Color(1, 1, 1, 0))
+			g.add_point(0.35, Color.WHITE)
+			motes.color_ramp = g
+		motes.visibility_range_end = 45.0 if drops else 120.0
+		root.add_child(motes)
 
 
 ## Where the water lands: a pool with an uneven edge, ringed with wet stones.

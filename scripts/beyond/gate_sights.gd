@@ -165,7 +165,7 @@ const OWN := {
 		["wonder_keep", 104.0, -78.4, 17.0, -30.0, Vector2(-3, 1), 0.0, -3.7, true],
 		["wonder_crag", 140.0, -56.6, 17.6, 170.0, Vector2(-3, -3), 0.0, -2.9, true]],
 	# What everyone took for an island. It is not asleep.
-	&"mirefen_shallows": [["wonder_fen_toad", 134.0, -14.0, 71.0, 4.0, Vector2.ZERO, 0.0, 0.9, true],
+	&"mirefen_shallows": [["wonder_fen_toad", 138.0, -12.0, 66.0, 54.0, Vector2.ZERO, 0.0, -19.0, true],
 		["giant_hand", 62.0, -52.0, 9.0, 40.0, Vector2(8, -12), 0.18, 0.0, true],
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
@@ -621,17 +621,23 @@ static func _material(what: String, region: String) -> Material:
 				rime.set_shader_parameter(k[0], k[1])
 			_stones["frozen"] = rime
 		return _stones["frozen"]
-	if what in ["wonder_sleeper", "wonder_moss_troll", "wonder_sand_lion", "wonder_fen_toad"]:
+	if what in ["wonder_sleeper", "wonder_moss_troll", "wonder_sand_lion"]:
 		if not _stones.has(what):
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
 				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["metal", 0.92], ["sound", 1.0], ["form", 0.9], ["base", Color(0.36, 0.43, 0.53)], ["band", Color(0.17, 0.105, 0.070)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.16], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.0], ["weathered", 0.3], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 1.0], ["rock_size", Vector2(8.0, 2.4)], ["cracked", 0.7], ["weathered", 0.5]],
-				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.30], ["sound", 0.45], ["tint", 0.55], ["base", Color(0.72, 0.66, 0.58)], ["band", Color(0.46, 0.36, 0.30)], ["deep", Color(0.045, 0.014, 0.010)], ["dust", Color(0.74, 0.52, 0.30)], ["dust_amount", 0.25], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.90], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.35], ["weathered", 0.9]],
-				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.25, 0.265, 0.155)], ["band", Color(0.115, 0.135, 0.08)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.6], ["tint", 0.3], ["rock_size", Vector2(9.0, 2.4)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0], ["wet_hide", 1.0]]}[what]
+				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.30], ["sound", 0.45], ["tint", 0.55], ["base", Color(0.72, 0.66, 0.58)], ["band", Color(0.46, 0.36, 0.30)], ["deep", Color(0.045, 0.014, 0.010)], ["dust", Color(0.74, 0.52, 0.30)], ["dust_amount", 0.25], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.90], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.35], ["weathered", 0.9]]}[what]
 			for k: Array in of:
 				skin.set_shader_parameter(k[0], k[1])
 			_stones[what] = skin
+		return _stones[what]
+	if what == "wonder_fen_toad":
+		if not _stones.has(what):
+			var hide := ShaderMaterial.new()
+			hide.shader = load("res://art/shaders/great_toad.gdshader")
+			hide.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+			_stones[what] = hide
 		return _stones[what]
 	if what == "wonder_frost_mammoth":      # old bone under rime, snow lying on whatever looks up
 		if not _stones.has("bone"):
@@ -1062,8 +1068,8 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
-	"wonder_fen_toad": [[[Vector3(0.10, -0.06, -0.70), 0.30, Color(0.45, 0.95, 0.62), 0.14, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
-		[[Vector3(0.12, -0.16, -0.62), 0.9, Color(0.75, 1.0, 0.30), 1.2], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
+	"wonder_fen_toad": [[[Vector3(0.05, 0.10, -0.55), 0.55, Color(0.55, 0.90, 0.66), 0.12, true], [Vector3(0.1, 0.55, 1.9), 2.2, Color(0.95, 0.90, 0.68), 0.34, false]],
+		[[Vector3(0.05, 0.12, -0.95), 1.0, Color(0.75, 1.0, 0.45), 1.2], [Vector3(1.0, 1.25, -2.1), 2.1, Color(1.0, 0.86, 0.60), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.085, Color(0.72, 1.0, 0.30), 2.6, false], [Vector3(-0.492, 1.616, -0.290), 0.070, Color(0.72, 1.0, 0.30), 2.4, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.55, 0.75, 0.42), 0.09, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.177, 1.105, -0.075), 0.026, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
@@ -1461,36 +1467,57 @@ func _overgrow(pieces: Array) -> void:
 	await crown.finish()
 
 
-## Its eyes, too smooth and round to survive the thinning of the sculpt.
+## The toad's eyes [middle, which way out of the head, radius, in its own space: fitted to the scan's own]. They turn to whoever is there.
+const TOAD_EYES: Array = [[Vector3(0.187, 0.781, -0.764), Vector3(0.56, -0.10, -0.79), 0.0415], [Vector3(-0.143, 0.793, -0.763), Vector3(-0.71, -0.03, -0.70), 0.0405]]
+var _eyes: Array[Array] = []      # [MeshInstance3D, its material, where it looks now]
+var _blink := 0.0
+
+
 func _wake(pieces: Array) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_fen_toad":
 		return
 	var it: Transform3D = pieces[0][1]
-	var ball := SphereMesh.new()
-	ball.radius = 0.108
-	ball.height = 0.216
-	ball.radial_segments = 48
-	ball.rings = 24
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://art/shaders/toad_eye.gdshader")
-	var skin: ShaderMaterial = _material("wonder_fen_toad", "mire").duplicate()
-	for k: Array in [["buried", 0.0], ["dust_amount", 0.25], ["swallowed", 0.0]]:
-		skin.set_shader_parameter(k[0], k[1])
-	for q: Array in [[Vector3(-0.030, 0.378, -0.880), 0.22], [Vector3(0.362, 0.390, -0.870), -0.22]]:
+	for q: Array in TOAD_EYES:
+		var ball := SphereMesh.new()
+		ball.radius = q[2]
+		ball.height = ball.radius * 2.0
+		ball.radial_segments = 64
+		ball.rings = 48
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/great_toad_eye.gdshader")
 		var eye := MeshInstance3D.new()
 		eye.name = "Eye"
 		eye.mesh = ball
 		eye.material_override = m
-		eye.transform = it * Transform3D(Basis(Vector3.UP, q[1]) * Basis(Vector3.RIGHT, -0.38), q[0])
+		eye.transform = it * Transform3D(Basis.looking_at(q[1], Vector3.UP), q[0])
 		eye.visibility_range_end = SEEN
 		add_child(eye, true)
-		var lids := MeshInstance3D.new()
-		lids.name = "Lids"
-		lids.mesh = _lids(ball.radius)
-		lids.material_override = skin
-		lids.transform = eye.transform
-		lids.visibility_range_end = SEEN
-		add_child(lids, true)
+		_eyes.append([eye, m, Vector2.ZERO])
+
+
+## It follows you with its eyes, slowly, and now and then it blinks; by night its pupils open.
+func _stare(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to((_eyes[0][0] as Node3D).global_position) > 420.0:
+		return
+	_blink = fposmod(_blink + delta, 9.5)
+	var shut := smoothstep(0.0, 0.34, _blink) * (1.0 - smoothstep(0.55, 1.15, _blink))
+	for e: Array in _eyes:
+		var eye: MeshInstance3D = e[0]
+		var to := (eye.global_basis.orthonormalized().inverse() * (cam.global_position - eye.global_position)).normalized()
+		var want := Vector2(to.x, to.y)
+		if to.z > 0.0:      # behind it: as far round as the eye goes
+			want = want.normalized()
+		want = want.limit_length(0.46)
+		e[2] = (e[2] as Vector2).lerp(want, 1.0 - exp(-delta * 1.7))
+		var m: ShaderMaterial = e[1]
+		m.set_shader_parameter("look", e[2])
+		m.set_shader_parameter("shut", shut)
+		m.set_shader_parameter("wide", lerpf(0.25, 1.0, WorldTime.night_amount(WorldTime.hour())))
+
+
+## Where the fen folk's huts stand on the toad, in its own space (measured on the sculpt: where its back is broad and level).
+const ON_THE_TOAD: Array[Vector3] = [Vector3(-0.170, 0.968, -0.170), Vector3(0.170, 0.968, -0.240), Vector3(0.000, 0.966, -0.340), Vector3(0.010, 0.990, -0.130), Vector3(0.210, 0.963, -0.050), Vector3(-0.200, 0.951, 0.020), Vector3(0.080, 0.956, 0.100), Vector3(-0.100, 0.912, 0.200), Vector3(0.200, 0.904, 0.200), Vector3(-0.120, 0.905, -0.420)]
 
 
 ## The marsh people took it for an island and built on it. They still live there: crooked huts on stilts, a light in
@@ -1499,72 +1526,59 @@ func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_fen_toad":
 		return
 	var it: Transform3D = pieces[0][1]
-	var wood := SurfaceTool.new()
-	var glass := SurfaceTool.new()
-	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
-	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var box := func(st: SurfaceTool, at: Transform3D, half: Vector3, colour: Color) -> void:
-		for side: Basis in [Basis.IDENTITY, Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI * 0.5), Basis(Vector3.RIGHT, PI * 0.5), Basis(Vector3.RIGHT, -PI * 0.5)]:
-			st.set_normal((at.basis * (side * Vector3.BACK)).normalized())
-			st.set_color(colour)
-			for c: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-				st.add_vertex(at * ((side * Vector3(c.x, c.y, 1.0)) * half))
-	var homes: Array[Vector3] = [Vector3(-0.340, 0.503, -0.300), Vector3(-0.200, 0.559, -0.380), Vector3(-0.050, 0.644, -0.300), Vector3(0.220, 0.650, -0.280), Vector3(0.380, 0.612, -0.340), Vector3(0.020, 0.662, -0.120), Vector3(0.300, 0.677, -0.080), Vector3(-0.220, 0.682, -0.100), Vector3(0.140, 0.704, 0.060), Vector3(0.470, 0.583, -0.160)]
-	for i in homes.size():
-		homes[i] = it * homes[i] + Vector3.UP * 0.9
-	# Their kin live on the hill beside it, in sight of it: a stair of lit windows up to the crest [degrees from straight ahead, metres].
+	var built: Resource = load("res://models/beyond/fen_huts.res")      # tools/sculpt/fen_huts.py: [mesh, lamps, how bright, mouth of the chimney]
+	var kinds := ["fisher", "eeler", "tower", "netmaker"]
+	var stand := {"fisher": [], "eeler": [], "tower": [], "netmaker": [], "post": []}
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
-	var on_back := homes.size()
-	for q: Vector2 in [Vector2(-47, 62), Vector2(-54, 74), Vector2(-45, 84), Vector2(-60, 92), Vector2(-50, 98), Vector2(-42, 108), Vector2(-56, 114), Vector2(-47, 122), Vector2(-39, 130), Vector2(-52, 138), Vector2(-44, 146)]:
+	var feet: Array[Vector3] = []
+	for h: Vector3 in ON_THE_TOAD:
+		feet.append(it * h)
+	# Their kin live on the hill beside it, in sight of it: a stair of lit windows up to the crest [degrees from straight ahead, metres].
+	for q: Vector2 in [Vector2(-47, 62), Vector2(-54, 74), Vector2(-45, 84), Vector2(-60, 92), Vector2(-50, 98), Vector2(-42, 108), Vector2(-56, 114), Vector2(-47, 122), Vector2(-39, 130), Vector2(-52, 138)]:
 		var spot := gate + face * (Vector3(sin(deg_to_rad(q.x)), 0, -cos(deg_to_rad(q.x))) * q.y + Vector3(0, 0, -9))
 		spot.y = gen.height_at(spot.x, spot.z)
 		if spot.y > 0.3 and not Trails.near_trail(spot.x, spot.z, 5.0):
-			homes.append(spot + Vector3.UP * 1.9)
-	for i in homes.size():
+			feet.append(spot)
+	for i in feet.size():
 		var f := fposmod(i * 0.618, 1.0)
-		var big := 1.35 + 0.75 * f if i < on_back else 1.7 + 0.8 * f
-		var turn: float = it.basis.get_euler().y if i < on_back else atan2(gate.x - homes[i].x, gate.z - homes[i].z)
-		var at := Transform3D(Basis(Vector3.UP, turn + (f - 0.5) * 1.7) * Basis(Vector3.BACK, (f - 0.5) * 0.30) * Basis(Vector3.RIGHT, (fposmod(f * 3.3, 1.0) - 0.5) * 0.18), homes[i])
-		at.basis = at.basis.scaled_local(Vector3.ONE * big)
-		var plank := Color(0.034, 0.029, 0.023) * (0.7 + 0.7 * f)
-		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-			box.call(wood, at * Transform3D(Basis(Vector3.BACK, c.x * 0.07), Vector3(c.x * 1.15, -0.9, c.y * 0.95)), Vector3(0.10, 1.5, 0.10), plank * 0.7)
-		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)), Vector3(1.7, 0.09, 1.5), plank * 0.9)
-		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0, 1.45, 0)), Vector3(1.15, 1.0, 0.95), plank)
-		if i >= on_back:      # one can walk up to these
+		var on_back := i < ON_THE_TOAD.size()
+		var turn := atan2(gate.x - feet[i].x, gate.z - feet[i].z) + (f - 0.5) * (1.9 if on_back else 1.3)
+		var size := lerpf(0.85, 1.10, fposmod(f * 5.3, 1.0)) * (1.75 if on_back else 1.15)
+		var at := Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.BACK, (f - 0.5) * 0.10) * Basis(Vector3.RIGHT, (fposmod(f * 3.3, 1.0) - 0.5) * 0.08), feet[i] + Vector3.UP * (1.7 if on_back else 1.9) * size)
+		at.basis = at.basis.scaled_local(Vector3(1, lerpf(0.94, 1.08, fposmod(f * 7.1, 1.0)), 1) * size)
+		(stand[kinds[(i * 3 + i / 4) % 4]] as Array).append(at)
+		if not on_back:      # one can walk up to these
 			var room := BoxMesh.new()
-			room.size = Vector3(3.2, 4.6, 2.8)
+			room.size = Vector3(3.6, 4.6, 3.4)
 			for q in room.get_faces():
-				_solid.append(at * (q + Vector3.UP * 0.9))
-		for s: float in [-1.0, 1.0]:      # the thatch, steep and low over the eaves, in two thick coats
-			box.call(wood, at * Transform3D(Basis(Vector3.BACK, -s * 0.95), Vector3(s * 0.80, 2.95, 0)), Vector3(1.55, 0.16, 1.35 + 0.25 * f), Color(0.062, 0.056, 0.030))
-			box.call(wood, at * Transform3D(Basis(Vector3.BACK, -s * 0.95), Vector3(s * 0.62, 3.28, 0)), Vector3(1.10, 0.12, 1.32), Color(0.040, 0.052, 0.018))
-		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0, 2.75, 0)), Vector3(0.55, 0.75, 0.90), plank)
-		box.call(wood, at * Transform3D(Basis.IDENTITY, Vector3(0.7, 3.7, 0.3)), Vector3(0.16, 0.8, 0.16), plank * 0.6)
-		for z: float in [-1.0, 1.0]:
-			box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(-0.35, 1.55, z * 0.97)), Vector3(0.26, 0.34, 0.03), Color.WHITE)
-		box.call(glass, at * Transform3D(Basis.IDENTITY, Vector3(1.17, 1.55, 0.1)), Vector3(0.03, 0.34, 0.26), Color.WHITE)
-		if i > 0 and i % 2 == 0 or i == 1:      # a lantern by the path
-			var pole := Transform3D(Basis(Vector3.BACK, 0.12 * (f - 0.5)), homes[i].lerp(homes[i + 1 if i + 1 < homes.size() and i + 1 != on_back else 0 if i < on_back else i - 1], 0.45) + Vector3.UP * 0.3)
-			if i >= on_back:
-				pole.origin.y = gen.height_at(pole.origin.x, pole.origin.z) + 1.9
-			box.call(wood, pole, Vector3(0.09, 2.6, 0.09), plank * 0.7)
-			box.call(glass, pole * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, 0)), Vector3(0.20, 0.28, 0.20), Color.WHITE)
-			_gleam(pole * Vector3(0, 2.8, 0), 6.0, Color(1.0, 0.60, 0.24), 0.50)
-	var old := StandardMaterial3D.new()
-	old.vertex_color_use_as_albedo = true
-	old.roughness = 0.95
-	var warm := StandardMaterial3D.new()
-	warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	warm.albedo_color = Color(2.6, 1.45, 0.50)
-	for q: Array in [[wood, old, "Huts"], [glass, warm, "Windows"]]:
-		var m := MeshInstance3D.new()
-		m.name = q[2]
-		m.mesh = (q[0] as SurfaceTool).commit()
-		m.material_override = q[1]
-		m.visibility_range_end = SEEN
-		add_child(m)
+				_solid.append(at * (q + Vector3.UP * 0.4))
+		if i % 2 == 0 or i == 1:      # a lantern by the path
+			var next := i + 1 if i + 1 < feet.size() and i + 1 != ON_THE_TOAD.size() else i - 1
+			var foot := feet[i].lerp(feet[next], 0.45)
+			if not on_back:
+				foot.y = gen.height_at(foot.x, foot.z)
+			(stand.post as Array).append(Transform3D((Basis(Vector3.UP, f * TAU) * Basis(Vector3.BACK, 0.16 * (f - 0.5))).scaled_local(Vector3.ONE * (1.6 if on_back else 1.15)), foot))
+	var hide := ShaderMaterial.new()
+	hide.shader = load("res://art/shaders/fen_hut.gdshader")
+	var thin: ShaderMaterial
+	for key: String in stand:
+		var of: Array = built.get_meta(key)
+		var here: Array = stand[key]
+		_lay(of[0], here, hide, "Huts_" + key, SEEN)
+		for at: Transform3D in here:
+			for k in (of[1] as PackedVector3Array).size():
+				if key == "post" or k % 2 == 0:      # a little haze of light about a lantern, and about every other window
+					_gleam(at * of[1][k], 4.2 if of[2][k] > 0.9 else 2.6, Color(1.0, 0.58, 0.24), 0.34 * float(of[2][k]))
+			if of[3] != Vector3.INF:
+				var smoke := TownFx.smoke(at * of[3])
+				smoke.scale = Vector3(2.4, 1.25, 2.4)
+				if thin == null:
+					thin = (smoke.mesh.surface_get_material(0) as ShaderMaterial).duplicate()
+					for k: Array in [["thick", 0.26], ["full", 0.10], ["color", Color(0.58, 0.60, 0.58)], ["by_night", Color(0.16, 0.19, 0.24)]]:
+						thin.set_shader_parameter(k[0], k[1])
+				smoke.material_override = thin
+				add_child(smoke, true)
 
 
 ## The road that led to the lion: two rows of columns, half of them down, the sand halfway up those that stand.
@@ -1817,40 +1831,6 @@ func _fires(at: Array[Array], what: String, margin: float) -> void:
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fire.visibility_range_end = SEEN
 	add_child(fire)
-
-
-## Folds of its own hide over an eye and under it, thick at the edge. The eye looks along -z.
-static func _lids(r: float) -> ArrayMesh:
-	const ACROSS := 40
-	const ROUND := 26
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.9 / r * 1.6
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_color(Color.WHITE)
-	st.set_smooth_group(0)
-	var base := 0
-	for part: Array in [[0.10, 3.5, 0.20], [-0.42, -2.6, -0.12]]:      # [angle of its edge above where it looks, where it ends behind, how far the edge bows]
-		for k in ROUND + 1:
-			for i in ACROSS + 1:
-				var x := lerpf(-1.0, 1.0, float(i) / ACROSS)
-				var t := maxf(float(k - 1), 0.0) / (ROUND - 1)
-				var open: float = part[0] + part[2] * (1.0 - x * x) * (0.6 if part[0] > 0.0 else 1.0)
-				var a := lerpf(open, part[1], pow(t, 1.5))
-				var q := Vector3(x, sin(a) * sqrt(maxf(1.0 - x * x, 0.0)), -cos(a) * sqrt(maxf(1.0 - x * x, 0.0)))
-				var thick := 0.97 if k == 0 else 1.07 + 0.07 * exp(-t * 9.0) + 0.030 * sin(t * 30.0) * exp(-t * 3.5) + 0.05 * noise.get_noise_3dv(q * r)
-				st.add_vertex(q * r * thick)
-		for k in ROUND:
-			for i in ACROSS:
-				var o := base + k * (ACROSS + 1) + i
-				var turn := [o, o + 1, o + ACROSS + 1, o + 1, o + ACROSS + 2, o + ACROSS + 1]
-				if part[1] < 0.0:
-					turn.reverse()
-				for at: int in turn:
-					st.add_index(at)
-		base += (ROUND + 1) * (ACROSS + 1)
-	st.generate_normals()
-	return st.commit()
 
 
 ## The furnace in the smith king's breast, and the metal that runs from his seat down the vale, going cold on its way.
@@ -2777,7 +2757,15 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	await _carved(pieces, gen.arrivals[&"glasswind_steppe"][0])
 	if not is_inside_tree():
 		return
-	_swim(here.call(372.0, 84.0, 88.0), float(gen.arrivals[&"glasswind_steppe"][1]))
+	var middle: Vector3 = here.call(372.0, 84.0, 88.0)
+	var solid: Array[Array] = []
+	for p: Array in pieces:
+		if (p[1] as Transform3D).origin.distance_to(middle) < 330.0:
+			solid.append([p[1], (load(DIR % p[0]) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]])
+	await Pace.on_worker(func() -> void: _course = open_air(middle, solid, gen))
+	if not is_inside_tree():
+		return
+	_swim(middle, float(gen.arrivals[&"glasswind_steppe"][1]))
 
 
 ## The cliffs on the left were dwelt in once, floor above floor, and here and there somebody still has a lamp lit.
@@ -2832,11 +2820,91 @@ func _carved(pieces: Array, gate: Vector3) -> void:
 
 
 ## What the skeleton by the water was, another of its kind still is: nothing but bones, winding through the air round her.
-const JOINTS := 46
+const JOINTS := 62
+const BONE := 1.36      # how much of a vertebra's size its body is long
+const NECK := 0.13      # of its length; no ribs there
 var _bones: Array[MultiMesh] = []
 var _skull: MeshInstance3D
 var _swims := Vector3.ZERO
 var _way := 0.0
+var _course := PackedVector2Array()      # its round: how far out and how high at each of ROUND bearings
+
+const ROUND := 96
+const OUT := 12      # lanes, 6 m apart, the innermost at 40 m
+const UP := 17       # floors, 8 m apart, the lowest 24 m below the middle
+
+## A round through the open air about `middle`: as near the old one as rock and hills allow, with room for its ribs on every side.
+static func open_air(middle: Vector3, solid: Array[Array], gen: BeyondWorldGen) -> PackedVector2Array:
+	var shut := PackedByteArray()
+	shut.resize(ROUND * OUT * UP)
+	for a in ROUND:
+		for o in OUT:
+			var top := -INF
+			for q: Vector2 in [Vector2.ZERO, Vector2(13, 0), Vector2(-13, 0), Vector2(0, 13), Vector2(0, -13)]:
+				var at := Vector2(middle.x, middle.z) + Vector2.from_angle(TAU * a / ROUND) * (40.0 + o * 6.0) + q
+				top = maxf(top, gen.height_at(at.x, at.y))
+			for u in UP:
+				if middle.y - 24.0 + u * 8.0 < top + 13.0:
+					shut[(a * OUT + o) * UP + u] = 1
+	for p: Array in solid:
+		var t: Transform3D = p[0]
+		for v: Vector3 in p[1]:
+			var at := t * v - middle
+			var r := Vector2(at.x, at.z).length()
+			if r < 24.0 or r > 122.0 or at.y < -40.0 or at.y > 120.0:
+				continue
+			var a0 := roundi(atan2(at.z, at.x) / TAU * ROUND)
+			var o0 := roundi((r - 40.0) / 6.0)
+			var u0 := roundi((at.y + 24.0) / 8.0)
+			var wide := ceili(12.0 / (r * TAU / ROUND))
+			if u0 >= 0 and u0 < UP and o0 >= 0 and o0 < OUT and shut[(posmod(a0, ROUND) * OUT + o0) * UP + u0] == 2:
+				continue
+			for a in range(a0 - wide, a0 + wide + 1):
+				for o in range(maxi(o0 - 2, 0), mini(o0 + 3, OUT)):
+					for u in range(maxi(u0 - 1, 0), mini(u0 + 2, UP)):
+						var i := (posmod(a, ROUND) * OUT + o) * UP + u
+						shut[i] = maxi(shut[i], 1)
+			if u0 >= 0 and u0 < UP and o0 >= 0 and o0 < OUT:      # so that the next corner here need not be laid out again
+				shut[(posmod(a0, ROUND) * OUT + o0) * UP + u0] = 2
+	# The easiest way round, twice, so that the end meets the beginning.
+	var cost := PackedFloat32Array()
+	cost.resize(OUT * UP)
+	var came := PackedInt32Array()
+	came.resize(ROUND * 2 * OUT * UP)
+	for k in ROUND * 2:
+		var next := PackedFloat32Array()
+		next.resize(OUT * UP)
+		for o in OUT:
+			for u in UP:
+				var least := INF
+				var from := 0
+				for b in range(maxi(o - 1, 0), mini(o + 2, OUT)):
+					for c in range(maxi(u - 1, 0), mini(u + 2, UP)):
+						var w := cost[b * UP + c] + 0.5 * absi(b - o) + 0.9 * absi(c - u)
+						if w < least:
+							least = w
+							from = b * UP + c
+				var i := (k % ROUND * OUT + o) * UP + u
+				next[o * UP + u] = least + absf(o - 6.0) * 0.25 + absf(u * 8.0 - 24.0 - 12.0 * sin(TAU * k / ROUND * 3.0)) * 0.05 + (60.0 if shut[i] else 0.0)
+				came[(k * OUT + o) * UP + u] = from
+		cost = next
+	var at := 0
+	for i in cost.size():
+		if cost[i] < cost[at]:
+			at = i
+	var line := PackedVector2Array()
+	line.resize(ROUND)
+	for k in range(ROUND * 2 - 1, ROUND / 2 - 1, -1):
+		if k < ROUND + ROUND / 2:
+			line[k % ROUND] = Vector2(40.0 + (at / UP) * 6.0, (at % UP) * 8.0 - 24.0)
+		at = came[k * OUT * UP + at]
+	for again in 3:
+		var soft := line.duplicate()
+		for k in ROUND:
+			soft[k] = (line[k - 2] + line[k - 1] * 2.0 + line[k] * 3.0 + line[(k + 1) % ROUND] * 2.0 + line[(k + 2) % ROUND]) / 9.0
+		line = soft
+	return line
+
 
 func _swim(middle: Vector3, yaw: float) -> void:
 	_swims = middle
@@ -2852,7 +2920,7 @@ func _swim(middle: Vector3, yaw: float) -> void:
 		mi.multimesh = mm
 		mi.material_override = _material("place_leviathan_skull", "shimmer")
 		mi.position = middle
-		mi.custom_aabb = AABB(Vector3(-115, -40, -115), Vector3(230, 80, 230))
+		mi.custom_aabb = AABB(Vector3(-125, -40, -125), Vector3(250, 160, 250))
 		mi.visibility_range_end = 700.0
 		add_child(mi)
 	_skull = MeshInstance3D.new()
@@ -2877,24 +2945,37 @@ func _swim(middle: Vector3, yaw: float) -> void:
 
 func _swim_at(a: float) -> Vector3:
 	var t := Time.get_ticks_msec() * 0.001
-	var r := 76.0 + 9.0 * sin(a * 7.0 - t * 0.5)
-	return Vector3(cos(a) * r, 12.0 * sin(a * 3.0) + 4.5 * sin(a * 11.0 - t * 0.8), sin(a) * r)
+	var k := fposmod(a / TAU, 1.0) * ROUND
+	var i := int(k)
+	var q := _course[i % ROUND].cubic_interpolate(_course[(i + 1) % ROUND], _course[posmod(i - 1, ROUND)], _course[(i + 2) % ROUND], k - i)
+	var r := q.x + 4.0 * sin(a * 7.0 - t * 0.5)
+	return Vector3(cos(a) * r, q.y + 2.6 * sin(a * 9.0 - t * 0.8), sin(a) * r)
 
 
+## Joint sits on joint: each step back along its way is as long as the two bones that meet there.
 func _writhe() -> void:
-	const STEP := 0.046
-	var before := _swim_at(_way + STEP)
-	var p := _swim_at(_way)
-	_skull.transform = Transform3D(Basis.looking_at(before - p).scaled(Vector3.ONE * 4.2), _swims + p)
+	var a := _way
+	var p := _swim_at(a)
+	var before := _swim_at(a + 0.05)
+	var ahead := Basis.looking_at(before - _swim_at(a - 0.05)).scaled(Vector3.ONE * 4.2)
+	_skull.transform = Transform3D(ahead, _swims + p - ahead * Vector3(0, 1.2, 0.9))      # the neck goes in at the back of it
+	var pace := before.distance_to(p) / 0.05      # metres to a radian, here
+	var last := 2.2
 	for i in JOINTS:
 		var f := float(i) / JOINTS
+		var size := lerpf(2.9, 0.55, pow(f, 1.6)) * lerpf(0.66, 1.0, smoothstep(0.0, 0.26, f))      # a slim neck, a broad back, a long thin tail
+		var step := (size + last) * 0.5 * BONE
+		last = size
 		before = p
-		p = _swim_at(_way - STEP * (i + 1) * (1.0 - 0.25 * f))
-		var on := (before - p).normalized()
+		var back := step / pace
+		p = _swim_at(a - back)
+		pace = lerpf(pace, maxf(before.distance_to(p) / back, 20.0), 0.7)
+		a -= back
+		var on := (before - _swim_at(a - back)).normalized()
 		var face := Basis.looking_at(on)
-		var size := lerpf(3.0, 0.7, f * f) * (0.8 + 0.2 * smoothstep(0.0, 0.1, f))
 		_bones[0].set_instance_transform(i, Transform3D(face.scaled(Vector3.ONE * size), p))
-		var tall := 5.2 * sin(clampf(f * 1.25 + 0.12, 0.0, 1.0) * PI) + 0.5
+		var along := clampf((f - NECK) / (0.74 - NECK), 0.0, 1.0)
+		var tall := 5.4 * pow(sin(along * PI), 0.6) if along > 0.0 and along < 1.0 else 0.001
 		for k in 2:      # the ribs hang from it and close below
 			var out := face.x * (1.0 if k == 0 else -1.0)
 			var rib := Basis(on * (1.0 if k == 0 else -1.0), -face.y, -out)
@@ -2977,7 +3058,7 @@ func _still_water(pieces: Array, gate: Vector3) -> void:
 	for p: Array in pieces.slice(0, 4):
 		if p[0] != "giant_hand" and p[0] != "wonder_fen_toad":
 			continue
-		var at: Vector3 = (p[1] as Transform3D) * (Vector3(0.06, 0.68, -0.22) if p[0] == "wonder_fen_toad" else (glow[0] as Vector3))
+		var at: Vector3 = (p[1] as Transform3D) * (Vector3(0.03, 1.03, -0.15) if p[0] == "wonder_fen_toad" else (glow[0] as Vector3))
 		lights.append(Vector4(at.x, at.y, at.z, 1.6 if p[0] == "wonder_fen_toad" else 1.0))
 	while lights.size() < 4:
 		lights.append(Vector4(gate.x, 40.0, gate.z, 0.0))
@@ -3435,6 +3516,8 @@ var _birds: MultiMeshInstance3D
 func _process(delta: float) -> void:
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
+	if not _eyes.is_empty():
+		_stare(delta)
 	if _skull:      # once round in four minutes
 		_way += delta * 0.026
 		var eye := get_viewport().get_camera_3d()

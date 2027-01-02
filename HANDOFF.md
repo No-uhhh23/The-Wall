@@ -602,6 +602,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - `beyond_atmosphere.gd` `DUSK`: a sky of its own per land. Deepwood's mist was halved: at 86 m it took three quarters of the giant.
   - `terrain_pbr.gdshader`: glacier ice and wind-cut snow in Frostpeaks, peat and still pools by the fen road, forked ripples in the desert. `molten_river.gdshader`: black crust that splits.
   - Trap in pictures: puddles mirror the sky of the gate drawn before. Draw the first land first in a fresh run. Not a fault in the game.
+- **Noah's seven notes from playing (Jan 2).** The striped "stream" on the meadow near the fen lakes was the thin east end of the frozen wave: `tools/unfallen/wave.py`
+  now sinks it. The pale peaks before the wave are hills (`BeyondWorldGen._shape_places`, VERSION 30, passes mended, trails baked). Falling water is one thing everywhere:
+  `scripts/beyond/falls.gd` + `art/shaders/beyond_fall.gdshader` (hidden places, floating islands). The swimming skeleton finds its own way through open air
+  (`gate_sights.gd open_air`, worked out on a worker), so it never goes through rock, and its vertebrae are spaced by their own size. Far flowers are torn clumps, not dots (`terrain_pbr`).
+  The giant toad is a scan of a living one (`tools/sculpt/great_toad.py` + `.gd`, its hide `art/shaders/great_toad.gdshader`: breath, slime, moss, mud); its eyes
+  (`great_toad_eye.gdshader`, `gate_sights.gd _wake/_stare`) turn to the camera and blink. Four stilt huts and a lantern post are built board by board by
+  `tools/sculpt/fen_huts.py` + `.gd` into `models/beyond/fen_huts.res`; `_village` places them, `ON_THE_TOAD` says where on its back (measured on the sculpt).
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about

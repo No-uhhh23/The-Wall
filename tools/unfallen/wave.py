@@ -242,6 +242,7 @@ def build(step_x=6.0, step_v=6.0, x0=-2120.0, x1=900.0, detail=True):
     rel_z = z - crest_line(Xw) * smooth(-60, 700, y) + 60
     X = X + rel_z * np.sin(turn) + lean(y); z = z - rel_z * (1 - np.cos(turn))
     y = y - droop(X, y)                # and the far end hangs
+    y = y - 45 * smooth(760, 850, X)   # east of the hills it is over: no thin end of it lies on the low meadow before the fen
     # A tongue is thinnest at its edge and between tongues.
     # normals of the smooth form
     def normals(X, y, z):
