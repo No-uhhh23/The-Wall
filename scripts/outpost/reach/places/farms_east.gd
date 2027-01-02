@@ -397,6 +397,20 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	_nook(tm, h, k)
 	if k == 0:
 		_sawhorse(tm, h, k, (YARD[k][0] as Vector2).lerp(YARD[k][1], 0.5) + [Vector2(0.3, 1.9), Vector2(-0.2, 1.7), Vector2(-0.6, 1.5), Vector2(0.5, 2.0)][k], 4990 + k * 20)
+		# last winter's poles, waiting for the saw; what is cut goes to the block, what is split to the hurdle
+		Yard.logs(tm, _at(h, 0, 9.5, -15.9), 52.0, 5, 3, 0.085, 1.9, 4985)
+		F.crate(tm, _at(h, 0, 9.7, -18.3), 0.62, 16.0)
+		F.crate(tm, _at(h, 0, 9.66, -18.34, 0.60), 0.46, 41.0)
+		F.barrel(tm, _at(h, 0, 10.5, -18.0), true)
+	elif k == 3:
+		# this morning's load, still to be washed: backed up to the wheel, its shafts in the dirt
+		Farm.cart(tm, _at(h, 3, 9.3, -17.9), 28.0, 4986, func(t: TownMesh, q: RandomNumberGenerator) -> void:
+			for i in 16:
+				_note(3, "keel", t.xf * _turned(Vector3(-0.78 + 0.22 * (i % 8), 0.86 + 0.20 * (i / 8), 0.24 * (1.0 if i % 2 else -1.0) * (1.0 - 0.4 * (i / 8))), q.randf() * 360.0, q.randf_range(0.55, 0.75), Vector2(q.randfn(0, 14), q.randfn(0, 14)))), 9.0)
+		F.crate(tm, _at(h, 3, 8.1, -19.3), 0.58, 24.0)
+		W.basket(tm, _at(h, 3, 3.7, -16.7), "cloth", r, 1.25)
+		for q in 9:      # and what has been done since daybreak, in a row along the boards
+			_note(3, "keel", _turned(_at(h, 3, 4.3 + 0.24 * q, -16.15 + 0.10 * q + r.randfn(0, 0.05), 0.07), r.randf() * 360.0, r.randf_range(0.5, 0.72), Vector2(r.randfn(0, 14), r.randfn(0, 14))))
 	for q in 4:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
 		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.35, 0.75)
@@ -709,9 +723,9 @@ static func _edges(k: int, h: Callable) -> void:
 		elif bare < 0.62 and n[0] < 3400 and r.randf() < 0.72 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
-		elif bare > 0.08 and n[2] < 900 and r.randf() < (0.75 if NOOK[k].any(func(w: Vector2) -> bool: return (c + w + Vector2(0, 1.6)).distance_squared_to(p) < 5.0) else 0.03) + 0.9 * smoothstep(0.16, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
+		elif bare > 0.08 and n[2] < 560 and r.randf() < (0.30 if NOOK[k].any(func(w: Vector2) -> bool: return (c + w + Vector2(0, 1.6)).distance_squared_to(p) < 5.0) else 0.004) + 0.9 * smoothstep(0.22, 0.36, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
 			n[2] += 1
-			_note(k, "wisp", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.4)), at + Vector3(0, 0.004, 0)))
+			_note(k, "wisp", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.35, 1.1)), at + Vector3(0, 0.004, 0)))
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
 			n[1] += 1
 			_note(k, "shingle", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at - Vector3(0, 0.004, 0)))
@@ -1061,9 +1075,6 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		var a: Vector3 = pool[q]
 		var b: Vector3 = pool[q + 1]
 		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
-		Kit.limb(tm, [Vector3(0.5 * s, -0.25, s * 1.16), Vector3(0.48 * s, 0.25, s * 0.90), Vector3(0.45 * s, 0.62, s * 0.765)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
-		J.beam(tm, Vector3(0.5 * s - 0.20, 0.0, s * 1.16), Vector3(0.5 * s + 0.22, 0.0, s * 1.18), 0.19, 0.07, "timber_old", seed_value + 33 + int(s), {"arris": 0.014, "up": Vector3.UP})      # on a foot-board, or it would sink
 	for x: float in [-1.12, 1.02]:      # she sits in two cradles knocked together from wreck timber
 		J.beam(tm, Vector3(x, -0.045, -1.02 + r.randfn(0, 0.05)), Vector3(x + r.randfn(0, 0.03), -0.045, 1.02 + r.randfn(0, 0.05)), 0.20, 0.17, "timber_old", seed_value + 80 + int(x * 3.0), {"arris": 0.016, "up": Vector3.UP})
 		var at_side: Vector3 = hull.call(0.62, x / half)

@@ -23,7 +23,7 @@ const LAMP := Vector3(0.35, 1.98, 0.15)
 
 
 static func lift(o: Dictionary) -> float:      ## how high its floor lies over the ground
-	return 0.98 if o.get("afloat", false) else 0.30
+	return 1.50 if o.get("afloat", false) else 0.30
 
 
 ## The underside of the roof over z.
@@ -134,7 +134,7 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 						if float(q[1]) - float(q[0]) < 0.06:
 							continue
 						var off := 0.045 if not inner else -0.045 + r.randf_range(-0.005, 0.005)
-						var mat := ("timber_old" if r.randf() < 0.66 else "timber_fresh") if not inner else ("timber_fresh" if r.randf() < 0.4 else "timber_old")
+						var mat := ("timber_old" if r.randf() < 0.52 else "timber_fresh") if not inner else ("timber_fresh" if r.randf() < 0.4 else "timber_old")
 						if not inner and wall in [0, 3] and mid < 0.9 and r.randf() < 0.55:
 							mat = "weathered_green" if seed_value % 2 else "paint_red"      # what is left of her paint
 						if inner and not tm.aged.is_empty():      # kept dry
@@ -403,16 +403,28 @@ static func _under(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_valu
 			var ring := Farm.anchor(tm, Vector3(e.x * (HX + 1.05), 0.05 - up, e.y * (HZ + 0.72)), rad_to_deg(atan2(-e.y * 0.72, e.x)) + 180.0, 0.85, seed_value + 440 + int(e.x * 2.0 + e.y))
 			Kit.rope(tm, sill, ring, 0.03, 0.018, "rope", 7)
 			W._bound(tm, sill, 0.14, 4, "rope", 0.015)
-		for k in 5:      # weed and old line trail under it
-			var p := Vector3(r.randf_range(-HX, HX), -0.22, HZ * (1.0 if k % 2 else -1.0))
-			Kit.rope(tm, p, p - Vector3(r.randfn(0, 0.08), r.randf_range(0.25, 0.60), 0), 0.0, 0.009, "rope", 3)
+		for k in 11:      # weed and old line trail under it
+			var p := Vector3(r.randf_range(-HX, HX), -0.22, HZ * (1.0 if k % 3 else -1.0))
+			if p.z > 0.0 and absf(p.x - mid_x) < 0.7:
+				continue
+			Kit.rope(tm, p, p - Vector3(r.randfn(0, 0.08), r.randf_range(0.30, 0.95), 0), 0.0, 0.009 + 0.004 * (k % 3), "rope", 3)
+		# what keeps her from leaving: stones from the field, slung in old net under her belly
+		for e: Vector3 in [Vector3(0.95, 0.62, 0.20), Vector3(1.75, 0.80, 0.15), Vector3(-0.15, 0.50, 0.14)]:
+			var knot := Vector3(e.x, -0.20, HZ - 0.20)
+			var low := knot - Vector3(0.02, e.y, 0)
+			Kit.rope(tm, knot, low + Vector3(0, e.z * 0.9, 0), 0.0, 0.013, "rope", 3)
+			Stones.block(tm, low, Vector3(e.z * 2.0, e.z * 1.7, e.z * 1.8), "field_stone", Vector3(r.randfn(0, 8), r.randf() * 180.0, r.randfn(0, 8)), 4, 0.24)
+			for q in 6:
+				var g := TAU * q / 6.0
+				var out := Vector3(cos(g), 0, sin(g)) * (e.z * 1.10)
+				tm.tube([low + Vector3(0, e.z * 1.05, 0), low + out * 0.80 + Vector3(0, e.z * 0.70, 0), low + out * 1.02, low + out * 0.72 - Vector3(0, e.z * 0.80, 0), low - Vector3(0, e.z * 1.0, 0)], [0.008, 0.008, 0.008, 0.008, 0.008], "rope", 5)
 		# the gangplank, cleats across it and a rope to hold on to
 		var a := Vector3(mid_x, -0.02, HZ + 0.06)
-		var b := Vector3(mid_x + 0.08, -up + 0.02, HZ + 2.75)
+		var b := Vector3(mid_x + 0.08, -up + 0.02, HZ + 3.30)
 		for s: float in [-0.19, 0.19]:
 			J.beam(tm, a + Vector3(s, 0, 0), b + Vector3(s, 0, 0), 0.36, 0.05, "timber_old", seed_value + 450 + int(s * 9.0), {"arris": 0.01, "up": Vector3.UP})
-		for k in 9:
-			var p := a.lerp(b, 0.08 + k * 0.105) + Vector3(0, 0.035, 0)
+		for k in 11:
+			var p := a.lerp(b, 0.07 + k * 0.088) + Vector3(0, 0.035, 0)
 			J.beam(tm, p - Vector3(0.33, 0, 0), p + Vector3(0.33, 0, 0), 0.05, 0.028, "timber_fresh", seed_value + 455 + k, {"arris": 0.006})
 		var run := b - a
 		tm.add_shape(TownMesh.box_shape(Vector3(0.95, 0.10, run.length() + 0.25)), Transform3D(Basis.looking_at(-run.normalized()), (a + b) * 0.5 - Vector3(0, 0.03, 0)), "timber")

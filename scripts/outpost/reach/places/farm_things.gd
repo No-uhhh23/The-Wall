@@ -427,18 +427,33 @@ static func stone_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int) 
 		var turn := -rad_to_deg((b - a).angle())
 		var side := (b - a).normalized().orthogonal()
 		var slip := r.randf() * long if long > 5.0 else -9.0      # here it gave way
+		var y := -0.03      # (from the ground up, every course the height of its own stones)
 		for row in 4:
-			var x := -0.13 * (row % 2)
+			var high: float = [0.27, 0.22, 0.18, 0.15][row]
+			var x := [0.0, -0.21, -0.08, -0.27][row] as float
 			while x < long:
-				var w := r.randf_range(0.26, 0.44) if r.randf() < 0.6 else r.randf_range(0.44, 0.72 - 0.08 * row)
+				var w := r.randf_range(0.28, 0.46) if r.randf() < 0.55 else r.randf_range(0.46, 0.80 - 0.08 * row)
 				var t := clampf((x + w * 0.5) / long, 0.0, 1.0)
-				x += w * 0.96
+				x += w
 				var low := smoothstep(1.3, 0.2, absf(t * long - slip))
-				if float(row) > 3.2 - 2.6 * low + r.randfn(0, 0.35):
+				if float(row) > 3.4 - 2.8 * low:
 					continue
-				var p := a.lerp(b, t) + side * r.randfn(0, 0.025)
-				Stones.block(tm, Kit.on(h, p.x, p.y, 0.07 + row * 0.205 + r.randfn(0, 0.014)), Vector3(w * 1.05, 0.25 * r.randf_range(0.85, 1.25), 0.46 - row * 0.055 + r.randf_range(-0.05, 0.08)),
-					["field_stone", "field_stone", "ancient_cut", "boulder"][r.randi() % 4], Vector3(r.randfn(0, 5), turn + r.randfn(0, 7), r.randfn(0, 5)), 3, 0.19)
+				var p := a.lerp(b, t) + side * r.randfn(0, 0.014)
+				Stones.block(tm, Kit.on(h, p.x, p.y, y + high * 0.5 + r.randfn(0, 0.006)), Vector3(w * 1.03, high * r.randf_range(1.02, 1.14), 0.50 - row * 0.05 + r.randf_range(-0.03, 0.05)),
+					"wallstone_low" if row == 0 and r.randf() < 0.7 else ["wallstone", "wallstone_dark", "wallstone", "wallstone_dark", "wallstone_pale"][r.randi() % 5] as String, Vector3(r.randfn(0, 2.0 + 5.0 * low), turn + r.randfn(0, 3.0), r.randfn(0, 2.0 + 5.0 * low)), 4, 0.13)
+			y += high
+		var x := 0.06      # the cope: flat stones on edge, leaning on each other like books, and where a few are gone the rest have fallen over
+		var lean := r.randf_range(8.0, 16.0) * (1.0 if r.randf() < 0.5 else -1.0)
+		while x < long - 0.05:
+			var thick := r.randf_range(0.09, 0.17)
+			var t := (x + thick * 0.5) / long
+			x += thick * 1.06
+			if absf(t * long - slip) < 1.25 or r.randf() < 0.05:
+				x += r.randf_range(0.0, 0.12)
+				continue
+			var p := a.lerp(b, t) + side * r.randfn(0, 0.012)
+			var tall := r.randf_range(0.20, 0.30)
+			Stones.block(tm, Kit.on(h, p.x, p.y, y + tall * 0.42), Vector3(thick, tall, r.randf_range(0.34, 0.44)), ["wallstone_top", "wallstone", "wallstone_dark"][r.randi() % 3], Vector3(r.randfn(0, 3.0), turn + r.randfn(0, 4.0), lean + r.randfn(0, 4.0)), 3, 0.16)
 		for q in 7 if slip > 0.0 else 0:
 			var s := r.randf_range(0.18, 0.42)
 			var p := a.lerp(b, clampf((slip + r.randfn(0, 0.6)) / long, 0.0, 1.0)) + side * (r.randf_range(0.35, 1.0) * (1.0 if r.randf() < 0.7 else -1.0))

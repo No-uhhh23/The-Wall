@@ -383,7 +383,7 @@ const WEATHERED := {
 	"cabin_wood": {"core": Color(0.455, 0.38, 0.295), "silver": Color(0.52, 0.47, 0.395), "algae": Color(0.25, 0.20, 0.145), "moss": Color(0.16, 0.125, 0.09), "age": 0.29},      # the same in a home with windows (home_bits.gd)
 	"cabin_wood_dark": {"core": Color(0.33, 0.27, 0.21), "silver": Color(0.41, 0.365, 0.305), "algae": Color(0.18, 0.14, 0.10), "moss": Color(0.12, 0.09, 0.065), "age": 0.29},
 	"cabin_wall": {"core": Color(0.50, 0.455, 0.385), "silver": Color(0.55, 0.52, 0.465), "algae": Color(0.29, 0.255, 0.20), "moss": Color(0.19, 0.16, 0.12), "age": 0.29, "paint": Color(0.60, 0.565, 0.48, 0.66)},      # never walked on, and limewashed every spring until the lime ran out
-	"weathered_green": {"paint": Color(0.155, 0.225, 0.185, 0.86)},
+	"weathered_green": {"paint": Color(0.235, 0.315, 0.26, 0.86)},
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 
@@ -546,6 +546,7 @@ static func get_mat(key: String) -> Material:
 	elif WEATHERED.has(key):      # TownMesh.weather()
 		var wm := ShaderMaterial.new()
 		wm.shader = load("res://art/shaders/weathered_wood.gdshader")
+		wm.set_shader_parameter("board", load("res://art/textures/wood/old_board.png"))
 		for k: String in WEATHERED[key]:
 			wm.set_shader_parameter(k, WEATHERED[key][k])
 		m = wm

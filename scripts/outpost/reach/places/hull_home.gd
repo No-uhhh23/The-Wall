@@ -439,7 +439,8 @@ static func _about(tm: TownMesh, seed_value: int) -> void:
 		for k in 9 - row % 2:
 			var z := WIDE * _full(0.25) + 0.28
 			var q := Vector3(0.35 + k * 0.155 + 0.07 * (row % 2) + r.randfn(0, 0.012), 0.08 + row * 0.128, z + r.randfn(0, 0.02))
-			Kit.limb(tm, [q - Vector3(0, 0, 0.24), q + Vector3(0, r.randfn(0, 0.01), 0.24)], r.randf_range(0.062, 0.078), r.randf_range(0.055, 0.075), ["log", "timber_old", "timber_fresh"][r.randi() % 3], seed_value + 320 + row * 10 + k, 7, 0.14, 0.2)
+			var flip := 1.0 if r.randf() < 0.5 else -1.0
+			Kit.trunk(tm, q - Vector3(0, 0, 0.24 * flip), q + Vector3(0, 0, 0.24 * flip), r.randf_range(0.066, 0.076), r.randf_range(0.060, 0.070), "bark_felled" if r.randf() < 0.75 else "timber_old", seed_value + 320 + row * 10 + k)
 	if seed_value % 2:
 		_lean_to(tm, seed_value, r)
 		_sods(tm, seed_value, r)

@@ -48,6 +48,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - The picture tools do not smooth edges, the game does (FSR 2). Take pictures at twice the size and halve them, or critics score jagged edges the player never sees. `reach_place_shots` also leaves out planted weeds and the far trees.
 - `reach_test` can call the first spot west "no ground" when the computer is busy: it looks before the ground is loaded. Run it alone.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
+- **Old wood out of doors is a picture now** (`art/textures/wood/old_board.png`, made by `tools/textures/old_board.py`: year rings as level lines of a slow field, knots that bend the grain, splits that follow it; 2.4 x 0.6 m, tiling). `weathered_wood` cuts every board from another part of it when `age` is over about 0.35; indoors (`cabin_*`, `house_*`) the grain is still worked out in the shader. This changes the shipyard, the ship and the beacon too, all for the better. Keep its texels at most twice as long as wide or fine cracks fall into dashes.
+- The hull of farm 3 lies under sods (`_sods` in `hull_home.gd`), farm 0's wears a sail. Fields lie at their own angles; the bake keeps a yard bare only near its ways. `_gable_back` closes the back of a cabin under its bent roof.
+- The floating house hangs 1.5 m up (`DeckHome.lift`), its gangplank is longer for it; field stones are slung in net under its belly. `Farm.stone_fence` is laid in courses with a cope of stones on edge, in `wallstone*`.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
 
