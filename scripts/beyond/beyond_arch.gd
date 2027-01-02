@@ -2,10 +2,9 @@ class_name BeyondArch
 extends Node3D
 ## The way back: where each shaft comes out in the land beyond.
 ##
-## The same ancient carved gate as the shaft mouths in the Wall (ShaftGate,
-## dressed for the region, so you come out of the twin of the gate you went
-## into), only grander, and cut into a crag of living rock instead of standing
-## free. The crag is built here: a cluster of noise-shaped rock masses with
+## The twin of the gate you went into in the cave, with the same carving, name
+## and keepers, only grander (models/gates, tools/cave/far_gates.py), hewn into a
+## crag of the land's own rock. ShaftGate lays its forecourt. The crag is built here: a cluster of noise-shaped rock masses with
 ## ledges, shoulders that curve forward around the forecourt like arms, a
 ## brow over the gate, spires behind it and boulders spilling out into the
 ## grass. The tunnel and the gate's front are carved out of it.
@@ -25,6 +24,7 @@ const GATE_SCALE := 1.25
 const MOUTH_WIDTH := 8.0
 const MOUTH_HEIGHT := 12.0
 const TUNNEL_DEPTH := 18.0
+const ARCH_FROM := 7.95      # where the mouth's round head begins
 
 ## The trigger inside the mouth (walk in to go home).
 var area: Area3D
@@ -33,6 +33,8 @@ var gate: ShaftGate
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 var _ridge := FastNoiseLite.new()
+var _block := FastNoiseLite.new()      # the blocks the rock is split into
+var _crack := FastNoiseLite.new()      # and the clefts between them
 var _ground := Color(0.45, 0.62, 0.27)
 var _rock := Color(0.53, 0.5, 0.45)
 # Keep-out sizes in this node's frame (metres).
@@ -45,6 +47,8 @@ var _verts := PackedVector3Array()
 var _cols := PackedColorArray()
 var _idx := PackedInt32Array()
 var _faces := PackedVector3Array()
+var _forward := 17.0      # how far a mass may come forward round the gate
+var _terrain_mat: Material
 # The land round the crag in this frame, every LAND_STEP metres (empty: flat).
 var _land := PackedFloat32Array()
 var _land_x := 0.0     # half its width; it runs from -_land_x to _land_x
@@ -62,6 +66,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 
 ## The rock alone, which is all there is to see of it from kilometres off.
 func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> void:
+	_terrain_mat = terrain_mat
 	var seed_v := _seed_of(spawn)
 	_rng.seed = seed_v
 	_noise.seed = seed_v
@@ -74,6 +79,14 @@ func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -
 	_ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_ridge.fractal_octaves = 3
 	_ridge.frequency = 0.03
+	for n: FastNoiseLite in [_block, _crack]:
+		n.seed = seed_v + 23
+		n.noise_type = FastNoiseLite.TYPE_CELLULAR
+		n.frequency = 0.16
+		n.fractal_type = FastNoiseLite.FRACTAL_NONE
+		n.domain_warp_enabled = false
+	_block.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	_crack.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
 	if gen != null and is_inside_tree():
 		var p := global_position
 		var s: Array = gen.sample(p.x, p.z)
@@ -87,6 +100,8 @@ func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -
 	gate.tunnel_depth = TUNNEL_DEPTH
 	gate.scale = Vector3.ONE * GATE_SCALE
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
+	gate.hewn = spawn
+	gate.own_stone = _rock
 	add_child(gate)
 	_hw = MOUTH_WIDTH * 0.5 * GATE_SCALE
 	_h = MOUTH_HEIGHT * GATE_SCALE
@@ -105,7 +120,16 @@ static func _seed_of(spawn: StringName) -> int:
 
 ## The gate in it, the rock's collision and the way home.
 func build_gate(spawn: StringName) -> void:
+	_stone = _stone_of(spawn)
+	var bare := _stone.duplicate() as ShaderMaterial
+	bare.set_shader_parameter("uncut", 1.0)
+	gate.own_rock = bare
+	_about = (JSON.parse_string(FileAccess.get_file_as_string("res://models/gates/gates.json")) as Dictionary)[String(spawn)]
+	gate.front = PackedFloat32Array(_about.front)
 	await gate.build(ShaftGate.region_for_spawn(spawn), _seed_of(spawn))
+	if not is_inside_tree():
+		return
+	await _hew(spawn)
 	if not is_inside_tree():
 		return
 	for l in gate.find_children("*", "OmniLight3D", true, false):
@@ -130,6 +154,80 @@ func build_gate(spawn: StringName) -> void:
 	area.add_child(cs)
 	Adventurer.watch_for_people(area)
 	add_child(area)
+
+
+## The gate itself: its face, its way in and its keepers, all of the land's own rock.
+func _hew(spawn: StringName) -> void:
+	var want := ["res://models/gates/%s.res" % spawn, "res://models/gates/%s_solid.res" % spawn, "res://art/beyond/gates/%s.webp" % spawn, "res://art/beyond/gates/way.webp", "res://art/cave/keepers.webp"]
+	var who: Array = _about.keepers
+	for k: Dictionary in who:
+		want.append("res://models/gates/keeper_%d.res" % int(k.kind))
+	var got := []
+	await Pace.on_worker(func() -> void:
+		for path: String in want:
+			got.append(load(path)), "way back: hewn gate")
+	if not is_inside_tree():
+		return
+	var m := _stone
+	m.set_shader_parameter("carving", got[2])
+	m.set_shader_parameter("way_carving", got[3])
+	m.set_shader_parameter("keepers", got[4])
+	var face := MeshInstance3D.new()
+	face.name = "Hewn"
+	face.mesh = got[0]
+	face.material_override = m
+	add_child(face)
+	await Pace.rest("way back: hewn gate")
+	var body := StaticBody3D.new()
+	body.name = "HewnBody"
+	var cs := CollisionShape3D.new()
+	cs.shape = got[1]
+	body.add_child(cs)
+	for i in who.size():
+		var at := Vector3(who[i].at[0], who[i].at[1], who[i].at[2])
+		var mi := MeshInstance3D.new()
+		mi.name = "Keeper%d" % i
+		mi.mesh = got[5 + i]
+		mi.material_override = m
+		mi.position = at
+		mi.scale.x = -1.0 if who[i].turned else 1.0
+		mi.visibility_range_end = 420.0
+		add_child(mi)
+		var round_ := CollisionShape3D.new()
+		var post := CylinderShape3D.new()
+		post.radius = 1.0
+		post.height = 6.0
+		round_.shape = post
+		round_.position = at + Vector3(0, 2.6, 0.3)
+		body.add_child(round_)
+	add_child(body)
+
+
+var _stone: ShaderMaterial
+var _about := {}      # models/gates/gates.json
+
+## The land's rock with what lies and grows on it there.
+func _stone_of(spawn: StringName) -> ShaderMaterial:
+	var st: Dictionary = ShaftGate.STYLES[ShaftGate.region_for_spawn(spawn)]
+	var m := _terrain_mat.duplicate() as ShaderMaterial
+	m.shader = hewn_shader(m.shader)
+	m.set_shader_parameter("stone_color", _rock)
+	m.set_shader_parameter("soil_color", _ground)
+	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
+	m.set_shader_parameter("moss_much", st.moss)
+	m.set_shader_parameter("cover_color", (st.cover_color as Color).lerp(_ground, 0.8))      # (what blows about there is what lies on the ground there)
+	m.set_shader_parameter("cover_much", st.cover)
+	return m
+
+
+static var _hewn: Shader
+
+## The land's own shader, with the carving in it.
+static func hewn_shader(land: Shader) -> Shader:
+	if _hewn == null:
+		_hewn = Shader.new()
+		_hewn.code = land.code.replace("shader_type spatial;", "shader_type spatial;\n#define GATE")
+	return _hewn
 
 
 # ------------------------------------------------------------------ the crag
@@ -167,11 +265,13 @@ func _build_crag() -> void:
 	var top := _top
 	var d := _d
 	# The mass the gate is cut into: rises behind and above the facade.
-	_mass(Vector3(0, top * 0.42, -d * 0.55), Vector3(fw + 9.0, top * 0.95, d * 0.75 + 6.0), 4, 1.0)
+	_forward = 4.0
+	_mass(Vector3(0, top * 0.42, -d * 0.55), Vector3(fw + 9.0, top * 0.95, d * 0.75 + 6.0), 5, 1.0)
+	_forward = 17.0
 	# Shoulders: curve forward on both sides of the forecourt, like arms.
 	for sx: float in [-1.0, 1.0]:
 		var lean := _rng.randf_range(0.85, 1.15)
-		_mass(Vector3(sx * (fw + 13.0), top * 0.28 * lean, -4.0), Vector3(10.0, top * 0.62 * lean, 13.0), 4, 1.0)
+		_mass(Vector3(sx * (fw + 13.0), top * 0.28 * lean, -4.0), Vector3(10.0, top * 0.62 * lean, 13.0), 5, 1.0)
 		_mass(Vector3(sx * (fw + 15.0), top * 0.12, 9.0), Vector3(7.0, top * 0.34 * lean, 8.0), 3, 0.9)
 		# lower spur reaching furthest out, breaking into the grass
 		var spur := Vector3(4.5, 4.5, 5.5)
@@ -181,7 +281,7 @@ func _build_crag() -> void:
 	for k in n_spires:
 		var x := lerpf(-fw - 4.0, fw + 4.0, (k + 0.5) / n_spires) + _rng.randf_range(-3, 3)
 		var ht := top * _rng.randf_range(0.55, 0.85)
-		_mass(Vector3(x, top * 0.95 + ht * 0.4, -d * 0.6 - _rng.randf_range(2, 9)), Vector3(_rng.randf_range(5, 7.5), ht, _rng.randf_range(5, 7.5)), 3, 1.1, false)
+		_mass(Vector3(x, top * 0.95 + ht * 0.4, -d * 0.6 - _rng.randf_range(2, 9)), Vector3(_rng.randf_range(5, 7.5), ht, _rng.randf_range(5, 7.5)), 4, 1.1, false)
 	# Boulders spilled around the outside of the forecourt.
 	for k in _rng.randi_range(9, 13):
 		var sx := -1.0 if k % 2 == 0 else 1.0
@@ -212,6 +312,9 @@ func _mass(c: Vector3, radii: Vector3, detail: int, rough: float, rooted := true
 		var rd := _ridge.get_noise_3dv(w * 1.6)
 		var amp := clampf(avg_r * 0.22, 0.4, 5.0) * rough
 		var disp := n * amp + rd * amp * 0.45
+		if avg_r > 4.0:
+			var lies := Vector3(w.x, w.y * 1.7, w.z)      # lying blocks, wider than high
+			disp += _block.get_noise_3dv(lies) * 0.85 - smoothstep(-0.72, -1.0, _crack.get_noise_3dv(lies)) * 0.9
 		var v := q + p * disp
 		# Strata: flatten toward ledges every few metres (not on boulders).
 		if avg_r > 4.0:
@@ -249,35 +352,29 @@ func _in_passage(p: Vector3) -> bool:
 ## guardians and the forecourt.
 func _carve(v: Vector3) -> Vector3:
 	# Tunnel: push out through the nearest side (walls, roof, or the far end).
-	var hw := _hw + 0.6
-	var h := _h + 0.8
-	if absf(v.x) < hw and v.y < h and v.z > -_d - 0.6:
+	var hw := _hw + 1.7
+	var h := _h + 1.7
+	if absf(v.x) < hw and v.y < h and v.z > -_d - 1.5:
 		var dx := hw - absf(v.x)
 		var dy := h - v.y
-		var dz := v.z + _d + 0.6
+		var dz := v.z + _d + 1.5
 		if dx <= dy and dx <= dz:
 			v.x = signf(v.x if v.x != 0.0 else 1.0) * hw
 		elif dy <= dz:
 			v.y = h
 		else:
-			v.z = -_d - 0.6
-	# The gate's face, its guardians and the forecourt: a cut cliff face
-	# just behind the facade, a little uneven.
-	var cut_x := _fw + 7.0
-	var cut_top := _top + 1.5
-	if v.z > -1.0 and absf(v.x) < cut_x and v.y < cut_top:
-		var cut_z := -0.9 - absf(_noise.get_noise_2d(v.x * 2.0, v.y * 2.0)) * 1.6
-		if absf(v.x) < _fw + 1.0:
-			cut_z = -0.6
-		var dz := v.z - cut_z
-		var dx := cut_x - absf(v.x)
-		if dz < dx * 1.5 or v.y > 1.0:
-			v.z = minf(v.z, cut_z)
-		else:
-			v.x = signf(v.x if v.x != 0.0 else 1.0) * cut_x
-	# The brow over the gate may lean out, but not down onto it.
-	if v.z > -1.0 and absf(v.x) < cut_x and v.y >= cut_top:
-		v.z = minf(v.z, -0.6 + (v.y - cut_top) * 0.35)
+			v.z = -_d - 1.5
+	# Behind the gate's face it stays back; round it the face bends away into the rock (far_gates.py: its
+	# rim lies 18 m out from the mouth), and there the crag closes over it, more at the sides than above.
+	var out := (absf(v.x) if v.y < ARCH_FROM else Vector2(v.x, v.y - ARCH_FROM).length()) - _hw
+	var high := clampf((v.y - ARCH_FROM) / maxf(out + _hw, 1.0), 0.0, 1.0)
+	if _forward > 10.0 and v.z > -2.6 and v.y < ARCH_FROM + 6.0:      # the arms stand aside: pressed back flat they would lie in folds over the face
+		var t := minf((v.z + 2.6) / _forward, 1.0)
+		out = 9.5 + 8.0 * (0.5 - sin(asin(1.0 - 2.0 * t) / 3.0)) - out
+		if out > 0.0:
+			v.x += signf(v.x) * out
+		return v
+	v.z = minf(v.z, -2.6 + lerpf(_forward, minf(_forward, 6.0), high) * smoothstep(9.5, 17.5, out))
 	return v
 
 

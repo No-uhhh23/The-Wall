@@ -154,6 +154,12 @@ var mouth_height := 12.0
 var tunnel_depth := 18.0
 ## Height of the top of the gate (its cornice). Set by build().
 var top_y := 20.0
+## Its place beyond the Wall (BeyondTravel.SPAWNS key): then the gate itself is a model hewn into the crag there
+## (BeyondArch._hew), and only its forecourt, its fires and what has grown about it are made here.
+var hewn := &""
+var front: PackedFloat32Array     # how far out the face stands (models/gates/gates.json), for what grows on it
+var own_rock: Material            # and the land's own rock, for what stands in the forecourt
+var own_stone := Color.BLACK      # the land's rock there: what is made here is cut from it too
 
 var _st: Dictionary
 var _rng := RandomNumberGenerator.new()
@@ -209,6 +215,11 @@ func build(p_region: String, p_seed: int) -> void:
 	region = p_region if STYLES.has(p_region) else "verdant"
 	gate_seed = p_seed
 	_st = STYLES[region]
+	if hewn != &"":
+		_st = _st.duplicate()
+		_st.stone = own_stone
+		_st.groove = own_stone.darkened(0.62)
+		_st.pigment_amt = 0.0
 	_rng.seed = p_seed * 7919 + 17
 	var hw := mouth_width * 0.5
 	var spring := _spring()
@@ -220,6 +231,13 @@ func build(p_region: String, p_seed: int) -> void:
 	# game (a guardian alone held a frame for 30 ms).
 	await Pace.on_worker(func() -> void:
 		_forecourt(hw)
+		if hewn != &"":
+			_tm.add_shape(_box_shape(Vector3(hw * 2.0 + 2.0, 2.0, tunnel_depth + 1.0)), Transform3D(Basis(), Vector3(0, -0.96, -tunnel_depth * 0.5 + 0.3)))      # solid underfoot, however the land lies below
+			for side: float in [-1.0, 1.0]:
+				_brazier(side)
+			_rubble(hw)
+			_extras(hw, spring, crown)
+			return
 		_jambs(hw, spring)
 		_facade(hw, spring, crown)
 		_arch(hw, spring)
@@ -354,7 +372,8 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		var near := cam != null and cam.global_position.distance_to(global_position) < SCULPT_RANGE * maxf(1.0, global_basis.x.length())
 		_near_node.visible = near
-		_far_node.visible = not near
+		if _far_node:
+			_far_node.visible = not near
 		_still = cam != null and cam.global_position.distance_to(global_position) > STILL_RANGE
 	if _still:
 		return
@@ -371,7 +390,9 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- materials
 
 func _mat(kind: String) -> Material:
-	var key := region + ":" + kind
+	if own_rock != null and kind in ["g_rough", "g_carved", "g_floor", "g_ashlar", "g_frieze", "g_boulder"]:
+		return own_rock
+	var key := region + String(hewn) + ":" + kind
 	if _mat_cache.has(key):
 		return _mat_cache[key]
 	var st: Dictionary = _st
@@ -500,9 +521,9 @@ func _mat(kind: String) -> Material:
 		"g_reed":
 			m = ArtStyle.toon(Color(0.55, 0.55, 0.3), {"paint_strength": 0.25, "paint_scale": 2.0})
 		"g_leaf":
-			m = ArtStyle.toon(Color(0.36, 0.55, 0.24), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5})
+			m = ArtStyle.toon(Color(0.36, 0.55, 0.24) if hewn == &"" else Color(0.28, 0.38, 0.16), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5 if hewn == &"" else 0.15})
 		"g_leaf2":
-			m = ArtStyle.toon(Color(0.22, 0.4, 0.17), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5})
+			m = ArtStyle.toon(Color(0.22, 0.4, 0.17) if hewn == &"" else Color(0.18, 0.27, 0.11), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5 if hewn == &"" else 0.15})
 		"g_bloom":
 			m = ArtStyle.toon(Color(0.95, 0.62, 0.7), {"paint_strength": 0.2})
 		"g_bloom2":
@@ -613,7 +634,8 @@ func _forecourt(hw: float) -> void:
 	# a kerb of cut stones around it
 	_kerb(Vector3(0, 0, cz + 3.2))
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).
-	tm.box(Vector3(0, 0.08, 0.9), Vector3(mouth_width + 1.0, 0.18, 1.4), "g_floor", Vector3.ZERO, false)
+	if hewn == &"":
+		tm.box(Vector3(0, 0.08, 0.9), Vector3(mouth_width + 1.0, 0.18, 1.4), "g_floor", Vector3.ZERO, false)
 
 
 ## The kerb round the medallion: wedge-cut blocks, no two worn alike.
@@ -1132,7 +1154,7 @@ func _spiral_horn(base: Vector3, sx: float, size: float, mat: String) -> void:
 
 func _brazier(side: float) -> void:
 	var tm := _tm
-	var p := Vector3(side * (mouth_width * 0.5 + 2.4), 0, 5.4)
+	var p := Vector3(side * (mouth_width * 0.5 + (2.4 if hewn == &"" else 4.7)), 0, 5.4 if hewn == &"" else 4.2)      # (not before the keepers)
 	tm.lathe(p, [Vector2(0.66, 0.0), Vector2(0.68, 0.1), Vector2(0.64, 0.17), Vector2(0.52, 0.2), Vector2(0.5, 0.33), Vector2(0.42, 0.4)], 24, "g_rough")
 	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.36, 0), Vector2(0.28, 0.5), Vector2(0.27, 0.8), Vector2(0.32, 1.22)], 24, "g_carved", Vector3.ZERO, false)
 	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.32, 1.2), Vector2(0.4, 1.24), Vector2(0.41, 1.3), Vector2(0.35, 1.34), Vector2(0.52, 1.42), Vector2(0.7, 1.58), Vector2(0.79, 1.76),
@@ -1157,7 +1179,7 @@ func _rubble(hw: float) -> void:
 		var x := sx * _rng.randf_range(hw + 2.5, hw + 12.5)
 		var z := _rng.randf_range(1.0, 7.5)
 		var sz := _rng.randf_range(0.3, 0.9)
-		if _rng.randf() < 0.35:
+		if _rng.randf() < 0.35 and hewn == &"":
 			_stone(Vector3(x, sz * 0.4, z), Vector3(sz * 2.0, sz * 0.9, sz * 1.2), "g_ashlar",
 				Vector3(_rng.randf_range(-12, 12), _rng.randf_range(0, 360), _rng.randf_range(-20, 20)), sz > 0.5)
 		else:
@@ -1166,6 +1188,8 @@ func _rubble(hw: float) -> void:
 			_piece(rock, at, "g_boulder")
 			if sz > 0.45:
 				_by_main(func() -> void: _tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY))
+	if hewn != &"":
+		return
 	# one great block of the cornice lying in the leaves
 	var sx2 := -1.0 if gate_seed % 2 == 0 else 1.0
 	_stone(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
@@ -1178,6 +1202,18 @@ func _fix(mi: MeshInstance3D) -> void:
 
 ## One ivy vine hanging from `top`: a thin stem that wanders down the facade,
 ## with cupped, lobed leaves on alternate sides and a few side shoots.
+## Where the face stands at x, y of a hewn gate, in this node's own measure; far back where there is only the way in.
+func _face(x: float, y: float) -> float:
+	const S := 1.25      # BeyondArch.GATE_SCALE
+	var fx := clampf(x * S + 16.0, 0.0, 31.999)
+	var fy := clampf(y * S, 0.0, 23.999)
+	var i := int(fy) * 33 + int(fx)
+	var a := front[i]; var b := front[i + 1]; var c := front[i + 33]; var d := front[i + 34]
+	if minf(minf(a, b), minf(c, d)) < -8.0:
+		return -8.0
+	return lerpf(lerpf(a, b, fx - int(fx)), lerpf(c, d, fx - int(fx)), fy - int(fy)) / S
+
+
 func _ivy(top: Vector3, length: float, seed_k: int) -> void:
 	var pts := []
 	var radii := []
@@ -1185,8 +1221,20 @@ func _ivy(top: Vector3, length: float, seed_k: int) -> void:
 	var drift := _rng.randf_range(-0.3, 0.3)
 	for i in n + 1:
 		var t := float(i) / n
-		pts.append(top + Vector3(sin(t * 4.0 + seed_k) * 0.3 + drift * t, -t * length, 0.12 + t * 0.12))
+		var at := top + Vector3(sin(t * 4.0 + seed_k) * 0.3 + drift * t, -t * length, 0.12 + t * 0.12)
+		if hewn != &"":
+			at.z = _face(at.x, at.y) + 0.14
+			if at.z < -7.0 or at.y < 0.1:      # over the edge of the way in, or at the ground
+				break
+			if i > 0 and at.z < (pts[-1] as Vector3).z:      # it hangs clear of what lies further back
+				at.z = lerpf((pts[-1] as Vector3).z, at.z, 0.35)
+		pts.append(at)
 		radii.append(lerpf(0.035, 0.012, t))
+	if pts.size() < 3:
+		return
+	n = pts.size() - 1
+	radii.resize(pts.size())
+	top = pts[0]
 	_tm.tube(pts, radii, "g_root", 4)
 	var leaf_mats := ["g_leaf", "g_leaf2"]
 	# a thick clump where the vine spills over the cornice
@@ -1290,14 +1338,22 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 		"verdant", "mire", "deepwood":
 			# Ivy (verdant, deepwood) or hanging moss (mire) down the facade:
 			# a thin wandering stem with real leaves, not tubes and blobs.
-			for k in _rng.randi_range(9, 14):
+			var tufts := [_rng.randf_range(-12.0, -8.5), _rng.randf_range(8.5, 12.0), _rng.randf_range(-9.0, 9.0), _rng.randf_range(-13.0, 13.0)]      # it hangs in curtains, with bare rock between
+			for k in (_rng.randi_range(9, 14) if hewn == &"" else 26):
 				var x := _rng.randf_range(-fw, fw)
 				if absf(x) < hw + 0.6:
 					continue
 				var top := Vector3(x, top_y - _rng.randf_range(0.0, 1.0), 1.5)
 				var length := _rng.randf_range(3.0, 9.0)
+				if hewn != &"":      # from the ledges over and beside the arch, never over its name
+					x = tufts[k % 4] + _rng.randfn(0.0, 1.1)
+					var least := 12.2 - absf(x) * 0.1 if absf(x) < hw + 3.4 else 5.0
+					top = Vector3(x, least + _rng.randf_range(0.0, 5.0) + 2.0 * sin(float(k % 4) * 2.0), 0.0)
+					if absf(x) < hw + 3.4:
+						length = clampf(top.y - least + 0.6, 1.5, length)
+					top.z = _face(x, top.y) + 0.2
 				if region == "mire":
-					_moss_drape(top, length * 0.6)
+					_moss_drape(top, length * 0.6 if hewn == &"" else 1.6)
 				else:
 					_ivy(top, length, k)
 			if region == "deepwood":
@@ -1308,6 +1364,15 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 						var b := Vector3(sx * (fw + 0.5 + r), top_y - 4.0, 1.8)
 						var c := Vector3(sx * (fw + 1.5 + r * 1.5), 2.5, 2.4 + r)
 						var d := Vector3(sx * (fw + 2.5 + r * 2.0), -0.2, 4.0 + r * 1.5)
+						if hewn != &"":      # down over the face beside the keepers
+							var way := []
+							var x0 := sx * (hw + 3.6 + r * 2.2 + _rng.randf_range(-0.4, 0.4))
+							way.append(Vector3(x0 - sx * 0.6, 18.0, _face(x0, 17.0) - 2.2))
+							for h: float in [16.0, 13.0, 9.5, 6.0, 3.0, -0.3]:
+								var x1 := x0 + sx * (16.5 - h) * 0.12 + _rng.randf_range(-0.5, 0.5)
+								way.append(Vector3(x1, h, maxf(_face(x1, h), -1.5) + 0.1 + (1.2 if h < 0.0 else 0.0)))
+							_root(way, r + int(sx) * 3 + gate_seed)
+							continue
 						_root([a, a.lerp(b, 0.5) + Vector3(0, 0.6, 0.6), b, c, d], r + int(sx) * 3 + gate_seed)
 				for k in 10:
 					var p := Vector3(_rng.randf_range(-fw - 3, fw + 3), 0, _rng.randf_range(1.5, 8.0))
@@ -1333,7 +1398,12 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				var x := _rng.randf_range(-fw, fw)
 				var y := top_y - 0.2
 				var z := 1.6
-				if absf(x) < hw and _rng.randf() < 0.6:
+				if hewn != &"":      # under the hood and the ledges
+					y = _rng.randf_range(9.5, 15.0) - absf(x) * 0.35
+					z = _face(x, y) + 0.05
+					if z < -7.0 or Vector2(x, maxf(y - 6.4, 0.0)).length() < hw + 3.2:      # (not before its name)
+						continue
+				elif absf(x) < hw and _rng.randf() < 0.6:
 					y = _intrados_y(x, hw, spring) - 0.02
 					z = 1.6
 				var l := _rng.randf_range(0.4, 1.6)
@@ -1360,7 +1430,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 			# black glass shards and drifts of ash
 			for sx: float in [-1.0, 1.0]:
 				tm.blob(Vector3(sx * (hw + 3.2), -0.05, 2.6), Vector3(2.4, 0.35, 1.6), "g_ash", 8, 4)
-				for k in 6:
+				for k in (6 if hewn == &"" else 0):
 					var p := Vector3(sx * (hw + _rng.randf_range(2.5, 11.0)), 0.0, _rng.randf_range(1.0, 8.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-30, 30), 0, _rng.randf_range(-30, 30)))
 					var h := _rng.randf_range(0.6, 2.2)
@@ -1371,14 +1441,14 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 			for k in 14:
 				var sx := -1.0 if k % 2 == 0 else 1.0
 				var p := Vector3(sx * _rng.randf_range(hw + 1.8, fw + 3.5), _rng.randf_range(0.0, 0.2), _rng.randf_range(0.8, 6.0))
-				if _rng.randf() < 0.3:
+				if _rng.randf() < 0.3 and hewn == &"":
 					p = Vector3(sx * _rng.randf_range(hw + 1.0, fw), _rng.randf_range(4.0, top_y - 1.0), 1.2)
 				tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-35, 35), 0, _rng.randf_range(-35, 35)))
 				var h := _rng.randf_range(0.6, 2.4)
 				CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.22 * h, h, "violet", gate_seed * 97 + k, "g_crystal_violet")
 				tm.pop()
 			# two stones that float, bobbing, beside the gate
-			for sx: float in [-1.0, 1.0]:
+			for sx: float in ([-1.0, 1.0] if hewn == &"" else []):
 				var piv := Node3D.new()
 				piv.position = Vector3(sx * (hw + 7.0), 4.5 + _rng.randf() * 2.0, 5.0)
 				var fm := TownMesh.new()
