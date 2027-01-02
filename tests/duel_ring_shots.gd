@@ -50,7 +50,7 @@ func _run() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
-	sun.light_angular_distance = 0.5
+	sun.light_angular_distance = 0.0
 	world.add_child(sun)
 	var we := WorldEnvironment.new()
 	var env: Environment = (load("res://art/lighting/env_outpost_day.tres") as Environment).duplicate()

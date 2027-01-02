@@ -76,7 +76,7 @@ func _ready() -> void:
 	var gas := ShaderMaterial.new()
 	gas.shader = load("res://art/shaders/duel_fire.gdshader")
 	gas.set_shader_parameter("energy", 1.35)
-	var card := _card(0.50, 0.86)
+	var card := _card(0.40, 0.74)
 	for k in 8:
 		var a := deg_to_rad(22.5 + 45.0 * k)
 		var b := Basis(Vector3.UP, PI - a + 0.10 * sin(k * 2.4))      # looking in over the ring, no two quite alike

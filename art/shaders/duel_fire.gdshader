@@ -11,7 +11,6 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 tint : source_color = vec3(1.0, 0.42, 0.1);
 uniform float energy = 1.2;
-const float hangs = 0.0;
 instance uniform float grow = 1.0;
 instance uniform float breath = 0.0;      // 0 a fire, 1 a breath of it along the mesh's own x, `reach` metres
 instance uniform float reach = 3.0;
@@ -32,7 +31,7 @@ void vertex() {
 	float tall = UV.y * grow;
 	vec3 along = normalize(MODEL_MATRIX[0].xyz);
 	vec3 over = normalize(cross(along, to) + vec3(0.0, 1e-4, 0.0));
-	vec3 fire_ = foot + side * wide + up * (tall - 0.06) + normalize(to) * abs(wide) * 0.3;
+	vec3 fire_ = foot + side * wide + up * (tall - 0.06) + normalize(to) * abs(wide) * 0.1;
 	vec3 blown = foot + over * sign(UV.x) * mix(0.15, 1.0, step(0.01, UV.y)) * (0.5 + 0.5 * breath) + along * step(0.01, UV.y) * reach * breath;
 	vec3 at = mix(fire_, blown, smoothstep(0.0, 0.25, breath));
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
@@ -61,7 +60,7 @@ void fragment() {
 	float x = p.x + (roll * 0.85 + curl * 0.38) * smoothstep(0.0, 0.8, y);
 	// The body: full at the root, drawn in towards the top.
 	float wide = mix(0.80, 1.0, breath) * pow(clamp(1.0 - y, 0.0, 1.0), 0.75) * (0.82 + 0.18 * smoothstep(0.0, 0.16, y)) + 0.02;
-	wide *= mix(1.0, sqrt(smoothstep(-0.01, 0.26, y)), hangs);
+	wide *= mix(sqrt(smoothstep(-0.02, 0.34, y)), 1.0, breath);      // round at the root: it licks up from between the teeth
 	float body = 1.0 - abs(x) / wide;
 	// Billows of burning gas climb through it. They split its top into licks that
 	// come to a point, and tear pieces off that burn out on their own.
@@ -74,5 +73,5 @@ void fragment() {
 	c = mix(c, vec3(1.0, 0.92, 0.62), smoothstep(0.50, 0.92, heat) * 0.85);
 	ALBEDO = c * energy * mix(0.8, 1.05, heat);
 	// it starts as clear gas over the coals, and stays inside the card
-	ALPHA = thick * skin * smoothstep(-0.01, 0.14, y + f * 0.06) * mix(0.72, 0.95, heat) * smoothstep(1.0, 0.86, max(abs(p.x), y));
+	ALPHA = thick * skin * mix(smoothstep(0.0, 0.30, y + f * 0.10), smoothstep(-0.01, 0.14, y + f * 0.06), breath) * mix(0.72, 0.95, heat) * smoothstep(1.0, 0.86, max(abs(p.x), y));
 }
