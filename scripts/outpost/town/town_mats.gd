@@ -27,9 +27,9 @@ const SURFACES := {
 	"stone_blue": [P.MASONRY, Color(0.55, 0.555, 0.55), Color(0.3, 0.31, 0.35), Vector2(0.5, 0.3), {}],
 	# the old city (town_terraces.gd, town_ruins.gd): big worn blocks, carved stone gone soft with rain
 	# the same three under a roof: nothing grows on them
-	"hearth": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3, "moss_amount": 0.0, "lichen_amount": 0.0}],
-	"hearth_dark": [P.MASONRY, Color(0.45, 0.43, 0.42), Color(0.25, 0.24, 0.25), Vector2(0.7, 0.4), {"alt_color": Color(0.35, 0.45, 0.28), "alt_amount": 0.4, "moss_amount": 0.0, "lichen_amount": 0.0}],
-	"hearth_pale": [P.MASONRY, Color(0.62, 0.58, 0.51), Color(0.36, 0.33, 0.3), Vector2(0.55, 0.32), {"alt_color": Color(0.45, 0.52, 0.3), "alt_amount": 0.35, "moss_amount": 0.0, "lichen_amount": 0.0}],
+	"hearth": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09, "streak_amount": 0.75, "edge_wear": 0.12, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3, "moss_amount": 0.08, "lichen_amount": 0.0}],
+	"hearth_dark": [P.MASONRY, Color(0.45, 0.43, 0.42), Color(0.25, 0.24, 0.25), Vector2(0.7, 0.4), {"alt_color": Color(0.35, 0.45, 0.28), "alt_amount": 0.4, "edge_wear": 0.12, "moss_amount": 0.08, "lichen_amount": 0.0}],
+	"hearth_pale": [P.MASONRY, Color(0.62, 0.58, 0.51), Color(0.36, 0.33, 0.3), Vector2(0.55, 0.32), {"alt_color": Color(0.45, 0.52, 0.3), "alt_amount": 0.35, "edge_wear": 0.12, "moss_amount": 0.08, "lichen_amount": 0.0}],
 	"ancient": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09,
 		"moss_amount": 0.62, "lichen_amount": 0.45, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3}],
 	"ancient_slab": [P.FLAGSTONE, Color(0.55, 0.52, 0.46), Color(0.22, 0.21, 0.18), Vector2(1.5, 1.5), {"moss_amount": 0.7, "lichen_amount": 0.4, "crack_amount": 0.8, "streak_amount": 0.4, "bump_strength": 1.4}],
@@ -88,6 +88,7 @@ const SURFACES := {
 	"wash_cream": [P.PLASTER, Color(0.84, 0.79, 0.69), Color(0.56, 0.49, 0.42), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_ochre": [P.PLASTER, Color(0.72, 0.60, 0.43), Color(0.52, 0.42, 0.3), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_sage": [P.PLASTER, Color(0.60, 0.62, 0.53), Color(0.42, 0.45, 0.37), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
+	"mud_joint": [P.PLASTER, Color(0.25, 0.215, 0.17), Color(0.17, 0.145, 0.115), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.2}],      # clay and chaff between the stones of a poor house
 	"wash_moss": [P.PLASTER, Color(0.45, 0.46, 0.38), Color(0.32, 0.35, 0.27), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_slate": [P.PLASTER, Color(0.53, 0.56, 0.58), Color(0.4, 0.45, 0.48), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_plum": [P.PLASTER, Color(0.47, 0.41, 0.41), Color(0.4, 0.35, 0.36), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],

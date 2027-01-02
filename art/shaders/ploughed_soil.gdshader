@@ -56,11 +56,11 @@ float relief(vec2 p, float near, out float which) {
 vec3 yard_earth(vec2 xz, float near_d, float close) {
 	float dents = sn_noise(xz * 2.7 + 4.0) * 0.6 + sn_noise(xz * 6.3) * 0.4;
 	float crumb = sn_noise(mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * xz * 14.0) * 0.6 + sn_noise(mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * xz * 37.0) * 0.4;
-	vec3 dc = yard.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(xz * 0.28 + 21.0))) * (0.82 + 0.36 * dents);
+	vec3 dc = yard.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(xz * 0.28 + 21.0))) * (0.80 + 0.40 * sn_fbm(xz * 0.12 + 5.0)) * (0.91 + 0.18 * dents);
 	dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
 	dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
-	float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.55 + sn_noise(xz * 61.0) * 0.45;
-	return dc * mix(1.0, 0.72 + 0.56 * scuff, close);
+	float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.45 + sn_noise(xz * 61.0) * 0.30 + sn_noise(xz * 173.0) * 0.25;
+	return dc * mix(1.0, 0.66 + 0.68 * scuff, close);
 }
 
 void vertex() {

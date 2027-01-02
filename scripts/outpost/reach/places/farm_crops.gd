@@ -14,7 +14,7 @@ const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
 	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
-	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
+	"pennon": [Color(0.66, 0.77, 0.82), Color(0.97, 0.64, 0.57)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
 	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 0.7, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
@@ -45,7 +45,7 @@ static func material(kind: String) -> ShaderMaterial:
 		m.shader = SHADER
 		for k: String in LOOK[kind]:
 			m.set_shader_parameter(k, LOOK[kind][k])
-		for e: Array in [["shadow_tint", Color(0.62, 0.58, 0.48)], ["shadow_fill", 0.42], ["rim_strength", 0.10]]:      # out in the open (Reach.in_open)
+		for e: Array in [["shadow_tint", Color(0.62, 0.58, 0.48)], ["shadow_fill", 0.78 if kind == "pennon" else 0.42], ["rim_strength", 0.10]]:      # out in the open (Reach.in_open)
 			m.set_shader_parameter(e[0], e[1])
 		preload("res://scripts/plants/plant_wake.gd").join(m)
 		_mats[kind] = m
@@ -421,9 +421,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			for b in flags:
 				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
 				var p: Vector3 = at_.call(t)
-				if not far and rng.randf() < 0.13:      # torn off
+				if not far and rng.randf() < 0.22:      # torn off
 					continue
-				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.55, 1.22)
+				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.42, 1.34)
 				if not far:      # its knot
 					cord([p - Vector3(0, 0.016, 0), p + Vector3(0, 0.016, 0)], 0.019, 0.015, REED.lerp(HEM, 0.35), 5)
 				_flag(p, 0.42 * big * (0.86 if far else 1.0), 0.062 * big * (1.75 if far else 1.0), 0.10 * p.y * p.y)
@@ -535,6 +535,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var torn := rng.randf_range(0.02, 0.26)      # how deep it forks; one half is often shorter
 		var torn2 := rng.randf_range(-0.9, 1.2)
 		var droop := rng.randf_range(-0.11, 0.03) * (0.0 if far else 1.0)
+		var burnt := rng.randf_range(0.15, 0.9)      # the wind has dried its tips
 		for j in parts:
 			var t0 := float(j) / parts
 			var t1 := (j + 1.0) / parts
@@ -543,10 +544,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var w1: float = half.call(t1) * s
 				var in1 := (0.55 * w1) if j == parts - 1 else 0.0
 				var fly := torn * long * (1.0 if s > 0.0 else torn2) if j == parts - 1 else 0.0
-				var rib0 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t0), k0)
-				var rib1 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t1), k0)
-				var hem0 := shade(FLAG.lerp(Color(0.30, 0.25, 0.36, 0.9), 0.25 + 0.5 * t0), k0)
-				var hem1 := shade(FLAG.lerp(HEM, 0.75 if j == parts - 1 else 0.12), k0)
+				var rib0 := shade(FLAG.lerp(HEM, 0.30 - 0.18 * t0), k0)
+				var rib1 := shade(FLAG.lerp(HEM, 0.30 - 0.18 * t1), k0)
+				var hem0 := shade(FLAG.lerp(Color(0.34, 0.27, 0.33, 0.9), 0.16 + 0.34 * t0), k0)
+				var hem1 := shade(FLAG.lerp(Color(0.44, 0.31, 0.20, 0.5), burnt) if j == parts - 1 else FLAG.lerp(HEM, 0.08), k0)
 				var a := [droop * t0 * t0, maxf(t0 * long, 0.012), rib0]
 				var b := [w0, maxf(t0 * long, 0.012), hem0]
 				w0 += droop * t0 * t0
@@ -691,7 +692,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var wide := long * rng.randf_range(0.13, 0.20)
 		var burnt := Color(0.40, 0.27, 0.17, col.a)
 		var burn := rng.randf_range(0.2, 1.0)
-		skin(2, 3, func(u: float, w: float) -> Vector3:
+		skin(2, 4, func(u: float, w: float) -> Vector3:
 			var x := (u * 2.0 - 1.0) * wide * pow(maxf(sin(PI * pow(lerpf(0.06, 1.0, w), 0.72)), 0.0), 0.8)
 			return p + dir * long * (w - 0.25 * curl * w * w) + side * (x + bend * long * w * w) + top * (absf(x) * 0.6 - curl * long * 0.55 * w * w),
-			func(u: float, w: float) -> Color: return shade(col, 0.80 + 0.30 * absf(u * 2.0 - 1.0)).lerp(burnt, burn * smoothstep(0.5, 1.0, w)), loose, p - top * 3.0)
+			func(u: float, w: float) -> Color: return shade(col, 0.64 + 0.48 * absf(u * 2.0 - 1.0)).lerp(burnt, burn * smoothstep(0.5, 1.0, w)), loose, p - top * 3.0)

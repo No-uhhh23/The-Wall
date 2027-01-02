@@ -149,6 +149,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 	var bend := Vector3(0, r.randfn(0, 0.02), r.randfn(0, 0.03)) * rad
 	var ph := r.randf() * TAU
 	var rows := []
+	var slant := [Vector2(r.randfn(0, 0.28), r.randfn(0, 0.28)), Vector2(r.randfn(0, 0.28), r.randfn(0, 0.28))]      # no saw cut is square
 	for q in long + 1:
 		var t := float(q) / long
 		var fat := lerpf(1.0, thin, t)
@@ -158,6 +159,10 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 			var a := (i / 8.0 - 0.5) * wide
 			var own := rad * fat * (1.0 + 0.07 * sin(i * 1.4 + ph) + 0.05 * sin(t * 9.0 + i * 1.1 + ph)) * (1.0 - 0.20 * pow(absf(i - 4.0) / 4.0, 5.0))      # its edges knocked off
 			row.append(mid + Vector3(r.randfn(0, 0.013) if q in [0, long] else 0.0, cos(a) * own - rad * 0.55, sin(a) * own))
+		if q in [0, long]:
+			var cut: Vector2 = slant[0 if q == 0 else 1]
+			for i in row.size():
+				row[i] += Vector3((row[i] as Vector3).y * cut.x + (row[i] as Vector3).z * cut.y, 0, 0)
 		rows.append(row)
 	for q in long:
 		for i in range(1, 9):
@@ -222,7 +227,11 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var at := _at(h, k, c.x, c.y)
 	if k in [0, 3]:
 		tm.push_at(at, r.randf() * 360.0)
-		Kit.limb(tm, [Vector3(0, -0.12, 0), Vector3(0.005, 0.2, 0), Vector3(0.015, 0.455, 0.01)], 0.265, 0.235, "timber_old", 4915 + k, 16, 0.10, 0.06, 0.12, 0.03)
+		Kit.trunk(tm, Vector3(0, 0.02, 0), Vector3(0.015, 0.462, 0.01), 0.275, 0.240, "bark_log", 4915 + k)
+		for q in 7:      # the feet of its roots
+			var a := TAU * q / 7.0 + r.randfn(0, 0.2)
+			var d := Vector3(cos(a), 0, sin(a))
+			Kit.trunk(tm, d * 0.15 + Vector3(0, 0.25, 0), d * r.randf_range(0.34, 0.44) - Vector3(0, 0.07, 0), 0.105, 0.05, "bark_log", 4980 + q)
 		for q in 9:      # the axe has gone in here before
 			var a := r.randfn(0.4, 0.5)
 			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))

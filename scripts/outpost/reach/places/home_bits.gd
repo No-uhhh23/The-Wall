@@ -29,7 +29,7 @@ static func lamp(tm: TownMesh, at: Vector3, s: float) -> void:
 	tm.aged = was
 
 
-const CLAY := "wash_moss"      ## what the stones inside are bedded in
+const CLAY := "mud_joint"      ## what the stones inside are bedded in
 const SOOT := "ancient_dark"
 
 static var _glass: ShaderMaterial

@@ -97,9 +97,9 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				if y > top - 0.07 or size < 0.05:
 					continue
 				var tall := minf(high, top - y + 0.03)
-				var key: String = ["ancient_cut", "stone_dark_cut", "ancient_cut", "stone_dark_cut", "stone_cut"][r.randi() % 5]
+				var key: String = ["hearth_cut", "hearth_dark_cut", "hearth_cut", "hearth_dark_cut", "hearth_pale_cut"][r.randi() % 5]
 				if y < 0.2 and r.randf() < 0.4:
-					key = "stone_dark_cut"
+					key = "hearth_dark_cut"
 				var batter := 0.10 * (1.0 - clampf(y, 0.0, 1.2) / 1.2)
 				var out := Vector3(-d.z, 0, d.x).normalized()
 				if out.z < 0.0:
@@ -112,7 +112,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 		var turn := 0
 		while corner < _rail(-1.0) - 0.06:
 			var high := minf(r.randf_range(0.24, 0.32), _rail(-1.0) - 0.03 - corner)
-			Stones.block(tm, Vector3(BACK + 0.50, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.50 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
+			Stones.block(tm, Vector3(BACK + 0.50, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.50 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "hearth_dark_cut" if turn % 3 else "hearth_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
 			corner += high
 			turn += 1
 		J.sheet(tm, 30, 4, Bits.CLAY, Vector3(0, 0, -s), Vector2(9.0, 1.4), func(u: float, v: float) -> Vector3:      # within, the stones lie in clay up to their faces; it closes the top of the wall too
