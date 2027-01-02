@@ -228,15 +228,15 @@ void fragment() {
 			float keen = (1.0 - smoothstep(0.004, 0.013, foot_px)) * open_land;
 			if (keen > 0.0) {
 				float strewn = 0.30 + 0.55 * smoothstep(0.35, 0.65, sn_noise(xz * 1.3 + 27.0));
-				vec3 g1 = voronoi(xz / 0.034 + sn_noise(xz * 21.0) * 0.6);
+				vec3 g1 = voronoi(xz / 0.034 + (vec2(sn_noise(xz * 74.0), sn_noise(xz * 74.0 + 19.0)) - 0.5) * 1.1);
 				vec3 g2 = voronoi(xz / 0.013 + 9.0);
 				float b1 = (1.0 - smoothstep(0.20, 0.34, g1.x + 0.14 * fract(g1.z * 5.3))) * step(1.0 - strewn * 0.62, fract(g1.z * 11.7));
 				float b2 = (1.0 - smoothstep(0.22, 0.40, g2.x)) * step(1.0 - strewn * 0.8, fract(g2.z * 7.9)) * (1.0 - smoothstep(0.002, 0.006, foot_px));
 				float under = (1.0 - smoothstep(0.34, 0.56, g1.x + 0.14 * fract(g1.z * 5.3))) * step(1.0 - strewn * 0.62, fract(g1.z * 11.7)) * (1.0 - b1);
-				dc *= 1.0 - 0.34 * under * keen;
-				dc = mix(dc, dc * (0.78 + 0.62 * fract(g1.z * 3.1)), b1 * keen);
+				dc *= 1.0 - 0.13 * under * keen;
+				dc = mix(dc, dc * (0.74 + 0.56 * fract(g1.z * 3.1)) * (1.16 - 0.9 * g1.x), b1 * keen);
 				dc = mix(dc, dc * (0.70 + 0.66 * fract(g2.z * 3.7)), b2 * keen * 0.8);
-				stones += (b1 * 0.55 + b2 * 0.22 - under * 0.20) * keen;
+				stones += (b1 * 0.55 + b2 * 0.22 - under * 0.05) * keen;
 			}
 		}
 		if (dirt > 0.01) {
