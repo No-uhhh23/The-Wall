@@ -22,6 +22,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Critic, five rounds against Elden Ring's map: 7.3 (castle view 8.2, town from afar 6.5). For more: ridges with one clear lit and one shaded side from afar, banks in town drawn with a brow line, region names curved along their land.
   Not measured on a real graphics card: how long one drawing of the view takes there.
 
+## Every part of a monster can be shot (Jan 2, `scripts/mobs/mob_parts.gd`)
+- The collision capsule is only the trunk: of the Veilneck's skin a shot could touch 24%, now all of it. `Mob.part_hit(a, b, wide)` says where a line meets head, neck, legs, wings or tail as they are posed now; `Projectile`, the hero's aim
+  (`PlayerCombatInput._screen_aim_point`) and powers aimed up or down (`on_line`, `in_cone`) ask it after the capsule. Arrows stick to the joint they hit and ride along. Blows with a blade are as before (`nearest_part`).
+- The boxes are measured from the meshes into `models/mobs/hit_parts.res`. **After a body is new or changed: `godot --headless --path . --fixed-fps 60 --script res://tests/mob_parts.gd -- --bake`** (25 s; it then checks every monster standing,
+  walking and striking, and fails below 95% of the skin). A new kind without a bake can only be hit in the trunk. Real arrows: `tests/head_shot_test.gd` (20 s).
+- Cost: nothing until the aim or a shot passes near. 60 in line with the aim at once: about 2 ms, aside: 0.05 ms (cloud).
+
 ## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
 
 - **Map.** `reach_chart.gd` draws the whole outpost as one drawing: the town (`town_chart.gd`, its base) and the land on both sides; the Map tab shows it live (section above), the corner map has three pictures of it at one sharpness. Ground and wood edge come from the place in the world alone (`town_chart_ground.gdshader`).

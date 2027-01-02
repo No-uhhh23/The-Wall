@@ -350,7 +350,12 @@ func _screen_aim_point() -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 300.0)
 	q.exclude = [body.get_rid()]
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
-	return hit.position if not hit.is_empty() else from + dir * 300.0
+	var end: Vector3 = hit.position if not hit.is_empty() else from + dir * 300.0
+	# A monster's head, neck or wing in the way: that is what you aim at, not the land behind it.
+	for n in get_tree().get_nodes_in_group("mobs"):
+		if n is Mob and not n.is_dead():
+			end = n.part_hit(from, end).get("at", end)
+	return end
 
 
 func _steer_camera(delta: float) -> void:

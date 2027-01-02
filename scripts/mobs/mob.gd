@@ -290,6 +290,19 @@ func collision_size() -> Vector2:
 	return rig.collision_size()
 
 
+var _parts: MobParts
+
+
+## Where a shot `wide` metres thick on its way from `a` to `b` touches its head, neck, legs, wings or
+## tail as they are held now: {"at", "on": the joint it sits on}, or {} when it passes (MobParts).
+func part_hit(a: Vector3, b: Vector3, wide := 0.0) -> Dictionary:
+	if rig == null or _burrowed:
+		return {}
+	if _parts == null:
+		_parts = MobParts.new(rig)
+	return _parts.touched(a, b, wide)
+
+
 ## The part of it nearest to someone standing at `from`: x how far off, on the
 ## ground, y in which direction (rad). Long bodies carry their heads far ahead
 ## of their middle, and whoever stands before the jaws can hit them.
