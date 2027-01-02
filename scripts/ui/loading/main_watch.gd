@@ -31,8 +31,12 @@ static func _watch() -> void:
 	var seen := -1
 	var since := Time.get_ticks_msec()
 	var told := 0
+	var looks := 0
 	while not _stop:
 		OS.delay_msec(500)
+		looks += 1
+		if looks % 4 == 0:
+			PipelineStore.trim()      # the store of drawing programs, saved too long by the engine
 		if _frames != seen:
 			if told > 0:
 				print("[main watch] frames again after %.0f s" % ((Time.get_ticks_msec() - since) / 1000.0))
