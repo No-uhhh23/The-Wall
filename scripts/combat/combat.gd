@@ -173,6 +173,8 @@ static func hit_span_of(node: Node) -> Vector2:
 static func aim_point_of(node: Node3D) -> Vector3:
 	if node == null or not is_instance_valid(node):
 		return Vector3.ZERO
+	if node.has_method("aim_point"):
+		return node.call("aim_point")
 	if node.has_method("collision_size"):
 		var sp := hit_span_of(node)
 		return node.global_position + Vector3(0, (sp.x + sp.y) * 0.5, 0)
@@ -770,7 +772,7 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	var gold := EconomyBalance.kill_gold(mob)
 	if mob is Mob:
 		gold += (mob as Mob).holds_gold
-	if mob is Mob and (mob as Mob).brain:      # a thief's purse
+	if mob is Mob and (mob as Mob).brain and (mob as Mob).brain.has_method("gold"):      # a thief's purse; a habit (MobHabits) has none
 		gold += int((mob as Mob).brain.gold((mob as Mob)._rng))
 	if items.is_empty() and gold <= 0:
 		return

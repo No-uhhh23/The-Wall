@@ -21,7 +21,7 @@ extends SceneTree
 ##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
 ##   --clock=0.25  seconds the wind and the water go on from one picture to the next (else they stand still)
 ##   --serve=DIR   stays open: waits for DIR/views.txt with more --at, --view, --site (one a line, without the
-##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"), writes DIR/done after each, DIR/quit ends it
+##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"; also stand=x,z and wait=seconds), writes DIR/done after each, DIR/quit ends it
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ##   --packs=1     a lost pack of the first quest, from 3 m and from 25 m
@@ -171,6 +171,12 @@ func _serve(dir: String) -> void:
 				"view": views.append(what.get_slice("=", 1))
 				"site": sites.append(what.get_slice("=", 1))
 				"eye": eyes.append(what.get_slice("=", 1))
+				"wait": await create_timer(float(what.get_slice("=", 1))).timeout
+				"stand":      # whoever plays goes there, and what is only built nearby goes up: x,z or the name of a hidden place
+					var to := what.get_slice("=", 1).split_floats(",")
+					var hidden := scene.get_node_or_null("Secrets/" + what.get_slice("=", 1))
+					var xz := Vector2(hidden.global_position.x + 14.0, hidden.global_position.z) if hidden else Vector2(to[0], to[1])
+					_player().global_position = Vector3(xz.x, _ground(xz.x, xz.y) + 1.0, xz.y)
 			var spare: String = args.get("random", "0")
 			args["random"] = "0"
 			_collect()
@@ -246,7 +252,8 @@ func _collect() -> void:
 		var a := e.get_slice(":", 2).split_floats(",")
 		var b := e.get_slice(":", 3).split_floats(",")
 		var own := Transform3D.IDENTITY
-		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
+		var hidden := scene.get_node_or_null("Secrets")
+		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois") + (hidden.get_children() if hidden else []):
 			if of.length() > 1 and String(l.name).to_lower().contains(of.to_lower()):
 				own = l.global_transform
 				break

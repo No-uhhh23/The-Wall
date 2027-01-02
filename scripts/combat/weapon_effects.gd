@@ -63,10 +63,31 @@ static func after_hit(attacker: Node, target: Node, weapon: WeaponData, dealt: f
 	for kind in ["bleed", "burn"]:
 		if fx.has(kind):
 			_dot(attacker, target, kind, dealt * float(fx[kind]))
+	if fx.has("rootburst") and info.get("heavy", false):
+		_roots(attacker, target, dealt * float(fx.rootburst))
 	if fx.has("chill"):
 		var c := Combat.combatant_of(target)
 		if c:
 			c.slow_until_msec = maxi(c.slow_until_msec, Combat.now_msec() + int(float(fx.chill) * 1000.0))
+
+
+## Roots come up round whoever a heavy blow struck, and go through those who stand by.
+const ROOTS_REACH := 4.0
+static func _roots(attacker: Node, target: Node, amount: float) -> void:
+	if not attacker is Node3D or not target is Node3D or not (attacker as Node3D).is_inside_tree():
+		return
+	var at: Vector3 = (target as Node3D).global_position
+	if target.has_method("nearest_part"):      # a giant: where you struck it, not its middle
+		var from: Vector3 = (attacker as Node3D).global_position
+		var n: Vector2 = target.call("nearest_part", from)
+		at = from + Vector3(sin(n.y), 0, cos(n.y)) * maxf(n.x, 0.0)
+	MobFx.spikes((attacker as Node3D).get_parent_node_3d(), at, 2.2, Color(0.45, 0.33, 0.2), "bough")
+	CombatSounds.play("slam", at, {"pitch": 1.2, "volume_db": -6.0})
+	for n in attacker.get_tree().get_nodes_in_group("damageable"):
+		if n == attacker or n == target or not n is Node3D or Combat.is_dead(n) or not Combat.can_harm(attacker, n):
+			continue
+		if Combat.gap_to(n, at) < ROOTS_REACH and absf((n as Node3D).global_position.y - at.y) < 3.0:
+			Combat.deal_damage(attacker, n, amount, {"type": &"pierce", "dot": true, "poise": 12.0})
 
 
 static func _dot(attacker: Node, target: Node, kind: String, total: float) -> void:

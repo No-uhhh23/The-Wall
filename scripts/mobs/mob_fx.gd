@@ -253,6 +253,9 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		SpellArt.puffs(parent, at + Vector3(0, 0.2, 0), SpellArt.METAL, {"amount": 9, "life": 0.45, "speed": 9.0, "spread": 24.0, "size": 0.05, "stretch": 5.0, "tint": color, "box": Vector3(radius * 0.6, 0.1, radius * 0.6)})
 		dust(parent, at, Color(0.66, 0.62, 0.55), radius * 0.8, 8)
 		return
+	if kind == "bough":     # roots as thick as a man, out of the Leafmother's hill
+		_boughs(parent, at, radius)
+		return
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.global_position = at
@@ -277,6 +280,79 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		tw.tween_property(mi, "position:y", -h * 1.1, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dust(parent, at, Color(0.66, 0.6, 0.52).lerp(color, 0.2), radius * 0.6, 10)
 	holder.get_tree().create_timer(1.2, false).timeout.connect(holder.queue_free)
+
+
+const MotherBody := preload("res://scripts/bosses/colossus/mother_body.gd")
+
+static func _boughs(parent: Node3D, at: Vector3, radius: float) -> void:
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.global_position = at
+	for i in 4:
+		var mi := MeshInstance3D.new()
+		mi.mesh = MotherBody.bough(randi() % 3)
+		mi.material_override = MotherBody.bough_bark()
+		var ang := TAU * i / 4.0 + randf() * 0.8
+		var r := radius * (0.1 if i == 0 else randf_range(0.35, 0.7))
+		var h := radius * (1.35 if i == 0 else randf_range(0.65, 1.0))
+		mi.rotation = Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2))
+		mi.scale = Vector3(h, h, h)
+		mi.position = Vector3(cos(ang) * r, -h * 1.15, sin(ang) * r)
+		holder.add_child(mi)
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "position:y", -0.05, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.75 + randf() * 0.2)
+		tw.tween_property(mi, "position:y", -h * 1.2, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	dust(parent, at, Color(0.34, 0.27, 0.19), radius * 0.7, 12)
+	holder.get_tree().create_timer(1.8, false).timeout.connect(holder.queue_free)
+
+
+## A column of earth thrown up by something huge: wide overlapping puffs, so it reads as one cloud, and clods in it.
+static func plume(parent: Node3D, at: Vector3, color: Color, wide: float, high: float, share := 1.0) -> void:
+	if parent == null:
+		return
+	if wide < 3.0:
+		share *= 0.5
+	for q: Array in [[20, 0.35, 1.0, 0.75, 24.0], [26, 0.9, 0.45, 1.0, 62.0]]:      # the column, and the skirt round it
+		var p := _burst(parent, at + Vector3(0, wide * 0.15, 0), {"amount": int(float(q[0]) * share), "life": 1.7, "explosive": 0.97, "mesh": _soft_mesh(), "mat": puff_mat(color, 0.42),
+			"radius": wide * float(q[1]), "vel": Vector2(high * 0.25, high) * float(q[2]), "spread": q[4], "gravity": Vector3(0, -5.0, 0), "damping": Vector2(1.5, 3.5),
+			"scale": Vector2(wide * 0.55, wide * 1.05) * float(q[3])})
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.45))
+		grow.add_point(Vector2(0.25, 0.9))
+		grow.add_point(Vector2(1, 1.3))
+		grow.max_value = 1.3
+		p.scale_amount_curve = grow
+	_burst(parent, at, {"amount": int(64 * share), "life": 1.5, "mesh": SpellArt.missile_mesh("shard"), "mat": splinter_mat(Color(0.40, 0.30, 0.20)), "vel": Vector2(high * 0.6, high * 1.5),
+		"spread": 38.0, "radius": wide * 0.5, "gravity": Vector3(0, -15.0, 0), "scale": Vector2(0.2, 0.9), "spin": 300.0})
+
+
+## The ground breaks where something huge comes down: slabs of it tip up round the blow, stay a while and sink back.
+static func heave(parent: Node3D, at: Vector3, radius: float, tint: Color, stay := 2.2) -> void:
+	if parent == null:
+		return
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.global_position = at
+	var mat := _mat("heave " + tint.to_html(false), func() -> Material:
+		var m := MotherBody._bark(tint, 0.0, 0.0, 0.0, 2.2)
+		return m)
+	var n := clampi(int(radius * 3.6), 6, 26)
+	for i in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = MotherBody.slab(i % 4)
+		mi.material_override = mat
+		var ang := TAU * i / n + randf_range(-0.15, 0.15)
+		var big := radius * randf_range(0.10, 0.20) * (1.0 if i % 3 else 2.1)
+		mi.basis = Basis(Vector3.UP, -ang - PI * 0.5) * Basis(Vector3.RIGHT, randf_range(0.35, 0.85)) * Basis(Vector3.BACK, randf_range(-0.35, 0.35)) * Basis.from_scale(Vector3(big * randf_range(0.8, 1.3), big * 0.7, big))
+		var r := radius * randf_range(0.55, 1.05)
+		mi.position = Vector3(cos(ang) * r, -big, sin(ang) * r)
+		holder.add_child(mi)
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "position:y", -big * 0.12, 0.09 + 0.05 * randf()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(stay + randf() * 0.5)
+		tw.tween_property(mi, "position:y", -big * 1.3, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	holder.get_tree().create_timer(stay + 1.8, false).timeout.connect(holder.queue_free)
 
 
 ## Hollow quills knocking together, faster and faster: the warning before they fly.

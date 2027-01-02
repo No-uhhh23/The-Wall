@@ -150,6 +150,10 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 		if a.get("unblockable", false):
 			e.mark = _peril_mark(mob, cs)
 		return e   # nothing lands where it stands: the follow-up is telegraphed
+	if kind in ["palm", "fists", "sweep", "cry"]:               # a giant's hands bring their own mark (scripts/bosses/colossus/)
+		if a.get("unblockable", false):
+			CombatSounds.play("perilous", mob.global_position + Vector3(0, 6.0, 0))
+		return e
 	var col := _kind_color(a)
 	var line := _line_of(a)
 	var parent := mob.get_parent() as Node3D

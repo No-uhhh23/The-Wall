@@ -9,7 +9,7 @@ extends RefCounted
 
 const Swings := preload("res://scripts/characters/anim/swings.gd")
 const STONY := ["sentinel", "gargant", "golem", "tortoise", "crab", "mantis"]
-const WOODEN := ["treant", "thornkin", "rootwarden"]
+const WOODEN := ["treant", "thornkin", "rootwarden", "leafmother"]
 const COLORS := {
 	"stone": Color(0.5, 0.47, 0.43), "ice": Color(0.62, 0.87, 1.0), "crystal": Color(0.72, 0.62, 1.0),
 	"wood": Color(0.34, 0.22, 0.12), "bone": Color(0.78, 0.74, 0.63), "plate": Color(1.0, 0.72, 0.34), "spirit": Color(0.7, 0.9, 1.0),
