@@ -92,8 +92,15 @@ class Steed(Beast):
     def bell(s, at, r, bones, col=BRASS):
         at = A(at); s.tube([tuple(at) + (r * .35,), tuple(at - [0, r * .35, 0]) + (r * .75,), tuple(at - [0, r * 1.3, 0]) + (r * .85,), tuple(at - [0, r * 1.9, 0]) + (r * 1.15,)], bones, dark(col, .15), light(col, .05), METAL, sides=10, n=8); s.ball(at - [0, r * 2.05, 0], r * .32, bones, dark(col, .5), METAL, seg=6, rings=4)
 
-    def lock(s, rows, bones, col, tip, sides=5, n=10, up=(1, 0, 0), flat=.8, soft=None):
-        """A lock of mane or tail."""
+    def lock(s, rows, bones, col, tip, sides=5, n=10, up=(1, 0, 0), flat=.8, soft=None, split=True):
+        """A lock of mane or tail: two thin ones, drifting apart to their points."""
+        w_ = max(q[3] for q in rows)
+        if split and w_ > .009:
+            n_ = max(5, int(n * .75)); b0 = A(rows[0][:3])
+            for _ in range(2):
+                o, fan, ln_ = s.rng.normal(size=3) * w_ * .55, s.rng.normal(size=3) * w_ * .9, s.rng.uniform(.80, 1.10)
+                s.lock([tuple(b0 + (A(q[:3]) - b0) * ln_ + o * min(k, 1) + fan * (k / (len(rows) - 1)) ** 1.5) + (q[3] * .62,) for k, q in enumerate(rows)], bones, A(col) * s.rng.uniform(.86, 1.1), tip, sides, n_, up, flat, soft, False)
+            return
         s.tube(rows, bones, np.clip(col, 0, 1), np.clip(tip, 0, 1), FUR, sides=sides, n=n, up=up, flat=flat, surf="hair", open_=.95)
         if soft is not None: q = s.solid["hair"][-1]; q["N"] = q["N"] * .45 + A(soft) * .55; q["N"] /= np.linalg.norm(q["N"], axis=1)[:, None] + 1e-9
 
@@ -541,7 +548,7 @@ def destrier():
         g, cc = [], []; y0 = 1.30 - row * .105
         for t in np.linspace(0, 1, 6):
             y = y0 - t * .135; i = np.clip((ya - y) / (ya - yb) * 15, 0, 14.99); q = []
-            for a in np.linspace(-1.02 + row * .10, 1.02 - row * .10, 33): j = np.clip((a + 1.75) / 3.5 * 56, 0, 55.99); d = float(nd.map_coordinates(RR, [[i], [j]], order=1)[0]) + (.044 - .014 * t + .012 * (t > .85)) * k; q.append(V3(np.sin(a) * d, y - .055 * np.cos(a) ** 3, at0 + np.cos(a) * d)); cc.append(BRASS * .85 if t > .85 or abs(abs(a) - 1.02 + row * .10) < .04 else iron * (1.05 + .1 * t))
+            for a in np.linspace(-1.02 + row * .10, 1.02 - row * .10, 33): j = np.clip((a + 1.75) / 3.5 * 56, 0, 55.99); d = float(nd.map_coordinates(RR, [[i], [j]], order=1)[0]) + (.044 - .014 * t + .012 * (t > .85)) * k; q.append(V3(np.sin(a) * d, y - .055 * np.cos(a) ** 3, at0 + np.cos(a) * d)); cc.append(BRASS * .6 if t > .85 or abs(abs(a) - 1.02 + row * .10) < .04 else iron * (.34 + .16 * t))
             g.append(q)
         s.lined(g, A(cc).reshape(6, 33, 3), dark(iron, .6), kind=METAL)
         for a in (-.80, -.4, .4, .8): j = (a + 1.75) / 3.5 * 56; i = (ya - y0 + .02) / (ya - yb) * 15; d = float(nd.map_coordinates(RR, [[max(i, 0)], [j]], order=1)[0]) + .050 * k; s.ball((np.sin(a) * d, y0 - .022 - .055 * np.cos(a) ** 3, at0 + np.cos(a) * d), .0095, "body", BRASS, METAL, seg=7, rings=4)
@@ -550,7 +557,7 @@ def destrier():
     H = s.H; P = s.P[s.isin("head")]; G, C = [], []; ts = np.linspace(.085, .44, 15)                                 # the chanfron: beaten plate down the face
     for i, t in enumerate(ts):
         w = np.interp(t, [.085, .15, .22, .32, .44], [.052, .070, .050, .042, .030]); gr = []
-        for u in np.linspace(-1, 1, 15): x = u * w; m = (np.abs((P - H.P) @ H.fd / H.k - t) < .015) & (np.abs(P[:, 0] / H.k - x) < .012); h = ((P[m] - H.P) @ H.up / H.k).max() if m.any() else .05; gr.append(A(H(t, h + .011 + .010 * (1 - abs(u)) ** 1.5, x))); C.append(BRASS * .85 if abs(u) > .9 or i in (0, 14) else iron * (1.1 if abs(u) < .1 else .95))
+        for u in np.linspace(-1, 1, 15): x = u * w; m = (np.abs((P - H.P) @ H.fd / H.k - t) < .015) & (np.abs(P[:, 0] / H.k - x) < .012); h = ((P[m] - H.P) @ H.up / H.k).max() if m.any() else .05; gr.append(A(H(t, h + .011 + .010 * (1 - abs(u)) ** 1.5, x))); C.append(BRASS * .85 if abs(u) > .9 or i in (0, 14) else iron * (.52 if abs(u) < .1 else .40))
         G.append(gr)
     G = nd.gaussian_filter(A(G), (1, 1, 0), mode="nearest"); s.shell(G, "head", iron, METAL, C=np.clip(A(C), 0, 1), thick=.006); s.spike(A(H(.125, .100)), H.up + H.fd * .55, .018, .095, "head", iron, light(iron, .3), sides=8, kind=METAL)
     e = s.bridle(V3(.10, .06, .045), w=.015); s.reins(V3(.105, .065, .05), e, w=.013, sag=.05); s.finish(sys.argv[1] + "/destrier.bin", 22000, 0.); return s
@@ -647,6 +654,9 @@ def ram():
     s.finish(sys.argv[1] + "/ram.bin", 20000, 0.); return s
 
 
+q0_w = lambda rows: max(q[3] for q in rows)
+
+
 def swiftfang():
     """An outrider's wolf, built like the wind it runs with: silver as cloud, charcoal streaks blown back along its flanks,
     a mane that never lies down, and long feathers at its heels. The red scarf it was given as a pup."""
@@ -667,7 +677,10 @@ def swiftfang():
         b_ = str(bones); j = r.integers(4) if "neck" in b_ else r.integers(3); q0 = A(rows[0][:3])
         rows = [tuple(q[:3]) + (q[3] * (1.55 if "tail" in b_ else .92),) for q in rows]
         if "neck" in b_ and q0[1] > 1.36 - .0: rows = [rows[0]] + [tuple(A(q[:3]) + V3(0, .035, -.05) * k) + (q[3],) for k, q in enumerate(rows[1:], 1)]
-        s.lock(rows, bones, ruffc[j], silver if "tail3" in b_ else tips[j], sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"))
+        for _ in range(2 if "tail" in b_ or "neck" in b_ else 1):                         # thin locks where one broad one would lie like a feather
+            o = r.normal(size=3) * q0_w(rows) * .9; fan = r.normal(size=3) * q0_w(rows) * 1.6; ln_ = r.uniform(.72, 1.15); b0 = A(rows[0][:3])
+            thin = [tuple(b0 + (A(q[:3]) - b0) * ln_ + o + fan * (k / (len(rows) - 1)) ** 1.5) + (q[3] * .50,) for k, q in enumerate(rows)]; j = r.integers(4) if "neck" in b_ else r.integers(3)
+            s.lock(thin, bones, ruffc[j], silver if "tail3" in b_ else mix(tips[j], ruffc[j], .35), sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"), split=False)
     back = lambda p, n: (0, -.12, -1)                                       # everything on it lies the way the wind went
     s.tufts(330, lambda P, N, b: s.isin("body") * ss(-.5, .4, s.lat), .080, .011, None, None, lift=.16, flow=back)
     s.tufts(320, lambda P, N, b: s.leg_ * ss(.2, -.5, N[:, 2]) * ss(s.HL[2][1] * .5, s.HL[2][1] * .9, s.y), .11, .012, None, None, lift=.16, flow=lambda p, n: (0, -1, -.55))
@@ -750,7 +763,7 @@ def cragback():
     e = s.bridle(V3(.14, .085, .05), nose=.235, brow=-.03, bit=(.30, -.056, .092), w=.013, cheek=False); s.reins(V3(.15, .09, .055), e, w=.011, sag=.02); s.plan["sprawl"] = True; s.finish(sys.argv[1] + "/cragback.bin", 20000, 0.); return s
 
 
-EYES = {"pony": (V3(.50, .27, .09), "bar"), "courser": (V3(.66, .50, .14), "bar"), "destrier": (V3(.70, .27, .06), "bar"), "starfire": (V3(.62, .76, .90), "bar"),
+EYES = {"pony": (V3(.50, .27, .09), "bar"), "courser": (V3(.66, .50, .14), "bar"), "destrier": (V3(.70, .27, .06), "bar"), "starfire": (V3(.26, .40, .62), "bar"),
         "ram": (V3(.68, .47, .13), "bar"), "swiftfang": (V3(.72, .50, .12), "round"), "cragback": (V3(.76, .52, .08), "slit")}
 RECIPES = {"pony": pony, "courser": courser, "destrier": destrier, "starfire": starfire, "ram": ram, "swiftfang": swiftfang, "cragback": cragback}
 

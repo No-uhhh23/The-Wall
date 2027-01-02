@@ -298,6 +298,7 @@ class Beast(Animal):
         for j in range(3): np.add.at(area, I[:, j], a_)
         w = w * area
         if w.sum() <= 0: return
+        if s.rich and kind == FUR: n, r = int(n * 1.8), r * .62
         pick = s.rng.choice(len(w), size=min(n, int((w > 0).sum())), replace=False, p=w / w.sum()); keys = list(s.pivots)
         for i in pick:
             p, nn = s.P[i], s.N[i]; fl = A(flow(p, nn)) if flow else (V3(0, -1, -.1) if s.lim[i] > .5 else V3(0, -.35, -1))

@@ -130,7 +130,7 @@ func _ready() -> void:
 	_back.spot_range = 30.0
 	_back.spot_angle = 50.0
 	_back.spot_attenuation = 0.4
-	_back.light_energy = 5.0
+	_back.light_energy = 3.6
 	add_child(_back)
 	_fill = OmniLight3D.new()
 	_fill.omni_range = 16.0
@@ -445,7 +445,7 @@ func _dress(n: Node) -> void:
 			own.set_shader_parameter("half_tone", 0.10)
 			own.set_shader_parameter("band_jitter", 0.03)
 			own.set_shader_parameter("specular_strength", 1.15)
-			own.set_shader_parameter("rim_strength", 0.30)
+			own.set_shader_parameter("rim_strength", 0.16)
 			own.set_shader_parameter("rim_sun_bias", 1.0)
 			own.set_shader_parameter("relief", 1.25)
 			if _to.has("deep") and mi.name in ["Mesh", "Skin"]:      # a black animal stays black under this much light

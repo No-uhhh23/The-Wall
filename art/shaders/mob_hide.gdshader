@@ -172,7 +172,7 @@ vec3 horn(vec2 q) {
 
 vec3 metal(vec3 p, vec3 n) {
 	float cloud = sn_triplanar(p * 12.0, n);
-	float pit = smoothstep(0.62, 0.78, sn_noise(p.xy * 44.0 + p.z * 27.0));
+	float pit = smoothstep(0.66, 0.80, sn_noise(p.xy * 30.0 + p.z * 19.0)) * 0.55;
 	float scratch = smoothstep(0.80, 0.92, sn_noise(vec2(p.x * 95.0 + p.z * 70.0, p.y * 9.0)));
 	return vec3(0.6 + cloud * 0.2 - pit * 0.4, 0.72 + 0.45 * cloud - 0.35 * pit + 0.25 * scratch, 1.0 - pit);
 }

@@ -55,7 +55,12 @@ void fragment() {
 		float ends = mix(1.04, 0.42, pow(out_, 1.4)) * mix(0.66 + 0.40 * one, 0.97, far);
 		float t = down / ends;
 		float gap = mix(0.14, 0.86, smoothstep(0.02, 0.95, t)) * (1.0 - far);
+		// The lock itself comes to a point, its edge ragged by a hair here and there.
+		float t_ = down * down;
+		float lim = sqrt(max(1.0 - t_ * mix(0.80, 1.20, fract(id * 0.37)), 0.0)) * 0.94 + (one - 0.55) * 0.34 * smoothstep(0.0, 0.3, down) * (1.0 - t_);
+		float rim = (min(lim, 0.97) - out_) / clamp(fwidth(across) * 4.0, 0.02, 0.5) + 0.5;
 		whole = min((body - gap) / clamp(wide * 2.6, 0.05, 1.0) + 0.5, (1.0 - t) / clamp(fwidth(UV.x) / ends, 0.01, 0.12));
+		whole = min(whole, rim);
 	}
 	ALPHA = clamp(whole, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.3;
