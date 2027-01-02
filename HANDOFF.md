@@ -123,6 +123,9 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - **The desktop icon plays on Godot's engine for finished games** (Noah's yes, Jan 1; on the PC town 76 -> 81 fps, beyond 81 -> 90). `tools/windows/desktop-icon/Play The Wall.bat` still uses the editor engine to get a
   new version ready, then starts `TheWallFast.exe` from inside the game folder: that engine takes no `--path`, `--script` or `--import`. An empty file `old engine.txt` beside the bat goes back. It keeps printed lines
   back unless `run/flush_stdout_on_print` is on (project.godot; without it godot.log stays empty). Tests on it: `/mnt/project-files/perf/release_engine/README.md`.
+- **A node kept outside the scene must be freed when the game closes**, or it outlives the renderer: the engine for finished games then crashes on every close (the editor engine usually gets away with it).
+  `VrmBody` keeps the people read from files that way; `VrmBody.let_go()`, called as Journey leaves the tree, frees them. To look for more: `godot --headless --verbose`, quit, and search for "Leaked instance" of
+  a MeshInstance3D or MultiMeshInstance3D. Still open: closing while scenery is being built leaves what the parked builder held (rare, the save is written before).
 - **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
   VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
   (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
