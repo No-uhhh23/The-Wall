@@ -13,7 +13,6 @@ const FONT := "res://scenes/ui/fonts/Cinzel-Bold.ttf"
 const LOOKS := {
 	"stone": {"depth": 0.07, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.1, 0.085, 0.075), "inlay": Color(0.95, 0.72, 0.36), "amount": 0.93, "glow": 0.55},
 	"slab": {"depth": 0.035, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.36, 0.34, 0.31), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
-	"slab_old": {"depth": 0.05, "floor": Color(0.13, 0.115, 0.10), "wall": Color(0.22, 0.20, 0.175), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
 	# signs: cut deep with sloping sides, and the bottom of every letter limed
 	# pale, whole and even (Noah: the wood is worn, the words never are)
 	"wood": {"depth": 0.023, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.27, 0.17, 0.1), "inlay": Color(0.97, 0.88, 0.66), "amount": 1.0, "glow": 0.8},
@@ -585,14 +584,14 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 
 
 ## A low standing stone with the words in both faces.
-static func stone(parent: Node, at: Vector3, yaw: float, text: String, old := false) -> Node3D:
+static func stone(parent: Node, at: Vector3, yaw: float, text: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "NameStone"
-	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.075 if old else 0.03), at)
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, 0.03), at)
 	parent.add_child(root)
 	var tm := TownMesh.new()
 	var shape := TownMesh.new()
-	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape, old)
+	(load("res://scripts/outpost/town/street_art.gd") as GDScript).name_boulder(tm, shape)
 	tm.commit(root, "Foot")
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(3.1, 1.9, 0.5)
@@ -600,8 +599,49 @@ static func stone(parent: Node, at: Vector3, yaw: float, text: String, old := fa
 	shape.commit(root, "Slab")
 	for side in 2:
 		var b := Basis(Vector3.UP, PI * side)
-		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.02, 1.1) if old else Vector2(2.45, 1.0), "slab_old" if old else "slab", 60.0)
+		cut(root, Transform3D(b, Vector3(0, 1.0, 0) + b * Vector3(0, 0, 0.192)), text, Vector2(2.45, 1.0), "slab", 60.0)
 	return root
+
+
+## An old name stone with its words really cut into it, made beforehand by tools/reach/name_stones.py (West's three).
+## It looks one way, as such a stone does: its back is rough rock.
+static func old_stone(parent: Node, at: Vector3, yaw: float, which: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "NameStone"
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, {"kindled": -0.085, "crowns": 0.07}.get(which, 0.045)) * Basis(Vector3.RIGHT, -0.05), at)
+	parent.add_child(root)
+	var mi := MeshInstance3D.new()
+	mi.name = "Slab"
+	mi.mesh = load("res://models/stones/%s.res" % which)
+	mi.material_override = _stone_look(which)
+	mi.visibility_range_end = 260.0
+	root.add_child(mi)
+	var tm := TownMesh.new()
+	(load("res://scripts/outpost/town/street_art.gd") as GDScript).stone_foot(tm, hash(which))
+	tm.commit(root, "Foot")
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = Vector3(2.5, 2.3, 0.4)
+	cs.shape = solid
+	cs.position = Vector3(0, 0.75, 0)
+	body.add_child(cs)
+	root.add_child(body)
+	return root
+
+
+static func _stone_look(which: String) -> ShaderMaterial:
+	var key := "stone:" + which
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://art/shaders/name_stone.gdshader")
+		m.set_shader_parameter("albedo_height", load(NatureMats.TERRAIN_ALB))
+		m.set_shader_parameter("normal_rough", load(NatureMats.TERRAIN_NRM))
+		m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+		m.set_shader_parameter("cuts", load("res://art/stones/%s.webp" % which))
+		m.set_shader_parameter("seed", float(hash(which) % 97))
+		_mats[key] = m
+	return _mats[key]
 
 
 ## Names a spot for the map and for whoever needs to find it again.
