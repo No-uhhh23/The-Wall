@@ -85,7 +85,8 @@ func _fight(id: StringName) -> void:
 	var used := 0
 	for n in range(1, marks.size() + 1):
 		if n > 1:
-			m.take_damage(m.max_health * (0.45 if marks.size() > 2 else 0.57), foe, {})
+			for blow in (1 if marks.size() > 2 else 2):      # one of half its life would be let through
+				m.take_damage(m.max_health * (0.45 if marks.size() > 2 else 0.35), foe, {})
 			ok(f.stage == n, "%s reaches stage %d (is %d)" % [id, n, f.stage])
 			ok(absf(m.health / m.max_health - float(marks[n - 1].at)) < 0.02, "%s stops at the mark (%.2f)" % [id, m.health / m.max_health])
 			var before := m.health
