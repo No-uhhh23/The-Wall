@@ -78,7 +78,7 @@ void fragment() {
 	c *= 0.84 + 0.32 * which;
 	c = mix(dry.rgb * vec3(1.16, 1.14, 1.10) * (0.72 + 0.50 * h), c, smoothstep(0.42, 1.0, COLOR.a + (h - 0.5) * 0.4));      // trodden into the headland
 	// where it runs out it has dried to the colour of the yard (town_ground.gdshader, dirt)
-	c = mix(vec3(0.274, 0.171, 0.084) * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(p * 0.28 + 21.0))) * (0.66 + 0.52 * h), c, smoothstep(0.34, 0.86, COLOR.a + (ragged - 0.5) * 0.5));
+	c = mix(vec3(0.290, 0.199, 0.116) * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(p * 0.28 + 21.0))) * (0.66 + 0.52 * h), c, smoothstep(0.45, 0.98, COLOR.a + (ragged - 0.5) * 0.4));
 	c = mix(c, c * vec3(1.10, 0.98, 0.84), smoothstep(0.45, 0.7, sn_noise(p * 0.7 + 9.0)));
 	if (near > 0.0) {
 		// stones the plough has turned up, and chopped stubble half buried

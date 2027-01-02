@@ -569,35 +569,62 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var beam := long * 0.52
 		var ph := rng.randf() * TAU
 		heart = Vector3(0, -0.15, 0)
+		var skin_noise := FastNoiseLite.new()
+		skin_noise.seed = rng.randi()
+		skin_noise.frequency = 1.0
+		var bent := rng.randf_range(0.10, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)      # round whatever stone it met
+		var heavy := rng.randf_range(-0.30, 0.30)      # broader toward one end
+		var nicks := []      # where a hoe or something with teeth has been at it
+		for k in 4:
+			nicks.append(Vector3(rng.randf_range(0.15, 0.85), rng.randf_range(0.15, 0.85), rng.randf_range(0.05, 0.10)))
 		var at_ := func(u: float, w: float) -> Vector3:      # u from side to side over the keel, w from stern to stem
 			var s := u * 2.0 - 1.0
 			var t := w * 2.0 - 1.0
-			var full := pow(maxf(1.0 - pow(absf(t), 2.4), 0.0), 0.7)
-			var strake := 0.07 * absf(sin(s * PI * 2.5)) * full
+			var full := pow(maxf(1.0 - pow(absf(t), 1.9), 0.0), 0.85) * (1.0 + heavy * t)
+			var strake := 0.045 * absf(sin(s * PI * 2.5)) * full
 			var keel := 0.24 * exp(-pow(s / 0.085, 2.0)) * (0.35 + 0.65 * full)
 			var x := signf(s) * pow(absf(s), 0.8) * beam * full * (1.0 + strake)
 			var y := high * ((1.0 - pow(absf(s), 2.1)) * full * 1.05 + keel + 0.42 * smoothstep(0.66, 1.0, absf(t)) * (1.0 - absf(s)))
-			return Vector3(x + 0.02 * sin(t * 4.0 + ph), y - 0.085, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
+			if not far:
+				var rough := skin_noise.get_noise_3d(s * 5.0, t * 9.0, ph) * 0.030 + skin_noise.get_noise_3d(s * 3.0, t * 26.0, ph) * 0.016 - 0.010 * pow(absf(sin(t * 15.0 + 2.5 * s * s + ph)), 9.0)      # growth rings
+				for q: Vector3 in nicks:
+					rough -= 0.030 * exp(-(pow(u - q.x, 2.0) * 0.5 + pow(w - q.y, 2.0)) / (q.z * q.z * 0.35))
+				x += signf(s) * rough * full * absf(s)
+				y += rough * full * (1.0 - absf(s) * 0.6)
+			return Vector3(x + 0.02 * sin(t * 4.0 + ph) + bent * long * t * t, y - 0.085 + 0.10 * high * t * bent * 4.0, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
 		var tone := func(u: float, w: float) -> Color:
 			var s := absf(u * 2.0 - 1.0)
 			var col := Color(0.44, 0.39, 0.39, 1.0).lerp(Color(0.74, 0.66, 0.54, 1.0), smoothstep(0.34, 0.0, s))
 			col = col.lerp(Color(0.25, 0.18, 0.13, 0.0), smoothstep(0.66, 0.96, s + 0.12 * sin(w * 31.0 + ph)))      # earth still on it
+			if not far:
+				var grit := skin_noise.get_noise_3d(u * 9.0, w * 14.0, 7.0)
+				col = col.lerp(Color(0.33, 0.24, 0.17, 0.0), 0.85 * smoothstep(0.02, 0.30, grit + 0.35 * s - 0.15))      # soil baked on
+				col = col.lerp(Color(0.60, 0.50, 0.42, 0.5), 0.5 * smoothstep(0.1, 0.4, skin_noise.get_noise_3d(u * 16.0, w * 5.0, 31.0)))
+				for q: Vector3 in nicks:
+					col = col.lerp(Color(0.80, 0.69, 0.49, 0.0), 0.85 * smoothstep(0.55, 0.9, exp(-(pow(u - q.x, 2.0) * 0.5 + pow(w - q.y, 2.0)) / (q.z * q.z * 0.35))))      # pale flesh
+				return shade(col, 0.80 + 0.22 * absf(sin((u * 2.0 - 1.0) * PI * 2.5 + 0.6 * sin(w * 9.0 + ph))) + 0.25 * grit)
 			return shade(col, 0.72 + 0.36 * absf(sin((u * 2.0 - 1.0) * PI * 2.5)))
-		skin(18 if not far else 6, 14 if not far else 5, at_, tone, 0.0, Vector3(0, -0.3, 0))
+		skin(20 if not far else 6, 20 if not far else 5, at_, tone, 0.0, Vector3(0, -0.3, 0))
+		for s: float in ([-1.0, 1.0] if bare and not far else []):      # a tail at either end, as a beet has, snapped off somewhere
+			var p: Vector3 = at_.call(0.5, 0.5 + 0.47 * s)
+			var l := rng.randf_range(0.06, 0.20)
+			cord([p - Vector3(0, 0.01, s * 0.03), p + Vector3(bent * 0.08, 0.02, s * l * 0.5), p + Vector3(bent * 0.25, -0.02 + rng.randfn(0, 0.03), s * l)], 0.026, 0.005, Color(0.52, 0.43, 0.35, 0.2), 6)
 		if bare:
 			for k in 5:
 				for s: float in [-1.0, 1.0]:
-					var p: Vector3 = at_.call(0.5 + s * 0.11, 0.2 + k * 0.15)
-					cord([p, p + Vector3(s * 0.05, 0.05 + rng.randf() * 0.05, 0)], 0.016, 0.012, Color(0.52, 0.45, 0.30, 0.3), 4)
+					if rng.randf() < 0.25:
+						continue
+					var p: Vector3 = at_.call(0.5 + s * 0.11, 0.2 + k * 0.15 + rng.randfn(0, 0.02))
+					cord([p - Vector3(0, 0.02, 0), p + Vector3(s * 0.03, 0.02, 0), p + Vector3(s * 0.05 + rng.randfn(0, 0.02), 0.03 + pow(rng.randf(), 2.0) * 0.13, rng.randfn(0, 0.03))], 0.022, 0.010, Color(0.52, 0.45, 0.30, 0.3), 4)
 			return
 		var pairs: int = ([5, 4, 6, 3][kind]) if not far else 3
 		for k in pairs:
 			var t := lerpf(-0.66, 0.66, (k + 0.5) / pairs)
 			var size := (0.46 + 0.16 * sin((t * 0.5 + 0.5) * PI)) * (high / 0.26) * rng.randf_range(0.85, 1.12)
 			for s: float in [-1.0, 1.0]:
-				if rng.randf() < 0.06:
+				if rng.randf() < 0.17:
 					continue
-				_rib(at_.call(0.5 + s * 0.11, t * 0.5 + 0.5), s, size * rng.randf_range(0.9, 1.1), t)
+				_rib(at_.call(0.5 + s * 0.11, clampf(t * 0.5 + 0.5 + rng.randfn(0, 0.03), 0.08, 0.92)), s, size * rng.randf_range(0.72, 1.18), t)
 
 	## Pulled and washed, its ribs cut short.
 	func keel(kind: int) -> void:
@@ -605,7 +632,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	## One of them: out from the keel, up, and in again at the tip, a row of small leaves along its back.
 	func _rib(at: Vector3, s: float, size: float, t: float) -> void:
-		var lean := Vector3(0, 0, t * 0.35 + rng.randfn(0, 0.07))
+		var lean := Vector3(0, 0, t * 0.35 + rng.randfn(0, 0.20))
 		var pts := []
 		var parts := 4 if far else 10
 		var own := rng.randf() * TAU
@@ -616,6 +643,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var skin_ := Color(0.50, 0.40, 0.40, 0.7)
 		if not far:      # out of the flesh of the root, thick where it leaves it
 			pts.push_front(at - Vector3(s * 0.035, 0.05, 0))
+			var first: Vector3 = ((pts[2] as Vector3) - at).normalized()
+			cord([at - first * 0.075, at + first * 0.012, at + first * 0.035], 0.050, 0.037, Color(0.42, 0.33, 0.27, 0.3), 7)      # the collar, and the scar of last year's beside it
+			if rng.randf() < 0.5:
+				cord([at + Vector3(0, -0.02, 0.07), at + Vector3(s * 0.02, 0.018, 0.075)], 0.030, 0.020, Color(0.62, 0.50, 0.36, 0.0), 6)
 			cord(pts, 0.034, 0.005, skin_, 7, 0.0, 0.55)
 			pts.pop_front()
 		else:

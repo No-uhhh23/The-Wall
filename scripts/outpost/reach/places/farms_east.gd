@@ -146,14 +146,14 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 	tm.aged = {}      # split this week: the wood is still pale
 	var long := 6 if fine else 2
 	var thin := r.randf_range(0.72, 1.0)      # the axe never runs true: one end is stouter
-	var bend := Vector3(0, r.randfn(0, 0.05), r.randfn(0, 0.06)) * rad * 2.0
+	var bend := Vector3(0, r.randfn(0, 0.02), r.randfn(0, 0.03)) * rad
 	var ph := r.randf() * TAU
 	var rows := []
 	for q in long + 1:
 		var t := float(q) / long
 		var fat := lerpf(1.0, thin, t)
 		var mid := Vector3(lerpf(-half, half, t), 0, 0) + bend * sin(t * PI)
-		var row := [mid + Vector3(0, -rad * (0.55 + 0.13 * sin(t * 7.0 + ph)) * fat, rad * 0.16 * sin(t * 5.0 + ph * 2.0))]
+		var row := [mid + Vector3(0, -rad * (0.55 + 0.05 * sin(t * 4.0 + ph)) * fat, rad * 0.06 * sin(t * 4.0 + ph * 2.0))]
 		for i in 6:
 			var a := (i / 5.0 - 0.5) * wide
 			var own := rad * fat * (1.0 + 0.07 * sin(i * 2.3 + ph) + 0.05 * sin(t * 9.0 + i * 1.7 + ph))
@@ -180,7 +180,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 			var a: Vector3 = (rows[q][0] as Vector3).lerp(rows[q + 1][0], x - q)
 			var b: Vector3 = (rows[q][side[0]] as Vector3).lerp(rows[q + 1][side[0]], x - q)
 			var torn := 0.55 * sin(v * 17.0 + 2.5 * sin(u * 2.2 + ph)) + 0.45 * sin(v * 31.0 + u * 2.0 + ph * 3.0)
-			return a.lerp(b, v) + away * rad * (0.10 * sin(u * 3.0 + ph) + 0.075 * torn) * sin(v * PI))
+			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.075 * torn) * sin(v * PI))
 	tm.aged = old
 	tm.pop()
 
@@ -193,7 +193,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var at := _at(h, k, c.x, c.y)
 	if k in [0, 3]:
 		tm.push_at(at, r.randf() * 360.0)
-		Kit.trunk(tm, Vector3(0, -0.12, 0), Vector3(0.015, 0.46, 0.01), 0.275, 0.235, "bark_felled", 4915 + k)
+		Kit.limb(tm, [Vector3(0, -0.12, 0), Vector3(0.005, 0.2, 0), Vector3(0.015, 0.455, 0.01)], 0.265, 0.235, "timber_old", 4915 + k, 16, 0.10, 0.06, 0.12, 0.03)
 		for q in 9:      # the axe has gone in here before
 			var a := r.randfn(0.4, 0.5)
 			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
@@ -201,11 +201,15 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			J.beam(tm, p - d, p + d, r.randf_range(0.006, 0.014), 0.008, "wood_dark", 4700 + q, {"arris": 0.001})
 		W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
 		var lain := []
-		for q in 40:      # split and left where it fell, none of it inside another
-			var a := r.randf() * TAU
-			var d := r.randf_range(0.48, 1.45)
+		for q in 7:      # most of it thrown on a heap to one side
+			var up_ := [0, 0, 0, 0, 1, 1, 2][q] as int
+			var along := (q - 1.5) * 0.25 if q < 4 else (q - 4.5) * 0.27 if q < 6 else 0.05
+			_billet(tm, Vector3(1.05 + r.randfn(0, 0.05), 0.04 + 0.135 * up_, along), r.randfn(0, 0.22), r.randfn(0, 0.06), r.randf_range(0.18, 0.26), r.randf_range(0.095, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
+		for q in 40:      # the rest left where it fell, none of it inside another
+			var a := r.randf_range(1.3, 5.2)
+			var d := 0.42 + 1.2 * pow(r.randf(), 1.3)
 			var free := Vector2(cos(a), sin(a)) * d
-			if lain.size() > 11 or lain.any(func(o: Vector2) -> bool: return o.distance_to(free) < 0.36):
+			if lain.size() > 4 or lain.any(func(o: Vector2) -> bool: return o.distance_to(free) < 0.36):
 				continue
 			lain.append(free)
 			var p := Vector3(cos(a) * d, 0.04, sin(a) * d)
@@ -241,9 +245,10 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		3:
 			W.bucket(tm, at, false)
 			W.basket(tm, at + Vector3(0.7, 0, -0.3), "cloth", r, 1.2)
-	for q in 9:      # stones and sticks the plough or a boot turned up
+	for q in 4:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
-		Kit.limb(tm, [p, p + Vector3(r.randfn(0, 0.2), 0.03, r.randfn(0, 0.2)), p + Vector3(r.randfn(0, 0.45), 0.01, r.randfn(0, 0.45))], 0.016, 0.008, "timber_old", 4950 + k * 10 + q, 5, 0.1)
+		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.35, 0.75)
+		Kit.limb(tm, [p, p + d * 0.5 + Vector3(d.z, 0.03, -d.x) * r.randfn(0, 0.12), p + d], 0.030, 0.014, "timber_old", 4950 + k * 10 + q, 6, 0.2)
 
 
 ## Where the turf stops and bare earth begins (the painted land says where): tussocks across the edge, small stones in the earth.
