@@ -1427,7 +1427,7 @@ const MOBS := {
 		"colors": {"skin": Color(0.19, 0.185, 0.235), "belly": Color(0.26, 0.25, 0.30), "detail": Color(0.26, 0.225, 0.29), "sheen": Color(0.16, 0.20, 0.34, 1.0),
 			"shell": Color(0.76, 0.745, 0.74), "eye": Color(0.72, 0.86, 1.0), "glow": Color(0.56, 0.74, 1.0)},
 		"shape": {"body": Vector3(0.33, 0.36, 0.66), "leg_len": 0.86, "leg_r": 0.125,
-			"neck": 0.24, "head": Vector3(0.20, 0.20, 0.27), "snout": 0.14, "tail": 0.95},
+			"neck": 0.24, "head": Vector3(0.20, 0.20, 0.27), "snout": 0.14, "tail": 0.95, "lies": 1.7},
 		"features": [],
 		"attacks": [
 			{"id": "ram", "anim": "gore", "damage": 40.0, "range": 13.0, "min_range": 5.0, "lunge": 11.0, "windup": 1.15, "strike": 0.34,
