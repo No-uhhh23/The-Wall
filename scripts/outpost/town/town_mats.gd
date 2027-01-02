@@ -555,6 +555,7 @@ static func get_mat(key: String) -> Material:
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://art/shaders/log_end.gdshader")
 		if key == "log_end_split":
+			lm.set_shader_parameter("bold", 1.0)
 			for e: Array in [["heart", Color(0.50, 0.35, 0.22)], ["sap", Color(0.69, 0.565, 0.40)], ["grey", Color(0.50, 0.455, 0.385)]]:
 				lm.set_shader_parameter(e[0], e[1])
 		m = lm

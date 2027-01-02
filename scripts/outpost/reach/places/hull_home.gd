@@ -70,6 +70,7 @@ static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: fl
 	tm.weather(false)
 	tm.pop()
 	_inside(room, seed_value)
+	Bits.handle(room)
 	room.pop()
 
 
@@ -314,7 +315,7 @@ static func _stern(tm: TownMesh, room: TownMesh, seed_value: int, porch: bool) -
 	tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(1.3, 0.16, 1.1)), Transform3D(Basis(Vector3.BACK, atan2(FLOOR, 1.0)), Vector3(BACK - 0.44, FLOOR * 0.5 - 0.075, 0)), "stone")      # one walks up it without a stumble
 	for k in 3:      # the step: one broad stone, and two more where feet go
-		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [0.0, -0.06, -0.09][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "stone_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
+		Stones.block(tm, Vector3(BACK - [0.34, 0.95, 1.62][k], [0.0, -0.06, -0.09][k], [0.0, 0.14, -0.10][k]), Vector3([0.62, 0.56, 0.5][k], 0.22, [1.25, 0.8, 0.62][k]), "hearth_dark_cut", Vector3(r.randfn(0, 1.5), r.randfn(0, 8), 0), 5, 0.12)
 
 
 ## Half of her boat, keel up, on two oars before the door; on her own keel the stump of a mast and a rag that tells the wind.
@@ -479,10 +480,13 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 	for s: float in [-1.0, 1.0]:
 		for q in 11:
 			var mat: String = ["timber_old", "wood_dark", "timber_old", "wood"][r.randi() % 4]
-			var deep := 0.045 + r.randf() * 0.012
-			J.sheet(tm, 22, 2, mat, Vector3(0, -0.5, -s), Vector2(8.8, 0.3), func(u: float, v: float) -> Vector3:
-				var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, u))
-				return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s))
+			var cuts := [0.0, 0.25 + 0.09 * (q % 3) + r.randfn(0, 0.02), 0.62 + 0.07 * ((q + 1) % 3) + r.randfn(0, 0.02), 1.0]      # no plank was ever as long as she is
+			for k in 3:
+				var deep := 0.045 + r.randf() * 0.012
+				var own := mat if r.randf() < 0.6 else ["timber_old", "wood_dark", "wood"][r.randi() % 3] as String
+				J.sheet(tm, 9, 2, own, Vector3(0, -0.5, -s), Vector2(8.8 * (cuts[k + 1] - cuts[k]), 0.3), func(u: float, v: float) -> Vector3:
+					var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, lerpf(cuts[k] + 0.0006, cuts[k + 1] - 0.0006, u)))
+					return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s), false, Vector2(TownMesh.SOLID_WOOD + 64.0 * r.randi_range(1, 50), r.randf() * 20.0))
 		J.sheet(tm, 30, 9, "ancient_dark", Vector3(0, -0.5, -s), Vector2(8.8, 3.0), func(u: float, v: float) -> Vector3:      # tar between her two skins: no daylight at the seams
 			var p := _hull(clampf(v * 1.02 - 0.01, 0.0, 1.0), lerpf(-1.0, 1.0, u))
 			return Vector3(p.x, p.y - 0.022, maxf(p.z - 0.022, 0.0) * s), true)
@@ -579,7 +583,24 @@ static func _bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> voi
 			return Vector3(x0 - 0.10 + 0.040 * sin(u * 30.0) * (0.5 + 0.5 * v), lerpf(2.22, 0.50, v), z * s), "b", 31.0)
 		tm.tube([Vector3(x0 - 0.15, 1.27, s * (w + 0.02)), Vector3(x0 - 0.17, 1.24, s * (w - 0.13)), Vector3(x0 - 0.10, 1.27, s * (w - 0.26))], [0.012, 0.012, 0.012], "rope", 5)
 	Kit.rope(tm, Vector3(x0 - 0.10, 2.25, -1.62), Vector3(x0 - 0.10, 2.25, 1.62), 0.03, 0.010, "rope", 8)
-	# a shelf in the stem with what is dear
+	# where her planks run together they shut her off with boards: behind them is only the dark of her stem
+	var foot := 0.80
+	while foot < under(3.97, 0.0) - 0.06:
+		var high_ := r.randf_range(0.15, 0.21)
+		var z := 0.0
+		while z < WIDE and under(3.97, z) > foot + high_ * 0.45 and under(3.97, z) > 0.9:
+			z += 0.02
+		z = minf(z + 0.03, float(side.call(3.97)) + 0.42)
+		var cut := r.randf_range(-0.5, 0.5) * z
+		for e: Array in ([[-z, cut - 0.003], [cut + 0.003, z]] if z > 0.5 else [[-z, z]]):
+			var skew := r.randfn(0, 0.004)
+			J.beam(tm, Vector3(3.97, foot + high_ * 0.5 - skew, e[0]), Vector3(3.97, foot + high_ * 0.5 + skew, e[1]), high_ - 0.006, 0.026, ["wood", "timber_old", "wood", "wood_dark"][r.randi() % 4], seed_value + 600 + int(foot * 50.0) + int(float(e[0]) * 7.0), {"arris": 0.006, "up": Vector3.RIGHT})
+			for at: float in [e[0] + 0.07, e[1] - 0.04]:
+				if absf(at) < z - 0.03:
+					for dy: float in [-0.04, 0.045]:
+						tm.blob(Vector3(3.955, foot + high_ * 0.5 + dy, at), Vector3(0.004, 0.007, 0.007), "iron", 6, 4)
+		foot += high_
+	# a shelf against them with what is dear
 	J.beam(tm, Vector3(3.86, 1.30, -0.62), Vector3(3.86, 1.30, 0.62), 0.20, 0.03, "wood", seed_value + 530, {"arris": 0.007, "up": Vector3.UP})
 	for s: float in [-0.52, 0.52]:      # slung from her last frame
 		Kit.rope(tm, Vector3(3.80, 1.28, s), Vector3(3.74, 1.86, s * 0.90), 0.0, 0.009, "rope", 3)

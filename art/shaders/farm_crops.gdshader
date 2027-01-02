@@ -66,7 +66,7 @@ void vertex() {
 void fragment() {
 	vec3 c = v_col;
 	float blot = sn_noise(v_at.xy * 7.0 + v_at.z * 5.0) * 0.6 + sn_noise(v_at.zy * 19.0 + v_at.x * 11.0) * 0.4;
-	float fine = sn_noise(v_at.xz * 61.0 + v_at.y * 47.0);
+	float fine = sheer > 0.5 ? 0.5 : sn_noise(v_at.xz * 61.0 + v_at.y * 47.0);
 	c *= mix(1.0, 0.62 + 0.76 * blot, mottle) * (0.93 + 0.14 * fine);
 	c = mix(c, c * vec3(1.16, 0.92, 0.66), smoothstep(0.62, 0.8, blot) * mottle * 0.8);      // sun-scald
 	if (veins > 0.0) {
@@ -81,8 +81,8 @@ void fragment() {
 		float fan = s * 5.5 + 0.5 * sin(v_out.x * 9.0 + s * 3.0);
 		float vein = abs(fract(fan) - 0.5) * 2.0;
 		c *= 1.0 - 0.26 * smoothstep(0.66, 0.97, vein) * near;
-		c *= 1.0 - 0.34 * smoothstep(0.13, 0.03, abs(s)) * near;
-		float thread = sn_noise(vec2(s * 34.0 + v_at.x * 3.0, v_out.x * 14.0));
+		c *= 1.0 + near * (0.30 * smoothstep(0.075, 0.03, abs(s)) - 0.42 * smoothstep(0.05, 0.0, abs(s - 0.10)));      // the rib stands up: lit along its back, dark beside it
+		float thread = sn_noise(vec2(s * 21.0 + 1.5 * sin(v_out.x * 5.0), v_out.x * 2.2));
 		c *= 0.86 + 0.28 * mix(0.5, thread, near);
 		float thin = smoothstep(0.60, 0.78, sn_noise(vec2(s * 2.4 + fract(v_at.x) * 9.0, v_out.x * 11.0) + 5.0));
 		c = mix(c, c * vec3(1.45, 1.22, 0.98), thin * 0.6);

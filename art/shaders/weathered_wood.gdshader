@@ -93,7 +93,7 @@ void fragment() {
 	// knots, splits
 	float eye = has * (1.0 - smoothstep(kr * 0.55, kr, kd + (r2 - 0.5) * 0.008));
 	c = mix(c, black * 1.5 + 0.10 * core * fract(kd * 330.0), eye * 0.85 * near);
-	c = mix(c, black, split * 0.92);
+	c = mix(c, black, split * mix(0.35, 0.92, smoothstep(0.25, 0.6, age)));      // (indoors it has never been wet and dried again: hair cracks)
 
 	v_paint = spot;
 	ALBEDO = clamp(c, 0.0, 1.0);

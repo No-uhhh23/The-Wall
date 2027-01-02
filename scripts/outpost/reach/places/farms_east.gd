@@ -154,9 +154,9 @@ static func finish(root: Node3D, k: int) -> void:
 # ---------------------------------------------------------------- what they share
 
 ## A split log: two faces torn along the grain, the third still in its bark.
-static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator, fine := true) -> void:
+static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator, fine := true, half_round := false) -> void:
 	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)) * Basis(Vector3.RIGHT, roll), at + Vector3(0, rad * 0.35, 0)))
-	var wide := r.randf_range(1.8, 2.9)      # a half or a third of the log
+	var wide := 2.95 if half_round else r.randf_range(1.8, 2.9)      # a half or a third of the log
 	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
 	var old := tm.aged
 	tm.aged = {}      # split this week: the wood is still pale
@@ -165,7 +165,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 	var bend := Vector3(0, r.randfn(0, 0.02), r.randfn(0, 0.03)) * rad
 	var ph := r.randf() * TAU
 	var rows := []
-	var slant := [Vector2(r.randfn(0, 0.28), r.randfn(0, 0.28)), Vector2(r.randfn(0, 0.28), r.randfn(0, 0.28))]      # no saw cut is square
+	var slant := [Vector2(r.randf_range(-0.16, 0.16), r.randf_range(-0.16, 0.16)), Vector2(r.randf_range(-0.16, 0.16), r.randf_range(-0.16, 0.16))]      # no saw cut is square
 	for q in long + 1:
 		var t := float(q) / long
 		var fat := lerpf(1.0, thin, t)
@@ -276,12 +276,12 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
 			var d := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.03, 0.07)
 			J.beam(tm, p - d, p + d, r.randf_range(0.006, 0.014), 0.008, "wood_dark", 4700 + q, {"arris": 0.001})
-		W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
+		W.axe(tm, Vector3(-0.66, 0.772, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
 		var lain := []
 		for q in 7:      # most of it thrown on a heap to one side
 			var up_ := [0, 0, 0, 0, 1, 1, 2][q] as int
-			var along := (q - 1.5) * 0.25 if q < 4 else (q - 4.5) * 0.27 if q < 6 else 0.05
-			_billet(tm, Vector3(1.05 + r.randfn(0, 0.05), 0.04 + 0.135 * up_, along), r.randfn(0, 0.22), r.randfn(0, 0.06), r.randf_range(0.18, 0.26), r.randf_range(0.095, 0.13), [0.0, 0.0, PI][r.randi() % 3] + r.randfn(0, 0.12), r)
+			var along := (q - 1.5) * 0.205 if q < 4 else (q - 4.5) * 0.215 if q < 6 else 0.02
+			_billet(tm, Vector3(1.05 + r.randfn(0, 0.05), 0.012 + 0.100 * up_, along), r.randfn(0, 0.10), r.randfn(0, 0.015), r.randf_range(0.19, 0.26), r.randf_range(0.108, 0.116), r.randfn(0, 0.04), r, true, true)
 		for q in 40:      # the rest left where it fell, none of it inside another
 			var a := r.randf_range(1.3, 5.2)
 			var d := 0.42 + 1.2 * pow(r.randf(), 1.3)

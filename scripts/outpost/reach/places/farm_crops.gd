@@ -599,7 +599,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		var side := Vector3(-out.z, 0, out.x)
 		skin(2, 2 if far else 4, func(u: float, w: float) -> Vector3:
 			var s := u * 2.0 - 1.0
-			return at + side * s * wide * (0.35 + 0.8 * sin(PI * (0.12 + 0.72 * w))) * (1.0 - 0.3 * w) + out * (0.035 * (1.0 - absf(s)) + 0.03 * sin(w * 5.0 + a)) - Vector3(0, w * long * (1.0 + w * w * float(cut[clampi(roundi(s) + 1, 0, 2)])), 0),
+			return at + side * s * wide * (0.35 + 0.8 * sin(PI * (0.12 + 0.72 * w))) * lerpf(0.05, 1.0, minf(w * 2.2, 1.0)) * (1.0 - 0.3 * w) + out * (0.035 * (1.0 - absf(s)) + 0.03 * sin(w * 5.0 + a)) - Vector3(0, w * long * (1.0 + w * w * float(cut[clampi(roundi(s) + 1, 0, 2)])), 0),
 			func(u: float, w: float) -> Color: return shade(FLAG.lerp(HEM, 0.5 * (1.0 - absf(u * 2.0 - 1.0)) * (1.0 - w) + 0.28 * smoothstep(0.85, 1.0, w)), k0),
 			0.5, at - out * 0.4 - Vector3(0, long * 0.5, 0))
 

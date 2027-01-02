@@ -337,7 +337,7 @@ static func turned(tm: TownMesh, base: Vector3, profile: Array, sides: int, mat:
 
 ## Any smooth surface: at.call(u, v) with u and v from 0 to 1. The side seen is
 ## the one toward `face`. uv_size: how many metres of cloth it is.
-static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv_size: Vector2, at: Callable, both := false) -> void:
+static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv_size: Vector2, at: Callable, both := false, uv_at := Vector2.ZERO) -> void:
 	var p := []
 	for j in nv + 1:
 		for i in nu + 1:
@@ -374,7 +374,7 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 				var q := [j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i]
 				var uv := []
 				for e: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
-					uv.append(Vector2(e.x / nu, e.y / nv) * uv_size)
+					uv.append(uv_at + Vector2(e.x / nu, e.y / nv) * uv_size)
 				var ns := [norm[q[0]] * turn, norm[q[1]] * turn, norm[q[2]] * turn, norm[q[3]] * turn]
 				# in a sharp fold the smooth normals can point through the face: it keeps its own
 				var own: Vector3 = (p[q[2]] - p[q[0]]).cross(p[q[3]] - p[q[1]]).normalized() * turn
