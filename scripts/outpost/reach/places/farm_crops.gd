@@ -21,7 +21,7 @@ const LOOK := {
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.22, "translucency_color": Color(0.95, 0.66, 0.60), "supple": 2.2, "sheer": 1.0},
 	"keelroot": {"mottle": 0.6, "rough": 1.0, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
-	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}, "clod": {"mottle": 0.9, "supple": 0.0}}
+	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}, "clod": {"mottle": 0.9, "rough": 0.35, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
 
@@ -486,14 +486,14 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		for k: int in ([8, 6, 10][kind] if not far else 3):
 			var a := k * 2.4 + rng.randf()
 			var p := Vector3(cos(a), 0, sin(a)) * (0.11 * sqrt(float(k)) + rng.randf() * 0.07)
-			var s := (0.105 if k == 0 else rng.randf_range(0.022, 0.066)) * rng.randf_range(0.8, 1.2)
+			var s := (0.082 if k == 0 else rng.randf_range(0.022, 0.066)) * rng.randf_range(0.8, 1.2)
 			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.3), rng.randf() * TAU, rng.randfn(0, 0.3)))
 			var ph := rng.randf() * TAU
 			var tone := Color(0.36, 0.295, 0.235, 1.0).lerp(Color(0.47, 0.39, 0.31, 1.0), rng.randf())
 			skin(8 if not far else 4, 4 if not far else 2, func(u: float, w: float) -> Vector3:
 				var b := u * TAU
 				var h := w * PI * 0.5
-				var lump := 1.0 + 0.17 * sin(b * 2.0 + ph) + 0.13 * sin(b * 3.0 + ph * 2.0 + w * 4.0) + 0.09 * sin(b * 5.0 - ph + w * 7.0)
+				var lump := 1.0 + 0.20 * sin(b * 2.0 + ph) + 0.17 * absf(sin(b * 1.5 + ph * 2.0 + w * 3.0)) - 0.15 * absf(sin(b * 2.5 - ph + w * 5.0))
 				return p + turn * (Vector3(cos(b) * cos(h) * 1.25 * lump, (sin(h) - 0.22) * 0.72 * (1.0 + 0.12 * sin(b * 2.0 + ph * 3.0)), sin(b) * cos(h) * lump) * s),
 				func(u: float, w: float) -> Color: return shade(tone, 0.62 + 0.46 * w + 0.10 * sin(u * 31.0 + ph + w * 9.0)), 0.0, p - Vector3(0, s, 0))
 
