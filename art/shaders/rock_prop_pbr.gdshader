@@ -38,6 +38,12 @@ uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the gr
 const int CAP_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND,
 	L_FOREST, L_SNOW, L_MUD, L_SAND);
 
+// What the land's own shader makes of that photo on top of GROUND_TINT (measured beside it, tests/cover_shots.gd --lands):
+// without it the soil at a stone's foot was paler than the soil it lay on.
+const vec3 CAP_FIT[12] = vec3[12](vec3(1.0), vec3(0.87, 0.84, 0.80), vec3(0.87, 1.0, 1.14), vec3(1.20, 1.40, 1.75),
+	vec3(0.90, 0.87, 0.75), vec3(1.38, 1.34, 1.50), vec3(0.54, 0.57, 0.77), vec3(1.0),
+	vec3(1.0), vec3(1.0), vec3(1.0), vec3(1.0));
+
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
 varying vec3 v_origin;
@@ -78,7 +84,7 @@ void vertex() {
 	v_match = vec3(1.0);
 	if (ground_match > 0.0) {
 		// Average colour of the ground here over that of the rock (last mips).
-		vec3 ga = textureLod(albedo_height, vec3(0.5, 0.5, float(CAP_OF[best])), 9.0).rgb * GROUND_TINT[best];
+		vec3 ga = textureLod(albedo_height, vec3(0.5, 0.5, float(CAP_OF[best])), 9.0).rgb * GROUND_TINT[best] * CAP_FIT[best];
 		vec3 ra = textureLod(albedo_height, vec3(0.5, 0.5, float(v_alt == 1 ? ROCK_ALT[best] : ROCK_OF[best])), 9.0).rgb * ROCK_TINT[best];
 		// Mostly its brightness: stones on grass should not turn green.
 		float lum = dot(ga, vec3(0.333)) / max(dot(ra, vec3(0.333)), 0.02);
@@ -163,13 +169,14 @@ void fragment() {
 		cap_n = normalize(mix(wn, v_up, heap * 0.75));   // heaped ground catches the light like the ground
 	}
 	Surf result = r;
+	float soil = 0.0;
 	if (cap > 0.01) {
 		// Laid flat from above; on a steep side from that side, or it would run in stripes.
 		vec2 lie = abs(wn.y) > 0.5 ? p.xz : (abs(wn.x) > abs(wn.z) ? p.zy : p.xy);
 		vec2 uv = (lie + off) / 3.0;
 		vec4 a = texture(albedo_height, vec3(uv, float(cap_layer)));
 		Surf c;
-		c.albedo = a.rgb * (cap_force >= 0 ? cap_tint : GROUND_TINT[v_biome]);
+		c.albedo = a.rgb * (cap_force >= 0 ? cap_tint : GROUND_TINT[v_biome] * (cap_layer == CAP_OF[v_biome] ? CAP_FIT[v_biome] : vec3(1.0)));
 		c.height = a.a;
 		c.n = cap_n;
 		c.rough = 0.9;
@@ -180,6 +187,7 @@ void fragment() {
 			c.rough = t.b;
 		}
 		result = hblend(r, c, cap, 0.15);
+		soil = smoothstep(0.3, 0.7, cap);
 	}
 
 	// Damp, darker stone near the ground line.
@@ -201,6 +209,10 @@ void fragment() {
 	ALBEDO = clamp(result.albedo, 0.0, 1.0);
 	ROUGHNESS = clamp(result.rough, mix(0.35, 0.88, own_grey), 1.0);      // (dry: the moss photo is of a wet wall)
 	SPECULAR = 0.35;
+	if (piece_uv) {      // soil and moss never shine, dry stone barely
+		ROUGHNESS = max(ROUGHNESS, mix(mix(0.72, 0.5, damp), 0.95, soil) * (1.0 - step(0.01, waterline)));
+		SPECULAR = mix(0.3, 0.08, soil);
+	}
 	AO = mix(0.5, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);

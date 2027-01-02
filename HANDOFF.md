@@ -90,6 +90,8 @@ any person or place, hour, weather, gates.
 
 
 ## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
+
+**Beyond the Wall (Jan 2).** Everything `BeyondRocks` gives out (`_stone`, `boulder`, `pebble`, `outcrop`, `stack`) is carved beforehand now: `python3 tools/rocks/carve.py /tmp/rocks beyond` (5 min; 15 stones, 4 ledges, 3 sea stacks), then `tools/rocks/pack_beyond.gd` writes `scripts/beyond/rocks_beyond.res`. In the game they are only turned in quarters, mirrored and sized, so each fills the box it was asked for; `_stone` draws as many random numbers as before, or all that is laid after it would move. Soil, moss and snow on the stones: `rock_prop_pbr` `CAP_FIT` holds what each land's ground shader makes of the same photo (measured beside it), and soil no longer shines (that was the whitish ring at every foot). Pictures per land in 3 minutes: `tests/cover_shots.gd -- --lands=0,1,2,3,4,5,6,7`. Making the shapes takes half the time it did. Basalt, salt chimneys and hoodoos kept their shapes.
 - Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
   `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
   Never put the Wall's own `rock_material` on loose stones: its pictures are 9 to 150 m wide, so a boulder looks blurred.
