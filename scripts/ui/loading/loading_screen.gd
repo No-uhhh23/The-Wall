@@ -1166,7 +1166,12 @@ static func quit_safely(tree: SceneTree) -> void:
 	# What the game keeps goes to disk here, and then the process ends itself: the engine's own
 	# taking down of a whole town took over 10 s on the PC, and every close from the town crashed
 	# (Jan 2: a timer thread of ours woke after the scripts were gone). TownAhead ends the same way.
+	# The old way ran what hangs on the scene leaving; only the clock stored anything there
+	# (GameClock puts the time of day into the save on tree_exiting).
 	if not tree.root.find_children("*", "GameMenu", true, false).is_empty():
+		var clock := tree.root.get_node_or_null(^"GameClock")
+		if clock and clock.has_method("store"):
+			clock.store()
 		PlayerData.save()
 	SaveGame.finish()
 	var together := tree.root.get_node_or_null(^"Together")
