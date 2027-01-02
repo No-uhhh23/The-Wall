@@ -232,19 +232,19 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 	var deep := base.y - lo + 0.35
 	tm.push_at(base, 8.0)
 	# footing: flags cut to the ring, with a packed core
-	tm.lathe(Vector3(0, -deep, 0), [Vector2(FOOT - 0.12, 0), Vector2(FOOT - 0.12, deep - 0.05), Vector2(0.9, deep - 0.05)], 20, "stone_cut", Vector3.ZERO, false)
+	tm.lathe(Vector3(0, -deep, 0), [Vector2(FOOT - 0.12, 0), Vector2(FOOT - 0.12, deep - 0.05), Vector2(0.9, deep - 0.05)], 20, "stone_keep_cut", Vector3.ZERO, false)
 	var flags := 13
 	for i in flags:
 		var a := TAU * (i + rng.randf_range(-0.06, 0.06)) / flags
 		var out := FOOT + rng.randf_range(-0.05, 0.06)
 		var size := Vector3(TAU * 1.62 / flags * rng.randf_range(0.95, 1.02), 0.24, out - 1.12)
 		tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3.ZERO))
-		TownMesh.Stones.block(tm, Vector3(0, -0.12 + rng.randf_range(-0.012, 0.01), (out + 1.12) * 0.5), size, "stone_cut",
+		TownMesh.Stones.block(tm, Vector3(0, -0.12 + rng.randf_range(-0.012, 0.01), (out + 1.12) * 0.5), size, "stone_keep_cut",
 			Vector3(rng.randfn(0, 0.7), rng.randfn(0, 1.2), rng.randfn(0, 0.6)), 3, 0.035, 0.0)
 		tm.pop()
 	# the drum, course by course, and a worn coping
 	var y := 0.0
-	for c: Array in [[0.33, 11, 1.0, 0.30, "stone_cut"], [0.29, 12, 0.99, 0.28, "stone_cut"], [0.26, 11, 0.985, 0.28, "stone_cut"], [0.15, 9, 1.02, 0.42, "stone_big_cut"]]:
+	for c: Array in [[0.33, 11, 1.0, 0.30, "stone_keep_cut"], [0.29, 12, 0.99, 0.28, "stone_keep_cut"], [0.26, 11, 0.985, 0.28, "stone_keep_cut"], [0.15, 9, 1.02, 0.42, "stone_keep_cut"]]:
 		var n: int = c[1]
 		var turn := rng.randf()
 		for i in n:
@@ -254,8 +254,12 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 				c[4], Vector3(rng.randfn(0, 0.8), rng.randfn(0, 1.0), rng.randfn(0, 0.5)), 3)
 			tm.pop()
 		y += c[0]
-	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone", Vector3.ZERO, false)   # the shaft's lining
-	tm.cyl(Vector3(0, 0.22, 0), 0.86, 0.02, "water", 18)
+	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone_keep", Vector3.ZERO, false)   # the shaft's lining
+	# the shaft goes on down from a lid over the paving: dark water (well_shaft.gdshader)
+	for i in 18:
+		var u := Vector2.from_angle(TAU * (i + 1) / 18.0)
+		var v := Vector2.from_angle(TAU * i / 18.0)
+		tm.tri(Vector3(0, 0.05, 0), Vector3(u.x * 0.85, 0.05, u.y * 0.85), Vector3(v.x * 0.85, 0.05, v.y * 0.85), "well_shaft", [Vector2.ZERO, u, v], [Vector3.UP, Vector3.UP, Vector3.UP])
 	tm.add_shape(TownMesh.cyl_shape(1.22, y + deep), Transform3D(Basis(), Vector3(0, (y - deep) * 0.5, 0)))
 	# sides low enough to walk onto
 	tm.add_shape(TownMesh.cyl_shape(FOOT, deep), Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)), "cobble")

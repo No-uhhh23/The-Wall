@@ -35,7 +35,7 @@ const SHAPES := {
 ## what they like to draw, how often carved instead of painted
 const WARES := {
 	"cliff": {"clay": ["#b98d62", "#c79d70", "#a97b54"], "paint": [["#2b2320", "#8c3b24"], ["#3a2a22", "#d9c39a"]], "glaze": ["#6d8f7a", "#a8763a"], "glazed": 0.35, "likes": ["climbers", "peaks", "waves", "eyes", "meander"], "carved": 0.2},
-	"wall": {"clay": ["#7c766c", "#8a8176", "#6b675f"], "paint": [["#35332f", "#c9bfa6"], ["#d2c8ae", "#3c3a36"]], "glaze": ["#5b7f8a", "#4c5f78"], "glazed": 0.3, "likes": ["wall", "shafts", "runes", "cord", "scales"], "carved": 0.8},
+	"wall": {"clay": ["#63574a", "#6f6150", "#51483f"], "paint": [["#35332f", "#c9bfa6"], ["#d2c8ae", "#3c3a36"]], "glaze": ["#5b7f8a", "#4c5f78"], "glazed": 0.3, "likes": ["wall", "shafts", "runes", "cord", "scales"], "carved": 0.8},
 	"ember": {"clay": ["#a4512f", "#b4603a", "#8f4128"], "paint": [["#ead9b4", "#2a1c18"], ["#2a1a16", "#e0b25c"]], "glaze": ["#8a2f1c", "#c27a22"], "glazed": 0.45, "likes": ["flames", "zigzag", "rosettes", "eyes", "meander"], "carved": 0.25},
 	"deep": {"clay": ["#3d3a3b", "#4a4442", "#332f33"], "paint": [["#8fb0b4", "#c98f4a"], ["#b9a27a", "#6f9aa0"]], "glaze": ["#1f6f74", "#35517a"], "glazed": 0.5, "likes": ["eyes", "crystals", "runes", "shafts", "waves"], "carved": 0.55},
 	"moon": {"clay": ["#cdbf9f", "#d8ccb0", "#bfae8c"], "paint": [["#2f4f86", "#7f9cc0"], ["#3c5b4a", "#b8863c"]], "glaze": ["#b9c8bd", "#7fa6ad"], "glazed": 0.6, "likes": ["leaves", "peaks", "rosettes", "waves", "scales"], "carved": 0.1},

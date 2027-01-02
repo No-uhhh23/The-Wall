@@ -57,6 +57,8 @@ void fragment() {
 	vec3 n = normalize(v_nrm);
 	vec3 w = abs(n);
 	w = w * w; w = w * w;
+	// on a steep facet the smoothed normal may still point up: laid on from above there, the stone ran down in streaks
+	w.y *= smoothstep(0.35, 0.65, abs(normalize(cross(dFdx(v_rel), dFdy(v_rel))).y));
 	w = max(w - 0.03, vec3(0.0));
 	w /= w.x + w.y + w.z;
 	vec3 p = v_rel / v_tile + v_seed * vec3(3.7, 5.3, 7.1);
