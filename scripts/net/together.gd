@@ -12,7 +12,7 @@ extends Node
 ##
 ## Step 3, "share the town": trading hand to hand (trade.gd), Lily's shelf sold by whoever plays her (shelf.gd), duels
 ## with each other (net_duel.gd), steps of a quest you are both on (shared_quests.gd), and the people who stroll through
-## the town (townsfolk.gd). A trade and a bottle bought are the only things from the other side that reach a save.
+## the town (townsfolk.gd). Of all that comes from the other side only a trade, a bottle bought and a shared step reach a save.
 ## Chests, shops, and what people think of you are each player's own (HANDOFF.md, "Playing together").
 ##
 ## Messages are plain [kind, data] arrays (var_to_bytes, never objects) over ENet, not Godot RPCs: two different

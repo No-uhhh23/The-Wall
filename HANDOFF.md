@@ -189,7 +189,7 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **All three steps are built: being together, fighting together, sharing the town** (trading, Lily's
 shelf, duels, quest steps, the strollers).
-- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
+- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved as it comes, so neither save can be harmed by
   the other or by a lost line. Creatures are shared. Rival adventurers, companions, chests, shops and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
   24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
@@ -228,7 +228,7 @@ shelf, duels, quest steps, the strollers).
 - **Strollers** (`townsfolk.gd`): the 24 in the streets are the same people in both games (`seed_` and `cast`, told at the door) and the guest's walk after the host's
   (`NpcBrain.follow`, four times a second). Householders and shopkeepers live by the hour, which is shared already. The regulars (`PeopleOutpost`) are not led: whether they
   are in town and how they feel about you is in each save.
-- A trade and a bottle bought are the only things from the other side that reach a save.
+- Only three things from the other side reach a save: a trade, a bottle bought, and a quest step your own game then does for you.
 - Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel), `=folk,quest` and `=fight,hand,leave`, each under ten minutes, one after the other;
   `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
   Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`), `tests/deal_page_shots.gd` (the two pages). Never tried yet on two real computers.

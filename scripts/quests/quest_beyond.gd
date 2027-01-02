@@ -294,7 +294,7 @@ func _take(id: StringName, st: Dictionary, l: Dictionary, i: int, node: Node3D, 
 	var each: Array = st.get("each", [])
 	if l.has("town"):
 		towns.taken(st, l, i)
-	if not each.is_empty() and (not by_friend or last or st.get("prop") is Array):
+	if not each.is_empty() and (not by_friend or last or each.size() > 1):
 		# Things that differ have words of their own; the rest come in order.
 		await _say(each[mini(i if st.get("prop") is Array else n, each.size() - 1)])
 	if last:

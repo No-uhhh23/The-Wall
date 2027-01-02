@@ -116,7 +116,16 @@ var _led := [Vector3.INF, 0.0, -1]
 
 ## Nobody is at their throat and nobody has asked them to wait: they stroll.
 func is_free() -> bool:
-	return not post.is_finite() and is_physics_processing() and not Combat.is_dead(body) and Combat.duel_of(body).is_empty() and not RingDuel.holds(body)
+	var free := not post.is_finite() and is_physics_processing() and not Combat.is_dead(body) and Combat.duel_of(body).is_empty() and not RingDuel.holds(body)
+	if not free:
+		_own_stride()
+	return free
+
+
+func _own_stride() -> void:
+	if _own_pace > 0.0:
+		body.walk_speed = _own_pace
+		_own_pace = 0.0
 
 
 ## The errand they stand at now, or -1.
@@ -198,11 +207,9 @@ func _physics_process(delta: float) -> void:
 			_go_along(delta)
 			return
 		_led_until = 0
-		if _own_pace > 0.0:
-			body.walk_speed = _own_pace
-			_own_pace = 0.0
+		_own_stride()
 		_path = PackedVector3Array()
-		_wait = randf_range(10.0, 60.0) if _errand >= 0 else randf_range(0.5, 9.0)      # and then wherever they like, not all at once
+		_wait = randf_range(10.0, 60.0) if _errand >= 0 and _wait > 0.0 else randf_range(0.5, 9.0)      # and then wherever they like, not all at once
 	if post.is_finite():
 		_keep_post(delta)
 		return
