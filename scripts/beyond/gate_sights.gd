@@ -173,8 +173,7 @@ const OWN := {
 		["wonder_keep", 196.0, -104.0, 30.0, 140.0, Vector2(-3, 2), 0.0, -4.0, true],
 		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
 		["wonder_crag", 96.0, -84.0, 11.0, 250.0, Vector2(-3, -3), 0.0, -3.1, true],
-		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true],      # on the crest of the hill, above the village
-		["rim_colonnade", 104.0, -150.0, 1.1, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
+		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true]],      # on the crest of the hill, above the village
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 134.0, 17.0, 50.0, 22.0, Vector2.ZERO, 0.0, 15.5, true],
 		["wonder_dead_city", 158.0, 130.0, 62.0, -30.0, Vector2.ZERO, 0.0, -2.0, true],      # drowned in the sand, where the sun goes down
@@ -749,6 +748,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		_still_water(pieces, gen.arrivals[spawn][0])
 		_wake(pieces)
 		_village(pieces, gen, spawn)
+		_boards(pieces, gen, spawn)
 	if spawn == &"ashen_verge":
 		_burning(pieces)
 		_host(gen, spawn)
@@ -1731,7 +1731,8 @@ func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				was = q
 				if r == ropes[0] and k % 2 == 1:
 					lit.append(Transform3D(Basis.from_scale(Vector3(0.38, 0.50, 0.38) * (1.5 if i < ON_THE_TOAD.size() else 1.0)), q + Vector3.DOWN * 0.34))
-		_gleam(a_.lerp(b_, 0.5) + Vector3.UP * (5.5 if on_back else 4.4), minf(far_ * 0.55, 20.0), Color(1.0, 0.60, 0.26), 0.20)
+		if not pair in long_:
+			_gleam(a_.lerp(b_, 0.5) + Vector3.UP * (5.5 if on_back else 4.4), minf(far_ * 0.55, 20.0), Color(1.0, 0.60, 0.26), 0.20)
 		if on_back:
 			var many := int(far_ / 0.62)
 			for k in many + 1:
@@ -1749,12 +1750,78 @@ func _village(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	var wax := StandardMaterial3D.new()
 	wax.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wax.albedo_color = Color(2.6, 1.35, 0.46)
-	var old := StandardMaterial3D.new()
-	old.albedo_color = Color(0.13, 0.095, 0.065)
-	old.roughness = 1.0
+	var old := ShaderMaterial.new()
+	old.shader = load("res://art/shaders/old_board.gdshader")
 	_lay(block, cords, old, "HutRopes", 260.0)
 	_lay(block, planks, old, "HutBridges", 320.0)
 	_lay(ball, lit, wax, "HutLights", 420.0)
+
+
+## The marsh people's causeway: boards from the gate's step over the black bank and out into the shallows, a lantern on every other pole.
+func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var ends := way_ends(pieces, gen, spawn)
+	if ends.is_empty():
+		return
+	var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
+	var gap: float = float(ends[2]) / 15.0
+	var boards: Array[Transform3D] = []
+	var poles: Array[Transform3D] = []
+	var lit: Array[Transform3D] = []
+	var tops: Array[Array] = [[], []]
+	var cube := BoxMesh.new()
+	var faces := cube.get_faces()
+	var was := INF
+	var k := 0
+	var d := 4.5
+	while d < 46.0:
+		k += 1
+		var at := line[int(d / gap)].lerp(line[int(d / gap) + 1], fposmod(d / gap, 1.0))
+		var on := (line[int(d / gap) + 1] - line[int(d / gap)]).normalized()
+		var side := Vector2(-on.y, on.x)
+		var high := 0.16      # above the water
+		for q: Vector2 in [Vector2.ZERO, side * 1.1, side * -1.1, on * 0.6, on * -0.6]:
+			high = maxf(high, gen.drawn_height_at(at.x + q.x, at.y + q.y) + 0.10)
+		was = high if was == INF else maxf(lerpf(was, high, 0.35), high)
+		var f := fposmod(k * 0.618, 1.0)
+		var turn := Basis(Vector3.UP, atan2(on.x, on.y))
+		if f > 0.05 or d < 8.0:
+			var b := Transform3D((turn * Basis.from_euler(Vector3(0.05 * sin(k * 1.9), 0.09 * sin(k * 2.7), 0.035 * sin(k * 3.3)))).scaled_local(Vector3(2.5 + 0.5 * f, 0.09, 0.40)),
+					Vector3(at.x + side.x * 0.16 * sin(k * 5.1), was, at.y + side.y * 0.16 * sin(k * 5.1)))
+			boards.append(b)
+			_solid.append_array(b * faces)
+		if k % 9 == 1:
+			for s in 2:
+				var o := side * (1.0 if s else -1.0) * 1.45
+				var tall := 1.5 + 0.5 * fposmod(f * 3.7 + s * 0.4, 1.0)
+				var tilt := Basis.from_euler(Vector3(0.10 * sin(k + s * 2.0), 0, 0.12 * sin(k * 1.7 + s)))
+				poles.append(Transform3D(tilt.scaled_local(Vector3(0.15, tall + 1.6, 0.15)), Vector3(at.x + o.x, was + (tall - 1.6) * 0.5, at.y + o.y)))
+				var top := Vector3(at.x + o.x, was, at.y + o.y) + tilt.y * (tall - 0.1)
+				(tops[s] as Array).append(top)
+				if (k / 9 + s) % 2 == 0:
+					lit.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.32, 0.24)), top + Vector3.UP * 0.26))
+					_gleam(top + Vector3.UP * 0.26, 3.4, Color(1.0, 0.60, 0.26), 0.30)
+		d += 0.46
+	for row in tops:
+		for i in row.size() - 1:
+			var last: Vector3 = row[i]
+			for j in range(1, 7):
+				var f := j / 6.0
+				var q: Vector3 = (row[i] as Vector3).lerp(row[i + 1], f) + Vector3.DOWN * 1.6 * f * (1.0 - f)
+				poles.append(Transform3D(Basis.looking_at(q - last, Vector3.UP).scaled_local(Vector3(0.05, 0.05, q.distance_to(last) + 0.03)), (q + last) * 0.5))
+				last = q
+	var old := ShaderMaterial.new()
+	old.shader = load("res://art/shaders/old_board.gdshader")
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var wax := StandardMaterial3D.new()
+	wax.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wax.albedo_color = Color(2.6, 1.35, 0.46)
+	_lay(cube, boards, old, "Boards", 220.0)
+	_lay(cube, poles, old, "BoardPoles", 220.0)
+	_lay(ball, lit, wax, "BoardLights", 300.0)
 
 
 ## The road that led to the lion: two rows of columns, half of them down, the sand halfway up those that stand.
