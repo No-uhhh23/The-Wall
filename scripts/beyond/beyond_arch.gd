@@ -238,7 +238,7 @@ func _stone_of(spawn: StringName) -> ShaderMaterial:
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	m.set_shader_parameter("moss_much", st.moss)
 	m.set_shader_parameter("cover_color", gate.own_cover)      # (what blows about there is what lies on the ground there)
-	m.set_shader_parameter("cover_much", st.cover)
+	m.set_shader_parameter("cover_much", st.cover if st.cover > 0.25 else 0.0)      # (a mere dusting read as painted on)
 	return m
 
 

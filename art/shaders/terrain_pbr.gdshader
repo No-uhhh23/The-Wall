@@ -1049,10 +1049,10 @@ void fragment() {
 			float hewn = COLOR.g * (1.0 - floor_);
 			result.n = normalize(mix(result.n, wn, 0.45 * hewn));      // where it was dressed the rock's own cracks are shallower
 			result.n = normalize(result.n + (within ? to_right * slope.x + to_up * slope.y : X * slope.x + Y * slope.y) * 1.7);
-			float deep = smoothstep(0.47, mix(0.14, 0.30, smoothstep(14.0, 32.0, dist)), cut.b);      // (from afar thin strokes average out)
+			float deep = smoothstep(0.47, mix(0.14, 0.30, smoothstep(14.0, 32.0, dist)), cut.b + (nf2.b - 0.5) * 0.30 * band);      // (from afar thin strokes average out)
 			c *= 1.0 + (clamp(0.105 / max(dot(c, vec3(0.3, 0.6, 0.1)), 0.02), 1.0, 2.6) - 1.0) * max(band, 0.45 * hewn * (within ? 0.0 : 1.0)) * stone;
 			c = mix(c, c * 1.45 + 0.022, 0.8 * band * stone);      // wiped clean, a little paler: the name stands on even stone
-			c *= mix(1.0, mix(mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)), 0.17, 0.75 * band) + (within ? 0.34 : 0.0), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
+			c *= mix(1.0, mix(mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)), mix(0.30, 0.20, smoothstep(12.0, 30.0, dist)) * (0.75 + 0.5 * nf.b), 0.8 * band) + (within ? 0.34 : 0.0), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
 			// The groove's lower wall looks up at the sky, its upper wall lies in its own shade; dust has gathered at the bottom, and here and there an edge has broken away.
 			c *= 1.0 + clamp(slope.y * 2.2, -0.55, 1.1) * (0.35 + 0.65 * band) * (within ? 0.0 : 1.0);
 			c = mix(c, c * 1.9 + 0.02, band * stone * deep * smoothstep(0.56, 0.74, nf.r * 0.6 + nf2.g * 0.4));
