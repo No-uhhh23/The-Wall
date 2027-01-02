@@ -398,6 +398,8 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 - **Puddles** (`gate_mirror.gdshaderinc` `glance_of`, `gate_pool`, `sign_mirror`, `sign_terrace`, `terrain_pbr`): the ground shows through, damp edge, soft faint reflection. Ice and black glass keep their shine.
 - Not timed on a real graphics card; no new pass, light or texture was added.
 
+**Nothing may flash.** DayNight writes the plain light every 4th frame, BeyondAtmosphere (priority 100) tints it. Anything that reads `env` or the sun each frame must have `process_priority` above 100, or it sees plain and tinted by turns: a 15 Hz strobe (the Unfallen and all falling weather did, Jan 2). Check: `tests/no_flicker_test.gd`.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
