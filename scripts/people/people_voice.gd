@@ -57,6 +57,7 @@ const VOICE_BUS_DB := -4.0
 const Mix := preload("res://scripts/audio/mix.gd")
 const HEED_NEAR := 9.0
 const HEED_FAR := 14.0
+const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SHELF := 3 * 1024 * 1024      # bytes of clips kept for saying again
 const TOO_LATE := 1500              # ms after which a word in passing is let go
@@ -71,8 +72,9 @@ var _player: AudioStreamPlayer
 var _speaking_tts := false
 var _line_serial := 0
 var _missing_logged := {}        # paths already written to MISSING_LOG this run
+var _mouths := {}               # voice -> [the same for <voice>.mouth (tools/voices/mouths.py), the whole file]
 var _packs := {}                 # voice -> {hash: Vector2i(offset, length)} from audio/voices/<voice>.vpack (tools/voices/pack.py)
-var _lists := {"done": false, "packs": {}, "loose": {}}      # filled on a worker
+var _lists := {"done": false, "packs": {}, "mouths": {}, "loose": {}}      # filled on a worker
 var _bank := false
 var _shelf := {}                 # path -> clip: the last ones heard, oldest first
 var _shelf_bytes := {}           # path -> size
@@ -81,6 +83,7 @@ var _now: Array = []             # the one being read
 var _read := {"done": true}      # its clips
 var _tickets := 0
 var _talk: AudioStreamPlayer3D   # the speaker's own mouth during a dialogue line
+var _miming: Node3D              # who moves their lips to a dialogue line nobody recorded
 var _box: Node                   # the DialogueBox we listen to
 var _barks: Array[AudioStreamPlayer3D] = []      # words in passing, being said
 var _dip := 0.0                  # how far the rest is pushed down, 0..1
@@ -223,24 +226,36 @@ func _on_line(who: String, text: String) -> void:
 ## voices with no body).
 func speak(who: String, text: String) -> void:
 	var m := active_mode()
+	var clean := spoken_text(text)
 	if m == "off":
+		_mime_line(who, clean)
 		return
-	var clean := _plain(text)
 	var v := PeopleRoster.voice_for(who)
 	if m == "spoken":
 		var clips := bank_clips(who, text)
 		if not clips.is_empty():
 			var mouth := _talk_player_for(who)
-			_play_clips(mouth if mouth else _player, clips)
-		elif _tts_ok and not has_bank():
+			_play_clips(mouth if mouth else _player, clips, clean)
+			return
+		if _tts_ok and not has_bank():
 			_tts(clean, v)
+	_mime_line(who, clean)
+
+
+## A line with words on the screen only: the lips move all the same, until it is over or passed.
+func _mime_line(who: String, words: String) -> void:
+	_miming = _speaker_node(who)
+	VrmFace.mime(_miming, words)
 
 
 ## A bark in the world, from `node`'s position. Rendered voice when the bank
 ## has the line; otherwise they only show the words.
 func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) -> void:
 	var m := active_mode()
-	if m == "off" or node == null or not is_instance_valid(node):
+	if node == null or not is_instance_valid(node):
+		return
+	if m == "off":
+		VrmFace.mime(node, spoken_text(text))
 		return
 	var v := PeopleRoster.voice_for(who)
 	var p := node.get_node_or_null("BarkVoice") as AudioStreamPlayer3D
@@ -253,9 +268,11 @@ func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) ->
 	if m == "spoken":
 		var clips := bank_clips(who, text)
 		if not clips.is_empty():
-			_play_clips(p, clips)
-		elif _tts_ok and not has_bank() and listener and is_instance_valid(listener) and listener.global_position.distance_to(node.global_position) < 6.0 and not _speaking_tts:
+			_play_clips(p, clips, spoken_text(text))
+			return
+		if _tts_ok and not has_bank() and listener and is_instance_valid(listener) and listener.global_position.distance_to(node.global_position) < 6.0 and not _speaking_tts:
 			_tts(_plain(text), v, false)
+	VrmFace.mime(node, spoken_text(text))
 
 
 func _tune_bark(p: AudioStreamPlayer3D) -> void:
@@ -277,20 +294,26 @@ func _speaker_node(who: String) -> Node3D:
 		me = _box.get("player")
 	if me == null or not me.is_inside_tree():
 		return null
-	return body_of(who, me)
+	return body_of(who, me, SPEAKERS)
+
+
+## Whom the view goes to when they speak (TalkView), and who speaks with a mouth of their own:
+## everybody with a name, so shopkeepers, householders and the keepers of the harbour too.
+const FACES: Array[StringName] = [&"npcs", &"story_voice", &"story_npcs"]
+const SPEAKERS: Array[StringName] = [&"npcs", &"story_voice", &"story_npcs", Adventurer.NAMED]
 
 
 ## Whoever is called that and stands nearest to `me`, within hearing; or null. Lily's own lines are hers.
-static func body_of(who: String, me: Node3D, hosts := false) -> Node3D:
+static func body_of(who: String, me: Node3D, groups := FACES) -> Node3D:
 	var key := PeopleRoster.key_for_name(who)
 	var low := who.to_lower()
 	var best: Node3D = null
 	var best_d := 14.0
 	if who == ShopPeople.LILY and str(me.get("class_id")) == "apothecary":
 		return me      # you are her
-	var among := me.get_tree().get_nodes_in_group("npcs") + me.get_tree().get_nodes_in_group("story_voice")
-	if hosts:      # Odric, Maren and the others of the story
-		among += me.get_tree().get_nodes_in_group("story_npcs")
+	var among: Array[Node] = []
+	for g in groups:
+		among += me.get_tree().get_nodes_in_group(g)
 	for n in among:
 		if not (n is Node3D) or n == me or not (n as Node3D).is_visible_in_tree():
 			continue
@@ -449,10 +472,47 @@ func _pack(voice: String) -> Dictionary:
 	return _packs[voice]
 
 
-static func _read_list(path: String) -> Dictionary:
+## The sounds of a clip as two-byte keys, or nothing if nobody listened to it yet.
+func _sounds(path: String) -> PackedByteArray:
+	var voice := path.get_base_dir().get_file()
+	var got: Array = _lists.get("mouths", {}).get(voice, []) if _lists.done else _mouths.get(voice, [])
+	if got.is_empty() and not _lists.done:
+		got = _read_mouths("%s/%s.mouth" % [BANK_DIR, voice])
+		_mouths[voice] = got
+	if got.is_empty() or _is_loose(path):
+		return PackedByteArray()
+	var at: Vector2i = got[0].get(path.get_file().get_basename(), Vector2i.ZERO)
+	return (got[1] as PackedByteArray).slice(at.x, at.x + at.y)
+
+
+static func _read_mouths(path: String) -> Array:
+	return [_read_list(path, "MTH1"), FileAccess.get_file_as_bytes(path)] if FileAccess.file_exists(path) else []
+
+
+## What the lips do through these clips, one after the other (VrmFace.at reads it).
+func _track(paths: Array, words: String) -> Array:
+	var times := PackedFloat32Array()
+	var keys := PackedByteArray()
+	var begins := 0.0
+	var all := true
+	for path: String in paths:
+		var b := _sounds(path)
+		all = all and not b.is_empty()
+		var step := 0
+		for i in range(0, b.size() - 1, 2):
+			step += b[i]
+			if b[i] == 255 and b[i + 1] == 0:      # a long wait
+				continue
+			times.append(begins + step * 0.02)
+			keys.append(b[i + 1])
+		begins += (_shelf[path] as AudioStream).get_length()
+	return [times, keys] if all else VrmFace.track_of(words, begins)
+
+
+static func _read_list(path: String, kind := "VPK1") -> Dictionary:
 	var idx := {}
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f and f.get_buffer(4).get_string_from_ascii() == "VPK1":
+	if f and f.get_buffer(4).get_string_from_ascii() == kind:
 		var n := f.get_32()
 		var all := f.get_buffer(n * 24)
 		for i in n:
@@ -466,6 +526,8 @@ static func _read_lists(into: Dictionary) -> void:
 	for name in DirAccess.get_files_at(BANK_DIR):
 		if name.ends_with(".vpack"):
 			into.packs[name.get_basename()] = _read_list(BANK_DIR + "/" + name)
+		elif name.ends_with(".mouth"):
+			into.mouths[name.get_basename()] = _read_mouths(BANK_DIR + "/" + name)
 	for dir in DirAccess.get_directories_at(BANK_DIR):
 		for name in DirAccess.get_files_at(BANK_DIR + "/" + dir):
 			into.loose["%s/%s/%s" % [BANK_DIR, dir, name.trim_suffix(".import").trim_suffix(".remap")]] = true
@@ -565,13 +627,15 @@ func _log_missing(voice: String, missing: Array) -> void:
 
 ## Plays clips back to back on `player` (2D or 3D). Each clip already ends in
 ## a short breath of silence, so they run straight on.
-func _play_clips(player: Node, paths: Array) -> void:
+func _play_clips(player: Node, paths: Array, words := "") -> void:
 	_line_serial += 1
 	if player == _player and _speaking_tts:
 		DisplayServer.tts_stop()
 		_speaking_tts = false
 	_tickets += 1
 	player.set_meta("ticket", _tickets)
+	player.set_meta("words", words)
+	VrmFace.unmime(player.get_parent())      # the voice itself will lead them
 	player.stop()
 	if paths.all(func(p: String) -> bool: return _shelf.has(p)):
 		_start(player, paths)
@@ -600,6 +664,9 @@ func _start(player: Node, paths: Array) -> void:
 			pl.set_list_stream(i, _shelf[paths[i]])
 		stream = pl
 	player.stream = stream
+	if player is AudioStreamPlayer3D:
+		player.set_meta(VrmFace.MOUTH, _track(paths, player.get_meta("words", "")))
+		VrmFace.unmime(player.get_parent())
 	var db := linear_to_db(maxf(volume, 0.001))
 	if player is AudioStreamPlayer:
 		(player as AudioStreamPlayer).volume_db = db
@@ -625,6 +692,7 @@ func stop() -> void:
 	if _speaking_tts and DisplayServer.get_name() != "headless":
 		DisplayServer.tts_stop()
 	_speaking_tts = false
+	VrmFace.unmime(_miming if is_instance_valid(_miming) else null)
 
 
 func _tts(text: String, v: Dictionary, interrupt := true) -> void:

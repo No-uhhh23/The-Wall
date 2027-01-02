@@ -185,7 +185,9 @@ func _speak(n: Node3D, g: Dictionary) -> void:
 		_spoke.erase(g.killer)
 	elif far < NEAR and not _spoke.has(g.killer) and n.visible and not Combat.duel_of(n) and not Combat.duel_of(player) and not Notices.speaking():
 		_spoke[g.killer] = true
-		Notices.shout(g.killer, String(LINES[absi(hash(g.killer)) % LINES.size()]) % best_thing(g))
+		var words := String(LINES[absi(hash(g.killer)) % LINES.size()]) % best_thing(g)
+		preload("res://scripts/characters/vrm_face.gd").mime(n, words)
+		Notices.shout(g.killer, words)
 
 
 ## What they took that you miss the most.
