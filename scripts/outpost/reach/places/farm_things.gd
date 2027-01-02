@@ -160,7 +160,7 @@ static func spots(plot: Dictionary, h: Callable, o := {}) -> Array[Transform3D]:
 			z += plot.step
 			var p := Vector2(x, at_z)
 			var grown := noise.get_noise_2d(x * 2.4 + 300.0, at_z * 2.4)      # thin in some corners of the field, rank in others
-			if _inside(plot, p) < 0.75 or r.randf() < bald + 0.5 * smoothstep(-0.12, -0.42, grown) or (plot.has("skip") and plot.skip.call(p)):
+			if _inside(plot, p) < float(plot.get("rim", 0.75)) or r.randf() < bald + 0.5 * smoothstep(-0.12, -0.42, grown) or (plot.has("skip") and plot.skip.call(p)):
 				continue
 			var w := _in(plot, p)
 			if plot.has("reaped"):

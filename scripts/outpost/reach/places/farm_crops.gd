@@ -137,7 +137,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					put(pts[e[1]][e[0]], nrm[e[1]][e[0]], cols[e[1]][e[0]], float(e[0]) / nu, loose * float(e[1]) / nv)
 
 	## A rope or a thick stem, round.
-	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0) -> void:
+	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0, quick := 1.0) -> void:
 		var rings := []
 		var long := 0.0
 		for k in pts.size():
@@ -150,14 +150,14 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			for i in sides:
 				var a := TAU * i / sides + long * lay
 				var o := x * cos(a) + y * sin(a)
-				ring.append([(pts[k] as Vector3) + o * lerpf(r0, r1, float(k) / (pts.size() - 1)) * (1.0 + (0.22 if lay > 0.0 and i % 2 else 0.0)), o])
+				ring.append([(pts[k] as Vector3) + o * lerpf(r0, r1, pow(float(k) / (pts.size() - 1), quick)) * (1.0 + (0.22 if lay > 0.0 and i % 2 else 0.0)), o])
 			rings.append(ring)
 		for k in pts.size() - 1:
 			for i in sides:
 				var i2 := (i + 1) % sides
 				var dark := shade(col, 0.78 if lay > 0.0 and i % 2 else 1.0)
 				for e: Array in [rings[k][i], rings[k + 1][i], rings[k + 1][i2], rings[k][i], rings[k + 1][i2], rings[k][i2]]:
-					put(e[0], e[1], dark, 0.0, 0.0)
+					put(e[0], e[1], shade(dark, 0.84 + 0.24 * (e[1] as Vector3).y) if lay == 0.0 and not far else dark, 0.0, 0.0)
 
 	# ------------------------------------------------------------ liftgourd
 
@@ -172,8 +172,8 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			else:
 				_pad(Vector3(cos(a), 0.0, sin(a)) * (0.10 if k < 9 else rng.randf_range(0.28, 0.62)), a + rng.randfn(0, 0.5), s * 0.62)
 		if kind == 3:      # one that is not ripe yet: still on the ground, a light side and a heavy one
-			_gourd(Vector3(0.16, 0.20, 0.12), 0.21, 0.15, 0.0)
-			_gourd(Vector3(-0.20, 0.13, -0.10), 0.14, 0.4, 0.0)
+			_gourd(Vector3(0.16, 0.16, 0.12), 0.21, 0.15, 0.0, Basis(Vector3(0.6, 0, 0.8), 1.25))
+			_gourd(Vector3(-0.20, 0.10, -0.10), 0.14, 0.4, 0.0, Basis(Vector3(-0.8, 0, 0.6), 1.45))
 			return
 		var n_up: int = [1, 2, 3][kind]
 		for g in n_up:
@@ -189,26 +189,27 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			swing = 0.0
 			cord([peg + Vector3(0, -0.2, 0) - out * 0.03, peg + Vector3(0, 0.17, 0) + out * 0.03], 0.027, 0.021, Color(0.33, 0.27, 0.20, 0.0), 5 if not far else 3)
 			swing_by = func(p: Vector3) -> float: return 0.34 * smoothstep(0.1, high + 0.4, p.y)
-			var neck := top - Vector3(0, big * 1.12, 0)
+			var neck := top - Vector3(0, big * 1.32, 0)
 			var line := []
 			for q in 7:
 				line.append((peg + Vector3(0, 0.12, 0)).lerp(neck, q / 6.0))
-			cord(line, 0.0105, 0.0105, Color(0.56, 0.47, 0.33, 0.0), 4 if not far else 3, 0.0 if far else 30.0)
+			cord(line, 0.0125, 0.0125, Color(0.64, 0.55, 0.40, 0.0), 4 if not far else 3, 0.0 if far else 30.0)
 			if not far:      # two turns round the peg and the tail of the knot
 				for q in 3:
 					cord(range(7).map(func(i: int) -> Vector3: return peg + Vector3(cos(TAU * i / 6.0) * 0.033, 0.105 + 0.018 * q, sin(TAU * i / 6.0) * 0.033)), 0.009, 0.009, Color(0.56, 0.47, 0.33, 0.0), 4)
 				cord([peg + Vector3(0.03, 0.12, 0), peg + Vector3(0.09, 0.07, 0.03), peg + Vector3(0.14, 0.0, 0.02)], 0.009, 0.007, Color(0.56, 0.47, 0.33, 0.0), 4)
 				# its stem winds up the rope, with small leaves
 				var vine := []
+				var climbed := rng.randf_range(0.22, 0.42)
 				for q in 19:
-					var t := q / 18.0
+					var t := climbed * q / 18.0
 					var b := t * high * 7.0
 					vine.append((peg + Vector3(0, 0.03, 0)).lerp(neck, t) + Vector3(cos(b), 0, sin(b)) * 0.026 * (1.0 - 0.3 * t))
 				cord(vine, 0.013, 0.008, Color(0.34, 0.40, 0.20, 0.0), 4)
 				for q in range(2, 18, 2):
 					var s := rng.randf_range(0.07, 0.14) * (1.15 - q / 30.0)
 					leaf(vine[q], _out(q * 2.4, rng.randf_range(-0.1, 0.5)), Vector3.UP, s, s * 0.8, _green(0.2), 0.4, 0.9)
-			_gourd(top, big, rng.randf_range(0.0, 0.14), 1.0)
+			_gourd(top, big, rng.randf_range(0.0, 0.14), 1.0, Basis(Vector3(cos(a * 3.0), 0, sin(a * 3.0)), rng.randf_range(0.85, 1.45)))
 		swing_by = Callable()
 		swing = 0.0
 
@@ -238,7 +239,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	## The gourd: six panels of thin skin round its air, sewn together by dark seams that wind about it, blown full at the
 	## crown and drawn in long below.
-	func _gourd(at: Vector3, r: float, lean: float, afloat: float) -> void:
+	func _gourd(at: Vector3, r: float, lean: float, afloat: float, tip := Basis()) -> void:
 		var lobes := 6
 		var ph := rng.randf() * TAU
 		var tall := rng.randf_range(0.98, 1.50)
@@ -269,7 +270,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			ring *= 0.97 + puff[int(lobe) % lobes] * sin(f * PI) + 0.075 * seam * smoothstep(0.0, 0.25, w)
 			var p := Vector3(cos(a) * ring, y * tall + 0.05 * seam * smoothstep(0.3, 0.0, w), sin(a) * ring) * r
 			p += way * (p.y * lean + r * 0.05 * sin(p.y * 2.8 / r + ph))
-			return at + p
+			return at + tip * p
 		var tone := func(u: float, w: float) -> Color:
 			var f := fposmod(warp.call(u), 1.0)
 			var seam := exp(-pow(minf(f, 1.0 - f) / 0.09, 2.0))
@@ -284,8 +285,21 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		# the collar it hangs from, tendrils, and the star on its crown
 		if far:
 			return
-		var foot := at - Vector3(0, r * tall, 0) - way * r * tall * lean
-		cord([foot + Vector3(0, r * 0.10, 0), foot - Vector3(0, r * 0.14, 0)], r * 0.13, 0.016, Color(0.38, 0.40, 0.22, 0.0), 6)
+		if not tip.is_equal_approx(Basis()) and afloat > 0.0:      # it rides on its side in a sling of old net rope
+			var knot := at - Vector3(0, r * 1.32, 0)
+			for s: Array in [[0.30, 0.0], [0.52, 0.5]]:
+				var loop := []
+				for q in 17:
+					var p: Vector3 = at_.call(q / 16.0, float(s[0]) + 0.025 * sin(q * 1.9))
+					loop.append(at + (p - at) * 1.025)
+				cord(loop, 0.0085, 0.0085, Color(0.56, 0.47, 0.33, 0.0), 4)
+				var low := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+				low.sort_custom(func(x: int, y: int) -> bool: return (loop[x] as Vector3).y < (loop[y] as Vector3).y)
+				for q: int in [low[2], low[3]]:
+					cord([loop[q], (loop[q] as Vector3).lerp(knot, 0.5), knot], 0.0075, 0.0075, Color(0.56, 0.47, 0.33, 0.0), 4)
+			cord([knot + Vector3(0, 0.03, 0), knot - Vector3(0, 0.04, 0)], 0.020, 0.016, Color(0.50, 0.41, 0.29, 0.0), 5)
+		var foot := at + tip * (-Vector3(0, r * tall, 0) - way * r * tall * lean)
+		cord([foot + tip * Vector3(0, r * 0.10, 0), foot + tip * Vector3(0, -r * 0.14, 0), foot + tip * Vector3(0, -r * 0.30, 0) - Vector3(0, r * 0.22, 0) * (1.0 if afloat > 0.0 else 0.0)], r * 0.13, 0.016, Color(0.38, 0.40, 0.22, 0.0), 6)
 		for k in 6:
 			var a := ph + k * 1.05
 			leaf(foot + Vector3(0, r * 0.02, 0), _out(a, 0.5), Vector3.UP, r * rng.randf_range(0.5, 0.75), r * 0.24, _green(0.2), 0.1, 0.5)
@@ -299,7 +313,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			stem(pts, 0.005, Color(0.44, 0.46, 0.24, 0.0), 1.0)
 		for k in 5:
 			var a := ph + TAU * k / 5.0
-			leaf(at + Vector3(0, r * (tall - 0.16), 0) + way * r * tall * lean, _out(a, 0.35), Vector3.UP, r * 0.24, r * 0.09, Color(0.36, 0.27, 0.16, 0.0), 0.1, 0.2)
+			leaf(at + tip * (Vector3(0, r * (tall - 0.16), 0) + way * r * tall * lean), tip * _out(a, 0.35), tip * Vector3.UP, r * 0.24, r * 0.09, Color(0.36, 0.27, 0.16, 0.0), 0.1, 0.2)
 
 	# ------------------------------------------------------------ sailleaf
 
@@ -563,7 +577,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var keel := 0.24 * exp(-pow(s / 0.085, 2.0)) * (0.35 + 0.65 * full)
 			var x := signf(s) * pow(absf(s), 0.8) * beam * full * (1.0 + strake)
 			var y := high * ((1.0 - pow(absf(s), 2.1)) * full * 1.05 + keel + 0.42 * smoothstep(0.66, 1.0, absf(t)) * (1.0 - absf(s)))
-			return Vector3(x + 0.02 * sin(t * 4.0 + ph), y - 0.055, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
+			return Vector3(x + 0.02 * sin(t * 4.0 + ph), y - 0.085, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
 		var tone := func(u: float, w: float) -> Color:
 			var s := absf(u * 2.0 - 1.0)
 			var col := Color(0.44, 0.39, 0.39, 1.0).lerp(Color(0.74, 0.66, 0.54, 1.0), smoothstep(0.34, 0.0, s))
@@ -600,7 +614,12 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var w := float(q) / parts
 			pts.append(at + Vector3(s * size * (0.70 * sin(w * 2.5) + kink * sin(w * 7.0 + own)), size * (1.14 * pow(w, 1.35) + 0.5 * kink * sin(w * 9.0 + own * 2.0)), size * kink * 1.4 * sin(w * 5.5 + own)) + lean * w * size)
 		var skin_ := Color(0.50, 0.40, 0.40, 0.7)
-		cord(pts, 0.023 if not far else 0.02, 0.004, skin_, 4 if not far else 3)
+		if not far:      # out of the flesh of the root, thick where it leaves it
+			pts.push_front(at - Vector3(s * 0.035, 0.05, 0))
+			cord(pts, 0.034, 0.005, skin_, 7, 0.0, 0.55)
+			pts.pop_front()
+		else:
+			cord(pts, 0.02, 0.005, skin_, 3)
 		for q in range(1 if not far else 2, parts + 1):
 			var p: Vector3 = pts[q]
 			if not far and rng.randf() < 0.10:

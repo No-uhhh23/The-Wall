@@ -26,9 +26,9 @@ const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 ## "reaped": the corner that is in already, [side, end, metres]; "lean": how much of one long side is missing at its far end, a share of the field
 const SOWN := [
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
-	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12}, "rib", 1.6, [0, 0.55, 2.9]],
-	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.08, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.15}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
@@ -138,31 +138,49 @@ static func finish(root: Node3D, k: int) -> void:
 # ---------------------------------------------------------------- what they share
 
 ## A split log: two faces torn along the grain, the third still in its bark.
-static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator) -> void:
+static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator, fine := true) -> void:
 	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)) * Basis(Vector3.RIGHT, roll), at + Vector3(0, rad * 0.35, 0)))
 	var wide := r.randf_range(1.0, 1.9)      # a third or a quarter of the log
-	var rim := []
-	for q in 5:
-		var a := (q / 4.0 - 0.5) * wide
-		var own := rad * r.randf_range(0.90, 1.08)
-		rim.append(Vector3(0, cos(a) * own - rad * 0.55, sin(a) * own))
-	var heart := Vector3(0, -rad * 0.55, 0)
 	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
 	var old := tm.aged
 	tm.aged = {}      # split this week: the wood is still pale
-	var x := Vector3(half, 0, 0)
-	for q in 4:
-		var n0 := ((rim[q] as Vector3) - heart).normalized()
-		var n1 := ((rim[q + 1] as Vector3) - heart).normalized()
-		tm.quad(rim[q] - x, rim[q + 1] - x, rim[q + 1] + x, rim[q] + x, "bark_felled", [], [n0, n1, n1, n0])      # bark
-		for s: float in [-1.0, 1.0]:
-			tm.tri(heart + x * s, rim[q] + x * s, rim[q + 1] + x * s, "log_end", [page, page + Vector2(rim[q].z, rim[q].y - heart.y), page + Vector2(rim[q + 1].z, rim[q + 1].y - heart.y)], [x.normalized() * s, x.normalized() * s, x.normalized() * s])
-	for e: Array in [[rim[0], -1.0], [rim[4], 1.0]]:
-		var away := ((e[0] as Vector3) - heart).cross(Vector3.RIGHT).normalized()
-		if away.z * float(e[1]) < 0.0:
+	var long := 6 if fine else 2
+	var thin := r.randf_range(0.72, 1.0)      # the axe never runs true: one end is stouter
+	var bend := Vector3(0, r.randfn(0, 0.05), r.randfn(0, 0.06)) * rad * 2.0
+	var ph := r.randf() * TAU
+	var rows := []
+	for q in long + 1:
+		var t := float(q) / long
+		var fat := lerpf(1.0, thin, t)
+		var mid := Vector3(lerpf(-half, half, t), 0, 0) + bend * sin(t * PI)
+		var row := [mid + Vector3(0, -rad * (0.55 + 0.13 * sin(t * 7.0 + ph)) * fat, rad * 0.16 * sin(t * 5.0 + ph * 2.0))]
+		for i in 6:
+			var a := (i / 5.0 - 0.5) * wide
+			var own := rad * fat * (1.0 + 0.07 * sin(i * 2.3 + ph) + 0.05 * sin(t * 9.0 + i * 1.7 + ph))
+			row.append(mid + Vector3(r.randfn(0, 0.006) if q in [0, long] else 0.0, cos(a) * own - rad * 0.55, sin(a) * own))
+		rows.append(row)
+	for q in long:
+		for i in range(1, 6):
+			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
+			tm.quad(face[0], face[1], face[2], face[3], "bark_felled", [], face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
+	for end: int in [0, long]:
+		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
+		var hub: Vector3 = rows[end][0]
+		for i in range(1, 6):
+			var p: Vector3 = rows[end][i]
+			var p2: Vector3 = rows[end][i + 1]
+			tm.tri(hub, p, p2, "log_end", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
+	for side: Array in [[1, -1.0], [6, 1.0]]:      # the two split faces: torn along the grain, splinters standing off
+		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
+		if away.z * float(side[1]) < 0.0:
 			away = -away
-		J.sheet(tm, 8, 3, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
-			return heart.lerp(e[0], v) + x * (u * 2.0 - 1.0) + away * 0.010 * sin(u * 9.0 + v * 5.0 + roll) * sin(v * PI))
+		J.sheet(tm, 14 if fine else 4, 7 if fine else 2, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
+			var x := u * long
+			var q := mini(int(x), long - 1)
+			var a: Vector3 = (rows[q][0] as Vector3).lerp(rows[q + 1][0], x - q)
+			var b: Vector3 = (rows[q][side[0]] as Vector3).lerp(rows[q + 1][side[0]], x - q)
+			var torn := 0.55 * sin(v * 17.0 + 2.5 * sin(u * 2.2 + ph)) + 0.45 * sin(v * 31.0 + u * 2.0 + ph * 3.0)
+			return a.lerp(b, v) + away * rad * (0.10 * sin(u * 3.0 + ph) + 0.075 * torn) * sin(v * PI))
 	tm.aged = old
 	tm.pop()
 
@@ -173,29 +191,41 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var r := J.dice(4900 + k)
 	var c: Vector2 = YARD[k][0]
 	var at := _at(h, k, c.x, c.y)
-	tm.push_at(at, r.randf() * 360.0)
-	Kit.trunk(tm, Vector3(0, -0.12, 0), Vector3(0.015, 0.46, 0.01), 0.275, 0.235, "bark_felled", 4915 + k)
-	for q in 9:      # the axe has gone in here before
-		var a := r.randfn(0.4, 0.5)
-		var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
-		var d := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.03, 0.07)
-		J.beam(tm, p - d, p + d, r.randf_range(0.006, 0.014), 0.008, "wood_dark", 4700 + q, {"arris": 0.001})
-	W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
-	var lain := []
-	for q in 40:      # split and left where it fell, none of it inside another
-		var a := r.randf() * TAU
-		var d := r.randf_range(0.48, 1.45)
-		var free := Vector2(cos(a), sin(a)) * d
-		if lain.size() > 11 or lain.any(func(o: Vector2) -> bool: return o.distance_to(free) < 0.36):
-			continue
-		lain.append(free)
-		var p := Vector3(cos(a) * d, 0.04, sin(a) * d)
-		var b := r.randf() * TAU
-		var l := r.randf_range(0.17, 0.26)
-		_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
-	tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
-	tm.pop()
-	Things.chips(tm, at, 0.55, 46, 4930 + k)
+	if k in [0, 3]:
+		tm.push_at(at, r.randf() * 360.0)
+		Kit.trunk(tm, Vector3(0, -0.12, 0), Vector3(0.015, 0.46, 0.01), 0.275, 0.235, "bark_felled", 4915 + k)
+		for q in 9:      # the axe has gone in here before
+			var a := r.randfn(0.4, 0.5)
+			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
+			var d := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.03, 0.07)
+			J.beam(tm, p - d, p + d, r.randf_range(0.006, 0.014), 0.008, "wood_dark", 4700 + q, {"arris": 0.001})
+		W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
+		var lain := []
+		for q in 40:      # split and left where it fell, none of it inside another
+			var a := r.randf() * TAU
+			var d := r.randf_range(0.48, 1.45)
+			var free := Vector2(cos(a), sin(a)) * d
+			if lain.size() > 11 or lain.any(func(o: Vector2) -> bool: return o.distance_to(free) < 0.36):
+				continue
+			lain.append(free)
+			var p := Vector3(cos(a) * d, 0.04, sin(a) * d)
+			var b := r.randf() * TAU
+			var l := r.randf_range(0.17, 0.26)
+			_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
+		tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
+		tm.pop()
+		Things.chips(tm, at, 0.55, 46, 4930 + k)
+	elif k == 1:      # a winter's wood stacked between two stakes, and not yet finished
+		tm.push_at(at, 62.0)
+		for s: float in [-1.0, 1.0]:
+			Kit.limb(tm, [Vector3(s * 0.98, -0.3, 0), Vector3(s * 1.04, 0.5, 0.02), Vector3(s * 1.10, 1.02, 0)], 0.045, 0.034, "timber_old", 4970 + int(s), 9, 0.14, 0.5, 0.0, 0.3)
+		for row in 8:      # laid close, bark up and bark down by turns, lower where they have been taking from it
+			for q in 13:
+				if float(row) > 7.6 - 3.4 * smoothstep(9.0, 3.0, q + r.randfn(0, 0.5)):
+					continue
+				_billet(tm, Vector3((q - 6.0) * 0.153 + r.randfn(0, 0.012), 0.02 + row * 0.094 + r.randfn(0, 0.006), r.randfn(0, 0.035)), PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.20, 0.27), r.randf_range(0.115, 0.14), r.randfn(0, 0.22) + (PI if (q + row) % 2 else 0.0), r, false)
+		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
+		tm.pop()
 	c = YARD[k][1]
 	at = _at(h, k, c.x, c.y)
 	match k:
