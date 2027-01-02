@@ -21,6 +21,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `open_land` (uniform in `town_ground` and `town_grass`, set to 1 by `reach.gd`, 0 in town): bare earth thins into the turf over metres. `bake_reach.gd` also runs the stamps of a farm's yard into one another and presses wheel ruts along TRODDEN ways.
 - `ReachPlaces.worked(x, z)` is true on trodden and ploughed ground (no grass or litter there); a home's insides show within `ROOM_SEEN`.
 - `weathered_wood.gdshader` (shared with shipyard and beacon): rain runs follow the nearer axis; before, boards far from the middle of the map wore a barcode of stripes.
+- `_edges` in `farms_east.gd` strews tufts, small stones and `wisp` (blown straw) over bare earth after the painted ground, seen to 66 m. `open_land` also draws boot prints and cracked mud; the rim of `ploughed_soil` paints the same earth as `town_ground`, so change both together.
+- `Farm.weather(tm)` is `tm.weather()` with old rope (`rope_old`). `Kit.limb(..., jag)` breaks off an old pole's top raggedly. New materials: `split_wood`, `log_end_split`, `reed_mauve`, `reed_grey`, `hand_reed`. `Farm.rick` gives back the top of its pole; `_tie_down` ties a rope from there to an `anchor` or a `stake`.
+- `ReachPlaces.at_cart(p)`: keep grass and folk out of the loaded carts.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
