@@ -85,7 +85,8 @@ static func in_cone(sc: SkillCaster, dir: Vector3, length: float, angle_deg: flo
 		var r := Combat.hit_radius_of(n, 0.4)
 		if d - r > length or not steep and absf(dy) > 4.0:
 			continue
-		if d > 0.4 and rad_to_deg(dir.angle_to(to / d)) > angle_deg * 0.5 + rad_to_deg(atan2(r, d)):
+		var head: bool = steep and n is Mob and not n.part_hit(o + Vector3(0, 1.3, 0), o + Vector3(0, 1.3, 0) + dir * length, 0.4).is_empty()
+		if d > 0.4 and not head and rad_to_deg(dir.angle_to(to / d)) > angle_deg * 0.5 + rad_to_deg(atan2(r, d)):
 			continue
 		if Cover.hides(n, o + EYES, sc.body):
 			continue
@@ -109,6 +110,8 @@ static func on_line(sc: SkillCaster, a: Vector3, b: Vector3, width: float) -> Ar
 		var t := clampf(ap.dot(ab) / l2, 0.0, 1.0)
 		var closest := a + ab * t
 		var off := p.distance_to(closest) if steep else _flat_dist(p, closest)
+		if steep and n is Mob and not n.part_hit(a + Vector3(0, 1.3, 0), b + Vector3(0, 1.3, 0), width * 0.5).is_empty():
+			off = 0.0      # up at a long neck's head
 		if off <= width + Combat.hit_radius_of(n, 0.4) and (steep or absf(p.y - a.y) < 4.0) \
 				and not Cover.hides(n, Vector3(closest.x, lerpf(a.y, b.y, t), closest.z) + CHEST, sc.body):
 			out.append(n)

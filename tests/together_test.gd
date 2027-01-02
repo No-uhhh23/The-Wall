@@ -107,9 +107,9 @@ func _run() -> void:
 	tell("town")
 	await hear("town")
 	await see()
-	# TOGETHER_PARTS=town,share,beyond,fight,hand,leave,drop: only some of them, while looking into a failure.
+	# TOGETHER_PARTS=town,folk,share,beyond,quest,fight,hand,leave,drop: only some of them, while looking into a failure.
 	var parts := OS.get_environment("TOGETHER_PARTS")
-	for part: String in ["town", "share", "beyond", "fight", "hand", "leave", "drop"]:
+	for part: String in ["town", "folk", "share", "beyond", "quest", "fight", "hand", "leave", "drop"]:
 		if parts == "" or part in parts.split(","):
 			await call("_" + part)
 	for e: String in errors.seen:
@@ -413,6 +413,121 @@ func _crossed() -> void:
 	ok(PlayerData.duel_record == record and not current_scene.get_node("OutpostHosts")._busy and p.get_node("PlayerController").is_physics_processing(), "nobody has lost, and nobody is stuck")
 	tell("off")
 	await hear("off")
+
+
+## The same people stroll through both towns, in the same places.
+func _folk() -> void:
+	player().get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	var look := func() -> Dictionary:
+		var out := {}
+		for a: Node in current_scene.get_node("NPCs").get_children():
+			if a.has_meta("stroller"):
+				out[a.get_meta("stroller")] = [a.display_name, a.class_id, a.get_meta("wardrobe", ""), a.global_position, a.get_node("NpcBrain").errand_now(), a.sex]
+		return out
+	await wait(25.0)
+	if me == "host":
+		await hear("folk_go")
+		tell("folk", look.call())
+		await hear("folk_seen")
+		return
+	tell("folk_go")
+	var theirs: Dictionary = await hear("folk")
+	var mine: Dictionary = look.call()
+	var same := 0
+	var near := 0
+	var errands := [0, 0]
+	var off := []
+	for k: int in theirs:
+		if mine.has(k):
+			same += int(mine[k][0] == theirs[k][0] and mine[k][1] == theirs[k][1] and mine[k][2] == theirs[k][2] and mine[k][5] == theirs[k][5])
+			off.append(snappedf(mine[k][3].distance_to(theirs[k][3]), 0.1))
+			near += int(mine[k][3].distance_to(theirs[k][3]) < 5.0)
+			errands[0] += int(theirs[k][4] >= 0)
+			errands[1] += int(theirs[k][4] >= 0 and mine[k][4] == theirs[k][4])
+	ok(theirs.size() > 15 and same == theirs.size(), "the same people: %d of %d" % [same, theirs.size()])
+	ok(near >= theirs.size() - 4, "in the same places: %d of %d (m off: %s)" % [near, theirs.size(), off])
+	ok(errands[1] >= errands[0] - 2, "at the same errands: %d of %d" % [errands[1], errands[0]])
+	tell("folk_seen")
+
+
+## What one does for a step that both are on counts for both.
+func _quest() -> void:
+	var story: GDScript = load("res://scripts/story/main_quest.gd")      # (named outright it would be built before the autoloads)
+	if current_scene.scene_file_path.ends_with("main.tscn"):
+		await _cross("quest")
+	var p := player()
+	var j := root.get_node("Journey")
+	var s := root.get_node("SideQuests")
+	p.global_position = (await hear("qspot")) + Vector3(2, 0.3, 0) if me == "guest" else p.global_position
+	if me == "host":
+		tell("qspot", p.global_position)
+	for step: String in ["talk_maren", "ask_hask", "find_camp"]:
+		j.start_quest(&"mq1_dimming_shard")
+		j.complete_step(&"mq1_dimming_shard", step)
+	await until(func() -> bool: return current_scene.has_node("SideQuestScene") and current_scene.get_node("SideQuestScene")._started, 40.0)
+	await wait(1.5)
+	tell("ready_q")
+	await hear("ready_q")
+	var count := func() -> int: return int(story.current().step.get("count", 0))
+	ok(story.at(&"mq1_dimming_shard", "clear_camp") and count.call() == 0, "both are to clear the camp: %s" % [story.current().get("key")])
+	ok(await until(func() -> bool: return "same step" in net().quests.words(), 5.0), "and each is told so: %s" % net().quests.words())
+	# One falls to each of them: two for both.
+	j.add_step_progress(&"mq1_dimming_shard", "clear_camp")
+	ok(await until(func() -> bool: return count.call() == 2, 5.0), "a creature felled by each counts for both (%d)" % count.call())
+	await wait(1.0)
+	ok(count.call() == 2, "and no more than that")
+	tell("story_ok")
+	await hear("story_ok")
+	# The end of a step, and what is found there.
+	var goal := int(story.current().step.goal)
+	if me == "host":
+		for i in goal - 2:
+			j.add_step_progress(&"mq1_dimming_shard", "clear_camp")
+	ok(await until(func() -> bool: return story.at(&"mq1_dimming_shard", "search_camp"), 5.0), "the camp is clear for both")
+	tell("clear")
+	await hear("clear")
+	# A quest of the town's people, taken by both: three caps to pick.
+	s.accept(&"sq_stew")
+	var scene: Node = current_scene.get_node("SideQuestScene")
+	var at: Vector3 = scene.site_at(&"sq_stew", s.step(&"sq_stew"))
+	p.global_position = at + Vector3(0 if me == "host" else 3, 1.0, 0)
+	ok(await until(func() -> bool: return scene._live.has(&"sq_stew"), 20.0), "the caps are there")
+	await wait(1.0)
+	tell("caps")
+	await hear("caps")
+	if me == "host":
+		for u: Dictionary in scene._live[&"sq_stew"].uses:
+			if u.i == 1:
+				u.run.call()
+				break
+	ok(await until(func() -> bool: return s.state(&"sq_stew").found == [1], 6.0) and PlayerData.count_of(&"q_gigglecap") == 1, "one picked is picked for both: %s" % [s.state(&"sq_stew")])
+	await wait(1.0)
+	ok(s.state(&"sq_stew").n == 1, "once")
+	# Kills past the last one, while its words are still being said, end nothing twice.
+	s.accept(&"sq_barrow_crown")
+	var q: Dictionary = s.state(&"sq_barrow_crown")
+	var goal_: int = s.goal(s.step(&"sq_barrow_crown"))
+	q.n = goal_ - 1
+	ok(s.progress(&"sq_barrow_crown", -1, true) and not s.progress(&"sq_barrow_crown", -1, true) and q.n == goal_, "the last kill ends a fight once")
+	s.abandon(&"sq_barrow_crown")
+	# Too far apart, each for themselves; and never what the other has not taken.
+	tell("picked")
+	await hear("picked")
+	if me == "host":
+		s.accept(&"sq_fever")
+		s.progress(&"sq_fever", 0)
+		net()._send(Net.Kind.QUEST, ["side", "sq_fever", "pick", 1])
+		net()._send(Net.Kind.QUEST, ["story", "mq11_beacon", "choose"])
+		net()._send(Net.Kind.QUEST, ["story", 5, []])
+		await wait(0.5)
+		tell("other")
+	else:
+		await hear("other")
+		await wait(0.5)
+		ok(s.state(&"sq_fever").is_empty() and story.at(&"mq1_dimming_shard", "search_camp"), "what one has not taken stays so")
+		tell("quest_ok")
+	if me == "host":
+		await hear("quest_ok")
 
 
 func _cross(word: String) -> void:

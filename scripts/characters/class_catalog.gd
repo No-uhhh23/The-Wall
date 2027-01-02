@@ -151,9 +151,9 @@ static func starts_in_town(id: String) -> bool:
 	return id in TOWNSFOLK
 
 
-static func random_id() -> String:
-	return NPC_IDS.pick_random()
+static func random_id(rng: RandomNumberGenerator = null) -> String:
+	return NPC_IDS[rng.randi() % NPC_IDS.size()] if rng else NPC_IDS.pick_random()
 
 
-static func random_sex() -> String:
-	return SEXES.pick_random()
+static func random_sex(rng: RandomNumberGenerator = null) -> String:
+	return SEXES[rng.randi() % SEXES.size()] if rng else SEXES.pick_random()

@@ -214,7 +214,7 @@ var _looked_from := Vector3.INF
 
 
 func _update_prompt() -> void:
-	if not is_instance_valid(player) or dialogue.is_open or _busy:
+	if not is_instance_valid(player) or dialogue.is_open or _busy or player.mount != null:      # in the saddle E gets you down first
 		_current = {}
 		_look = 0
 		AimedAt.first(self, INF)

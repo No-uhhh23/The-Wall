@@ -294,6 +294,8 @@ func _scan() -> void:
 		if b is Node3D and not Combat.is_dead(b) and (b as Node3D).global_position.distance_to(p) < 220.0:
 			_markers.append({"kind": "boss", "pos": (b as Node3D).global_position, "label": String(b.get("display_name")) if b.get("display_name") else "Boss"})
 	TreasureMaps.sweep()
+	if minimap.beyond:
+		MapSeen.look_round(get_tree(), p)
 	if minimap.beyond:      # the X marks from map fragments
 		for m: Dictionary in TreasureMaps.nearest(Vector2(p.x, p.z)):
 			_markers.append({"kind": "treasure", "pos": Vector3(m.x, p.y, m.z), "label": TreasureMaps.label(m)})

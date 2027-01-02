@@ -64,6 +64,11 @@ func is_coming() -> bool:
 	return not _way.is_empty() or _waits
 
 
+## What it does now, for the line on the screen.
+func words() -> String:
+	return "swoops down to you" if _m.rig.fly > 0.5 else "comes at a run"
+
+
 func stop() -> void:
 	_tries.clear()
 	_edge.clear()

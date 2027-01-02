@@ -306,6 +306,7 @@ func update_now() -> void:
 	_set_hour = WorldTime.hour()
 	_set_gloom = gloom
 	_claim_env()
+	WorldTime.open_side = -1.0 if scene is Node3D and scene.get("gen") is BeyondWorldGen else 1.0
 	var h := WorldTime.hour()
 	var k := sample(h)
 	var sun := WorldTime.sun_direction(h)

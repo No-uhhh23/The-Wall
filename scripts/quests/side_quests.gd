@@ -11,6 +11,8 @@ extends Node
 ##   back  [rogues who already came back to help]
 
 signal changed
+## One of a counted step's things is done, by you (SharedQuests tells the other player). `which`: of several, or -1.
+signal step_moved(id: StringName, step_id: String, which: int)
 signal said(text: String)      # and, after it, a sound of Moments if there is one
 
 const Data := preload("res://scripts/quests/quest_data.gd")
@@ -263,7 +265,7 @@ func abandon(id: StringName) -> void:
 # ------------------------------------------------------------------ progress
 
 ## One of a counted step's things is done. Returns true when that was the last.
-func progress(id: StringName, which := -1) -> bool:
+func progress(id: StringName, which := -1, by_friend := false) -> bool:
 	var s := state(id)
 	var st := step(id)
 	if st.is_empty():
@@ -272,6 +274,8 @@ func progress(id: StringName, which := -1) -> bool:
 		if which in s.found:
 			return false
 		s.found.append(which)
+	elif int(s.n) >= goal(st):      # that was done already, and its last words are being said
+		return false
 	s.n = int(s.n) + 1
 	if st.has("timer") and float(s.t) < 0.0:
 		s.t = float(st.timer)
@@ -279,6 +283,8 @@ func progress(id: StringName, which := -1) -> bool:
 		PlayerData.add_item(st.item)
 	publish(id)
 	changed.emit()
+	if not by_friend:
+		step_moved.emit(id, String(st.id), which)
 	return int(s.n) >= goal(st)
 
 
