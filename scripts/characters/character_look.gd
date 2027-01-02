@@ -1001,7 +1001,9 @@ func _process(delta: float) -> void:
 	# Running (RunGait), coming in over the walk. `hard`: 0 a jog, 1 a sprint.
 	var runs := r * smoothstep(0.8, 2.4, _speed) * moving
 	var hard := smoothstep(4.0, 8.5, _speed)
-	var ground_pass := clampf(_speed * RunGait.down(hard) * 2.0 / maxf(steps, 0.5) / (leg_len * tall), 0.3, 1.12)
+	var skirt := full_skirt()
+	var knees := 0.0 if skirt else hard      # in a long skirt nobody throws their knees up
+	var ground_pass := clampf(_speed * RunGait.down(knees) * 2.0 / maxf(steps, 0.5) / (leg_len * tall), 0.3, 0.75 if skirt else 1.12)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := _phase + (0.0 if side < 0 else PI)
@@ -1015,7 +1017,9 @@ func _process(delta: float) -> void:
 		var toe_off := maxf(0.0, -sn) * maxf(0.0, cs + 0.6) * amp * 0.9
 		var ankle := -(thigh + knee) * (0.85 * stance + 0.4 * (1.0 - stance)) - toe_off + swing * amp * 0.25
 		if runs > 0.0:
-			var got: Vector3 = RunGait.leg(fposmod((ph - RunGait.TOUCH) / TAU, 1.0), hard, ground_pass, _d.thigh[0], _d.shin[0])
+			var got: Vector3 = RunGait.leg(fposmod((ph - RunGait.TOUCH) / TAU, 1.0), knees, ground_pass, _d.thigh[0], _d.shin[0])
+			if skirt and got.x > 0.5:
+				got.x = 0.5 + (got.x - 0.5) * 0.3
 			thigh = lerpf(thigh, got.x, runs)
 			knee = lerpf(knee, got.y, runs)
 			ankle = lerpf(ankle, clampf(got.z - got.x - got.y, -0.95, 0.5), runs)
@@ -1087,7 +1091,7 @@ func _process(delta: float) -> void:
 	_drop_avg = lerpf(_drop_avg, drop, 1.0 - exp(-2.0 * delta))
 	drop = _drop_avg + (drop - _drop_avg) * 0.9
 	if runs > 0.0:      # a runner's hips have a curve of their own, and the legs reach the ground from it
-		drop = lerpf(drop, (RunGait.drop(fposmod((_phase - RunGait.TOUCH) / TAU, 1.0), hard) * leg_len + maxf(deficit - bare, 0.0)) * upright, runs)
+		drop = lerpf(drop, (RunGait.drop(fposmod((_phase - RunGait.TOUCH) / TAU, 1.0), knees) * leg_len + maxf(deficit - bare, 0.0)) * upright, runs)
 	_drop_s = lerpf(_drop_s, drop, 1.0 - exp(-lerpf(40.0, 90.0, runs) * delta))
 	for k in legs:
 		_pose_bone(k, legs[k])
@@ -1118,7 +1122,7 @@ func _process(delta: float) -> void:
 	if eq and eq.has_method("is_drawn") and eq.is_drawn() and eq.has_method("get_weapon_node") and eq.get_weapon_node("main_hand"):
 		armed = 1.0
 	var arm_amp := amp * 0.55
-	var spread := float(bear.spread) + (0.2 if full_skirt() else 0.0)
+	var spread := float(bear.spread) + (0.2 if skirt else 0.0)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := arm_ph + (PI if side < 0 else 0.0)   # opposite to the same-side leg
