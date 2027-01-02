@@ -147,7 +147,7 @@ const OWN := {
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
 		["place_ash_shield", 46.0, -14.0, 2.6, 12.0, Vector2(0, 2), 0.03, 0.0, true],
 		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
-		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.03, 0.0, true],
+		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.13, 0.0, true],
 		["wonder_split_oak", 66.0, -12.0, 4.6, 70.0, Vector2(62, 12), 0.03, 0.0, true],      # what it stepped on
 		["wonder_split_oak", 73.0, 21.0, 5.4, 200.0, Vector2(-70, 8), 0.03, 0.0, true],
 		["wonder_split_oak", 52.0, -24.0, 3.8, 320.0, Vector2(48, -20), 0.03, 0.0, true],
@@ -955,7 +955,7 @@ const VEILS := {
 	&"sunscar_mesa": [[-0.55, 0.0, -0.04, Vector2(2.6, 0.46), Color(0.86, 0.46, 0.22), 0.44]],
 	&"stonehorn_rise": [[0.10, -1.9, 0.22, Vector2(1.5, 0.45), Color(0.24, 0.27, 0.36), 0.70], [0.15, 1.9, 0.20, Vector2(1.6, 0.42), Color(0.26, 0.26, 0.34), 0.70]],
 	&"glasswind_steppe": [[0.35, 2.3, 1.65, Vector2(2.3, 2.1), Color(0.215, 0.155, 0.34), 0.76]],
-	&"verdant_gate": [[0.60, -1.75, 0.85, Vector2(1.5, 1.25), Color(0.135, 0.165, 0.255), 0.95], [0.72, -0.62, 0.70, Vector2(1.25, 0.62), Color(0.20, 0.235, 0.335), 0.78], [-0.42, 0.10, 0.00, Vector2(1.7, 0.26), Color(0.62, 0.54, 0.46), 0.46]],      # cloud lies across the mountain at his feet
+	&"verdant_gate": [[0.40, -2.15, 0.95, Vector2(1.35, 1.35), Color(0.115, 0.140, 0.220), 0.96], [0.60, -1.75, 0.85, Vector2(1.5, 1.25), Color(0.135, 0.165, 0.255), 0.95], [0.72, -0.62, 0.70, Vector2(1.25, 0.62), Color(0.20, 0.235, 0.335), 0.78], [-0.42, 0.10, 0.00, Vector2(1.7, 0.26), Color(0.62, 0.54, 0.46), 0.46]],      # cloud lies across the mountain at his feet
 }
 
 
