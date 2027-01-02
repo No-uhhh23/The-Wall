@@ -258,7 +258,7 @@ def feline(s, big=1.):
     s.faces = [((0, s.P0[1] - 1.9 * hy, s.P0[2] - 1.1 * hz), (1.25 * hx, s.P0[1] + 1.5 * hy, s.P0[2] + a + 2.0 * sn), .0034 * hx / .15, 12000, lambda p: (p - s.P0) @ s.fd + .62 * hz)]
 
 
-def grown_cat(s, k=1.15, limb=1.12, paw=1.24, neck=1.24, head=None, size=.255):
+def grown_cat(s, k=1.15, limb=1.12, paw=1.24, neck=1.24, head=None, size=.242):
     """A real cat's body, grown from a picture (grown.py), on the joints of this Quad; its paws and toes too. Call after limbs() with own_feet and before go()."""
     from grown import Skin, Bones, dress
     F, K, y = s.F, s.K, s.y0 - .087; B = lambda f: (0, y, f); g0 = V3(0, 0, 0); m = .09; fz, hz = F[0][2], K[0][2]; G = lambda x, y, z: (x, y, z)
@@ -282,18 +282,18 @@ def supple(s, r=.05):
     s.B = np.argsort(-D, 1)[:, :4]; W = np.take_along_axis(D, s.B, 1); W[W < .02] = 0; s.W = W / W.sum(1)[:, None]; s.dom = np.array(list(s.pivots))[s.B[:, 0]]
 
 
-def grown_cat_head(s, size=.255):
+def grown_cat_head(s, size=.242):
     """The head of the same cat, grown on its own (grown/cat_head.npz: x ahead, y up, z out; the eye at .60, .42, .22, the nose tip at .95, .20). In place of feline().
     What is added here only tells the skin its bones and paint; the shape is the grown one."""
     from types import SimpleNamespace; from grown import Head
     H = SimpleNamespace(P=s.P0, fd=s.fd, up=s.up, k=size / .56); h = Head("cat_head", H, (.42, .366), (.924, .262)); v = h.skin.V; h.skin.calm(v[:, 0] < .55, .030); k = h.k; c = s.c["skin"]
-    h.at, h.slope, h.top, h.holes = -.44, .30, None, ((.612, .415, .232, .060),); h.swell = ((.70, -.13, 0, .20, .050), (.50, -.07, .12, .16, .030), (.80, .05, .13, .12, .012), (.685, .480, .165, .055, .020), (.60, .515, .245, .050, .012)); lip = lambda x: -.030 - .020 * ss(.80, .50, x); h.slit = lambda p: np.maximum(np.abs(p[:, 1] - lip(p[:, 0])) - .0045, np.maximum(.47 - p[:, 0], p[:, 0] - .90))
+    h.at, h.slope, h.top, h.holes = -.44, .30, None, ((.612, .415, .232, .060),); h.swell = ((.70, -.12, 0, .20, .026), (.50, -.07, .12, .16, .024), (.80, .05, .13, .12, .012), (.685, .480, .165, .055, .020), (.60, .515, .245, .050, .012)); lip = lambda x: -.030 - .020 * ss(.80, .50, x); h.slit = lambda p: np.maximum(np.abs(p[:, 1] - lip(p[:, 0])) - .0045, np.maximum(.47 - p[:, 0], p[:, 0] - .90))
     o = lambda x, y, z=0.: h.out([(x, y, z)])[0]; row = lambda x, y, w, u, d: tuple(o(x, y)) + (w * k, u * k, d * k); s.use(c, FUR, 0, 0); s.pivots["jaw"] = ("head", o(.12, .08))
     s.add("head", L([row(-.05, .33, .33, .36, .34), row(.30, .33, .36, .34, .30), row(.60, .26, .27, .22, .24), row(.92, .14, .16, .12, .15)]), .02)
     s.add("jaw", L([row(.14, -.01, .22, .02, .05), row(.45, -.085, .21, .025, .05), row(.66, -.10, .15, .045, .06), row(.84, -.095, .10, .040, .06)]), .01)
     s.use(MOUTH, SKIN, 0, 0); s.add("head", L([row(x, lip(x), .30, .008, .008) for x in (.47, .6, .75, .90)]), .005, cut=True); s.use(c, FUR, 0, 0)
     for x, z, l, b in ((.745, .090, .070, "head"), (.720, .066, .055, "jaw")): up = s.up * (-1 if b == "head" else 1); s.spike(o(x, lip(x) - .01 * (-1 if b == "head" else 1), z) - up * .006, up + V3(.05, 0, 0), .0095, l * k * 1.6, b, TOOTH, mirror=True, sides=7)
-    s.tongue((.50 - .42) * k, (.80 - .42) * k, (-.055 - .366) * k, .055 * k); s.at_mouth = o(.92, -.03); s.sunk, s.slant, s.almond = .96, .34, ((-.30, np.pi + .25, .27, .60), (np.pi + .1, 2 * np.pi - .1, .20, .40)); s.lids = [(o(.590, .415, .215), .0315, unit(V3(.56, 0, 0) + s.up * .10 + s.fd * .80 - s.up * .12), "round")]
+    s.tongue((.50 - .42) * k, (.80 - .42) * k, (-.055 - .366) * k, .055 * k); s.at_mouth = o(.92, -.03); s.sunk, s.slant, s.almond = 1.14, .36, ((-.30, np.pi + .25, .20, .54), (np.pi + .1, 2 * np.pi - .1, .20, .40)); s.lids = [(o(.590, .415, .215), .0315, unit(V3(.56, 0, 0) + s.up * .10 + s.fd * .80 - s.up * .12), "round")]
     a, b = o(.2, .9), o(.97, -.30); s.faces = [((0, b[1], s.P0[2] - .46 * k), (.52 * k, a[1], b[2] + .03), .0030, 20000, lambda p: (p - s.P0) @ s.fd + .34 * k)]; s.hd = h; return h
 
 
@@ -302,12 +302,12 @@ def grown_cat_paint(s, nose, pale, ink, ear):
     g = s.hd.into(s.P); x, y, z = g.T; hm = s.isin("head", "jaw") * 1.; seg = lambda p, q: np.linalg.norm(g - A(p) - np.outer(np.clip((g - A(p)) @ (A(q) - A(p)) / ((A(q) - A(p)) @ (A(q) - A(p))), 0, 1), A(q) - A(p)), axis=1)
     s.shade(pale, hm * ss(.62, .78, x) * ss(.17, .08, y) * .75); s.shade(pale, hm * ss(.055, .02, seg((.56, .505, .24), (.70, .49, .15))) * .55); s.shade(pale, hm * ss(.05, .02, seg((.60, .335, .27), (.70, .33, .19))) * .45)
     s.shade(ink, hm * ss(.034, .014, seg((.685, .385, .165), (.80, .10, .225))) * .8); s.shade(ink, hm * ss(.032, .012, np.abs(y + .035)) * ss(.44, .54, x) * .95)
-    s.shade(nose, hm * ss(.865, .90, x) * ss(.115, .14, y) * ss(.285, .255, y) * ss(.125, .10, z)); s.shade(ink * .5, hm * ss(.030, .016, np.hypot((x - .925) * .8, np.hypot(y - .185, z - .062)))); s.shade(ink, hm * ss(.016, .006, z) * ss(.86, .90, x) * ss(.15, .12, y) * ss(-.05, -.02, y))
+    s.shade(nose, hm * ss(.885, .895, x) * ss(.115, .14, y) * ss(.285, .255, y) * ss(.125, .10, z)); s.shade(ink * .5, hm * ss(.030, .016, np.hypot((x - .925) * .8, np.hypot(y - .185, z - .062)))); s.shade(ink, hm * ss(.016, .006, z) * ss(.86, .90, x) * ss(.15, .12, y) * ss(-.05, -.02, y))
     for r_ in range(4):
         for i in range(5): s.shade(ink, hm * ss(.011, .005, np.hypot(x - .865 + .038 * i + .012 * r_, y - .095 + .034 * r_)) * (z > .05) * .85)
     s.shade(ear, s.isin("head") * ss(.44, .50, y) * ss(.30, .34, z) * ss(.10, .45, s.N @ s.fd) * (x < .36) * .8)
     for k in range(7):                                                                     # whiskers
-        o = s.hd.out([(.80 - .028 * (k % 4), .085 - .030 * (k // 2), .205)])[0]; f = V3(1, .22 - .11 * k + .1 * (k % 2), -.35 - .12 * (k % 3)); n = .17 + .03 * (k % 3); s.tube([tuple(o - f * .006) + (.0016,), tuple(o + unit(f) * n * .5 + V3(0, .006, 0)) + (.0011,), tuple(o + unit(f) * n + V3(0, -.012, -.03)) + (.0002,)], "head", (.66, .66, .72), None, HORN, sides=3, n=7, mirror=True)
+        o = s.hd.out([(.80 - .028 * (k % 4), .085 - .030 * (k // 2), .205)])[0]; f = V3(1, .22 - .11 * k + .1 * (k % 2), -.35 - .12 * (k % 3)); n = .17 + .03 * (k % 3); s.tube([tuple(o - f * .006) + (.0011,), tuple(o + unit(f) * n * .5 + V3(0, .006, 0)) + (.0008,), tuple(o + unit(f) * n + V3(0, -.012, -.03)) + (.0002,)], "head", (.66, .66, .72), None, HORN, sides=3, n=12, mirror=True)
 
 
 def cat_face(s, dark_, light_, amt=1.):

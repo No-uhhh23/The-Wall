@@ -1845,7 +1845,7 @@ const MOBS := {
 		"loot": [["glacial_heart", 1.0], ["rime_pelt", 0.8]],
 	},
 	&"umbrel": {
-		"name": "Umbrel, the Night Between Stars", "sleek": 0.85, "rim": 0.09, "plan": "quadruped", "biomes": [10], "size": 1.9, "boss": true, "yields": true,
+		"name": "Umbrel, the Night Between Stars", "sleek": 0.45, "rim": 0.09, "plan": "quadruped", "biomes": [10], "size": 1.9, "boss": true, "yields": true,
 		"death_fx": "spirit",
 		"health": 2200.0, "walk": 1.9, "run": 10.5, "aggro": 24.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 300.0, "pack": [1, 1], "weight": 0.0,
