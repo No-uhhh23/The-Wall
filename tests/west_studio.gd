@@ -6,6 +6,7 @@ extends SceneTree
 ## --sun=YAW,PITCH sets the sun by hand (degrees), for a look at relief.
 
 const Steading := preload("res://scripts/outpost/reach/places/steading.gd")
+const Crops := preload("res://scripts/outpost/reach/places/west_crops.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 
 const MID := Vector2(20, 20)      # the middle of a square: a house over a corner is cut in four
@@ -84,6 +85,36 @@ func _run() -> void:
 			print("STUDIO drawn in %d ms" % (Time.get_ticks_msec() - t0))
 			await tm.commit_in_squares_paced(hold, "home", 40.0, Reach.SEE, Reach.FINE)
 			Steading.finish(hold, level, MID, 0.0, what.get_slice(":", 1), int(what.get_slice(":", 2)))
+		"crop":      # one of each growth in a row, 1.4 m apart (a fourth part: the fineness)
+			var made := Crops.growths(what.get_slice(":", 1))
+			for g in made.size():
+				var d := int(what.get_slice(":", 2)) if what.get_slice_count(":") > 2 else 0
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true
+				mm.use_custom_data = true
+				mm.mesh = made[g][d]
+				mm.instance_count = 1
+				mm.set_instance_transform(0, Transform3D(Basis(), Vector3((g - 2) * 1.4, 0, 0)))
+				mm.set_instance_color(0, Color.WHITE)
+				mm.set_instance_custom_data(0, Color(g * 0.19, g * 0.25, 0.5, 0.9))
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				hold.add_child(mmi)
+				print("STUDIO growth ", g, " tris ", [0, 1, 2].map(func(k: int) -> int: return made[g][k].surface_get_array_index_len(0) / 3))
+		"bed":
+			var plot := Crops.PLOTS[what.get_slice(":", 1)].duplicate() as Dictionary
+			plot.merge({"at": Vector2.ZERO, "yaw": 0.0, "half": Vector2(6, 4.5), "seed": 3})
+			var tm := TownMesh.new()
+			var level := func(_x: float, _z: float) -> float: return 0.0
+			Crops.bed(tm, level, plot)
+			tm.commit(hold, "bed")
+			var t0 := Time.get_ticks_msec()
+			Crops.growths(plot.crop)
+			print("STUDIO growths in %d ms" % (Time.get_ticks_msec() - t0))
+			t0 = Time.get_ticks_msec()
+			Crops.plant(hold, level, plot)
+			print("STUDIO set out in %d ms" % (Time.get_ticks_msec() - t0))
 	Reach.in_open(hold)
 	if what.begins_with("home"):
 		hold.position = -Vector3(MID.x, 0, MID.y)

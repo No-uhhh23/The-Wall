@@ -1,43 +1,67 @@
 extends BeyondPlace
 ## The Leafmother: on a lone hill sits a woman as tall as a tower, or a tree
 ## that has spent a very long time trying to become one. Her eyes are shut and
-## her hands are open. Put a fallen leaf in them and she breathes out.
+## her hands are open. Come near and the eyes open. Put a fallen leaf in her
+## hands and she breathes out, and is at peace until tomorrow. Strike her, or
+## stand there too long with nothing for her, and she gets up as far as she can
+## (the fight: scripts/bosses/colossus/mother_mob.gd; her body: mother_body.gd).
+## memory(): felled = the day you beat her (she lies there till the next one),
+## calm = the day you gave her a leaf, owed = her gift still waits for you.
 
 const S := 7.4                         # metres to one unit of her body
 const HEAD := 3.6
 const NECK := Vector3(0, 27.4, -2.2)   # the middle of her head
 
-var _head := Node3D.new()
+const PlantMesh := preload("res://scripts/plants/plant_mesh.gd")
+const Body := preload("res://scripts/bosses/colossus/mother_body.gd")
+
+var mother: Body
+var _seat: StaticBody3D
+var _head: Node3D
 var _leaves: Array[CPUParticles3D] = []
 var _hold: OmniLight3D
 var _breath := -1.0
 var _calm := 0.0
 var _t := 0.0
 
+enum { ASLEEP, WATCHING, FIGHTING, FELLED }
+const SEES := 27.0                     # metres from her middle: her eyes open
+const CLOSE := 21.0                    # and here she loses patience
+const PATIENCE := 7.0
+const GIFT := &"mothers_heart"
+
+var boss: Mob
+var _is := ASLEEP
+var _near := 0.0
+var _bare := 1.0
+var _storm: CPUParticles3D
+var _storm_t := 0.0
+var _gift_at: Node3D
+var _fell_t := 0.0
+
 
 func build() -> void:
 	wake = 180.0
-	var wood := stone("leafmother", Color(0.43, 0.30, 0.19), Color(0.30, 0.20, 0.125), Color(0.27, 0.29, 0.09), 0.62, 2.5)
-	wood.set_shader_parameter("cracked", 0.0)
-	wood.set_shader_parameter("lichen", 0.08)
-	figure("mother_body", wood, Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3(0, 0.6, 0)))
+	mother = Body.new()
+	add_child(mother)
+	await mother.build(Body.meshes(), breathe)
+	_head = mother.head
+	_seat = StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var solid := ConcavePolygonShape3D.new()
+	solid.backface_collision = true
+	solid.set_faces(Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3.ZERO) * (load("res://models/bosses/mother_seat_shape.res") as ConcavePolygonShape3D).get_faces())
+	shape.shape = solid
+	_seat.add_child(shape)
+	_seat.position.y = Body.LIFT
+	add_child(_seat)
 	await breathe()
-	add_child(_head)
-	_head.position = NECK
-	_head.rotation.x = -0.30                 # bowed over whoever comes
-	var high := wood.duplicate() as ShaderMaterial      # the same wood, far from the ground
-	high.set_shader_parameter("buried", 0.0)
-	figure("mother_head", high, Transform3D(Basis.from_scale(Vector3.ONE * HEAD), Vector3.ZERO), false, _head)
+	await _crown()
 	await breathe()
-	for sd: float in [-1.0, 1.0]:            # hands side by side, palms up
-		var turn := Basis(Vector3.UP, sd * -0.10) * Basis(Vector3.BACK, sd * -0.20) * Basis(Vector3.RIGHT, 0.10)
-		figure("mother_hand", wood, Transform3D(turn * Basis.from_scale(Vector3(sd * 2.05, 2.05, 2.05)), Vector3(sd * 1.75, 2.35, -13.2)))
-		await breathe()
-	_crown()
-	put("Boughs", 900.0, _head)
-	await breathe()
-	var field: Array = []
 	var tints := [Color(0.62, 0.30, 0.07), Color(0.72, 0.42, 0.10), Color(0.52, 0.17, 0.05), Color(0.70, 0.52, 0.16)]
+	await PlantMesh.whole_ready("crown", true)
+	var leafy: Array = []
+	var bowed := Transform3D(Basis(Vector3.RIGHT, -0.30), NECK).affine_inverse()
 	for i in 46:                              # her crown, open under the brow
 		var y := 1.0 - 1.05 * (i + 0.5) / 46.0
 		var a := i * 2.39996
@@ -45,7 +69,10 @@ func build() -> void:
 		var at := NECK + Vector3(cos(a) * r * 14.5, 12.0 + y * 8.5, sin(a) * r * 11.5 + 5.0)
 		if at.z < 5.0 and at.y < NECK.y + 13.0 - minf(at.z, 0.0) * 0.45:       # lifted well clear of her face
 			continue
-		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.7, 4.0)), at), tints[i % 4]])
+		leafy.append([bowed * Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.7, 4.0)), at), tints[i % 4]])
+	mother.crown(leafy)
+	await breathe()
+	var field: Array = []
 	for i in 26:                              # ferns and seedlings between her roots
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(15.0, 25.0)
@@ -65,30 +92,52 @@ func build() -> void:
 	c.y = g(c.x, c.z)
 	chest(c, 4, PI + 0.4)
 	use_spot(Vector3(0, 1.4 + g(0, -17.5), -17.5), 3.4, func() -> String:
-		return "Lay a fallen leaf in her hands" if _breath < 0.0 and _calm <= 0.0 else "", _lay)
+		return "Lay a fallen leaf in her hands" if _breath < 0.0 and _calm <= 0.0 and _is < FIGHTING else "", _lay)
+	_storm = _fall(Vector3(0, 31, 0), 220, true)
+	_storm.emitting = false
+	_storm.preprocess = 0.0
+	_storm.lifetime = 6.0
+	_storm.direction = Vector3(0.3, -0.5, -1)
+	_storm.initial_velocity_min = 3.0
+	_storm.initial_velocity_max = 9.0
+	_storm.gravity = Vector3(0, -2.2, 0)
+	if int(memory().get("felled", -9)) == WorldTime.day():
+		_lie_felled()
+	elif memory().get("owed", false):
+		_offer()
 
 
 ## Boughs growing on from the stumps on her head (in the head's own space).
 func _crown() -> void:
+	var st := mother.limbs()
+	var n := 0
 	for sd: float in [-1.0, 1.0]:
 		for k in 7:
 			var a := deg_to_rad(10.0 + k * 27.0)
 			var d := Vector3(sin(a) * sd, 0, -cos(a))
-			var foot := Vector3(d.x * 0.80, 1.55 + 0.08 * (k % 2), d.z * 0.84 + 0.18) * HEAD
-			var pts: Array = [foot]
-			var radii: Array = [0.27]
+			var foot := Vector3(d.x * 0.62, 1.22 + 0.08 * (k % 2), d.z * 0.66 + 0.16) * HEAD      # well inside the stump it grows from
+			var pts: Array[Vector3] = [foot]
+			var radii: Array[float] = [0.46]
 			var way := (d * 0.75 + Vector3.UP).normalized()
+			var turn := rng.randf_range(0.28, 0.5) * (1.0 if k % 2 else -1.0)      # every bough winds its own way
 			var p := foot
-			for j in 5:
-				way = (way + Vector3(rng.randf_range(-0.3, 0.3), 0.10, rng.randf_range(-0.3, 0.3)) + d * 0.16).normalized()
-				p += way * rng.randf_range(1.5, 2.4)
+			for j in 11:
+				way = (way.rotated(d, turn * sin(j * 1.15 + k)) + Vector3(rng.randf_range(-0.16, 0.16), 0.07, rng.randf_range(-0.16, 0.16)) + d * 0.07).normalized()
+				p += way * rng.randf_range(0.85, 1.25)
 				pts.append(p)
-				radii.append(lerpf(0.25, 0.05, (j + 1) / 5.0))
-				if j > 0:
-					var side := (way.cross(Vector3.UP) * (1.0 if j % 2 else -1.0) + way * 0.5 + Vector3(0, 0.4, 0)).normalized()
-					var long := rng.randf_range(1.6, 3.0)
-					tm.tube([p, p + side * long * 0.5 + Vector3(0, 0.25, 0), p + side * long], [radii[j + 1] * 0.75, radii[j + 1] * 0.45, 0.02], "bark", 6)
-			tm.tube(pts, radii, "bark", 9)
+				radii.append(0.05 + 0.40 * pow(1.0 - (j + 1) / 11.0, 1.15))
+				if j > 1 and j % 2 == 0:
+					var side := (way.cross(d + Vector3(0, 0.4, 0)).normalized() * (1.0 if j % 4 else -1.0) + way * 0.8).normalized()
+					var long := rng.randf_range(2.0, 3.6)
+					var r := radii[-1] * 0.72
+					var arm: Array[Vector3] = [p - way * 0.15]
+					for q in 5:
+						side = (side + way * 0.10 + Vector3(rng.randf_range(-0.28, 0.28), 0.16, rng.randf_range(-0.28, 0.28))).normalized()
+						arm.append(arm[-1] + side * long * 0.2)
+					n = mother.limb(st, n, arm, [r, r * 0.85, r * 0.62, r * 0.42, r * 0.22, 0.015] as Array[float], 1.0, j, 7)
+			n = mother.limb(st, n, pts, radii, 1.0, k)
+			await breathe()
+	mother.antlers(st.commit())
 
 
 ## Leaves in the air: a few always, a great many when she breathes.
@@ -171,14 +220,39 @@ func _offerings() -> void:
 
 
 func _lay() -> void:
+	memory()["calm"] = WorldTime.day()
 	_breath = 0.0
 	_calm = 60.0
 	sound("breath_in", NECK, 3.0, 0.5, 140.0)
 
 
-func tick(delta: float, _d: float) -> void:
+func tick(delta: float, d: float) -> void:
 	_t += delta
 	_calm = maxf(0.0, _calm - delta)
+	_leaves[1].global_transform = _head.global_transform * Transform3D(Basis(), Vector3(0, -1.4, -5.0))
+	_leaves[0].emitting = _is != FELLED
+	_storm_t -= delta
+	_storm.emitting = _storm_t > 0.0
+	match _is:
+		FELLED:
+			_fell_t += delta
+			if int(memory().get("felled", -9)) != WorldTime.day() and d > 70.0:
+				_grow_back()
+		FIGHTING:
+			if not is_instance_valid(boss):
+				pass
+			elif boss.state == Mob.State.IDLE:
+				_settle()
+		_:
+			_dream(delta, d)
+	mother.tick(delta)
+	_hold.light_energy = (0.8 + 0.2 * sin(_t * 0.9)) * (1.0 if _is < FIGHTING else 0.0) + _glow_up * 3.0
+
+
+var _glow_up := 0.0
+
+## Asleep, or watching you.
+func _dream(delta: float, d: float) -> void:
 	var up := 0.0
 	if _breath >= 0.0:
 		var was := _breath
@@ -196,6 +270,254 @@ func tick(delta: float, _d: float) -> void:
 				say("The air smells of rain and apples. Nothing hurts.")
 		if _breath > 9.0:
 			_breath = -1.0
-	_head.rotation.x = -0.30 + up * 0.16 + sin(_t * 0.35) * 0.012
-	_head.rotation.z = sin(_t * 0.21) * 0.010
-	_hold.light_energy = 0.8 + 0.2 * sin(_t * 0.9) + up * 3.0
+	_glow_up = up
+	mother.aim("nod", up * 0.16 + (-0.10 if _is == WATCHING else 0.0), 1.2)
+	mother.aim("tilt", sin(_t * 0.21) * 0.010, 1.5)
+	if d < 110.0 and not is_instance_valid(boss):
+		_call_her()
+	var calm: bool = _breath >= 0.0 or int(memory().get("calm", -9)) == WorldTime.day()
+	var sees := d < SEES and not calm and is_instance_valid(player) and not Combat.is_dead(player)
+	mother.look_at_point = player.global_position + Vector3(0, 1.5, 0) if sees else Vector3.INF
+	if sees and _is == ASLEEP:
+		_is = WATCHING
+		_near = 0.0
+		sound("breath_in", NECK, 2.0, 0.42, 140.0)
+		sound("hull_creak", NECK, 0.0, 0.6, 120.0)
+	elif not sees and _is == WATCHING and d > SEES + 4.0 or calm:
+		_is = ASLEEP
+	mother.aim("eyes", clampf(remap(d, SEES, CLOSE - 2.0, 0.35, 0.9), 0.3, 0.9) if _is == WATCHING else 0.0, 1.1)
+	var at := you()
+	mother.aim("turn", clampf(atan2(-at.x, -at.z), -0.4, 0.4) * 0.5 if _is == WATCHING and at.z < 0.0 else 0.0, 1.0)
+	if _is == WATCHING and d < CLOSE:
+		var was := _near
+		_near += delta
+		if was < 1.5 and _near >= 1.5:
+			say("Her hands are empty. She is waiting for something.", 4.5)
+		if _near > PATIENCE:
+			rise(player)
+	elif _is == WATCHING:
+		_near = maxf(0.0, _near - delta * 0.5)
+
+
+## The fighter in her: asleep it only waits to be struck.
+func _call_her() -> void:
+	boss = Mob.create(&"leafmother", EconomyBalance.boss_level(EconomyBalance.zone_t(Vector2(global_position.x, global_position.z))))
+	boss.ai_enabled = false
+	boss.set("body", mother)
+	boss.set("place", self)
+	var solid_ := _seat.duplicate() as StaticBody3D      # part of her while she lives, so that blows on the roots are blows on her
+	add_child(boss)
+	boss.position = Vector3(0, g(0, 0), 0)
+	boss.home = boss.global_position
+	solid_.top_level = true
+	boss.add_child(solid_)
+	solid_.global_transform = _seat.global_transform
+	_seat.collision_layer = 0
+	boss.remove_from_group("mobs")
+	boss.died.connect(_on_died)
+	_seat.set_meta("hers", solid_)
+
+
+## Somebody struck her (mother_mob.gd).
+func struck(by: Node) -> void:
+	rise(by if by is Node3D else player)
+
+
+func rise(at: Node3D) -> void:
+	if _is >= FIGHTING or not is_instance_valid(boss):
+		return
+	_is = FIGHTING
+	_breath = -1.0
+	_glow_up = 0.0
+	boss.add_to_group("mobs")
+	boss.ai_enabled = true
+	boss.target = at if boss._valid_target(at) else player
+	boss._set_state(Mob.State.ALERT)
+	boss._state_t = 3.2
+	mother.aim("eyes", 1.0, 5.0)
+	mother.aim("sap", 0.18, 1.2)
+	cried()
+	shake(0.45, 90.0)
+	shed(3.0)
+	sound("hull_creak", Vector3(0, 8, 0), 6.0, 0.45, 200.0)
+	for i in 9:                                      # the roots tear loose all round her
+		var a := i * TAU / 9.0 + 0.3
+		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(15.0, 19.0)
+		p.y = g(p.x, p.z)
+		_tear(p, 0.15 * i)
+
+
+func _tear(p: Vector3, wait: float) -> void:
+	await get_tree().create_timer(wait, false).timeout
+	if is_inside_tree():
+		MobFx.dust(self, to_global(p), Color(0.34, 0.27, 0.19), 2.6, 14)
+		MobFx.spikes(self, to_global(p), 2.6, Color(0.45, 0.33, 0.2), "bough")
+
+
+func cried() -> void:
+	CombatSounds.play("nova", mother.eyes_at(), {"pitch": 0.5, "volume_db": 2.0})
+
+
+func shed(seconds: float) -> void:
+	_storm.global_position = mother.head.global_transform * Vector3(0, 6, 2)
+	_storm_t = maxf(_storm_t, seconds)
+
+
+## You left, or died: she sits back and sleeps.
+func _settle() -> void:
+	_is = ASLEEP
+	_near = 0.0
+	boss.ai_enabled = false
+	boss.health = boss.max_health
+	boss.remove_from_group("mobs")
+	boss.rotation.y = 0.0
+	for k: String in ["lean", "twist", "turn", "roll", "tilt", "nod", "sap", "ribs", "mask", "spill", "eyes"]:
+		mother.aim(k, 0.0, 0.9)
+	mother.rest_hands(0.9)
+	mother.foliage(1.0)
+
+
+func rest() -> void:
+	if _is == FIGHTING and is_instance_valid(boss) and not boss.is_dead():
+		_settle()
+		mother.jump_to_goals()
+	if is_instance_valid(boss) and not boss.is_dead():
+		_let_go()
+
+
+func _let_go() -> void:
+	_seat.collision_layer = 1
+	boss.queue_free()
+	boss = null
+
+
+# ------------------------------------------------------------------ beaten
+
+func _on_died(_m: Mob) -> void:
+	_is = FELLED
+	_fell_t = 0.0
+	memory()["felled"] = WorldTime.day()
+	_seat.collision_layer = 1
+	var hers = _seat.get_meta("hers")
+	if is_instance_valid(hers):
+		hers.queue_free()
+	mother.look_at_point = Vector3.INF
+	mother.aim("lean", 0.5, 1.6)
+	mother.aim("nod", 0.25, 2.0)
+	mother.aim("eyes", 1.0, 3.0)
+	sound("hull_creak", Vector3(0, 12, 0), 8.0, 0.4, 220.0)
+	shed(5.0)
+	if not memory().get("gift", false):
+		memory()["owed"] = true
+	await _beat(1.5)
+	memory()["side"] = boss._fall_side()
+	_slump(1.15)
+	await _beat(1.3)
+	shake(0.7, 90.0)
+	CombatSounds.play("slam", to_global(Vector3(0, 1, -14)), {"pitch": 0.45, "volume_db": 8.0})
+	for i in 7:
+		var p := Vector3(-12.0 + 4.0 * i, 0, -15.0 - 2.0 * (i % 2))
+		p.y = g(p.x, p.z)
+		MobFx.dust(self, to_global(p), Color(0.34, 0.27, 0.19), 3.2, 18)
+	shed(3.0)
+	for i in 24:
+		await _beat(0.14)
+		mother.foliage(1.0 - float(i + 1) / 24.0 * 0.94)
+	if memory().get("owed", false):
+		_offer()
+
+
+func _beat(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+func _slump(eager: float) -> void:
+	var k: float = memory().get("side", 1.0)
+	for q: Array in [["lean", 2.06], ["nod", 0.50], ["tilt", -0.5 * k], ["twist", -0.62 * k], ["turn", 0.75 * k], ["roll", 0.16 * k], ["ribs", 1.0], ["spill", 0.0], ["eyes", 0.0], ["sap", 0.0], ["dead", 1.0]]:
+		mother.aim(q[0], q[1], eager)
+	for i in 2:
+		var sd := 1.0 if i == 0 else -1.0
+		var at := Vector3(sd * 12.5, 0, -7.0) if sd == k else Vector3(sd * 13.0, 0, -13.0)
+		at.y = g(at.x, at.z) + 1.3
+		mother.hand(i, at, Basis(Vector3.UP, sd * -0.5) * Basis(Vector3.BACK, sd * 0.1), 0.45, eager * 1.4)      # palms up again
+
+
+func _lie_felled() -> void:
+	_is = FELLED
+	_slump(2.0)
+	mother.foliage(0.06)
+	mother.jump_to_goals()
+	if memory().get("owed", false):
+		_offer()
+
+
+func _grow_back() -> void:
+	_is = ASLEEP
+	for k: String in ["lean", "nod", "tilt", "twist", "turn", "roll", "ribs", "dead", "mask"]:
+		mother.aim(k, 0.0)
+	mother.rest_hands()
+	mother.foliage(1.0)
+	mother.jump_to_goals()
+
+
+## Her gift: it stands in the ground before her until you take it.
+func _offer() -> void:
+	if is_instance_valid(_gift_at):
+		return
+	_gift_at = Node3D.new()
+	add_child(_gift_at)
+	var at := Vector3(0, 0, -21.0)
+	at.y = g(at.x, at.z)
+	_gift_at.position = at
+	var w := WeaponBuilder.build(PlayerData.item(GIFT))
+	_gift_at.add_child(w)
+	w.scale = Vector3.ONE * 1.25
+	w.position = Vector3(0, 0.34, 0)
+	w.rotation = Vector3(0.16, 0.4, 0.10)
+	var l := lamp(at + Vector3(0, 1.5, 0), Color(1.0, 0.62, 0.28), 1.3, 6.0)
+	l.reparent(_gift_at)
+	use_spot(at + Vector3(0, 1.0, 0), 2.6, func() -> String:
+		return "Take what she leaves you" if is_instance_valid(_gift_at) and not _gift_at.is_queued_for_deletion() else "", _take)
+
+
+func _take() -> void:
+	if not is_instance_valid(_gift_at):
+		return
+	_gift_at.queue_free()
+	memory()["owed"] = false
+	memory()["gift"] = true
+	PlayerData.add_item(GIFT)
+	SecretSfx.play("solved", self, 0.9, -4.0)
+	var it := PlayerData.item(GIFT)
+	say("%s. %s" % [it.name, it.description], 8.0)
+
+
+## For pictures (tests/place_shots.gd, --view=name:...:pose).
+func show_as(pose: String) -> void:
+	var m := mother
+	m.look_at_point = player.global_position + Vector3(0, 1.5, 0)
+	for k: String in m._v:
+		m.aim(k, 0.0)
+	m.rest_hands()
+	m.foliage(1.0)
+	match pose:
+		"awake":
+			m.aim("eyes", 1.0)
+			m.aim("nod", -0.1)
+		"raise":
+			m.aim("eyes", 1.0); m.aim("sap", 0.5); m.aim("lean", 0.25); m.aim("twist", 0.25)
+			m.hand(0, Vector3(5, 29, -15), m.held(Vector3(0, -0.9, -0.5), Vector3(0, 0.45, -1)), 0.35)
+			m.hand(1, Vector3(-8, 1.9, -11), m.held(Vector3.DOWN, Vector3(-0.3, 0, -1)), 0.25)
+		"slam":
+			m.aim("eyes", 1.0); m.aim("sap", 0.5); m.aim("lean", 0.62)
+			m.hand(0, Vector3(1.5, 1.1, -18), m.held(Vector3.DOWN, Vector3(0, 0, -1)), 0.03)
+			m.hand(1, Vector3(-8, 1.9, -11), m.held(Vector3.DOWN, Vector3(-0.3, 0, -1)), 0.25)
+		"fallen":
+			m.aim("eyes", 0.35); m.aim("sap", 0.8); m.aim("lean", 2.02); m.aim("nod", 0.55); m.aim("tilt", -0.55); m.aim("twist", -0.62); m.aim("turn", 0.75); m.aim("roll", 0.16); m.aim("ribs", 1.0); m.aim("spill", 1.0)
+			m.hand(0, Vector3(12.5, 1.3, -7), m.held(Vector3.DOWN, Vector3(0.4, 0, -1)), 0.1)
+			m.hand(1, Vector3(-13, 1.3, -13), m.held(Vector3.DOWN, Vector3(-0.4, 0, -1)), 0.1)
+		"split":
+			m.aim("eyes", 1.0); m.aim("sap", 1.0); m.aim("lean", 0.45); m.aim("ribs", 1.0); m.aim("mask", 1.0); m.foliage(0.4)
+			m.hand(0, Vector3(9, 15, -10), m.held(Vector3(-0.5, 0, -1), Vector3(0.3, 1, -0.2)), 0.45)
+			m.hand(1, Vector3(-9, 15, -10), m.held(Vector3(0.5, 0, -1), Vector3(-0.3, 1, -0.2)), 0.45)
+	m.jump_to_goals()

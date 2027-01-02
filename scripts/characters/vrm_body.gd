@@ -116,6 +116,22 @@ static func _parse(path: String) -> void:
 	_parsed[path] = [state, scene]
 
 
+## The game closes. The bodies read from the files stand in no scene, so nobody else frees them: left over, they
+## outlive the renderer they are drawn by, and the engine for finished games crashes on that every time.
+static func let_go() -> void:
+	for path: String in _tasks:
+		WorkerThreadPool.wait_for_task_completion(_tasks[path])
+	_tasks.clear()
+	for got: Array in _parsed.values():
+		if is_instance_valid(got[1]):
+			(got[1] as Node).free()
+	_parsed.clear()
+	for got: Array in _cache.values():
+		if not got.is_empty() and is_instance_valid(got[0]):
+			(got[0] as Node).free()
+	_cache.clear()
+
+
 static func _load(path: String) -> Array:
 	if _cache.has(path):
 		return _cache[path]

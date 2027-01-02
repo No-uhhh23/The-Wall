@@ -58,7 +58,7 @@ func rain(target: Node3D, centre: Vector3, o: Dictionary, dmg: float, info: Dict
 			off = Vector3(cos(a), 0, sin(a)) * area * randf_range(0.45, 1.0)
 		_add({"k": "blast", "at": centre + off, "t": -i * float(o.get("gap", 0.15)), "delay": float(o.get("delay", 1.0)),
 			"radius": float(o.get("drop_radius", 2.4)), "dmg": dmg, "info": info, "pool": float(o.get("drop_pool", 0.0)),
-			"follow": target if i == 0 else null})
+			"follow": target if i == 0 else null, "spike": String(o.get("spike", ""))})
 
 
 ## Ground that hurts every half second while you stand in it.
@@ -171,7 +171,11 @@ func _tick_blast(it: Dictionary, foes: Array) -> bool:
 	MobTelegraphs.glow(it.node)
 	if it.t < it.delay:
 		return true
-	MobFx.shockwave(mob.get_parent_node_3d(), it.at, it.radius, _col())
+	if it.spike != "":
+		MobFx.spikes(mob.get_parent_node_3d(), it.at, it.radius, _col(), it.spike)
+		CombatSounds.play("slam", it.at, {"pitch": 1.1, "volume_db": -4.0})
+	else:
+		MobFx.shockwave(mob.get_parent_node_3d(), it.at, it.radius, _col())
 	if it.pool > 0.0:
 		pool(it.at, it.radius, it.pool, it.dmg * 0.25, it.info.type)
 	for t in foes:

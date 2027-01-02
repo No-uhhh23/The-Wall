@@ -464,7 +464,7 @@ static func tufts(side: float, a0: float) -> Array:
 			z += STEP
 			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
-			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4):
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4) or p.x < 0.0 and West.Farms.tilled(p, 1.7):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
@@ -496,9 +496,9 @@ func _strew(side: float, k: int) -> void:
 				mmi.material_override = _crag_look
 				mmi.lod_bias = clampf(some.map(func(t: Transform3D) -> float: return t.basis.y.length()).max(), 0.01, 1.0)
 		for t: Transform3D in mine:
-			var cs := CollisionShape3D.new()
 			if t.basis.y.length() < 0.12:
 				continue      # one steps over it
+			var cs := CollisionShape3D.new()
 			cs.shape = _crags[q][1]
 			cs.transform = t
 			body.add_child(cs)
@@ -1070,6 +1070,8 @@ func _sow(c: Vector2i) -> void:
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
 const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 5.0]}
 static func bare(p: Vector2) -> bool:
+	if p.x < 0.0 and West.Farms.tilled(p):
+		return true
 	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
 		return true
 	if p.x > 2080.0:

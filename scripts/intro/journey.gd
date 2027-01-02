@@ -68,6 +68,10 @@ func _ready() -> void:
 	PlayerData.notifier.changed.connect(_on_bag)
 
 
+func _exit_tree() -> void:
+	preload("res://scripts/characters/vrm_body.gd").let_go()
+
+
 # ----------------------------------------------------------------- save glue
 # Gold and items live in PlayerData (the menus thread; combat drops from it
 # too). Nights and intro progress live in SaveGame. Gold is mirrored into

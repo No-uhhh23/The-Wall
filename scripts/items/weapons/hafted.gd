@@ -516,6 +516,64 @@ func the_kedge() -> float:
 	return 1.05
 
 
+func mothers_heart() -> float:
+	# What the Leafmother leaves you (scripts/beyond/places/leafmother.gd): a seed of her own heart, still lit,
+	# held in a fist of her roots at the end of the branch it grew on. The last three leaves have not let go.
+	haft("bark", -0.34, 0.74, 0.0195, {"wob": 0.003, "sides": 9, "n": 22, "swell": [[0, 1.05], [0.5, 0.95], [1, 1.7]]})
+	loft("bark", [[0.70, 0, 0, 0.026, 0.026], [0.755, 0, 0, 0.040, 0.044], [0.80, 0, 0, 0.030, 0.036], [0.81, 0, 0, 0.012, 0.014]], 10, 2.0, true)
+	for k in 3:
+		var a := k * TAU / 3.0
+		var pts: Array = []
+		for i in 15:
+			var t := i / 14.0
+			var w := a + t * 5.2
+			var r := 0.019 + 0.007 * sin(t * 9.0 + k)
+			pts.append(Vector3(cos(w) * r, lerpf(-0.36, 0.76, t), sin(w) * r))
+		tb("bark", pts, [[0, 0.003], [0.12, 0.008], [0.85, 0.0095], [1, 0.012]], {"sides": 6, "steps": 2})
+	# The seed, ribbed and alight.
+	loft("gleam_dragon", [[0.775, 0, 0, 0.012, 0.012], [0.80, 0, 0, 0.040, 0.046], [0.86, 0, 0, 0.066, 0.078], [0.92, 0, 0, 0.065, 0.077], [0.985, 0, 0, 0.044, 0.044], [1.03, 0, 0, 0.008, 0.008]], 14)
+	orn("gleam_dragon", "cracks", {"scale": 30.0, "dark": 0.8})
+	for i in 9:
+		var a := i * TAU / 9.0
+		var pts: Array = []
+		for j in 7:
+			var t := j / 6.0
+			var w := a + t * 0.9
+			var r := 0.077 * pow(sin(PI * clampf(0.08 + t * 0.86, 0.0, 1.0)), 0.62)
+			pts.append(Vector3(cos(w) * r, lerpf(0.785, 1.02, t), sin(w) * r))
+		tb("bark", pts, [[0, 0.007], [0.5, 0.0085], [1, 0.003]], {"sides": 5, "steps": 2})
+	# Her fist: four roots a side, wound out of the haft and shut over it; where they cross they make the striking faces.
+	both_x(func():
+		for k in 4:
+			var z := (k - 1.5) * 0.030
+			var q := 1.0 - absf(k - 1.5) * 0.16
+			tb("bark", [Vector3(0.012, 0.70 - 0.02 * (k % 2), z * 0.35), Vector3(0.062 * q + 0.014, 0.755, z * 0.9), Vector3(0.128 * q, 0.835 + 0.012 * (k % 2), z * 1.25), Vector3(0.137 * q, 0.915, z * 1.3), Vector3(0.092 * q, 0.995 + 0.01 * k, z * 1.05), Vector3(0.022, 1.045 + 0.006 * k, z * 0.7), Vector3(-0.030, 1.052 - 0.01 * k, z * 0.5)],
+				[[0, 0.016], [0.35, 0.0215], [0.55, 0.0235], [0.8, 0.0165], [1, 0.003]], {"sides": 8, "steps": 5})
+			ball("bark", Vector3(0.140 * q, 0.872 + 0.02 * (k % 2), z * 1.3), 0.0245, 8, Vector3(0.85, 1.15, 0.95))
+		# The stump of a limb on either side: what it strikes with, its rings worn smooth.
+		at(Vector3(0.088, 0.885, 0), along(X), func():
+			loft("bark", [[0.0, 0, 0, 0.066, 0.060], [0.05, 0, 0, 0.070, 0.063], [0.10, 0, 0, 0.076, 0.069], [0.128, 0, 0, 0.079, 0.071], [0.136, 0, 0, 0.073, 0.066]], 14, 2.2, true)
+			turn("darkwood", 0.132, [[0.070, 0.0], [0.069, 0.006], [0.058, 0.0075], [0.056, 0.0055], [0.044, 0.0085], [0.042, 0.006], [0.028, 0.0095], [0.026, 0.007], [0.011, 0.010], [0.0, 0.0095]], 16, Vector2(1.0, 0.92), true)
+			for q in 7:
+				var w := q * TAU / 7.0
+				tb("bark", [Vector3(cos(w) * 0.062, -0.02, sin(w) * 0.056), Vector3(cos(w + 0.15) * 0.074, 0.05, sin(w + 0.15) * 0.067), Vector3(cos(w + 0.3) * 0.083, 0.125, sin(w + 0.3) * 0.075)], [[0, 0.004], [0.5, 0.0085], [1, 0.006]], {"sides": 5}))
+		spike("bark", Vector3(0.085, 0.79, 0.030), Vector3(0.9, -0.55, 0.3), 0.060, 0.008, 6)
+		spike("bark", Vector3(0.060, 1.02, -0.022), Vector3(0.55, 1, -0.2), 0.072, 0.008, 6))
+	for k in 5:          # splinters standing up out of the top, like her crown
+		var a := k * 1.37 + 0.4
+		spike("bark", Vector3(cos(a) * 0.016, 1.03, sin(a) * 0.016), Vector3(cos(a) * 0.38, 1, sin(a) * 0.38), 0.075 + 0.018 * (k % 3), 0.0085, 6)
+	for q: Array in [[Vector3(0.045, 1.075, 0.012), Vector3(0.7, 0.55, 0.3), 0.070], [Vector3(-0.036, 1.085, -0.018), Vector3(-0.75, 0.45, -0.25), 0.062], [Vector3(0.016, 0.70, 0.028), Vector3(0.3, -0.75, 0.7), 0.066]]:
+		leaf("plain:cloth_crimson", q[0], q[1], Vector3(0.1, 0.5, 1).normalized(), q[2], float(q[2]) * 0.62, {"curl": 0.25, "fold": 0.3})
+	grip("strap", -0.30, -0.13, 0.026, "leather_dark", "string", Vector2.ONE)
+	grip("strap", -0.08, 0.14, 0.026, "leather_dark", "string", Vector2.ONE)
+	for i in 5:
+		var a := TAU * i / 5.0
+		tb("bark", [Vector3(0, -0.335, 0), Vector3(cos(a) * 0.026, -0.365, sin(a) * 0.026), Vector3(cos(a) * 0.010, -0.405, sin(a) * 0.010), Vector3(cos(a + 1.0) * 0.022, -0.435, sin(a + 1.0) * 0.022)], [[0, 0.011], [1, 0.0012]], {"sides": 5})
+	mark("Tip", Vector3(0.15, 0.87, 0))
+	mark("OffGrip", Vector3(0, -0.22, 0))
+	return 1.12
+
+
 func glacier_hammer() -> float:
 	# Berg ice in a silver cage, the heart lit inside, icicles off the bars.
 	haft("ash", -0.38, 0.9, 0.0238, {"n": 18})
