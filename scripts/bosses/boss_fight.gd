@@ -351,6 +351,22 @@ func _begin_stage(n: int) -> void:
 	stage_changed.emit(n, nm)
 
 
+## From outside: the last of a pair goes straight to stage `n` when its partner falls, or a little further if it is there already.
+func force_stage(n: int) -> void:
+	if not engaged or mob.state == Mob.State.DEAD:
+		return
+	if stage < n:
+		_begin_stage(n)
+	else:
+		mob._tempo *= 0.9
+		_hurry()
+
+
+func _hurry() -> void:
+	_rest_t = 0.0
+	mob.rig.play(&"alert", 0.45, 0.08, 1.1, 0.35)
+
+
 func _apply_stage() -> void:
 	var s := stage_info()
 	mob._tempo = _base_tempo * float(s.get("tempo", 1.0))

@@ -6203,6 +6203,16 @@ Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "f
 - **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
 - **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.
 
+## Moonfall: two keepers, a seal, and what hatched inside (Jan 2, thread "Turn giant landmarks into bosses")
+
+The broken sphere on the pale flats is shut by a living skin until its two keepers are dead: Orrun (huge, slow, in shell plates) and Vael (thin, fast). When one falls the other goes straight into its wild stage. Leave with one dead and both are back. Inside hangs Ulune the Unhatched; low gravity in the shell; in the last stage it tears its cord, crawls, and six wall plates burst out. It leaves `first_crescent` once (effect "moonfall": heavy blows call down a small moon).
+- `scripts/beyond/places/moonfall.gd`: keepers, seal, sleep, waking, felled, gift; `show_as("sealed|hang|crawl|cry|dead")` for pictures: `tests/place_shots.gd -- --place=moonfall --view=name:eye,at,hour,0.1:pose`.
+- `scripts/bosses/hatchling/`: `hatch_body.gd` (joints as springs, like the Leafmother), `hatch_bones.gd` (joints and weights; move with the sculpt), `hatch_mob.gd` (palm, clap, rake, swoop, cry). Sculpts: `tools/sculpt/hatch.py` (`bake_mother.sh --hatch [trunk skull jaw hand heart]`), keepers `tools/sculpt/beasts_moon.py` (`bake_mobs.sh orrun vael`).
+- Shaders `hatch_skin`, `hatch_heart`, `moon_caul` (the seal, with the sleeper's shadow on it).
+- New for everybody: `BossFight.force_stage`, catalog `"breaks"` (a slam tips the ground up and cracks it), shape `"lies"` (how high a plated body lies when dead), `MobFx.dust_ring/shells/shell_drop`, `PlayerCombatInput.giant_until` (the camera stands 45 % further back while a giant fights you).
+- Test: `tests/moonfall_test.gd` headless `--fixed-fps 60` (20 s). Film as for the Leafmother: `--moves=keepers | orrun,quake | vael,reap | palm,clap | stage3,cry,die`, 640 wide (the `--wide` ones take minutes).
+- Blind critics: 4.9, 5.7, 5.1, 5.3. They like the creature inside; weakest: light in the shell by day, Vael's body hard to read from the front, blows that lack weight in stills. Not timed on a real graphics card.
+
 ## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
 
 The seated tree giant is a boss. She sits still until you strike her, or stand near her for 7 s with empty hands; the leaf offering calms her for the day. Felled, she lies there until the next day and has left her hammer, once (`mothers_heart`, effect "rootburst": heavy blows raise roots).
