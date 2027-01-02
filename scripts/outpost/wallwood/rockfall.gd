@@ -101,6 +101,7 @@ static func strew(parent: Node3D, list: Array, seed_value: int, height: Callable
 		var mid := Vector3((key[1] + 0.5) * SQUARE, 0, face(key[1] * SQUARE))
 		var mmi := OutpostRock.lay(set[key[0]], (lots[key] as Array).map(func(t: Transform3D) -> Transform3D: return Transform3D(t.basis, t.origin - mid)),
 				(lots[key] as Array).map(func(t: Transform3D) -> Color: return OutpostRock.seat(-0.15 * t.basis.get_scale().z, Vector2(0, -0.5), t.basis.get_scale().z)))
+		mmi.material_override = OutpostRock.fallen()
 		mmi.name = "Strewn%d_%d" % [key[0], key[1]]
 		mmi.position = mid
 		mmi.visibility_range_end = 330.0
@@ -290,6 +291,8 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, 
 			if key.size() > 2:
 				continue
 			var mmi := OutpostRock.lay(key[1], (lots[key] as Array).map(func(t: Transform3D) -> Transform3D: return Transform3D(t.basis, t.origin - Vector3(c.x, 0, c.y))), lots[key + [1]])
+			if beside(c.x) > 0.0:
+				mmi.material_override = OutpostRock.fallen()
 			mmi.position = Vector3(c.x, 0, c.y)
 			mmi.visibility_range_end = SEE[key[0]]
 			if key[0] > 1:
