@@ -132,7 +132,6 @@ const OWN := {
 	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 118.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["wonder_dead_city", 300.0, -135.0, 80.0, 25.0, Vector2.ZERO, 0.0, -2.0, true],      # the city he watched over
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true],
-		["wonder_barrow", 98.0, 22.0, 1.5, 0.0, Vector2.ZERO, 0.0, 0.0, true],      # the way into his hill
 		["wonder_onlooker1", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
 		["wonder_onlooker3", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
 		["wonder_onlooker0", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true],
@@ -177,7 +176,7 @@ const OWN := {
 		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true],      # on the crest of the hill, above the village
 		["rim_colonnade", 104.0, -150.0, 1.1, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 134.0, 17.0, 50.0, 12.0, Vector2.ZERO, 0.0, 15.5, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 134.0, 17.0, 50.0, 22.0, Vector2.ZERO, 0.0, 15.5, true],
 		["wonder_dead_city", 158.0, 130.0, 62.0, -30.0, Vector2.ZERO, 0.0, -2.0, true],      # drowned in the sand, where the sun goes down
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
@@ -927,14 +926,14 @@ const VEILS := {
 ## Great clouds far behind the giants (tools/sculpt/clouds.py): [which, metres ahead of the gate, to its right, its foot above the gate, half its width, mirrored?,
 ## the light on it from the right, from the left, from above, in its shade, the haze at its foot, how far up that reaches, slow fire inside: how much, colour, where].
 const CLOUDS := {
-	&"verdant_gate": [["tower", 440.0, 130.0, -80.0, 590.0, false, Color(1.45, 0.90, 0.48), Color(0.02, 0.03, 0.07), Color(0.26, 0.27, 0.40), Color(0.050, 0.070, 0.135), Color(0.46, 0.48, 0.54), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
-		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(0.95, 0.66, 0.42), Color(0.03, 0.05, 0.10), Color(0.24, 0.28, 0.40), Color(0.10, 0.14, 0.24), Color(0.46, 0.48, 0.54), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
+	&"verdant_gate": [["tower", 440.0, 130.0, -80.0, 590.0, false, Color(1.45, 0.90, 0.48), Color(0.02, 0.03, 0.07), Color(0.13, 0.135, 0.22), Color(0.020, 0.028, 0.062), Color(0.22, 0.25, 0.34), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
+		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(1.05, 0.66, 0.38), Color(0.02, 0.03, 0.07), Color(0.13, 0.145, 0.23), Color(0.030, 0.042, 0.085), Color(0.26, 0.29, 0.38), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"stonehorn_rise": [["tower", 430.0, 175.0, -30.0, 400.0, true, Color(0.10, 0.15, 0.26), Color(1.00, 0.44, 0.16), Color(0.10, 0.13, 0.24), Color(0.030, 0.040, 0.075), Color(0.30, 0.14, 0.07), 0.4, 0.28, Color(0.42, 0.48, 1.0), Vector2(0.52, 0.45)]],
-	&"sunscar_mesa": [["wall", 166.0, -112.0, -22.0, 150.0, false, Color(1.25, 0.52, 0.20), Color(0.05, 0.02, 0.02), Color(0.34, 0.12, 0.06), Color(0.085, 0.030, 0.024), Color(0.50, 0.20, 0.08), 0.35, 0.0, Color.BLACK, Vector2.ZERO]],
+	&"sunscar_mesa": [["wall", 163.0, -95.0, -26.0, 175.0, false, Color(1.05, 0.38, 0.13), Color(0.04, 0.015, 0.015), Color(0.20, 0.065, 0.035), Color(0.045, 0.015, 0.013), Color(0.50, 0.20, 0.08), 0.35, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"mirefen_shallows": [["tower", 470.0, 60.0, -60.0, 560.0, false, Color(1.25, 0.98, 0.36), Color(0.02, 0.04, 0.03), Color(0.15, 0.22, 0.13), Color(0.022, 0.045, 0.036), Color(0.26, 0.32, 0.17), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
 		["bank", 450.0, -330.0, -20.0, 460.0, true, Color(0.90, 0.72, 0.28), Color(0.03, 0.07, 0.05), Color(0.16, 0.25, 0.15), Color(0.040, 0.085, 0.066), Color(0.26, 0.32, 0.17), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"ashen_verge": [["tower", 420.0, -100.0, -110.0, 520.0, false, Color(0.12, 0.040, 0.030), Color(0.05, 0.02, 0.02), Color(0.10, 0.045, 0.050), Color(0.018, 0.009, 0.012), Color(0.62, 0.14, 0.03), 0.45, 1.5, Color(1.0, 0.26, 0.05), Vector2(0.50, 0.66)]],
-	&"old_root_grove": [["bank", 330.0, 30.0, -25.0, 300.0, false, Color(0.50, 0.52, 0.26), Color(0.85, 0.84, 0.44), Color(0.30, 0.34, 0.18), Color(0.08, 0.12, 0.08), Color(0.44, 0.46, 0.24), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
+	&"old_root_grove": [["tower", 350.0, 20.0, -70.0, 440.0, true, Color(0.30, 0.32, 0.15), Color(0.62, 0.60, 0.28), Color(0.12, 0.17, 0.09), Color(0.026, 0.046, 0.034), Color(0.36, 0.38, 0.20), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
 }
 
 
@@ -954,7 +953,8 @@ func _great_clouds(spawn: StringName, gen: BeyondWorldGen) -> void:
 		m.set_shader_parameter("glow", c[12])
 		m.set_shader_parameter("glow_light", Vector3(c[13].r, c[13].g, c[13].b))
 		m.set_shader_parameter("glow_at", c[14])
-		m.render_priority = -2      # behind the nearer banks of air
+		m.set_shader_parameter("away", c[1])
+		m.render_priority = -2 if float(c[1]) > 200.0 else 0      # behind the nearer banks of air
 		var card := MeshInstance3D.new()
 		card.name = "GreatCloud"
 		var quad := QuadMesh.new()
@@ -1046,7 +1046,7 @@ const LIGHT := {
 	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.20, 0.26, 0.42), Vector3(1.95, 1.55, 1.15), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
-	&"sunscar_mesa": [Vector3(-2.46, 1.0, -0.95), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
+	&"sunscar_mesa": [Vector3(-2.25, 1.0, -1.36), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
 	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.15, 0.19, 0.30), Vector3(1.95, 1.60, 1.12), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
@@ -1129,7 +1129,7 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 				var f := fposmod((i * 7 + k) * 0.618, 1.0)
 				if f < 0.14:
 					continue
-				steps.append(Transform3D(Basis.from_euler(Vector3(0.12 * (f - 0.5), along + 0.35 * (f - 0.5), 0.16 * (fposmod(f * 7.0, 1.0) - 0.5))).scaled_local(Vector3(2.0 + 0.6 * f, 0.9, 0.55)),
+				steps.append(Transform3D(Basis.from_euler(Vector3(0.12 * (f - 0.5), along + 0.35 * (f - 0.5), 0.16 * (fposmod(f * 7.0, 1.0) - 0.5))).scaled_local(Vector3(3.2 + 1.0 * f, 1.3, 0.62)),
 						a.lerp(b, float(k) / n) + Basis(Vector3.UP, along) * Vector3(-3.2, 0, 0) + Vector3.UP * 0.1))
 		_lay(load(DIR % "wonder_curb"), steps, _material("wonder_grave", "verdant"), "HisStair", SEEN)
 	if spawn == &"sunscar_mesa":
@@ -1422,8 +1422,8 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		return
 	var green := ShaderMaterial.new()
 	green.shader = preload("res://art/shaders/glass_grass.gdshader")
-	green.set_shader_parameter("foot", Color(0.150, 0.170, 0.050))      # (as light as the hill itself, or it lies on him like ticks of a brush)
-	green.set_shader_parameter("tip", Color(0.62, 0.60, 0.27))
+	green.set_shader_parameter("foot", Color(0.46, 0.45, 0.22))      # (as light as the hill itself, or it lies on him like ticks of a brush)
+	green.set_shader_parameter("tip", Color(0.82, 0.76, 0.42))
 	var fallen: Array[Transform3D] = []
 	var graves: Array[Transform3D] = []
 	for i in range(0, turf.size(), 31):
@@ -1739,7 +1739,7 @@ const UNDERGROWTH := {
 const WOODS := {
 	"deepwood": [["mossy", 100.0, 250.0, -170.0, -34.0, 46, 1.5, 2.7, Color(0.15, 0.22, 0.09)], ["spruce", 90.0, 220.0, -150.0, -30.0, 26, 0.8, 1.7, Color(0.10, 0.17, 0.10)],
 		["mossy", 110.0, 250.0, 48.0, 150.0, 30, 1.5, 2.6, Color(0.15, 0.22, 0.09)]],
-	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 34, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 90.0, 220.0, -170.0, -60.0, 18, 0.8, 1.5, Color(0.19, 0.22, 0.09)],
+	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 34, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 66.0, 150.0, -165.0, -48.0, 56, 1.0, 2.1, Color(0.17, 0.19, 0.08)],
 		["dead", 120.0, 260.0, 50.0, 170.0, 30, 0.9, 1.9, Color(0.14, 0.12, 0.09)]],
 }
 

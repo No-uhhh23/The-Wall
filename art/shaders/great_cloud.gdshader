@@ -16,6 +16,8 @@ uniform bool turned = false;       // mirrored, so that no two look alike
 uniform float glow = 0.0;          // slow fire or far lightning inside: it swells and fades over seconds, never a flash
 uniform vec3 glow_light = vec3(1.0, 0.4, 0.1);
 uniform vec2 glow_at = vec2(0.5, 0.5);
+uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
+uniform float away = 400.0;        // how far from the gate it stands: nearer than a third of that it has thinned out
 uniform float hour = 1.0;          // how much light is on it
 
 void fragment() {
@@ -34,5 +36,7 @@ void fragment() {
 	lit += glow_light * glow * beat * exp(-dot((UV - glow_at) * vec2(2.0, 1.0), (UV - glow_at) * vec2(2.0, 1.0)) * 16.0) * (1.25 - c.b);
 	float low = foot_high > 0.0 ? smoothstep(1.0 - foot_high, 1.0, UV.y) : 0.0;
 	ALBEDO = mix(lit, foot, low * 0.85) * hour;
-	ALPHA = c.a * thick * smoothstep(70.0, 190.0, -VERTEX.z) * smoothstep(1.0, 0.94, UV.y);
+	vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
+	float gap = there.w > 1e-7 ? VERTEX.z - there.z / there.w : 1e4;      // no line where it meets a hill
+	ALPHA = smoothstep(0.0, 0.10 * away, gap) * c.a * thick * smoothstep(0.30 * away, 0.60 * away, -VERTEX.z) * smoothstep(1.0, 0.94, UV.y);
 }
