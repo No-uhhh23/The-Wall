@@ -83,7 +83,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://scripts/outpost/rise.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+const CACHE_HASHED := ["res://scripts/outpost/outpost_rock.gd", "res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://scripts/outpost/rise.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
 ## The old city leaves its walls and columns out here, and lamps, trees and
@@ -2206,7 +2206,7 @@ func _build_grass() -> void:
 				# round a house, which wants grass right up to the wall.
 				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or Homestead.on_house(Vector2(x, z))):
 					continue
-				if in_court(Vector2(x, z), -0.5) or Places.bare(Vector2(x, z)):
+				if in_court(Vector2(x, z), 0.3) or Places.bare(Vector2(x, z)):
 					continue
 				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
 				if up.y < 0.86:

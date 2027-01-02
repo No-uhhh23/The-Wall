@@ -8,12 +8,12 @@ extends RefCounted
 ## on some trails, a little fork that splits around a mossy boulder, an old
 ## stump or a tiny shrine and joins again.
 ##
-## build() turns the curves into soft-edged ribbons of worn earth (shader:
-## scenes/outpost/materials/wallwood_trail.gdshader) that widen into the
-## gate forecourt, and dresses them: fairy rings of mushrooms, little
-## fireflies drifting over the path.
+## build() dresses them: loose stones, fairy rings of mushrooms, little
+## fireflies drifting over the path. The worn earth itself is painted into the
+## forest floor (ForestFloor.trail_picture(), wallwood_floor.gdshader): a sheet
+## laid over the ground hid the walker's feet and ended in a hard line (Jan 1).
 
-const SHADER := preload("res://scenes/outpost/materials/wallwood_trail.gdshader")
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const SAMPLE_STEP := 0.8
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
@@ -119,7 +119,6 @@ static func _catmull(ctrl: Array[Vector2], step: float) -> PackedVector2Array:
 # ---------------------------------------------------------------- building
 
 var _rng := RandomNumberGenerator.new()
-var _mat: ShaderMaterial
 var _root: Node3D
 var forest_z := -196.0
 var wall_z := -300.0
@@ -131,34 +130,17 @@ func build(parent: Node3D, trails: Array, seed_value: int) -> Node3D:
 	_root = Node3D.new()
 	_root.name = "Trails"
 	parent.add_child(_root)
-	_mat = ShaderMaterial.new()
-	_mat.shader = SHADER
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var deco := TownMesh.new()
 	for ti in trails.size():
 		var tr: Dictionary = trails[ti]
 		var main: PackedVector2Array = tr.main
-		var phase := float(ti) * 7.3
-		_ribbon(st, main, phase, true)
-		await Pace.rest("wallwood trail: ribbon")
 		await _stones_in(main, ti)
 		await Pace.rest("wallwood trail: stones")
-		for f in tr.forks:
-			_ribbon(st, f, phase + 3.0, false)
 		for isl in tr.islands:
 			_island(deco, isl, ti)
 			await Pace.rest("wallwood trail: island")
 		await _dress(deco, main, ti)
 		await Pace.rest("wallwood trail")
-	await Pace.on_worker(func() -> void: st.generate_tangents(), "wallwood trail: tangents")
-	var mi := MeshInstance3D.new()
-	mi.name = "TrailRibbons"
-	mi.mesh = st.commit()
-	await Pace.rest("wallwood trail: ribbon")
-	mi.material_override = _mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_root.add_child(mi)
 	deco.commit(_root, "TrailDetails")
 	return _root
 
@@ -185,15 +167,8 @@ func _stones_in(path: PackedVector2Array, ti: int) -> void:
 	for k in 3:
 		if lots[k].is_empty():
 			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = small[k]
-		mm.instance_count = lots[k].size()
-		for n in lots[k].size():
-			mm.set_instance_transform(n, lots[k][n])
-		var mi := MultiMeshInstance3D.new()
+		var mi := OutpostRock.lay(small[k], lots[k], lots[k].map(func(t: Transform3D) -> Color: return OutpostRock.seat(t.origin.y - 0.02, Rise.slope(t.origin.x, t.origin.z), 0.24 * t.basis.get_scale().x)))
 		mi.name = "Stones%02d_%d" % [ti, k]
-		mi.multimesh = mm
 		mi.visibility_range_end = 90.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(mi)
@@ -256,83 +231,13 @@ static func _stone_mesh(k: int) -> ArrayMesh:
 	return _stones[k]
 
 
-func _width_at(s: float, phase: float, d_end: float, d_start: float) -> float:
+## How wide the worn earth is, s metres along.
+static func width_at(s: float, phase: float, d_end: float, d_start: float) -> float:
 	var w := 1.9 + 0.45 * sin(s * 0.11 + phase) + 0.3 * sin(s * 0.37 + phase * 2.1)
 	# flare into the ring road and into the gate forecourt
 	w += smoothstep(14.0, 0.0, d_end) * 3.2
 	w += smoothstep(6.0, 0.0, d_start) * 1.4
 	return w
-
-
-## Soft-edged ribbon: five verts across, alpha 0 at the edges (in COLOR.a),
-## UV = (across in m, along in m). Edges wobble so the trail edge is organic.
-func _ribbon(st: SurfaceTool, path: PackedVector2Array, phase: float, is_main: bool) -> void:
-	var n := path.size()
-	if n < 2:
-		return
-	var total := 0.0
-	var dists := PackedFloat32Array([0.0])
-	for i in range(1, n):
-		total += path[i].distance_to(path[i - 1])
-		dists.append(total)
-	var across := [-1.0, -0.55, 0.0, 0.55, 1.0]
-	var alpha := [0.0, 1.0, 1.0, 1.0, 0.0]
-	# Where the main trail reaches the gate court's stones.
-	var s_court := total
-	if is_main:
-		for i in n:
-			if path[i].y < wall_z + COURT:
-				s_court = dists[i]
-				break
-	var rows: Array = []
-	for i in n:
-		var a := path[maxi(i - 1, 0)]
-		var b := path[mini(i + 1, n - 1)]
-		var d := (b - a).normalized()
-		var nrm := Vector2(-d.y, d.x)
-		var s := dists[i]
-		var w := _width_at(s, phase, total - s if is_main else 99.0, s if is_main else 99.0) * (1.0 if is_main else 0.75)
-		if not is_main:
-			# forks taper in where they leave and rejoin the main trail
-			w *= 0.55 + 0.45 * sin(PI * s / total)
-		var row := []
-		for k in 5:
-			var off: float = across[k]
-			var wob := 0.0
-			if k == 0 or k == 4:
-				wob = (sin(s * 0.9 + phase + off * 3.0) * 0.35 + sin(s * 2.3 + phase * 1.7 + off) * 0.18) * 0.9
-			var p := path[i]
-			if k == 0 or k == 4:
-				p += nrm * off * (w * 0.5 + 0.55 + wob)
-			elif off != 0.0:
-				p += nrm * signf(off) * w * 0.42
-			var y := 0.04 + (0.004 if not is_main else 0.0)
-			# Wear away onto the cobbles at each end instead of stopping in a
-			# straight-edged wedge: the shader's ragged edge eats it bit by bit.
-			var fade := smoothstep(0.0, 6.0, s) * smoothstep(0.0, 3.0, s_court - s) if is_main \
-					else smoothstep(0.0, 2.5, s) * smoothstep(0.0, 2.5, total - s)
-			row.append([Vector3(p.x, y, p.y), Vector2((p - path[i]).dot(nrm), s), alpha[k], fade])
-		rows.append(row)
-	for i in n - 1:
-		# the gate court has its own stones: the trail ends at their rim
-		if path[i].y < wall_z + COURT and path[i + 1].y < wall_z + COURT:
-			continue
-		var r0: Array = rows[i]
-		var r1: Array = rows[i + 1]
-		for k in 4:
-			_v(st, r0[k])
-			_v(st, r1[k])
-			_v(st, r1[k + 1])
-			_v(st, r0[k])
-			_v(st, r1[k + 1])
-			_v(st, r0[k + 1])
-
-
-func _v(st: SurfaceTool, v: Array) -> void:
-	st.set_normal(Vector3.UP)
-	st.set_uv(v[1])
-	st.set_color(Color(v[3] if v.size() > 3 else 1.0, 1, 1, v[2]))   # r: worn away at the ends, a: across
-	st.add_vertex(v[0])
 
 
 func _depth(z: float) -> float:
@@ -346,12 +251,10 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	match kind:
 		0:
 			# bedrock: the hill's own bones, and the trail goes round them (Rockfall's stone, so it is the Wall's)
-			var mat := TheWall.rock_material(Color(0.40, 0.385, 0.40))
 			for r: Array in [[0, Vector3(0, -0.5, 0.2), Vector3(1.35, 2.1, 1.25), 0.5], [1, Vector3(0.9, -0.35, -1.7), Vector3(1.0, 1.1, 0.8), 1.4], [2, Vector3(-0.8, -0.3, 1.9), Vector3(0.75, 0.8, 0.7), 2.9]]:
-				var mi := MeshInstance3D.new()
-				mi.mesh = BeyondRocks.outcrop(910 + int(r[0]), mat)
-				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.12) * Basis.from_scale(r[2]), p + r[1])
-				_root.add_child(mi)
+				var at := Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.12) * Basis.from_scale(r[2]), p + r[1])
+				_root.add_child(OutpostRock.lay(OutpostRock.great(int(r[0]) * 2), [at], [OutpostRock.seat(at.origin.y, Rise.slope(at.origin.x, at.origin.z), (r[2] as Vector3).x)]))
+				LitterMap.stone(at.origin, (r[2] as Vector3).x)
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:
 			# an old hollow stump crowned with glowing mushrooms

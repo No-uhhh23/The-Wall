@@ -7,6 +7,19 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
+- Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
+  `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
+  Never put the Wall's own `rock_material` on loose stones: its pictures are 9 to 150 m wide, so a boulder looks blurred.
+- Ground at the foot of a stone: second channel of `LitterMap`, read by `tp_foot()`; grit by `tp_grit()` (turf_paint include; forest floor and town ground).
+- The trail to the Wall is painted into the forest floor (`ForestFloor.trail_picture()`); the see-through ribbon that lay over people's feet, and its shader, are gone.
+  Town lanes: `town_ground.gdshader` and `town_grass.gdshader` work out the same `into`; change both.
+- Grass on paving stands only in the gaps: `Cobbles._joint_map()` bakes the way to the nearest gap for one patch, `town_grass.gdshader` `under_stone()` repeats the sum of `cobbles.gdshader` that says which stones lie there.
+- Well: `well_shaft.gdshader` is a flat lid that draws a shaft and water by following the eye (land and paving have no hole there).
+- Statue (`old_giants.gd`): `_packed()` fills the base under broken blocks; collision follows the courses.
+- Pictures: `tests/wood_edge_shots.gd` (slope before the Wall, Vulkan, `--serve=DIR`), `tests/place_studio.gd --grass --with=plaza` (town).
+
+
 ## Towards 90 fps in town and beyond (Jan 1)
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
@@ -149,6 +162,11 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
   each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
+  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
+  edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
@@ -335,7 +353,7 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
   z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
 - Dec 31, the critic's wishes: `wallwood/rockfall.gd` (`Rockfall.sites/cones/build_heaps/build`: slabs, scree and earth
   heaps along the Wall's foot, for any x; `heap()` adds to the height), `wallwood/trail_banks.gd` (turf lips, solid),
-  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_trail.gdshader`, loose stones instead of
+  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_floor.gdshader`, loose stones instead of
   stepping discs, `town/slope_meadow.gd` (drifts north of the houses). Blind critic after two rounds: 5.5 and 5.5, so
   stopped as agreed. Still wants: a really sunken trail (it is a ribbon laid on the ground), terraces and outcrops on
   the climb, denser clumped grass, the cobbled road less clean. Nothing done at the fissure's mouth: Noah is choosing a
@@ -4269,7 +4287,7 @@ the side fangs where the guardians stand.
 Trails: `WallwoodTrails.make_path()` gives each shaft a smooth winding trail
 (centripetal Catmull-Rom, lazy S bends, straight into the forecourt); about
 half fork around a mossy boulder, a glowing-mushroom stump or a tiny candle
-shrine. Drawn as soft-edged ribbons (`scenes/outpost/materials/wallwood_trail.gdshader`:
+shrine. Painted into the floor since Jan 1 (`wallwood_floor.gdshader`; before, ribbons:
 ruts, pebbles, mossy stepping stones, fallen leaves/needles, ragged edges),
 with fairy rings, waystones with glowing glyphs and fireflies. The Wallwood
 keeps trees clear of `_paths` (coarse trails) plus `_clear_paths` (forks and a

@@ -192,6 +192,10 @@ void fragment() {
 #ifdef MOUTH
 	// Where it comes round the edge it is the Wall's rock: the same colours, grain, light and haze (wall_look).
 	float face = smoothstep(-307.5, -301.5, v_p.z + (mid.b - 0.5) * 5.0 + (mid.r - 0.5) * 3.0) * (1.0 - fl);
+	// Toward its edge the cave takes on the grey and the gloom of the stones outside, by and by.
+	float rim_of = smoothstep(-318.0, -302.0, v_p.z + (mid.b - 0.5) * 9.0) * (1.0 - fl);
+	col = mix(col, dot(col, vec3(0.33)) * vec3(1.02, 1.0, 0.98), 0.8 * rim_of) * (1.0 - 0.58 * rim_of);
+	face *= smoothstep(-282.0, -254.0, CAMERA_POSITION_WORLD.z);      // (only as seen from the town: who stands at the way in sees the cave's own rock, lit, right out to its edge)
 	v_face = face;
 #endif
 #ifdef GATE
@@ -279,7 +283,7 @@ void fragment() {
 	float rim = pow(1.0 - max(dot(fine, eye), 0.0), 4.0) * gloss;
 	// From the town the fissure is the blackest thing in the Wall. Fully lit it stood
 	// there like a pale wedge leaning on the rock. Walking up, the light inside comes out.
-	float from_town = 1.0 - smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);
+	float from_town = 1.0 - smoothstep(-282.0, -254.0, CAMERA_POSITION_WORLD.z);
 	col *= from_town;
 	lit *= from_town;
 	ALBEDO = col;
@@ -338,7 +342,7 @@ void fragment() {
 		AO = r.ao * face;
 		ROUGHNESS = mix(ROUGHNESS, 0.75, face);
 		SPECULAR = mix(SPECULAR, r.specular, face);
-		r.fog.a *= 1.0 - smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);      // as in wall_stone's dark
+		r.fog.a *= 1.0 - smoothstep(-282.0, -254.0, CAMERA_POSITION_WORLD.z);      // as in wall_stone's dark
 		FOG = mix(FOG, r.fog, face);
 	}
 #endif
