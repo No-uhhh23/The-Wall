@@ -7,6 +7,15 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Hidden test menu, F3 (Jan 1, `scripts/testing/`)
+Press F3 on the title screen for a test journey; F3 again in the game opens its menu: gold, level, gear, any item, any story or side quest step,
+any person or place, hour, weather, gates.
+- It lives in a save of its own (`SaveGame.TEST_SLOT`, `user://test_journey.cfg`), in no list, never found by Continue. Everything in `test_journey.gd`
+  asks `SaveGame.in_test()` first. It can't be played together. New tools belong behind the same question.
+- `test_journey.gd` sets money, level and quests; `test_travel.gd` takes you somewhere and waits until the land stands; `test_menu.gd` is the pages.
+- **A story step that gives or takes a thing, or sets a flag or a choice, needs its line in `GIVES`** (`test_journey.gd`), or a jump past it leaves you without.
+- Test: `tests/test_menu_test.gd` (its head says how): `-- paper` about a minute after a quest change; `-- places` goes everywhere, 15 minutes;
+  `-- --pictures=DIR` draws every page. Tests given to `--script` can't name autoloads, so the checks sit in `test_menu_checks.gd`.
 ## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
 - Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
   `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.

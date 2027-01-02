@@ -21,6 +21,8 @@ extends RefCounted
 ## these names and only this file has to change.
 
 const MAX_SLOTS := 10
+## The test journey's own place (scripts/testing/): outside the ten, so no list, Continue or free place ever finds it.
+const TEST_SLOT := 99
 const VERSION := 1
 const NIGHT_COST := 10
 
@@ -48,7 +50,12 @@ static var loaded: bool = false
 
 
 static func path(of_slot: int = slot) -> String:
-	return "user://save_%d.cfg" % of_slot
+	return "user://test_journey.cfg" if of_slot == TEST_SLOT else "user://save_%d.cfg" % of_slot
+
+
+## Is it the test journey that is being played? Everything in scripts/testing/ asks this before it touches anything.
+static func in_test() -> bool:
+	return loaded and slot == TEST_SLOT
 
 
 static func exists(of_slot: int = slot) -> bool:

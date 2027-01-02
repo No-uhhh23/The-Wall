@@ -42,6 +42,23 @@ static func begin_new_game(tree: SceneTree, class_id: String, sex: String,
 	LoadingScreen.go(tree, INTRO if intro_available() else GAME)
 
 
+## A fresh test journey (scripts/testing/), in its own place beside the ten saves: already in town, the first night
+## slept. Replaces the last test journey and touches nothing else. continue_game(tree, SaveGame.TEST_SLOT) goes on with it.
+static func begin_test_journey(tree: SceneTree, class_id: String, sex: String) -> void:
+	tree.root.get_node("Together").close()      # never into anybody's world
+	var last := _last_character()
+	SaveGame.finish()
+	SaveGame.slot = SaveGame.TEST_SLOT
+	SaveGame.new_game(class_id, sex, ClassCatalog.get_info(class_id).get("names", {}).get(sex, "Tester"))
+	_fresh_session(tree, last)
+	var journey := tree.root.get_node("Journey")
+	journey.reset_for_new_game()
+	if not ClassCatalog.starts_in_town(class_id):
+		journey.sleep_night()      # the free one
+	journey.finish_intro()
+	LoadingScreen.go(tree, GAME)
+
+
 ## Loads a save (the last one played by default) and drops the player where
 ## they left off.
 static func continue_game(tree: SceneTree, slot: int = -1) -> bool:
@@ -51,6 +68,8 @@ static func continue_game(tree: SceneTree, slot: int = -1) -> bool:
 	if slot < 0 or not SaveGame.load_game(slot):
 		return false
 	_fresh_session(tree, last)
+	if SaveGame.in_test():
+		tree.root.get_node("Together").close()
 	# A first evening already begun goes on where it was left (IntroDirector); the prologue is for a fresh one.
 	if not SaveGame.intro_done and intro_available() and SaveGame.intro_stage(SaveGame.extra) == "":
 		LoadingScreen.go(tree, INTRO)
