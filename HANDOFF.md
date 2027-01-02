@@ -3906,6 +3906,15 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
   `Chronicle.attach` itself.
 
+## Loading screens, new toys (Jan 2)
+
+- All 12 redone. Every painting moves by its own `_art_shader()`. Helpers in `ART_COMMON`: `stream` and `twinkle` (macros: a function handed TEXTURE makes the engine log errors), `fbm`, `within`, `lit` with `set_lamp()`. The old backdrop shaders (never seen since the paintings came) are gone.
+- Toys: lanterns to fill and let go, constellations that get names, fireflies that form an animal while you hold, an aurora you draw, lilies to open, the desert sun with night and camp fires, drawing with embers and breathing with the volcano, crystals as an instrument, flocks that follow, silk ribbons, planting flowers, runes whose tune the relic plays back. `note()` plays on a five-note scale, so any order sounds well. Change `hint` at any time: the label follows.
+- Sprites and sounds: `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread. The title warms all 12 drawing programs off screen (`_warm_paintings`).
+- Without a mouse: stick and A, or arrows and Space (`steer`, `steer_press`). Tips turn by themselves, with Q/E or LB/RB. A held toy keeps the curtain up.
+- NOTHING MAY FLASH: run `tests/loading_flash_test.gd` after any change here (it caught the desert sun flicking day to night). Pictures: `tests/loading_play_shots.gd`. `tests/loading_flow_test.gd` also plays all 12 without a mouse.
+- Loading time against main: the same (trip beyond 38.6 s against 39.5, home 14.9 against 14.9, headless in the cloud).
+
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
 - Every heavy scene hop goes through `LoadingScreen.go(tree, path, info)`: title -> intro/outpost (GameFlow), prologue -> outpost, outpost <-> beyond (BeyondTravel), game -> title. The title -> class select hop stays direct (it's instant). If the autoload is missing, `go()` falls back to `change_scene_to_file`.
