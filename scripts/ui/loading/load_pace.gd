@@ -232,6 +232,15 @@ static func task_done(id: int) -> bool:
 
 
 ## Waits (holding the thread) until the job is through, like wait_for_task_completion.
+## What is still out, for the last lines of the log (a crash while closing: Jan 2).
+static func out_now() -> String:
+	var tasks := 0
+	for d: Array in _flags.values():
+		if not d[0]:
+			tasks += 1
+	return "jobs %d, held %d, tasks %d, late probes %d" % [jobs, _held.size(), tasks, _late.size()]
+
+
 ## True while any job of ours is still out (on_worker or add_task).
 static func any_out() -> bool:
 	if jobs > 0 or not _held.is_empty():
@@ -499,10 +508,11 @@ static func cached(what: String, fingerprint: Variant, job: Callable, name: Stri
 		for f in DirAccess.get_files_at(CACHE_DIR):
 			if f.begins_with(what + "_") and f != file:
 				DirAccess.remove_absolute(CACHE_DIR + "/" + f)
-		var fa := FileAccess.open(path, FileAccess.WRITE)
+		var fa := FileAccess.open(path + ".part", FileAccess.WRITE)
 		if fa:
 			fa.store_buffer(var_to_bytes(out[0]))
-			fa.close(), name, false, job.get_object_id())
+			fa.close()
+			DirAccess.rename_absolute(path + ".part", path), name, false, job.get_object_id())   # whole, or not there
 	return out[0]
 
 
