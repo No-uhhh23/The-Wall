@@ -3,15 +3,20 @@ extends Node
 ## changes hands until both have agreed to the very same two piles. Child of Together.
 ##
 ## This and Lily's shelf (shelf.gd) are the only ways a thing crosses the line into the other's save. So everything that
-## comes is checked (pile_of), and the order is such that a line that breaks never costs anybody what they had: the host
-## settles first and says so; until the guest hears it, the guest keeps everything. Said again once they are back.
+## comes is checked (pile_of), and a line that breaks or a game that is shut at any moment neither loses nor doubles
+## anything: once both agree, the guest puts its pile aside (HELD, in its save), then the host settles, writes the number
+## down (DONE, in its save) and says so, then the guest settles. If the guest never hears that, it asks when they meet
+## again, the same two characters, and until then the pile stays put aside.
 ##
-## On the line, Kind.TRADE: ["ask"] ["yes"] ["no"] ["pile", turn, {items, gold}] ["agree", my turn, your turn]
-## ["done", number, what the guest gives, what the guest gets] ["stop"]
+## On the line, Kind.TRADE: ["ask"] ["yes"] ["stop"] ["pile", turn, {items, gold}] ["agree", my turn, your turn]
+## host: ["ready", number, who I am, guest's turn, host's turn] ["done", number] ["never", number]
+## guest: ["held", number] ["no", number] ["how", number, who you were]
 
 signal changed
 
 const Page := preload("res://scripts/net/trade_panel.gd")
+const HELD := "trade_held"    # SaveGame.extra, guest: {no, host, give, get}
+const DONE := "trades_done"   # SaveGame.extra, host: the last numbers settled
 const NEAR := 12.0           # m to each other, to begin
 const BESIDE := 2.6          # m: near enough to hand something over
 const MOST_KINDS := 24
@@ -31,10 +36,7 @@ var _turn := 0               # goes up with every change of my pile
 var _their_turn := -1
 var _asked := 0              # msec until which my question stands
 var _was_asked := 0          # and theirs
-var _number := 0             # of the last trade the host settled
-var _unheard := []           # the host's last "done", until the guest says it has it
-var _settled := {}           # guest: numbers of trades already carried out
-var _agreed := []            # the two piles I last said yes to: [I give, I get]
+var _binding := 0            # host: the number the guest is putting its pile aside for
 var _panel: CanvasLayer
 
 
@@ -54,6 +56,8 @@ func why_not() -> String:
 		return "Get closer to %s to trade." % net.friend_name()
 	if Combat.is_dead(me) or me.has_meta(Combat.DOWN) or net.body.is_dead() or not Combat.duels.is_empty() or RingDuel.busy():
 		return "Not now."
+	if SaveGame.extra.has(HELD):
+		return "Your last trade is not settled yet."
 	return ""
 
 
@@ -63,7 +67,6 @@ func ask() -> String:
 	if no != "":
 		return no
 	if open:
-		_show()
 		return ""
 	if Time.get_ticks_msec() < _was_asked:
 		net._send(net.Kind.TRADE, ["yes"])
@@ -81,7 +84,7 @@ func asked() -> bool:
 
 func _begin() -> void:
 	open = true
-	_agreed = []
+	_binding = 0
 	_asked = 0
 	_was_asked = 0
 	_their_turn = -1
@@ -92,9 +95,12 @@ func _begin() -> void:
 	they_agree = false
 	word = ""
 	_tell()
-	_show()
+	for m in get_tree().get_nodes_in_group("game_menu"):      # you may have looked into your bag while you waited
+		if m.get("is_open"):
+			m.close()
 
 
+## The page, as soon as no other menu is in the way (near).
 func _show() -> void:
 	if not is_instance_valid(_panel):
 		_panel = Page.new()
@@ -113,6 +119,7 @@ func stop(words := "") -> void:
 func _end(words := "") -> void:
 	var was := open
 	open = false
+	_binding = 0
 	_asked = 0
 	_was_asked = 0
 	if is_instance_valid(_panel):
@@ -154,6 +161,7 @@ func lay_gold(amount: int) -> void:
 
 func _tell() -> void:
 	_turn += 1
+	_binding = 0
 	i_agree = false
 	they_agree = false
 	net._send(net.Kind.TRADE, ["pile", _turn, mine])
@@ -196,16 +204,27 @@ static func can(give: Dictionary, get_: Dictionary) -> String:
 	return "Your bag has no room for all of that." if room < 0 else ""
 
 
-## It changes hands, here. Gives what is still there, should something have gone since.
-static func settle(give: Dictionary, get_: Dictionary) -> void:
-	for id: String in give.items:
-		PlayerData.remove_item(StringName(id), mini(int(give.items[id]), PlayerData.count_of(StringName(id))))
-	for id: String in get_.items:
-		PlayerData.add_item(StringName(id), int(get_.items[id]))
-	PlayerData.gold = maxi(PlayerData.gold - int(give.gold), 0)
-	PlayerData.add_gold(int(get_.gold), false)      # out of a friend's purse: not earned
+static func _take(pile: Dictionary) -> void:
+	for id: String in pile.items:
+		PlayerData.remove_item(StringName(id), int(pile.items[id]))
+	PlayerData.gold -= int(pile.gold)
 	PlayerData.notifier.changed.emit("gold")
+
+
+static func _put(pile: Dictionary) -> void:
+	for id: String in pile.items:
+		PlayerData.add_item(StringName(id), int(pile.items[id]))
+	PlayerData.add_gold(int(pile.gold), false)      # out of a friend's purse, or your own: not earned
+	PlayerData.notifier.changed.emit("gold")
+
+
+static func save() -> void:
 	(Engine.get_main_loop() as SceneTree).root.get_node("Journey").save()
+
+
+## Which character this is, so that a trade is never settled with another one.
+static func who_i_am() -> String:
+	return "%d %s" % [SaveGame.created_unix, SaveGame.class_id]
 
 
 static func is_empty(pile: Dictionary) -> bool:
@@ -230,27 +249,24 @@ func agree(yes: bool) -> void:
 			return
 	word = ""
 	i_agree = yes
-	if yes:
-		_agreed = [mine.duplicate(true), theirs.duplicate(true)]
+	if not yes:
+		_binding = 0
 	net._send(net.Kind.TRADE, ["agree", _turn if yes else -1, _their_turn])
 	changed.emit()
 	_try()
 
 
-## The host settles, once both have agreed.
+## Host: both have agreed, so the guest is asked to put its pile aside.
 func _try() -> void:
-	if not (open and i_agree and they_agree) or net.role != net.Role.HOST:
+	if not (open and i_agree and they_agree) or net.role != net.Role.HOST or _binding != 0:
 		return
 	var no := can(mine, theirs)
 	if no != "":
 		word = no
 		_tell()
 		return
-	_number = randi() >> 1
-	_unheard = ["done", _number, theirs.duplicate(true), mine.duplicate(true)]
-	settle(mine, theirs)
-	net._send(net.Kind.TRADE, _unheard)
-	_done()
+	_binding = (randi() >> 1) + 1
+	net._send(net.Kind.TRADE, ["ready", _binding, who_i_am(), _their_turn, _turn])
 
 
 func _done() -> void:
@@ -258,15 +274,53 @@ func _done() -> void:
 	_end("You and %s have traded." % net.friend_name())
 
 
-## They are back after the line broke: a trade they never heard the end of.
-func back() -> void:
-	if not _unheard.is_empty():
-		net._send(net.Kind.TRADE, _unheard)
+## Guest: the host has both yeses. Your pile goes out of your bag and into safe keeping, in one and the same save.
+func _hold(no: int, host: String, my_turn: int, their_turn: int) -> void:
+	if not open or not i_agree or my_turn != _turn or their_turn != _their_turn or can(mine, theirs) != "" or SaveGame.extra.has(HELD):
+		net._send(net.Kind.TRADE, ["no", no])
+		return
+	_take(mine)
+	SaveGame.extra[HELD] = {"no": no, "host": host, "give": mine.duplicate(true), "get": theirs.duplicate(true)}
+	save()
+	net._send(net.Kind.TRADE, ["held", no])
 
 
-## Somebody else is at the door, or nobody any more.
-func forget() -> void:
-	_unheard = []
+## Host: it is put aside, so now it is done, unless you thought again meanwhile.
+func _settle(no: int) -> void:
+	if not open or _binding != no or can(mine, theirs) != "":
+		net._send(net.Kind.TRADE, ["never", no])
+		return
+	_take(mine)
+	_put(theirs)
+	var done: Array = SaveGame.extra.get(DONE, [])
+	SaveGame.extra[DONE] = (done + [no]).slice(-40)
+	save()
+	net._send(net.Kind.TRADE, ["done", no])
+	_done()
+
+
+## Guest: how it ended. Yours back, or theirs for it.
+func _resolve(no: int, done: bool) -> void:
+	var h: Dictionary = SaveGame.extra.get(HELD, {})
+	if h.is_empty() or int(h.no) != no:
+		return
+	SaveGame.extra.erase(HELD)
+	_put(h["get"] if done else h["give"])
+	save()
+	if done:
+		_done()
+	else:
+		if open:
+			_tell()
+		Notices.tell("The trade with %s did not come off. You have your things back." % net.friend_name())
+		changed.emit()
+
+
+## You have met, perhaps again after the line broke: is there something left to settle?
+func met() -> void:
+	var h: Dictionary = SaveGame.extra.get(HELD, {})
+	if not h.is_empty():
+		net._send(net.Kind.TRADE, ["how", h.no, h.host])
 
 
 func hear(m: Array) -> void:
@@ -304,26 +358,23 @@ func hear(m: Array) -> void:
 				they_agree = m[1] == _their_turn and m[2] == _turn
 				changed.emit()
 				_try()
-		"done":
-			if net.role == net.Role.GUEST and m.size() == 4 and m[1] is int:
-				net._send(net.Kind.TRADE, ["got", m[1]])
-				var give := pile_of(m[2])
-				var get_ := pile_of(m[3])
-				if _settled.has(m[1]) or give.is_empty() or get_.is_empty() or not _agreed_to(give, get_):
-					return
-				_settled[m[1]] = true
-				settle(give, get_)
-				_done()
-		"got":
-			if not _unheard.is_empty() and m.size() == 2 and m[1] is int and m[1] == _unheard[1]:
-				_unheard = []
+		"ready":
+			if net.role == net.Role.GUEST and m.size() == 5 and m[1] is int and m[2] is String and m[3] is int and m[4] is int:
+				_hold(m[1], m[2], m[3], m[4])
+		"held":
+			if net.role == net.Role.HOST and m.size() == 2 and m[1] is int:
+				_settle(m[1])
+		"no":
+			if open and m.size() == 2 and m[1] is int and m[1] == _binding:
+				_tell()
+		"done", "never":
+			if m.size() == 2 and m[1] is int:
+				_resolve(m[1], m[0] == "done")
+		"how":
+			if m.size() == 3 and m[1] is int and m[2] is String and m[2] == who_i_am():
+				net._send(net.Kind.TRADE, ["done" if m[1] in SaveGame.extra.get(DONE, []) else "never", m[1]])
 		"stop":
 			_end("%s has put their things away." % net.friend_name())
-
-
-## Only what you said yes to is carried out; also when you had second thoughts while the host's word was on its way.
-func _agreed_to(give: Dictionary, get_: Dictionary) -> bool:
-	return _agreed.size() == 2 and give == _agreed[0] and get_ == _agreed[1]
 
 
 # ------------------------------------------------------------------ beside them
@@ -334,8 +385,10 @@ var _offers := false         # the key is ours right now
 ## Every frame while the two are connected (Together).
 func near() -> void:
 	if open:
-		if why_not() != "":
+		if why_not() != "" and not SaveGame.extra.has(HELD):
 			stop("You are too far apart to trade.")
+		elif not is_instance_valid(_panel) and not _menu_open():
+			_show()
 		return
 	var me: Adventurer = net._me()
 	var far := INF

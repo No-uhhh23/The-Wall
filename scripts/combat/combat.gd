@@ -277,7 +277,8 @@ static func deal_damage(attacker: Node, target: Node, amount: float, info: Dicti
 		info["refused"] = true
 		return 0.0
 	var dmg := SkillRuntime.before_damage(attacker, target, amount, info)   # skill trees
-	dmg = CombatDepth.modify(attacker, target, dmg, info)   # weak points, flanks, ripostes, focus
+	if not from_their_game:      # worked out over there already
+		dmg = CombatDepth.modify(attacker, target, dmg, info)   # weak points, flanks, ripostes, focus
 	if target.has_meta(AFAR):
 		_together(target).duel.blow(dmg / health_of(attacker).max_health, info)
 		events.hit_landed.emit(attacker, target, dmg, info)
@@ -419,6 +420,20 @@ static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false)
 		return "Only adventurers accept duels."
 	if is_dead(challenger) or is_dead(target):
 		return "Not now."
+	if target.has_meta(AFAR):
+		var not_now: String = _together(target).duel.why_not()
+		if not_now != "":
+			return not_now
+	for o in offers:      # both want the same thing: then it is agreed
+		if o.challenger == target and o.target == challenger and (target.has_meta(AFAR) or challenger.has_meta(AFAR)):
+			if target.has_meta(AFAR):      # (they hear it as the yes to theirs)
+				offers.erase(o)
+				_together(target).duel.answer(true)
+				if not RingDuel.begin(target, challenger, false):
+					start_duel(target, challenger)
+			else:
+				answer(target, challenger, true)
+			return ""
 	if RingDuel.busy() and (RingDuel.holds(challenger) or RingDuel.holds(target)):
 		return "One duel at a time."
 	if duel_of(challenger) or duel_of(target):
@@ -458,6 +473,9 @@ static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictiona
 	if offer.is_empty():
 		return {}
 	offers.erase(offer)
+	for o in offers.duplicate():      # and the same question the other way round
+		if o.challenger == target and o.target == challenger:
+			offers.erase(o)
 	if is_instance_valid(challenger) and challenger.has_meta(AFAR):
 		_together(challenger).duel.answer(accept)
 	if not accept or not is_instance_valid(challenger) or not is_instance_valid(target):

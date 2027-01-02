@@ -123,6 +123,9 @@ func _run() -> void:
 	_hosts._busy = false
 	if not _both() or not both:
 		_own_weapon()
+		for a: Variant in [you, foe]:
+			if is_instance_valid(a):
+				Equipment.of(a).call_helm(false)
 		queue_free()
 		return
 	_d = Combat.start_duel(offer.a, offer.b, offer.reclaim)
@@ -144,7 +147,8 @@ func _net() -> Node:
 
 
 func _something_open() -> bool:
-	return _hosts._busy or _hosts.dialogue.is_open or get_tree().get_nodes_in_group("modal_ui").any(func(n: Node) -> bool: return n.get("is_open") == true)
+	return _hosts._busy or _hosts.dialogue.is_open or _afar() and get_tree().get_nodes_in_group("game_menu").any(func(n: Node) -> bool: return n.get("is_open") == true) \
+			or get_tree().get_nodes_in_group("modal_ui").any(func(n: Node) -> bool: return n.get("is_open") == true)
 
 
 func _both() -> bool:

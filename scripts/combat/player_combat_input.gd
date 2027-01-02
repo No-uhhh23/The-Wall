@@ -498,9 +498,10 @@ func _stick_switch(active: bool) -> void:
 func _challenge() -> void:
 	var t := combatant.lock_target
 	if t == null or Combat.faction_of(t) != &"player":
-		t = _other_player()
-	if t == null or Combat.faction_of(t) != &"player":
 		t = _best_target(null, Combat.DUEL_OFFER_RANGE)
+		var them := _other_player()
+		if them and (t == null or Combat.faction_of(t) != &"player" or AimedAt.cost(body, them.global_position) < AimedAt.cost(body, t.global_position)):
+			t = them
 	if t == null or Combat.faction_of(t) != &"player":
 		Notices.quick("Face someone to challenge them.")
 		return

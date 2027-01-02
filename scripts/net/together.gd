@@ -202,7 +202,7 @@ func _part(word: String) -> void:
 	_told.clear()
 	_storm = []
 	lily_is_here = false
-	trade._end("The trade is off. Everybody has kept what they had." if trade.open else "")
+	trade._end("The trade is off." if trade.open else "")
 	trade.quiet()
 	_put_away()
 	shelf.forget()
@@ -484,8 +484,6 @@ func _greet(from: ENetPacketPeer, hello: Dictionary) -> void:
 		_peer.peer_disconnect_now()
 		_part("")
 	_peer = from
-	if _guest_id != hello.get("computer"):
-		trade.forget()
 	_guest_id = hello.get("computer")
 	joined = true
 	_told.clear()
@@ -595,7 +593,8 @@ func _met(who: Dictionary) -> void:
 	friend = now
 	lily_is_here = friend.class_id == "apothecary"
 	if new:
-		trade.back()
+		trade.met()
+		shelf.met()
 		if role == Role.HOST:
 			Notices.tell("%s has come into your world." % friend.name)
 			_say("%s is in your world." % friend.name)

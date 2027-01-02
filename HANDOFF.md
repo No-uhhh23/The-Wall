@@ -206,11 +206,11 @@ trading, Lily's shelf and duels are built.** Still each player's own: townspeopl
 - `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
   it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
 - Quest and story monsters are seen and hit by both but count only for their owner.
-- **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. The host
-  settles first and says "done"; the guest then carries out only the two piles it said yes to. A line that breaks in between costs nobody what they had, and the
-  host says it again when they are back. Quest things and favourites can't be given. What comes is checked by `pile_of`.
+- **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. Once both
+  agree the guest's pile is put aside in its save, the host settles and saves, then the guest does. A line that breaks or a game shut at any moment neither loses nor
+  doubles anything: it is settled when the same two characters meet again (`met`). Quest things and favourites can't be given. What comes is checked by `pile_of`.
 - **Lily's shelf** (`shelf.gd`, `shelf_panel.gd`): at her counter the other sees the bottles on the real Lily's shelf (`Brewing`) at her price, and the gold goes to
-  her. On her Friends page she picks full price, half or a gift. The counter's own goods are one button further.
+  her. On her Friends page she picks full price, half or a gift. The counter's own goods are one button further. The gold is put aside the same way until she has answered.
 - **Duels** (`net_duel.gd`): the usual key (G) while you look at them, or the Friends page. `RingDuel` in town (each game places only its own player; it begins once both
   have chosen a weapon), on the spot beyond. Blows go over as a share of full health, so levels don't decide it, and land in the other's own game
   (`Combat.from_their_game`); whoever falls says so. `Combat.call_off`: the line broke, nobody has lost.

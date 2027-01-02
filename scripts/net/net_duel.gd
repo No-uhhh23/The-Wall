@@ -7,11 +7,12 @@ extends Node
 ## On the line, Kind.DUEL: ["ask"] ["answer", yes] ["ready"] ["blow", share, more] ["parried"] ["end", who won: "you", "me" or ""]
 
 const FLAGS := ["stagger", "crit", "heavy", "dot", "unblockable", "undodgeable", "riposte", "projectile"]
-const WAIT := 90.0           # s for them to choose a weapon
+const WAIT := 60.0           # s for them to choose a weapon
 
 var net: Node
 var _they_are_ready := false
-var _i_wait := false
+var _called_off := false
+var _beaten_at := -10000     # msec
 var _from_them := false      # the end of a duel that they told of
 
 
@@ -38,28 +39,39 @@ func _duel() -> Dictionary:
 
 # ------------------------------------------------------------------ asking (Combat.challenge, Combat.answer)
 
+## "" or why the two of you can't duel now.
+func why_not() -> String:
+	var hosts: Node = get_tree().current_scene.get_node_or_null("OutpostHosts")
+	return "Not now." if hosts and hosts.get("intro_active") or net.trade.open or RingDuel.busy() else ""
+
+
 func ask() -> void:
 	_they_are_ready = false
+	_called_off = false
 	net._send(net.Kind.DUEL, ["ask"])
 
 
 func answer(yes: bool) -> void:
 	_they_are_ready = false
+	_called_off = false
 	net._send(net.Kind.DUEL, ["answer", yes])
 
 
 ## In the ring, weapon in hand: true once they are too (RingDuel).
 func both_ready() -> bool:
 	net._send(net.Kind.DUEL, ["ready"])
-	_i_wait = true
 	var until := Time.get_ticks_msec() + int(WAIT * 1000)
-	while not _they_are_ready and _i_wait and net.joined and Time.get_ticks_msec() < until:
+	while not _they_are_ready and not _called_off and net.joined and is_instance_valid(net.body) and Time.get_ticks_msec() < until:
+		Notices.ask(self, "ui_cancel", "call it off. %s is still choosing a weapon" % net.friend_name(), 9)
 		await get_tree().process_frame
-	var yes := _they_are_ready and _i_wait
-	_i_wait = false
+		if Input.is_action_just_pressed("ui_cancel"):
+			break
+	Notices.ask(self, "", "")
+	var yes := _they_are_ready and not _called_off
 	_they_are_ready = false
 	if not yes:
 		net._send(net.Kind.DUEL, ["end", ""])
+		Notices.tell("The duel is off.")
 	return yes
 
 
@@ -121,12 +133,14 @@ func _on_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 	net.body.remove_from_group("damageable")
 	if _from_them:
 		return
+	if winner == net.body:
+		_beaten_at = Time.get_ticks_msec()
 	net._send(net.Kind.DUEL, ["end", "" if winner == null else ("you" if winner == net.body else "me")])
 
 
 ## They are gone, or it never began: nobody has won.
 func call_off() -> void:
-	_i_wait = false
+	_called_off = true
 	_they_are_ready = false
 	if is_instance_valid(net.body):
 		for o in Combat.offers.duplicate():
@@ -144,7 +158,7 @@ func hear(m: Array) -> void:
 		return
 	match m[0]:
 		"ask":
-			if Combat.challenge(net.body, me) != "":
+			if why_not() != "" or Combat.challenge(net.body, me) != "":
 				answer(false)
 		"answer":
 			if m.size() == 2 and m[1] is bool:
@@ -159,6 +173,11 @@ func hear(m: Array) -> void:
 				Combat.combatant_of(me).stagger(1.0, Vector3.ZERO)
 		"end":
 			var d := _duel()
+			if d.is_empty() and m.size() == 2 and m[1] is String and m[1] == "you" and Time.get_ticks_msec() - _beaten_at < 3000:
+				_beaten_at = -10000      # each of you has beaten the other at the same moment
+				PlayerData.duel_record -= Vector2i(0, 1)
+				Notices.tell("You both fell at once. Nobody has won.")
+				return
 			if d.is_empty() or m.size() != 2 or not m[1] is String or m[1] == "":
 				call_off()
 				return

@@ -275,8 +275,37 @@ func _share() -> void:
 		await hear("rubbish")
 		await wait(0.3)
 		ok(PlayerData.gold == 70 and not t.open, "what was never agreed to is not carried out")
+	await _broken()
 	await _shelf()
 	await _duel()
+	await _crossed()
+
+
+## The line breaks in the middle of a trade: the guest's pile is put aside, and how it ended is settled when they meet.
+func _broken() -> void:
+	var t := net().trade
+	if me == "host":
+		tell("who", [t.who_i_am(), SaveGame.extra[t.DONE][-1]])
+		await hear("settled")
+		ok(PlayerData.gold == 70, "the host has nothing twice")
+		return
+	var told: Array = await hear("who")
+	var who: String = told[0]
+	var no: int = told[1]
+	var aside := func(number: int, whose: String) -> void:
+		t._take({"items": {"hearthbread": 1}, "gold": 20})
+		SaveGame.extra[t.HELD] = {"no": number, "host": whose, "give": {"items": {"hearthbread": 1}, "gold": 20}, "get": {"items": {"boar_hide": 1}, "gold": 5}}
+		t.met()
+	aside.call(no, who)      # the host settled this one, but it was never heard
+	ok(await until(func() -> bool: return not SaveGame.extra.has(t.HELD), 5.0) and PlayerData.gold == 55 and PlayerData.count_of(&"boar_hide") == 3, "what was settled is carried out when they meet again (%d)" % PlayerData.gold)
+	aside.call(no + 1, who)      # and this one it never settled
+	ok(await until(func() -> bool: return not SaveGame.extra.has(t.HELD), 5.0) and PlayerData.gold == 55 and PlayerData.count_of(&"hearthbread") == 1, "what was not comes back (%d)" % PlayerData.gold)
+	aside.call(no, "another one")
+	await wait(1.0)
+	ok(SaveGame.extra.has(t.HELD) and PlayerData.gold == 35 and t.why_not() != "", "and with another character nothing is settled")
+	t._resolve(no, false)
+	PlayerData.gold = 70
+	tell("settled")
 
 
 func _shelf() -> void:
@@ -362,6 +391,29 @@ func _duel() -> void:
 	tell("fought")
 	await hear("fought")
 	await wait(2.0)
+
+
+## Both challenge at once: one duel, in both games. Then one calls it off in the ring.
+func _crossed() -> void:
+	var p := player()
+	var b := net().body
+	var record := PlayerData.duel_record
+	await wait(5.0)
+	tell("again")
+	await hear("again")
+	Combat.challenge(p, b)
+	ok(await until(func() -> bool: return Combat.are_dueling(p, b), 30.0), "both challenged at once, and the duel begins", true)
+	await wait(1.0)
+	ok(Combat.duels.size() == 1 and Combat.offers.is_empty(), "one duel, and no question left open")
+	tell("one")
+	await hear("one")
+	if me == "host":
+		net()._send(Net.Kind.DUEL, ["end", ""])
+		net().duel.call_off()
+	ok(await until(func() -> bool: return Combat.duels.is_empty() and not RingDuel.busy(), 5.0), "called off in both games")
+	ok(PlayerData.duel_record == record and not current_scene.get_node("OutpostHosts")._busy and p.get_node("PlayerController").is_physics_processing(), "nobody has lost, and nobody is stuck")
+	tell("off")
+	await hear("off")
 
 
 func _cross(word: String) -> void:

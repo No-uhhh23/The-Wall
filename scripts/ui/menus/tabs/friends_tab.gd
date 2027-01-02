@@ -111,6 +111,8 @@ func _show_together() -> void:
 		_say_deal(no))
 	_deal("DUEL", func() -> void:
 		var no: String = "Get closer to %s first." % _net.friend_name() if not is_instance_valid(_net.body) else Combat.challenge(_player(), _net.body)
+		if no == "":
+			menu.close()
 		_say_deal(no if no != "" else "You challenge %s to a duel." % _net.friend_name()))
 	if _net.shelf.i_am_lily():
 		_deal("MY SHELF: " + String(_net.shelf.ASKS[_net.shelf.asks()][0]).to_upper(), func() -> void:
