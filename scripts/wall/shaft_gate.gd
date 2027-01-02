@@ -1202,8 +1202,6 @@ func _fix(mi: MeshInstance3D) -> void:
 		_apply_mats(mi)
 
 
-## One ivy vine hanging from `top`: a thin stem that wanders down the facade,
-## with cupped, lobed leaves on alternate sides and a few side shoots.
 ## Where the face stands at x, y of a hewn gate, in this node's own measure; far back where there is only the way in.
 func _face(x: float, y: float) -> float:
 	const S := 1.25      # BeyondArch.GATE_SCALE
@@ -1216,6 +1214,15 @@ func _face(x: float, y: float) -> float:
 	return lerpf(lerpf(a, b, fx - int(fx)), lerpf(c, d, fx - int(fx)), fy - int(fy)) / S
 
 
+## Whether a leaf there would lie on the engraved name (the ring over the arch, as the shader measures it).
+func _over_name(x: float, y: float) -> bool:
+	const CUT := 1.25 / 2.15      # to the measure of the cave gate's carving
+	var on := Vector2(x, y) * CUT
+	return on.y > 2.6 and (on - Vector2(0.0, 3.7)).length() < 4.45
+
+
+## One ivy vine hanging from `top`: a thin stem that wanders down the facade,
+## with cupped, lobed leaves on alternate sides and a few side shoots.
 func _ivy(top: Vector3, length: float, seed_k: int) -> void:
 	var pts := []
 	var radii := []
@@ -1226,7 +1233,7 @@ func _ivy(top: Vector3, length: float, seed_k: int) -> void:
 		var at := top + Vector3(sin(t * 4.0 + seed_k) * 0.3 + drift * t, -t * length, 0.12 + t * 0.12)
 		if hewn != &"":
 			at.z = _face(at.x, at.y) + 0.14
-			if at.z < -7.0 or at.y < 0.1:      # over the edge of the way in, or at the ground
+			if at.z < -7.0 or at.y < 0.1 or _over_name(at.x, at.y):      # over the edge of the way in, or at the ground
 				break
 			if i > 0 and at.z < (pts[-1] as Vector3).z:      # it hangs clear of what lies further back
 				at.z = lerpf((pts[-1] as Vector3).z, at.z, 0.35)
@@ -1354,6 +1361,8 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					if absf(x) < hw + 3.4:
 						length = clampf(top.y - least + 0.6, 1.5, length)
 					top.z = _face(x, top.y) + 0.2
+				if hewn != &"" and _over_name(x, top.y - (1.6 if region == "mire" else 0.0)):
+					continue
 				if region == "mire":
 					_moss_drape(top, length * 0.6 if hewn == &"" else 1.6)
 				else:
@@ -1479,7 +1488,32 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				for k in 2:
 					var p := Vector3(sx * (hw + 7.5 + k * 3.0), 0.0, 8.0 + k * 2.5)
 					var h := _rng.randf_range(3.0, 4.8)
+					if hewn != &"":      # raised as they were found: rough, leaning, broader at the foot
+						var rock := Block.boulder(gate_seed + 31 + k * 3 + int(sx))
+						var at := Transform3D(Basis.from_euler(Vector3(_rng.randf_range(-0.1, 0.1), _rng.randf_range(-0.5, 0.5), sx * _rng.randf_range(0.0, 0.14))) * Basis.from_scale(Vector3(1.0, h * 0.85, 0.70)), p + Vector3(0, h * 0.14, 0))
+						_piece(_drawn_out(rock, at), Transform3D.IDENTITY, "g_rough")
+						_by_main(func() -> void: tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY))
+						continue
 					_stone(p + Vector3(0, h * 0.5 - 0.3, 0), Vector3(1.1, h, 0.8), "g_carved", Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-20, 20), sx * _rng.randf_range(0, 8)))
+
+
+## The mesh as `at` stretches it, its normals with it: the land's shader takes them as they come, and would see a stretched
+## stone's sides as tops.
+func _drawn_out(m: Mesh, at: Transform3D) -> Mesh:
+	var out := ArrayMesh.new()
+	var turn := at.basis.inverse().transposed()
+	for i in m.get_surface_count():
+		var arrays := m.surface_get_arrays(i)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var nn: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for q in v.size():
+			v[q] = at * v[q]
+			nn[q] = (turn * nn[q]).normalized()
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = nn
+		arrays[Mesh.ARRAY_TANGENT] = null
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 ## A great root poured over the stones: gnarled, winding, splitting at its foot.
@@ -1495,8 +1529,17 @@ func _root(way: Array, seed_k: int) -> void:
 		var f := float(i) / (n - 1)
 		var w := Vector3(bag.noise.get_noise_1d(f * 3.0), bag.noise.get_noise_1d(f * 3.0 + 40.0) * 0.5, bag.noise.get_noise_1d(f * 3.0 + 80.0) * 0.6)
 		pts.append(curve.sample_baked(curve.get_baked_length() * f) + w * 0.8 * sin(f * PI))
+	if hewn != &"":      # it lies along the cliff, over every ledge, half sunk where it starts
+		var laid := pts.duplicate()
+		for i in n:
+			var z := 0.0
+			for q in range(-1, 2):
+				z += maxf(_face(pts[i].x, maxf(pts[i].y + q * 0.5, 0.0)), -1.5) / 3.0
+			laid[i].z = z + 0.10 - 1.4 * smoothstep(0.14, 0.0, float(i) / (n - 1))
+		for i in n:
+			pts[i].z = (laid[maxi(i - 1, 0)].z + laid[i].z * 2.0 + laid[mini(i + 1, n - 1)].z) * 0.25
 	var form := func(t: float, a: float) -> Vector3:
-		var r := lerpf(0.72, 0.30, t)
+		var r := lerpf(0.72, 0.30, t) if hewn == &"" else lerpf(0.50, 0.20, t)
 		# strands twisted together, with knots
 		r *= 0.86 + 0.20 * absf(sin(a * 2.0 + t * 9.0)) + bag.ring(a, t * 7.0, 1.1) * 0.22
 		r *= 1.0 + 0.25 * exp(-pow((fposmod(t * 4.0 + seed_k * 0.3, 1.0) - 0.5) * 5.0, 2.0)) * maxf(sin(a + t * 20.0), 0.0)
@@ -1508,7 +1551,11 @@ func _root(way: Array, seed_k: int) -> void:
 		var dir := (pts[q + 1] - pts[q]).normalized()
 		var off := dir.cross(Vector3.BACK).normalized() * (1.0 if k % 2 else -1.0)
 		var p0 := pts[q]
-		bag.limb(PackedVector3Array([p0, p0 + dir * 0.6 + off * 0.5, p0 + dir * 1.5 + off * 0.8 - Vector3(0, 0.2, 0.1), p0 + dir * 2.6 + off * 0.7 - Vector3(0, 0.7, 0.3)]), [0.26, 0.2, 0.13, 0.03], 9, 0.2)
+		var side := PackedVector3Array([p0, p0 + dir * 0.6 + off * 0.5, p0 + dir * 1.5 + off * 0.8 - Vector3(0, 0.2, 0.1), p0 + dir * 2.6 + off * 0.7 - Vector3(0, 0.7, 0.3)])
+		if hewn != &"":
+			for i in range(1, 4):
+				side[i].z = maxf(_face(side[i].x, maxf(side[i].y, 0.0)), -1.5) + 0.06 - (0.15 if i == 3 else 0.0)
+		bag.limb(side, [0.26, 0.2, 0.13, 0.03], 9, 0.2)
 	var mi := MeshInstance3D.new()
 	mi.mesh = bag.commit(true)
 	mi.visibility_range_end = 220.0

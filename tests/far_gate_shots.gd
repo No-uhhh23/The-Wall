@@ -1,7 +1,7 @@
 extends SceneTree
 ## The gates beyond the Wall (BeyondArch), each on its own ground of the real land, without the rest of it: quick pictures.
 ##   LOAD_PACE=0 VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
-##     --script res://tests/far_gate_shots.gd -- --out=<dir> [--gates=glasswind_steppe,...|all] [--views=front,left,near,up] [--hours=12] [--size=1280x720]
+##     --script res://tests/far_gate_shots.gd -- --out=<dir> [--gates=glasswind_steppe,...|all] [--views=front,left,near,up] [--hours=12] [--size=1280x720] [--seal=1] [--frames=24]
 
 const VIEWS := {"front": [Vector3(3, 2.4, 30), Vector3(0, 8, 0)], "left": [Vector3(-17, 2.2, 20), Vector3(1, 7, 0)], "near": [Vector3(-2.5, 1.8, 9), Vector3(-7, 4.2, -1)],
 	"right": [Vector3(3.0, 1.8, 7.5), Vector3(7, 4.2, -1)], "name": [Vector3(0, 1.8, 13), Vector3(0, 13.5, 0)], "rim": [Vector3(9, 2.0, 14), Vector3(15, 9, -2)], "far": [Vector3(14, 5, 75), Vector3(0, 12, 0)], "way": [Vector3(0.5, 1.8, 3), Vector3(-0.8, 2.6, -10)]}
@@ -96,6 +96,14 @@ func _one(spawn: StringName, gen: BeyondWorldGen, mat: ShaderMaterial) -> void:
 			RenderingServer.force_draw(false)
 			root.get_texture().get_image().save_jpg("%s/%s_%s%s.jpg" % [args.out, spawn, v, "" if hour == "12" else "_" + hour], 0.92)
 			print("SAVED %s %s" % [spawn, v])
+			# --frames=24 (with --fixed-fps 30): frames in a row; the eye moves 2 mm to and fro, so that faces lying in each other flip
+			var held := cam.global_position
+			for k in int(args.get("frames", "0")):
+				cam.global_position = held + Vector3(0.002, 0.001, 0.002) * (k % 2)
+				await process_frame
+				RenderingServer.force_draw(false)
+				root.get_texture().get_image().save_png("%s/%s_%s_f%02d.png" % [args.out, spawn, v, k])
+			cam.global_position = held
 	here.queue_free()
 
 
