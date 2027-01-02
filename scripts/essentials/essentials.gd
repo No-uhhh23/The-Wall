@@ -74,6 +74,7 @@ func _ready() -> void:
 	var first := FirstLook.new()   # new kinds of things stay unseen until the card can draw them
 	first.name = "FirstLook"
 	add_child(first)
+	add_child(load("res://scripts/testing/test_menu.gd").new())      # F3: the test journey and its menu
 	_build_filter()
 	EssentialsSettings.changed().connect(_on_setting)
 	for k in ["ui_scale", "colorblind"]:

@@ -14,6 +14,7 @@ extends Node3D
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const ClothDriver := preload("res://scripts/characters/anim/cloth_driver.gd")
+const RunGait := preload("res://scripts/characters/anim/run_gait.gd")
 signal rebuilt
 
 @export_enum("shadow", "life", "metal", "water", "dragon", "apothecary") var class_id: String = "shadow":
@@ -657,27 +658,6 @@ func astride() -> bool:
 	return seated
 
 
-## With the hips held level, a leg that would reach through the ground bends its knee
-## instead: the foot stays where it was along the stride and rests on the ground.
-func _soften_knee(legs: Dictionary, s: String, drop: float, w: float) -> void:
-	var l1: float = _d.thigh[0]
-	var l2: float = _d.shin[0]
-	var thigh: float = legs["thigh_" + s].x
-	var knee: float = legs["knee_" + s].x
-	var down := l1 * cos(thigh) + l2 * cos(thigh + knee)
-	var room := l1 + l2 - drop
-	if down <= room:
-		return
-	var ahead := l1 * sin(thigh) + l2 * sin(thigh + knee)
-	var reach := clampf(Vector2(room, ahead).length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.001)
-	var bend := -acos(clampf((reach * reach - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
-	var hip := atan2(ahead, room) - atan2(l2 * sin(bend), l1 + l2 * cos(bend))
-	var was := thigh + knee
-	legs["thigh_" + s].x = lerpf(thigh, hip, w)
-	legs["knee_" + s].x = lerpf(knee, bend, w)
-	legs["ankle_" + s].x += was - legs["thigh_" + s].x - legs["knee_" + s].x      # the sole keeps its angle
-
-
 ## What the camera follows: the feet, without the lean of a vault.
 func footing() -> Vector3:
 	return vault.root if vault else global_position
@@ -947,7 +927,7 @@ func _process(delta: float) -> void:
 	var g := 1.0 - _air
 	var moving := clampf(_speed / 0.6, 0.0, 1.0) * g
 	# Anything past a brisk walk is a jog: nobody walks at 5 m/s.
-	_run = lerpf(_run, smoothstep(2.4, 4.4, hs), 1.0 - exp(-4.0 * delta))
+	_run = lerpf(_run, smoothstep(2.4, 3.8, hs), 1.0 - exp(-4.0 * delta))
 	var r := _run
 
 	# Travel direction relative to facing: the hips turn toward it (up to ~50
@@ -1017,7 +997,13 @@ func _process(delta: float) -> void:
 	var bow := acos(1.0 - low / 0.5)
 	var legs := {}
 	var deficit := 9.0
-	var run_drop := 0.0
+	var bare := 9.0          # the same without crouching, landing and the like
+	# Running (RunGait), coming in over the walk. `hard`: 0 a jog, 1 a sprint.
+	var runs := r * smoothstep(0.8, 2.4, _speed) * moving
+	var hard := smoothstep(4.0, 8.5, _speed)
+	var skirt := full_skirt()
+	var knees := 0.0 if skirt else hard      # in a long skirt nobody throws their knees up
+	var ground_pass := clampf(_speed * RunGait.down(knees) * 2.0 / maxf(steps, 0.5) / (leg_len * tall), 0.3, 0.75 if skirt else 1.12)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := _phase + (0.0 if side < 0 else PI)
@@ -1025,11 +1011,19 @@ func _process(delta: float) -> void:
 		var cs := cos(ph)
 		var swing := maxf(0.0, cos(ph - 0.35))      # leg travelling forward
 		var stance := maxf(0.0, -cs)                 # leg carrying weight
-		var thigh := amp * sn + r * 0.22 * amp * maxf(0.0, sn)
-		var knee := -swing * amp * (1.25 + 1.5 * r) - stance * amp * (0.12 + 0.45 * r)
+		var thigh := amp * sn
+		var knee := -swing * amp * 1.25 - stance * amp * 0.12
 		# Feet stay flat while planted, push off at the end, lift the toe in swing.
 		var toe_off := maxf(0.0, -sn) * maxf(0.0, cs + 0.6) * amp * 0.9
 		var ankle := -(thigh + knee) * (0.85 * stance + 0.4 * (1.0 - stance)) - toe_off + swing * amp * 0.25
+		if runs > 0.0:
+			var got: Vector3 = RunGait.leg(fposmod((ph - RunGait.TOUCH) / TAU, 1.0), knees, ground_pass, _d.thigh[0], _d.shin[0])
+			if skirt and got.x > 0.5:
+				got.x = 0.5 + (got.x - 0.5) * 0.3
+			thigh = lerpf(thigh, got.x, runs)
+			knee = lerpf(knee, got.y, runs)
+			ankle = lerpf(ankle, clampf(got.z - got.x - got.y, -0.95, 0.5), runs)
+		bare = minf(bare, leg_len - _d.thigh[0] * cos(thigh) - _d.shin[0] * cos(thigh + knee))
 
 		# Idle stance: one leg takes the weight, the other relaxes.
 		var relaxed := maxf(0.0, _shift * -side)   # 1 when this leg is the free one
@@ -1074,7 +1068,6 @@ func _process(delta: float) -> void:
 		var l2: float = _d.shin[0]
 		var short := (l1 + l2) - (l1 * cos(thigh) + l2 * cos(thigh + knee))
 		deficit = minf(deficit, short)
-		run_drop += short * stance * stance
 
 	if in_saddle:
 		# Astride: thighs forward and apart over the barrel, shins down the flanks.
@@ -1086,42 +1079,40 @@ func _process(delta: float) -> void:
 		if rides:
 			rides.pose_legs(legs, _d, tall)
 		deficit = 0.0
-		run_drop = 0.0
+		bare = 0.0
+		runs = 0.0
 
 	# Hips and torso ----------------------------------------------------------------
 	var hips: Node3D = _bones["hips"]
-	var drop := lerpf(deficit, run_drop, r) * g * (1.0 - _step)
+	var upright := g * (1.0 - _step)
+	var drop := deficit * upright
 	# Round off the bob: a softer rise and fall around the running average
 	# (people level their head with their knees), and no corners.
 	_drop_avg = lerpf(_drop_avg, drop, 1.0 - exp(-2.0 * delta))
-	# The faster the run, the more the knees take up: a sprint glides (_soften_knee).
-	var level := r * smoothstep(5.0, 8.0, _speed)
-	drop = _drop_avg + (drop - _drop_avg) * lerpf(lerpf(0.9, 0.8, r), 0.2, level)
-	_drop_s = lerpf(_drop_s, drop, 1.0 - exp(-40.0 * delta))
-	var soft := level * g * (1.0 - _step) * (1.0 - _climb)
-	if soft > 0.01 and not in_saddle:
-		_soften_knee(legs, "l", _drop_s, soft)
-		_soften_knee(legs, "r", _drop_s, soft)
+	drop = _drop_avg + (drop - _drop_avg) * 0.9
+	if runs > 0.0:      # a runner's hips have a curve of their own, and the legs reach the ground from it
+		drop = lerpf(drop, (RunGait.drop(fposmod((_phase - RunGait.TOUCH) / TAU, 1.0), knees) * leg_len + maxf(deficit - bare, 0.0)) * upright, runs)
+	_drop_s = lerpf(_drop_s, drop, 1.0 - exp(-lerpf(40.0, 90.0, runs) * delta))
 	for k in legs:
 		_pose_bone(k, legs[k])
 	drop = _drop_s + still * 0.01 * absf(_shift)
 	hips.position = Vector3(_shift * 0.028 * still, _d.hip_y - drop + breathe * 0.003 * still, 0)
 	var pelvis_roll := sin(_phase) * 0.06 * amp
 	var bank := clampf(_yaw_rate * _speed * 0.022, -0.32, 0.32) * g
-	var stride_yaw := -sin(_phase) * 0.22 * amp
+	var stride_yaw := -sin(_phase) * lerpf(0.22, 0.34, runs) * amp
 	hips.rotation = Vector3(0, _hip_yaw + stride_yaw, pelvis_roll + bank * 0.6 + _shift * 0.045 * still)
-	var lean := -0.04 * moving - 0.2 * r * moving - clampf(_accel * 0.012, -0.15, 0.2) * g
+	var lean := -0.04 * moving - lerpf(0.24, 0.35, hard) * runs - clampf(_accel * 0.012, -0.15, 0.2) * g
 	lean += float(bear.spine) * (1.0 - r)
 	lean += _air * (0.06 - clampf(-_vy / 8.0, 0.0, 1.0) * 0.12) - _land * 0.35 + _takeoff * 0.15
 	lean -= bow + _climb * 0.5
 	lean -= _step * (0.12 + 0.3 * _step_high) * clampf(_step_up / 0.4, 0.0, 1.0)
 	var sway_z := sin(_t * 0.7) * 0.012 * sway * still
 	_pose_bone("spine", Vector3(lean, -_hip_yaw * 0.6 + sin(_phase) * 0.1 * amp, sway_z + bank * 0.3 - _shift * 0.03 * still))
-	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * 0.18 * amp + _turn_head * 0.2
+	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * lerpf(0.18, 0.44, runs) * amp + _turn_head * 0.2
 	_pose_bone("chest", Vector3(breathe * 0.014 + float(bear.chest), chest_twist, 0))
 	_pose_bone("neck", Vector3.ZERO)
-	var head_pitch := -lean * 0.55 + float(bear.head) + sin(_t * 0.6) * 0.025 * still + _land * 0.25
-	_pose_bone("head", Vector3(head_pitch, _look_yaw * (1.0 - absf(_turn_head)) + _turn_head * 0.96 - chest_twist * 0.8 - sin(_phase) * 0.06 * amp, -bank * 0.4))
+	var head_pitch := -lean * lerpf(0.55, 0.8, runs) + float(bear.head) + sin(_t * 0.6) * 0.025 * still + _land * 0.25
+	_pose_bone("head", Vector3(head_pitch, _look_yaw * (1.0 - absf(_turn_head)) + _turn_head * 0.96 - chest_twist * lerpf(0.8, 0.9, runs) - sin(_phase) * 0.06 * amp, -bank * 0.4))
 
 	# Arms ---------------------------------------------------------------------------
 	var arm_ph := _phase - 0.3   # arms trail the legs a touch
@@ -1130,8 +1121,8 @@ func _process(delta: float) -> void:
 	var eq := p.get_node_or_null("Equipment") if p else null
 	if eq and eq.has_method("is_drawn") and eq.is_drawn() and eq.has_method("get_weapon_node") and eq.get_weapon_node("main_hand"):
 		armed = 1.0
-	var arm_amp := amp * (0.55 + 0.35 * r)
-	var spread := float(bear.spread) + (0.2 if full_skirt() else 0.0)
+	var arm_amp := amp * 0.55
+	var spread := float(bear.spread) + (0.2 if skirt else 0.0)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := arm_ph + (PI if side < 0 else 0.0)   # opposite to the same-side leg
@@ -1139,8 +1130,14 @@ func _process(delta: float) -> void:
 		var fwd := maxf(0.0, sn)
 		var sx := sn * arm_amp + breathe * 0.02 * still
 		var sz := (0.09 + spread + 0.04 * moving + 0.08 * r) * side
-		var ex := 0.12 + 0.22 * moving + 1.05 * r * moving + fwd * arm_amp * (0.5 + 0.5 * r)
-		var sy := -sn * 0.12 * r * moving * side   # cross in front a little when running
+		var ex := 0.12 + 0.22 * moving + fwd * arm_amp * 0.5
+		var sy := 0.0
+		if runs > 0.0:      # elbows bent and driven back, hands up in front of the chest in turn
+			var a: Vector4 = RunGait.arm(sn, hard)
+			sx = lerpf(sx, a.x, runs)
+			sy = a.y * side * runs
+			sz = lerpf(sz, (a.z + spread) * side, runs)
+			ex = lerpf(ex, a.w, runs)
 		# In the air: arms rise and open for balance.
 		var rising := clampf(_vy / 5.0, 0.0, 1.0)
 		sx = lerpf(sx, 0.15 + rising * 0.35 - 0.2 * lead_arm(side), _air)
@@ -1159,12 +1156,13 @@ func _process(delta: float) -> void:
 		sx += _land * 0.3
 		sz += _land * 0.25 * side
 		if side > 0 and armed > 0.0:
-			sx = sx * 0.5 + 0.12
+			sx = lerpf(sx * 0.5 + 0.12, -0.35 + sn * 0.28, runs)      # running, the blade stays low beside them
+			sy *= 1.0 - runs
 			sz += 0.1
-			ex += 0.35
+			ex = lerpf(ex + 0.35, 0.95 + sn * 0.12, runs)
 		_pose_bone("shoulder_" + s, Vector3(sx, sy, sz))
 		_pose_bone("elbow_" + s, Vector3(ex, 0, 0))
-		_pose_bone("hand_" + s, Vector3(-0.1 - 0.15 * r * moving, 0, 0.05 * side))
+		_pose_bone("hand_" + s, Vector3(-0.1 * (1.0 - runs), 0, 0.05 * side))
 
 	if in_saddle:
 		# Hands forward low on the reins; a drawn weapon keeps its arm free.

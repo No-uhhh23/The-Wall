@@ -1295,6 +1295,9 @@ func _close_fingers(main: Node3D, type: String, side: String, second: bool, st: 
 			l = 0.03
 		else:
 			r = 0.03
+	if look._run > 0.5 and _w < 0.3 and reins == "" and sip == null and look._air < 0.5 and not look.seated:
+		r = maxf(r, 0.012)      # running hands close loosely
+		l = maxf(l, 0.012)
 	g.hold("r", r)
 	g.hold("l", l)
 	g.tick(delta)

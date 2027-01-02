@@ -9,7 +9,7 @@ const NEAR := 13.0
 ## Where in its half turn a foot meets the ground, walking and running (tests/step_contact.gd):
 ## PI/2 is the leg furthest forward, still in the air at a run.
 const DOWN_WALK := 0.62 * PI
-const DOWN_RUN := 0.78 * PI
+const DOWN_RUN := 0.62 * PI
 ## Under everything else you do (Noah, Dec 30: steps drowned the rest).
 const LEVEL := -12.0
 
