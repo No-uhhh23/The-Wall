@@ -37,6 +37,7 @@ uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
 uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
+uniform vec4 face_at = vec4(0.0);           // where his face is (his own units), and its radius
 uniform vec3 shade_tint = vec3(0.20, 0.24, 0.34);      // its dark side and its bright one
 uniform vec3 light_tint = vec3(1.42, 1.30, 1.14);
 uniform vec4 haze = vec4(0.0);             // the land's air, lying over its far parts and about its feet
@@ -140,10 +141,10 @@ void fragment() {
 		// Blue-grey steel, and the rust has run down it in streaks from the joints, not in spots.
 		float round_ = atan(v_m.x + 0.37, v_m.z) * 0.30 + (v_m.x + v_m.z) * 0.55;
 		float ran = sn_noise(vec2(round_ * 62.0, v_m.y * 3.4)) * 0.55 + sn_noise(vec2(round_ * 150.0 + 7.0, v_m.y * 8.0)) * 0.25 + broad * 0.20;
-		float streak = smoothstep(0.50, 0.66, ran + (0.55 - cav) * 0.45) * smoothstep(1.0, 0.55, w.y);
+		float streak = smoothstep(0.44, 0.58, ran + (0.55 - cav) * 0.45) * smoothstep(1.0, 0.55, w.y);
 		rust = streak;
 		edge = smoothstep(0.62, 0.90, cav);
-		vec3 steel = mix(vec3(0.060, 0.066, 0.080), vec3(0.265, 0.280, 0.310), smoothstep(0.20, 0.85, cav)) * (0.84 + 0.20 * mid + 0.12 * fine);
+		vec3 steel = mix(vec3(0.022, 0.030, 0.046), vec3(0.105, 0.148, 0.230), smoothstep(0.20, 0.95, cav)) * (0.84 + 0.20 * mid + 0.12 * fine);
 		c = mix(c, mix(steel, mix(vec3(0.115, 0.045, 0.020), vec3(0.235, 0.100, 0.040), fine * 0.5 + mid * 0.5), streak * 0.78), metal_);
 		shine = metal_ * (0.75 - 0.6 * streak);
 		rough = mix(rough, mix(0.42, 0.88, streak), metal_);
@@ -160,7 +161,7 @@ void fragment() {
 		float cords = smoothstep(0.34, 0.14, min(abs(at_b - wave_), abs(at_b + wave_)));
 		float lines_ = smoothstep(0.16, 0.06, abs(abs(at_b) - 1.02));
 		float worn_ = smoothstep(0.62, 0.35, rust * 0.7 + 0.3 * mid);
-		c = mix(c, mix(c * 0.28, mix(c * 1.7 + 0.03, vec3(0.60, 0.42, 0.15), 0.75 * worn_), max(cords, lines_)), in_b * 0.9);
+		c = mix(c, mix(c * 0.28, mix(c * 1.7 + 0.03, vec3(0.62, 0.42, 0.14), 0.85 * worn_), max(cords, lines_)), in_b * 0.9);
 		rough = mix(rough, mix(0.75, 0.38, max(cords, lines_)), in_b);
 		c *= mix(1.0, smoothstep(0.10, 0.80, cav) * 0.85 + 0.15, metal_);
 	}
@@ -486,6 +487,7 @@ void fragment() {
 		closely = mix(closely, 0.6, sanded * 0.5);
 		float lit_ = broadly * 0.55 + closely * 0.45;
 		ALBEDO *= mix(shade_tint, light_tint * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
+		if (face_at.w > 0.0) ALBEDO *= mix(mix(0.62, 1.0, smoothstep(0.45, 0.10, v_m.y)), 1.22, smoothstep(face_at.w * 1.15, face_at.w * 0.75, distance(v_m, face_at.xyz)));      // the mane a shade darker than the face in it
 		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
