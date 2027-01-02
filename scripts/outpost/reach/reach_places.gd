@@ -54,10 +54,10 @@ const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], 
 ## Ploughed land: [place, its middle from the place's, half its width across the rows and half their length, degrees the rows are
 ## turned]. Nothing wild grows there (Reach.bare), the tool paints bare earth round it, FarmThings ploughs it (plot()).
 const FIELDS := [
-	["farm_e0", Vector2(-13.0, 5.0), Vector2(11.5, 13.0), 7.0], ["farm_e0", Vector2(14.5, 13.0), Vector2(8.0, 8.5), -16.0],
-	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(15.0, 13.5), Vector2(6.5, 7.0), -16.0],
+	["farm_e0", Vector2(-13.0, 5.0), Vector2(11.5, 13.0), 7.0], ["farm_e0", Vector2(16.5, 12.5), Vector2(5.4, 10.5), -37.0],
+	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(14.2, 17.6), Vector2(4.6, 10.0), 80.0],
 	["farm_e2", Vector2(-8.0, 4.5), Vector2(10.0, 9.5), 5.0],
-	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(13.0, 10.0), Vector2(7.5, 8.5), 16.0],
+	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(18.0, 12.0), Vector2(4.8, 10.6), 32.0],
 	["farm_e2", Vector2(18.5, 7.2), Vector2(4.6, 3.8), 17.0],      # behind the house, for the pot
 ]
 
@@ -148,13 +148,13 @@ static func in_field(p: Vector2, margin := 0.0) -> bool:
 
 ## Ways worn bare at the farms by going to and fro: [place, points from its middle]
 const TRODDEN := [
-	["farm_e0", [Vector2(0, -16), Vector2(4.5, -13.5), Vector2(9.3, -10.3)]], ["farm_e0", [Vector2(0, -16), Vector2(0.2, -10), Vector2(0.4, -4)]], ["farm_e0", [Vector2(9.3, -10.3), Vector2(7.6, -4), Vector2(9.0, 2.6)]],
-	["farm_e1", [Vector2(0, -14), Vector2(6.0, -12.6), Vector2(11.9, -11.6)]], ["farm_e1", [Vector2(0, -14), Vector2(0.8, -9), Vector2(-3.0, -6)]], ["farm_e1", [Vector2(11.9, -11.6), Vector2(8.6, -4.6), Vector2(12.0, 2.6)]],
+	["farm_e0", [Vector2(0, -16), Vector2(4.5, -13.5), Vector2(9.3, -10.3)]], ["farm_e0", [Vector2(0, -16), Vector2(0.2, -10), Vector2(0.4, -4)]], ["farm_e0", [Vector2(9.3, -10.3), Vector2(8.4, -5), Vector2(17.6, -0.8), Vector2(21.0, 1.6)]],
+	["farm_e1", [Vector2(0, -14), Vector2(6.0, -12.6), Vector2(11.9, -11.6)]], ["farm_e1", [Vector2(0, -14), Vector2(0.8, -9), Vector2(-3.0, -6)]], ["farm_e1", [Vector2(11.9, -11.6), Vector2(8.6, -4.6), Vector2(8.2, 4.0), Vector2(13.0, 10.2)]],
 	["farm_e2", [Vector2(0, -12), Vector2(5.4, -10.2), Vector2(14.6, -7.2)]], ["farm_e2", [Vector2(0, -12), Vector2(-1.0, -9), Vector2(-3.2, -6.6)]],
-	["farm_e3", [Vector2(0, -13), Vector2(3.6, -13.2), Vector2(7.6, -14.1)]], ["farm_e3", [Vector2(0, -13), Vector2(0.4, -9), Vector2(-4.6, -7.2)]], ["farm_e3", [Vector2(7.6, -14.1), Vector2(7.2, -8), Vector2(9.0, -4.6)]],
+	["farm_e3", [Vector2(0, -13), Vector2(3.6, -13.2), Vector2(7.6, -14.1)]], ["farm_e3", [Vector2(0, -13), Vector2(0.4, -9), Vector2(-4.6, -7.2)]], ["farm_e3", [Vector2(7.6, -14.1), Vector2(7.4, -8.2), Vector2(12.6, -6.8), Vector2(12.6, 0.6)]],
 	# between the fields and out to the far land, where carts go
 	["farm_e0", [Vector2(5.4, -9.0), Vector2(3.9, -3.0), Vector2(3.5, 5.0), Vector2(2.7, 13.0), Vector2(1.0, 20.0), Vector2(0.4, 29.0)]],
-	["farm_e1", [Vector2(8.4, -10.0), Vector2(7.6, -3.0), Vector2(6.2, 5.0), Vector2(4.6, 13.0), Vector2(2.4, 20.0), Vector2(1.2, 29.0)]],
+	["farm_e1", [Vector2(8.4, -10.0), Vector2(7.6, -3.0), Vector2(8.2, 4.0), Vector2(16.0, 8.4), Vector2(28.0, 10.2)]],
 	["farm_e2", [Vector2(8.6, -9.0), Vector2(7.4, -3.0), Vector2(6.6, 5.0), Vector2(6.2, 13.0), Vector2(5.8, 20.0), Vector2(3.4, 29.0)]],
 	["farm_e3", [Vector2(1.6, -12.0), Vector2(0.6, -4.0), Vector2(3.0, 4.0), Vector2(3.9, 11.0), Vector2(5.0, 18.0), Vector2(6.2, 28.0)]],
 	# to where wood is cut and things are mended, close by each home

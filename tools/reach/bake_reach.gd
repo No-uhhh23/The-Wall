@@ -235,6 +235,8 @@ func _paint(name: String) -> void:
 						for m in (e[1] as Array).size() - 1:
 							var a: Vector2 = c + e[1][m]
 							d_ = minf(d_, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, c + e[1][m + 1])))
+				if not ReachPlaces.in_field(p, 5.0):      # and a yard is only bare where there is something to do
+					v *= 1.0 - 0.9 * smoothstep(1.9, 3.6, d_ + 1.8 * t) * smoothstep(-0.12, 0.10, torn.get_noise_2d(p.x * 0.55 + 77.0, p.y * 0.55))
 				v = maxf(v, 0.90 * smoothstep(1.75, 0.55, d_ + 1.5 * t + 0.7 * torn.get_noise_2d(p.x * 2.1, p.y * 2.1 - 90.0)))
 				paint[k] = clampi(roundi(v * 255.0), 0, 255)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)

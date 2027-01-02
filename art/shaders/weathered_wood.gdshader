@@ -60,6 +60,8 @@ void fragment() {
 	float swirl = has * exp(-kd * kd / (kr * kr * 9.0));
 	float across = v_lies.y + 0.035 * (sn_noise(vec2(along * 0.55, v_lies.y * 2.0) + own) - 0.5) + sign(k.y) * swirl * kr * 0.9;
 
+	across += 0.010 * (sn_noise(vec2(along * 2.3, v_lies.y * 11.0) + own) - 0.5);      // no grain runs ruled
+
 	// ridges and furrows
 	float r1 = sn_noise(vec2(along * 1.7, across * 46.0) + own);
 	float r2 = sn_noise(vec2(along * 4.6, across * 140.0) + own * 2.0);
@@ -113,9 +115,9 @@ void fragment() {
 	float spot = sn_fbm(v_w.xz * 2.3 + v_w.y * vec2(1.9, 1.3) + 7.0);
 	float up = clamp(v_wn.y, 0.0, 1.0);
 
-	vec3 c = core * (0.62 + 0.72 * ridge) * (0.80 + 0.40 * sn_hash(vec2(id, 9.0)));
+	vec3 c = core * (0.72 + 0.52 * ridge) * (0.72 + 0.56 * sn_hash(vec2(id, 9.0)));
 	float grey = age * smoothstep(0.24, 0.62, drift * 0.75 + up * 0.22 + ridge * 0.35 - 0.08);
-	c = mix(c, silver * (0.42 + 0.92 * ridge) * (0.80 + 0.32 * sn_hash(vec2(id, 5.0))), grey * 0.9);
+	c = mix(c, silver * (0.56 + 0.64 * ridge) * (0.74 + 0.44 * sn_hash(vec2(id, 5.0))), grey * 0.9);
 	if (ends > 0.5) {      // years in arcs, checks running out from the heart, dirt beaten into the open pores
 		vec2 e = vec2(v_lies.y - 0.02 - heart, mod(along / 0.3, 0.9) + 0.05 + deep);
 		float ring = length(e) * 150.0 + 1.4 * sn_noise(e * 22.0 + own);
@@ -176,7 +178,7 @@ void fragment() {
 	// knots, splits
 	float eye = has * (1.0 - smoothstep(kr * 0.55, kr, kd + (r2 - 0.5) * 0.008));
 	c = mix(c, black * 1.5 + 0.10 * core * fract(kd * 330.0), eye * 0.85 * near);
-	c = mix(c, c * 0.20, check1);
+	c = mix(c, c * 0.34, check1 * (0.35 + 0.65 * sn_hash(vec2(id, 13.0))));
 	c = mix(c, black, split * mix(0.35, 0.92, smoothstep(0.25, 0.6, age)));      // (indoors it has never been wet and dried again: hair cracks)
 
 	v_paint = spot;

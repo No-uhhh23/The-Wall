@@ -396,6 +396,30 @@ static func _chimney(tm: TownMesh, seed_value: int) -> void:
 			return Vector3(x, under(x, z) + 0.14 - v * 0.05 + 0.02 * sin(u * 17.0), z), true)
 
 
+## Sods laid over her from the keel down, as far as somebody could reach: she is warm under them, and by now a hill with a door.
+static func _sods(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
+	var ph := r.randf() * TAU
+	var hem := func(t: float) -> float: return 0.24 + 0.05 * sin(t * 7.0 + ph) + 0.03 * sin(t * 17.0 - ph) + 0.50 * smoothstep(-0.05, 0.34, t)
+	for s: float in [-1.0, 1.0]:
+		var at := func(t: float, v: float) -> Vector3:      # v 0 at the hem, 1 on the keel
+			var a := lerpf(hem.call(t * s), 1.0, v)
+			var p := _hull(a, t)
+			var n := Vector3(0, 0.35 + a, 1.0 - a * 0.9).normalized()
+			var thick := 0.10 * smoothstep(0.0, 0.10, v) * (1.0 - 0.3 * v) + 0.045 * smoothstep(0.0, 0.05, v) + 0.012 + 0.016 * sin(t * 23.0 + v * 9.0 + ph) * smoothstep(0.0, 0.2, v) + 0.07 * v
+			thick *= smoothstep(0.34, 0.27, t) * smoothstep(-0.985, -0.93, t)
+			return Vector3(p.x, p.y + n.y * thick, (p.z + n.z * thick) * s)
+		J.sheet(tm, 44, 14, "mound_turf", Vector3(0, 0.6, s), Vector2(5.6, 2.0), func(u: float, v: float) -> Vector3: return at.call(lerpf(-0.985, 0.34, u), v), true)
+		for q in 90:
+			var t := r.randf_range(-0.95, 0.27)
+			var v := 0.02 if q < 26 else r.randf()
+			tm.herb(["tussock", "meadow", "tussock", "daisy", "tussock"][r.randi() % 5], (at.call(t, v) as Vector3) - Vector3(0, 0.02, 0), r.randf_range(0.28, 0.62), r.randf() * TAU, Color(0.84, 0.82, 0.60))
+		var pole := []      # poles pinned along the hem, or the first rain would have them down
+		for q in 9:
+			var t := lerpf(-0.95, 0.14, q / 8.0)
+			pole.append((at.call(t, 0.13) as Vector3) + Vector3(0, 0.03, 0.035 * s))
+		Kit.limb(tm, pole, 0.045, 0.032, "timber_old", seed_value + 390 + int(s), 8, 0.06, 0.1)
+
+
 ## Round about: her anchors hold her down, wood is stacked out of the rain, and things wait to be mended.
 static func _about(tm: TownMesh, seed_value: int) -> void:
 	var r := J.dice(seed_value + 5)
@@ -418,6 +442,7 @@ static func _about(tm: TownMesh, seed_value: int) -> void:
 			Kit.limb(tm, [q - Vector3(0, 0, 0.24), q + Vector3(0, r.randfn(0, 0.01), 0.24)], r.randf_range(0.062, 0.078), r.randf_range(0.055, 0.075), ["log", "timber_old", "timber_fresh"][r.randi() % 3], seed_value + 320 + row * 10 + k, 7, 0.14, 0.2)
 	if seed_value % 2:
 		_lean_to(tm, seed_value, r)
+		_sods(tm, seed_value, r)
 	else:
 		_sailcloth(tm, seed_value, r)
 	F.barrel(tm, Vector3(BACK + 0.55, 0.0, -WIDE - 0.42))      # rain off the hull

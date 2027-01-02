@@ -81,8 +81,18 @@ const LIGHTS := [[-1.16, -0.44], [-0.36, 0.36], [0.44, 1.16]]      ## the stern'
 const SIDE := [1.02, 1.72, 0.98, 1.62]                              ## a pane in the door's wall: x from, to; y from, to
 
 
+## What closes the gable behind its boards: no daylight, and no indoor wood, between them and the bent roof.
+static func _gable_back(tm: TownMesh) -> void:
+	for s: float in [-1.0, 1.0]:
+		J.sheet(tm, 24, 3, "wood_dark", Vector3(s, 0, 0), Vector2(HZ * 2.0, RISE), func(u: float, v: float) -> Vector3:
+			var z := (u * 2.0 - 1.0) * (HZ - 0.01)
+			var high := EAVE + RISE * (1.0 - pow(absf(z) / HZ, 2.2)) - 0.015
+			return Vector3(s * (HX + 0.024), lerpf(EAVE - 0.12, maxf(high, EAVE - 0.10), v), z))
+
+
 ## Lapped boards outside, smooth ones inside, cut round every opening.
 static func _boards(tm: TownMesh, seed_value: int) -> void:
+	_gable_back(tm)
 	var r := J.dice(seed_value + 1)
 	for wall in 4:      # 0 +Z (door), 1 -Z, 2 -X, 3 +X (stern lights)
 		var long := HX if wall < 2 else HZ
@@ -126,7 +136,7 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 						var off := 0.045 if not inner else -0.045 + r.randf_range(-0.005, 0.005)
 						var mat := ("timber_old" if r.randf() < 0.66 else "timber_fresh") if not inner else ("timber_fresh" if r.randf() < 0.4 else "timber_old")
 						if not inner and wall in [0, 3] and mid < 0.9 and r.randf() < 0.55:
-							mat = "paint_ochre" if seed_value % 2 else "paint_red"      # what is left of her paint
+							mat = "weathered_green" if seed_value % 2 else "paint_red"      # what is left of her paint
 						if inner and not tm.aged.is_empty():      # kept dry
 							tm.weather(false)
 							mat = "cabin_wall" if r.randi() % 9 else "cabin_wood"
@@ -261,7 +271,7 @@ static func _gable(tm: TownMesh, seed_value: int) -> void:
 				else:
 					pts.clear()
 			if pts.size() > 1:
-				tm.tube(pts, pts.map(func(_p: Vector3) -> float: return 0.0052), "rope", 3)
+				tm.tube(pts, pts.map(func(_p: Vector3) -> float: return 0.0064), "sackcloth", 3)      # (bleached: tarred it was lost against the boards)
 	var hem := range(25).map(func(q: int) -> Vector3: return net.call(q / 24.0, 1.0))
 	tm.tube(hem, hem.map(func(_p: Vector3) -> float: return 0.010), "rope", 5)
 	for q in 7:      # floats of cork along it

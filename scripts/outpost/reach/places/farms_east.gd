@@ -26,12 +26,12 @@ const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 ## "reaped": the corner that is in already, [side, end, metres]; "lean": how much of one long side is missing at its far end, a share of the field
 const SOWN := [
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.11, "rank": 1.0, "size": Vector2(0.70, 1.18), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
-	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 4.0], "lean": -0.15}, "wattle", 1.1, [0, 0.0, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12, "rocks": [Vector3(4.2, 3.4, 2.5), Vector3(-6.0, -4.5, 1.5)]}, "rib", 1.6, [0, 0.55, 2.9]],
-	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "stone", 1.1, [0, -0.35, 2.3]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "stone", 1.1, [1, 0.10, 2.3]],
 	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.38}, "rib", 1.5, [0, 0.45, 2.8]],
-	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.12, "rank": 1.0, "size": Vector2(0.70, 1.18), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "oars", 1.2, [0, -0.30, 2.4]],
+	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.12, "rank": 1.0, "size": Vector2(0.70, 1.18), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "oars", 1.2, [0, 0.0, 2.4]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.86, "turn": 9.0, "lean": 0.10}, "wattle", 0.8, [0, 0.10, 1.9]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
@@ -502,7 +502,7 @@ static func _dry_feet(tm: TownMesh, h: Callable, k: int) -> void:
 	var c := ReachPlaces.at("farm_e%d" % k)
 	var ways := ReachPlaces.TRODDEN.filter(func(e: Array) -> bool: return e[0] == "farm_e%d" % k)
 	_laid(tm, h, c, ways[0][1], k, 0.12 if k % 2 == 0 else 0.26, [0.45, 0.5, 0.6, 0.9][k], r)      # (its doorstep is there already)
-	_laid(tm, h, c, ways[4 if k != 2 else 3][1], k, 0.62 if k == 0 else 0.42 if k == 3 else 0.30, 2.4 if k == 0 else 2.6 if k == 3 else 3.4, r)      # and to where they work
+	_laid(tm, h, c, ways[4 if k != 2 else 3][1], k, 0.62 if k == 0 else 0.42 if k == 3 else 0.30, 2.4 if k == 0 else 0.7 if k % 2 else 3.4, r)      # and to where they work
 
 
 static func _laid(tm: TownMesh, h: Callable, c: Vector2, way: Array, k: int, t: float, gone: float, r: RandomNumberGenerator) -> void:
@@ -521,10 +521,14 @@ static func _laid(tm: TownMesh, h: Callable, c: Vector2, way: Array, k: int, t: 
 		if k % 2 == 0:
 			var size := Vector3(r.randf_range(0.40, 0.66), 0.24, r.randf_range(0.34, 0.52))
 			p += n * (side * r.randf_range(0.05, 0.16))
-			Stones.block(tm, Kit.on(h, p.x, p.y, -0.062 + r.randf_range(-0.012, 0.012)), size, "hearth_dark_cut" if r.randf() < 0.3 else "slab_stone_cut", Vector3(r.randfn(0, 1.6), rad_to_deg(atan2(-d.y, d.x)) + r.randfn(0, 16), r.randfn(0, 1.6)), 4, 0.16)
+			Stones.block(tm, Kit.on(h, p.x, p.y, -0.078 + r.randf_range(-0.012, 0.012)), size, "hearth_dark_cut" if r.randf() < 0.7 else "slab_stone_cut", Vector3(r.randfn(0, 1.6), rad_to_deg(atan2(-d.y, d.x)) + r.randfn(0, 16), r.randfn(0, 1.6)), 4, 0.16)
 			if r.randf() < 0.45:      # a small one set beside it where the big ones left a gap
 				var q := p - n * (side * r.randf_range(0.42, 0.52)) + d * r.randf_range(-0.15, 0.2)
 				Stones.block(tm, Kit.on(h, q.x, q.y, -0.082), Vector3(r.randf_range(0.18, 0.30), 0.24, r.randf_range(0.16, 0.26)), "slab_stone_cut", Vector3(0, r.randf() * 90.0, 0), 3, 0.2)
+			for q in 3:      # turf and dirt have crept up its edges
+				var a := r.randf() * TAU
+				var g := p + Vector2(cos(a) * size.x, sin(a) * size.z) * 0.58
+				_note(k, "wild_tuft", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.4, 0.8)), Kit.on(h, g.x, g.y)))
 			side = -side
 			step = size.x + r.randf_range(0.04, 0.16)
 		else:
@@ -803,7 +807,7 @@ static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
 			_note(0, "sheaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(-84.0 + 4.0 * (q % 3))) * Basis(Vector3.UP, q * 1.3), Vector3(-0.95 + 0.16 * (q % 2), 0.86 + 0.20 * (q / 4), -0.36 + 0.24 * (q % 4) + 0.10 * (q / 4)))), 9.0)
 	Farm.plough(tm, _at(h, 0, 4.0, -11.2), 200.0, 4130)
 	Farm.figurehead(tm, _at(h, 0, -14.0, 20.6), 168.0, 4140)
-	Farm.figurehead(tm, _at(h, 0, 24.6, 4.0), 250.0, 4141)
+	Farm.figurehead(tm, _at(h, 0, 28.0, 2.6), 250.0, 4141)
 	_clearing(tm, h, _at(h, 0, 3.2, 20.4), 4150)
 	W.pitchfork(tm, _at(h, 0, 2.95, -5.95), 62.0, 27.0)
 
@@ -864,7 +868,7 @@ static func _tether_farm(tm: TownMesh, h: Callable) -> void:
 	W.basket(tm, _at(h, 1, 11.4, 1.1), "cloth", r, 1.2)
 	Farm.trough(tm, _at(h, 1, 2.9, -12.0), 12.0, 1.9, 4240)
 	Farm.figurehead(tm, _at(h, 1, -22.4, 3.0), 60.0, 4250)
-	_clearing(tm, h, _at(h, 1, 4.6, 20.0), 4260)
+	_clearing(tm, h, _at(h, 1, 25.6, 9.0), 4260)
 	var plot := ReachPlaces.plot(2, SOWN[2][1])
 	for e: Vector3 in plot.rocks:
 		_great_stone(tm, h, Farm._in(plot, Vector2(e.x, e.y)), e.z * 0.62, 4265 + int(e.z * 10.0))
@@ -1059,9 +1063,7 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
 		Kit.limb(tm, [Vector3(0.5 * s, -0.25, s * 1.16), Vector3(0.48 * s, 0.25, s * 0.90), Vector3(0.45 * s, 0.62, s * 0.765)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
-		for q in 4:      # wedged at its foot with what lay about
-			var g := 1.7 * q + s
-			Stones.block(tm, Vector3(0.5 * s + cos(g) * 0.13, 0.0, s * 1.13 + sin(g) * 0.11) - Vector3(0, 0.025, 0), Vector3(r.randf_range(0.13, 0.24), 0.12, r.randf_range(0.12, 0.2)), "hearth_dark_cut", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 3, 0.2)
+		J.beam(tm, Vector3(0.5 * s - 0.20, 0.0, s * 1.16), Vector3(0.5 * s + 0.22, 0.0, s * 1.18), 0.19, 0.07, "timber_old", seed_value + 33 + int(s), {"arris": 0.014, "up": Vector3.UP})      # on a foot-board, or it would sink
 	for x: float in [-1.12, 1.02]:      # she sits in two cradles knocked together from wreck timber
 		J.beam(tm, Vector3(x, -0.045, -1.02 + r.randfn(0, 0.05)), Vector3(x + r.randfn(0, 0.03), -0.045, 1.02 + r.randfn(0, 0.05)), 0.20, 0.17, "timber_old", seed_value + 80 + int(x * 3.0), {"arris": 0.016, "up": Vector3.UP})
 		var at_side: Vector3 = hull.call(0.62, x / half)
