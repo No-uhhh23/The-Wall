@@ -1,0 +1,752 @@
+Check of the two cures on main, 2 January 2027. Separate copy, no sound, no watcher attached.
+I: 24 first starts with an empty user folder on 1f90bd9a, old and faster engine in turns: 24 of 24 reached the town, none froze, all closes clean.
+W: ten trips beyond on b2efc070 with the faster engine, each from a fresh copy with the shaders compiled and nothing built beyond: 10 of 10 arrived, none crashed, all closes clean.
+   Town to beyond 80.7 s on trip 1 (one drawing stop of 7.8 s), 59.8 to 61.4 s on trips 2 to 10 (longest stop about 1.2 s, longest drawing part 0.2 to 0.7 s).
+
+==== result_I.txt
+2027-01-02T06:10:49 find is C:\windows\system32\find.exe
+2027-01-02T06:11:35 == I_prep
+2027-01-02T06:11:42 game folder at 1f90bd9a5be461a301d9d3a79ae3bb282b45a96d
+2027-01-02T06:12:23 import exit 0
+2027-01-02T06:12:26 real saves, settings and logs unchanged: True
+2027-01-02T06:13:11 == I_old1
+2027-01-02T06:13:18 I_old1: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:13:31 I_old1: store 12 s into the start: 3147380 bytes
+2027-01-02T06:15:40 I_old1: game closed by itself, exit code 0x00000000, open for 143 s
+2027-01-02T06:15:51      20.4 s  title is up
+2027-01-02T06:15:51      30.7 s  stop of 1065 ms, while loading
+2027-01-02T06:15:51      32.4 s  stop of 1668 ms, while loading
+2027-01-02T06:15:51      33.0 s  stop of 627 ms, while loading
+2027-01-02T06:15:51      35.0 s  stop of 760 ms, while loading
+2027-01-02T06:15:51      38.5 s  stop of 2504 ms, while loading
+2027-01-02T06:15:51      41.2 s  stop of 576 ms, while loading
+2027-01-02T06:15:51     133.1 s  stop of 632 ms, while loading
+2027-01-02T06:15:51     136.7 s  stop of 620 ms, while loading
+2027-01-02T06:15:51     139.1 s  stop of 628 ms, while loading
+2027-01-02T06:15:51     145.7 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:15:51     146.7 s  START PROBE done, 27 fps
+2027-01-02T06:15:52   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130795226 bytes, 48 + data_size = 130795226, whole (magic 869)
+2027-01-02T06:15:52   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:15:52   log: [closing] waited 0 ms for jobs, 30 ms for shaders
+2027-01-02T06:15:52   log: [closing] saved; the game ends here, 212 ms after closing began
+2027-01-02T06:15:55 real saves, settings and logs unchanged: True
+2027-01-02T06:16:41 == I_new1
+2027-01-02T06:16:47 I_new1: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:17:00 I_new1: store 12 s into the start: 3147380 bytes
+2027-01-02T06:18:47 I_new1: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T06:18:58      10.8 s  title is up
+2027-01-02T06:18:58      20.8 s  stop of 1039 ms, while loading
+2027-01-02T06:18:58      22.4 s  stop of 1589 ms, while loading
+2027-01-02T06:18:58      23.0 s  stop of 578 ms, while loading
+2027-01-02T06:18:58      24.4 s  stop of 745 ms, while loading
+2027-01-02T06:18:58      25.3 s  stop of 523 ms, while loading
+2027-01-02T06:18:58      27.1 s  stop of 1819 ms, while loading
+2027-01-02T06:18:59      28.4 s  stop of 608 ms, while loading
+2027-01-02T06:18:59      30.8 s  stop of 579 ms, while loading
+2027-01-02T06:18:59     111.6 s  stop of 535 ms, while loading
+2027-01-02T06:18:59     122.8 s  stop of 586 ms, while loading
+2027-01-02T06:18:59     123.2 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:18:59     124.1 s  START PROBE done, 49 fps
+2027-01-02T06:18:59   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130838250 bytes, 48 + data_size = 130838250, whole (magic 869)
+2027-01-02T06:18:59   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:18:59   log: [closing] waited 1 ms for jobs, 14 ms for shaders
+2027-01-02T06:18:59   log: [closing] saved; the game ends here, 200 ms after closing began
+2027-01-02T06:19:02 real saves, settings and logs unchanged: True
+2027-01-02T06:19:47 == I_old2
+2027-01-02T06:19:54 I_old2: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:20:07 I_old2: store 12 s into the start: 3147380 bytes
+2027-01-02T06:22:14 I_old2: game closed by itself, exit code 0x00000000, open for 140 s
+2027-01-02T06:22:25      20.1 s  title is up
+2027-01-02T06:22:25      30.5 s  stop of 1063 ms, while loading
+2027-01-02T06:22:25      32.0 s  stop of 1571 ms, while loading
+2027-01-02T06:22:25      32.6 s  stop of 582 ms, while loading
+2027-01-02T06:22:25      34.4 s  stop of 724 ms, while loading
+2027-01-02T06:22:25      36.7 s  stop of 1903 ms, while loading
+2027-01-02T06:22:25      38.0 s  stop of 613 ms, while loading
+2027-01-02T06:22:25      40.5 s  stop of 572 ms, while loading
+2027-01-02T06:22:25     131.7 s  stop of 526 ms, while loading
+2027-01-02T06:22:25     132.7 s  stop of 508 ms, while loading
+2027-01-02T06:22:25     137.4 s  stop of 575 ms, while loading
+2027-01-02T06:22:25     143.5 s  stop of 600 ms, while loading
+2027-01-02T06:22:25     144.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:22:25     145.0 s  START PROBE done, 56 fps
+2027-01-02T06:22:25   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 129633073 bytes, 48 + data_size = 129633073, whole (magic 869)
+2027-01-02T06:22:25   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:22:25   log: [pipeline store] pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache cut from 129735112 to 129633073 bytes
+2027-01-02T06:22:25   log: [closing] waited 1 ms for jobs, 23 ms for shaders
+2027-01-02T06:22:25   log: [closing] saved; the game ends here, 213 ms after closing began
+2027-01-02T06:22:29 real saves, settings and logs unchanged: True
+2027-01-02T06:23:14 == I_new2
+2027-01-02T06:23:20 I_new2: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:23:33 I_new2: store 12 s into the start: 3147380 bytes
+2027-01-02T06:25:21 I_new2: game closed by itself, exit code 0x00000000, open for 120 s
+2027-01-02T06:25:32      10.7 s  title is up
+2027-01-02T06:25:32      20.7 s  stop of 992 ms, while loading
+2027-01-02T06:25:32      22.4 s  stop of 1655 ms, while loading
+2027-01-02T06:25:32      22.9 s  stop of 594 ms, while loading
+2027-01-02T06:25:32      25.8 s  stop of 825 ms, while loading
+2027-01-02T06:25:32      27.7 s  stop of 1903 ms, while loading
+2027-01-02T06:25:32      28.3 s  stop of 593 ms, while loading
+2027-01-02T06:25:32      29.8 s  stop of 611 ms, while loading
+2027-01-02T06:25:32     112.7 s  stop of 543 ms, while loading
+2027-01-02T06:25:32     113.7 s  stop of 542 ms, while loading
+2027-01-02T06:25:32     118.6 s  stop of 654 ms, while loading
+2027-01-02T06:25:32     124.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:25:32     125.5 s  START PROBE done, 38 fps
+2027-01-02T06:25:32   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130692115 bytes, 48 + data_size = 130692115, whole (magic 869)
+2027-01-02T06:25:32   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:25:32   log: [closing] waited 0 ms for jobs, 14 ms for shaders
+2027-01-02T06:25:32   log: [closing] saved; the game ends here, 193 ms after closing began
+2027-01-02T06:25:35 real saves, settings and logs unchanged: True
+2027-01-02T06:26:21 == I_old3
+2027-01-02T06:26:27 I_old3: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:26:40 I_old3: store 12 s into the start: 3147380 bytes
+2027-01-02T06:28:48 I_old3: game closed by itself, exit code 0x00000000, open for 141 s
+2027-01-02T06:29:00      20.0 s  title is up
+2027-01-02T06:29:00      30.2 s  stop of 1018 ms, while loading
+2027-01-02T06:29:00      31.7 s  stop of 1566 ms, while loading
+2027-01-02T06:29:00      32.4 s  stop of 713 ms, while loading
+2027-01-02T06:29:00      37.5 s  stop of 2607 ms, while loading
+2027-01-02T06:29:00      40.0 s  stop of 657 ms, while loading
+2027-01-02T06:29:00     133.1 s  stop of 516 ms, while loading
+2027-01-02T06:29:00     134.1 s  stop of 541 ms, while loading
+2027-01-02T06:29:00     138.5 s  stop of 520 ms, while loading
+2027-01-02T06:29:00     145.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:29:00     145.9 s  START PROBE done, 15 fps
+2027-01-02T06:29:00   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130532055 bytes, 48 + data_size = 130532055, whole (magic 869)
+2027-01-02T06:29:00   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:29:00   log: [closing] waited 0 ms for jobs, 23 ms for shaders
+2027-01-02T06:29:00   log: [closing] saved; the game ends here, 211 ms after closing began
+2027-01-02T06:29:03 real saves, settings and logs unchanged: True
+2027-01-02T06:29:49 == I_new3
+2027-01-02T06:29:55 I_new3: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:30:08 I_new3: store 12 s into the start: 3147380 bytes
+2027-01-02T06:31:55 I_new3: game closed by itself, exit code 0x00000000, open for 120 s
+2027-01-02T06:32:06      10.7 s  title is up
+2027-01-02T06:32:06      20.7 s  stop of 1032 ms, while loading
+2027-01-02T06:32:06      22.3 s  stop of 1586 ms, while loading
+2027-01-02T06:32:06      23.3 s  stop of 1040 ms, while loading
+2027-01-02T06:32:06      24.1 s  stop of 765 ms, while loading
+2027-01-02T06:32:06      25.2 s  stop of 543 ms, while loading
+2027-01-02T06:32:06      27.8 s  stop of 2516 ms, while loading
+2027-01-02T06:32:07      29.8 s  stop of 651 ms, while loading
+2027-01-02T06:32:07     112.7 s  stop of 551 ms, while loading
+2027-01-02T06:32:07     113.6 s  stop of 523 ms, while loading
+2027-01-02T06:32:07     118.3 s  stop of 677 ms, while loading
+2027-01-02T06:32:07     124.0 s  stop of 593 ms, while loading
+2027-01-02T06:32:07     124.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:32:07     125.3 s  START PROBE done, 39 fps
+2027-01-02T06:32:07   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130689412 bytes, 48 + data_size = 130689412, whole (magic 869)
+2027-01-02T06:32:07   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:32:07   log: [closing] waited 1 ms for jobs, 15 ms for shaders
+2027-01-02T06:32:07   log: [closing] saved; the game ends here, 201 ms after closing began
+2027-01-02T06:32:10 real saves, settings and logs unchanged: True
+2027-01-02T06:32:55 == I_old4
+2027-01-02T06:33:02 I_old4: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:33:15 I_old4: store 12 s into the start: 3147380 bytes
+2027-01-02T06:35:24 I_old4: game closed by itself, exit code 0x00000000, open for 142 s
+2027-01-02T06:35:35      20.2 s  title is up
+2027-01-02T06:35:35      30.5 s  stop of 1021 ms, while loading
+2027-01-02T06:35:35      32.1 s  stop of 1554 ms, while loading
+2027-01-02T06:35:35      32.7 s  stop of 585 ms, while loading
+2027-01-02T06:35:35      37.7 s  stop of 2636 ms, while loading
+2027-01-02T06:35:35      40.2 s  stop of 804 ms, while loading
+2027-01-02T06:35:35     133.6 s  stop of 507 ms, while loading
+2027-01-02T06:35:35     134.6 s  stop of 533 ms, while loading
+2027-01-02T06:35:35     139.3 s  stop of 558 ms, while loading
+2027-01-02T06:35:35     145.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:35:35     146.4 s  START PROBE done, 30 fps
+2027-01-02T06:35:35   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130652914 bytes, 48 + data_size = 130652914, whole (magic 869)
+2027-01-02T06:35:35   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:35:35   log: [closing] waited 0 ms for jobs, 23 ms for shaders
+2027-01-02T06:35:35   log: [closing] saved; the game ends here, 207 ms after closing began
+2027-01-02T06:35:38 real saves, settings and logs unchanged: True
+2027-01-02T06:36:24 == I_new4
+2027-01-02T06:36:30 I_new4: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:36:43 I_new4: store 12 s into the start: 3147380 bytes
+2027-01-02T06:38:31 I_new4: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T06:38:42      10.7 s  title is up
+2027-01-02T06:38:42      20.7 s  stop of 1024 ms, while loading
+2027-01-02T06:38:42      22.3 s  stop of 1593 ms, while loading
+2027-01-02T06:38:42      22.9 s  stop of 569 ms, while loading
+2027-01-02T06:38:42      23.5 s  stop of 546 ms, while loading
+2027-01-02T06:38:42      24.3 s  stop of 770 ms, while loading
+2027-01-02T06:38:42      24.8 s  stop of 505 ms, while loading
+2027-01-02T06:38:42      27.0 s  stop of 1710 ms, while loading
+2027-01-02T06:38:42      28.1 s  stop of 607 ms, while loading
+2027-01-02T06:38:42      30.6 s  stop of 595 ms, while loading
+2027-01-02T06:38:42     114.3 s  stop of 543 ms, while loading
+2027-01-02T06:38:42     125.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:38:42     126.5 s  START PROBE done, 40 fps
+2027-01-02T06:38:42   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130689412 bytes, 48 + data_size = 130689412, whole (magic 869)
+2027-01-02T06:38:42   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:38:42   log: [closing] waited 0 ms for jobs, 14 ms for shaders
+2027-01-02T06:38:42   log: [closing] saved; the game ends here, 201 ms after closing began
+2027-01-02T06:38:46 real saves, settings and logs unchanged: True
+2027-01-02T06:39:31 == I_old5
+2027-01-02T06:39:38 I_old5: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:39:51 I_old5: store 12 s into the start: 3147380 bytes
+2027-01-02T06:41:59 I_old5: game closed by itself, exit code 0x00000000, open for 141 s
+2027-01-02T06:42:10      20.0 s  title is up
+2027-01-02T06:42:10      30.3 s  stop of 1034 ms, while loading
+2027-01-02T06:42:10      31.9 s  stop of 1571 ms, while loading
+2027-01-02T06:42:10      32.5 s  stop of 571 ms, while loading
+2027-01-02T06:42:10      33.3 s  stop of 580 ms, while loading
+2027-01-02T06:42:10      37.4 s  stop of 2512 ms, while loading
+2027-01-02T06:42:10      40.0 s  stop of 724 ms, while loading
+2027-01-02T06:42:10     132.9 s  stop of 515 ms, while loading
+2027-01-02T06:42:10     133.9 s  stop of 571 ms, while loading
+2027-01-02T06:42:10     138.6 s  stop of 590 ms, while loading
+2027-01-02T06:42:10     144.8 s  stop of 765 ms, while loading
+2027-01-02T06:42:10     145.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:42:10     146.3 s  START PROBE done, 38 fps
+2027-01-02T06:42:10   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130270669 bytes, 48 + data_size = 130270669, whole (magic 869)
+2027-01-02T06:42:10   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:42:10   log: [closing] waited 0 ms for jobs, 24 ms for shaders
+2027-01-02T06:42:10   log: [closing] saved; the game ends here, 207 ms after closing began
+2027-01-02T06:42:13 real saves, settings and logs unchanged: True
+2027-01-02T06:42:59 == I_new5
+2027-01-02T06:43:05 I_new5: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:43:18 I_new5: store 12 s into the start: 3147380 bytes
+2027-01-02T06:45:05 I_new5: game closed by itself, exit code 0x00000000, open for 120 s
+2027-01-02T06:45:17      10.7 s  title is up
+2027-01-02T06:45:17      20.7 s  stop of 999 ms, while loading
+2027-01-02T06:45:17      22.2 s  stop of 1567 ms, while loading
+2027-01-02T06:45:17      22.8 s  stop of 584 ms, while loading
+2027-01-02T06:45:17      24.2 s  stop of 722 ms, while loading
+2027-01-02T06:45:17      27.7 s  stop of 2473 ms, while loading
+2027-01-02T06:45:17      30.3 s  stop of 586 ms, while loading
+2027-01-02T06:45:17     112.6 s  stop of 504 ms, while loading
+2027-01-02T06:45:17     118.0 s  stop of 554 ms, while loading
+2027-01-02T06:45:17     124.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:45:17     125.0 s  START PROBE done, 15 fps
+2027-01-02T06:45:17   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130795223 bytes, 48 + data_size = 130795223, whole (magic 869)
+2027-01-02T06:45:17   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:45:17   log: [closing] waited 0 ms for jobs, 14 ms for shaders
+2027-01-02T06:45:17   log: [closing] saved; the game ends here, 194 ms after closing began
+2027-01-02T06:45:20 real saves, settings and logs unchanged: True
+2027-01-02T06:46:06 == I_old6
+2027-01-02T06:46:12 I_old6: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:46:25 I_old6: store 12 s into the start: 3147380 bytes
+2027-01-02T06:48:30 I_old6: game closed by itself, exit code 0x00000000, open for 138 s
+2027-01-02T06:48:42      19.9 s  title is up
+2027-01-02T06:48:42      30.1 s  stop of 1028 ms, while loading
+2027-01-02T06:48:42      31.7 s  stop of 1562 ms, while loading
+2027-01-02T06:48:42      32.3 s  stop of 565 ms, while loading
+2027-01-02T06:48:42      33.6 s  stop of 690 ms, while loading
+2027-01-02T06:48:42      37.2 s  stop of 2596 ms, while loading
+2027-01-02T06:48:42      37.8 s  stop of 546 ms, while loading
+2027-01-02T06:48:42      39.9 s  stop of 584 ms, while loading
+2027-01-02T06:48:42     131.0 s  stop of 517 ms, while loading
+2027-01-02T06:48:42     132.0 s  stop of 528 ms, while loading
+2027-01-02T06:48:42     142.8 s  stop of 632 ms, while loading
+2027-01-02T06:48:42     143.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:48:42     144.0 s  START PROBE done, 42 fps
+2027-01-02T06:48:42   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130661215 bytes, 48 + data_size = 130661215, whole (magic 869)
+2027-01-02T06:48:42   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:48:42   log: [closing] waited 0 ms for jobs, 23 ms for shaders
+2027-01-02T06:48:42   log: [closing] saved; the game ends here, 212 ms after closing began
+2027-01-02T06:48:45 real saves, settings and logs unchanged: True
+2027-01-02T06:49:31 == I_new6
+2027-01-02T06:49:37 I_new6: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:49:50 I_new6: store 12 s into the start: 3147380 bytes
+2027-01-02T06:51:35 I_new6: game closed by itself, exit code 0x00000000, open for 117 s
+2027-01-02T06:51:46      10.6 s  title is up
+2027-01-02T06:51:46      20.6 s  stop of 988 ms, while loading
+2027-01-02T06:51:46      22.1 s  stop of 1541 ms, while loading
+2027-01-02T06:51:46      23.1 s  stop of 1001 ms, while loading
+2027-01-02T06:51:46      23.9 s  stop of 747 ms, while loading
+2027-01-02T06:51:46      27.2 s  stop of 2594 ms, while loading
+2027-01-02T06:51:46      29.3 s  stop of 628 ms, while loading
+2027-01-02T06:51:46     110.9 s  stop of 543 ms, while loading
+2027-01-02T06:51:46     114.3 s  stop of 510 ms, while loading
+2027-01-02T06:51:46     122.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:51:46     123.1 s  START PROBE done, 41 fps
+2027-01-02T06:51:46   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130689412 bytes, 48 + data_size = 130689412, whole (magic 869)
+2027-01-02T06:51:46   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:51:46   log: [closing] waited 32 ms for jobs, 5 ms for shaders
+2027-01-02T06:51:46   log: [closing] saved; the game ends here, 225 ms after closing began
+2027-01-02T06:51:49 real saves, settings and logs unchanged: True
+2027-01-02T06:52:35 == I_old7
+2027-01-02T06:52:41 I_old7: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:52:54 I_old7: store 12 s into the start: 3147380 bytes
+2027-01-02T06:55:04 I_old7: game closed by itself, exit code 0x00000000, open for 143 s
+2027-01-02T06:55:15      20.0 s  title is up
+2027-01-02T06:55:15      30.3 s  stop of 1020 ms, while loading
+2027-01-02T06:55:15      31.8 s  stop of 1543 ms, while loading
+2027-01-02T06:55:15      32.4 s  stop of 580 ms, while loading
+2027-01-02T06:55:15      33.8 s  stop of 717 ms, while loading
+2027-01-02T06:55:15      36.5 s  stop of 1826 ms, while loading
+2027-01-02T06:55:15      40.3 s  stop of 569 ms, while loading
+2027-01-02T06:55:15     133.9 s  stop of 513 ms, while loading
+2027-01-02T06:55:15     134.9 s  stop of 563 ms, while loading
+2027-01-02T06:55:15     139.7 s  stop of 650 ms, while loading
+2027-01-02T06:55:15     146.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:55:15     146.9 s  START PROBE done, 17 fps
+2027-01-02T06:55:15   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130586310 bytes, 48 + data_size = 130586310, whole (magic 869)
+2027-01-02T06:55:15   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:55:15   log: [closing] waited 0 ms for jobs, 26 ms for shaders
+2027-01-02T06:55:15   log: [closing] saved; the game ends here, 214 ms after closing began
+2027-01-02T06:55:19 real saves, settings and logs unchanged: True
+2027-01-02T06:56:04 == I_new7
+2027-01-02T06:56:11 I_new7: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T06:56:24 I_new7: store 12 s into the start: 3147380 bytes
+2027-01-02T06:58:09 I_new7: game closed by itself, exit code 0x00000000, open for 119 s
+2027-01-02T06:58:20      10.7 s  title is up
+2027-01-02T06:58:20      20.7 s  stop of 991 ms, while loading
+2027-01-02T06:58:20      22.2 s  stop of 1550 ms, while loading
+2027-01-02T06:58:20      22.8 s  stop of 566 ms, while loading
+2027-01-02T06:58:20      23.4 s  stop of 516 ms, while loading
+2027-01-02T06:58:20      25.6 s  stop of 1022 ms, while loading
+2027-01-02T06:58:20      26.2 s  stop of 600 ms, while loading
+2027-01-02T06:58:20      27.8 s  stop of 1654 ms, while loading
+2027-01-02T06:58:20      30.1 s  stop of 775 ms, while loading
+2027-01-02T06:58:20     111.9 s  stop of 529 ms, while loading
+2027-01-02T06:58:20     123.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T06:58:20     124.1 s  START PROBE done, 53 fps
+2027-01-02T06:58:20   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130736829 bytes, 48 + data_size = 130736829, whole (magic 869)
+2027-01-02T06:58:20   log: Town ahead: still waking up, the loading builds it
+2027-01-02T06:58:20   log: [closing] waited 1 ms for jobs, 13 ms for shaders
+2027-01-02T06:58:20   log: [closing] saved; the game ends here, 196 ms after closing began
+2027-01-02T06:58:24 real saves, settings and logs unchanged: True
+2027-01-02T06:59:09 == I_old8
+2027-01-02T06:59:16 I_old8: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T06:59:29 I_old8: store 12 s into the start: 3147380 bytes
+2027-01-02T07:01:38 I_old8: game closed by itself, exit code 0x00000000, open for 143 s
+2027-01-02T07:01:49      19.8 s  title is up
+2027-01-02T07:01:49      30.0 s  stop of 999 ms, while loading
+2027-01-02T07:01:50      31.6 s  stop of 1541 ms, while loading
+2027-01-02T07:01:50      32.1 s  stop of 586 ms, while loading
+2027-01-02T07:01:50      32.8 s  stop of 686 ms, while loading
+2027-01-02T07:01:50      37.0 s  stop of 2673 ms, while loading
+2027-01-02T07:01:50      39.3 s  stop of 635 ms, while loading
+2027-01-02T07:01:50     133.4 s  stop of 512 ms, while loading
+2027-01-02T07:01:50     134.3 s  stop of 550 ms, while loading
+2027-01-02T07:01:50     138.7 s  stop of 547 ms, while loading
+2027-01-02T07:01:50     145.4 s  stop of 676 ms, while loading
+2027-01-02T07:01:50     145.7 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:01:50     146.7 s  START PROBE done, 14 fps
+2027-01-02T07:01:50   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130689418 bytes, 48 + data_size = 130689418, whole (magic 869)
+2027-01-02T07:01:50   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:01:50   log: [closing] waited 0 ms for jobs, 26 ms for shaders
+2027-01-02T07:01:50   log: [closing] saved; the game ends here, 219 ms after closing began
+2027-01-02T07:01:53 real saves, settings and logs unchanged: True
+2027-01-02T07:02:39 == I_new8
+2027-01-02T07:02:45 I_new8: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:02:58 I_new8: store 12 s into the start: 3147380 bytes
+2027-01-02T07:04:43 I_new8: game closed by itself, exit code 0x00000000, open for 119 s
+2027-01-02T07:04:55      10.7 s  title is up
+2027-01-02T07:04:55      20.7 s  stop of 1006 ms, while loading
+2027-01-02T07:04:55      22.2 s  stop of 1560 ms, while loading
+2027-01-02T07:04:55      22.8 s  stop of 580 ms, while loading
+2027-01-02T07:04:55      23.4 s  stop of 518 ms, while loading
+2027-01-02T07:04:55      25.2 s  stop of 632 ms, while loading
+2027-01-02T07:04:55      26.9 s  stop of 1668 ms, while loading
+2027-01-02T07:04:55      28.2 s  stop of 581 ms, while loading
+2027-01-02T07:04:55      30.5 s  stop of 579 ms, while loading
+2027-01-02T07:04:55     112.0 s  stop of 528 ms, while loading
+2027-01-02T07:04:55     112.9 s  stop of 515 ms, while loading
+2027-01-02T07:04:55     123.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:04:55     124.4 s  START PROBE done, 37 fps
+2027-01-02T07:04:55   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130586304 bytes, 48 + data_size = 130586304, whole (magic 869)
+2027-01-02T07:04:55   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:04:55   log: [closing] waited 1 ms for jobs, 13 ms for shaders
+2027-01-02T07:04:55   log: [closing] saved; the game ends here, 200 ms after closing began
+2027-01-02T07:04:58 real saves, settings and logs unchanged: True
+2027-01-02T07:05:44 == I_old9
+2027-01-02T07:05:50 I_old9: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T07:06:03 I_old9: store 12 s into the start: 3147380 bytes
+2027-01-02T07:08:11 I_old9: game closed by itself, exit code 0x00000000, open for 141 s
+2027-01-02T07:08:22      20.0 s  title is up
+2027-01-02T07:08:22      30.3 s  stop of 1035 ms, while loading
+2027-01-02T07:08:22      31.9 s  stop of 1590 ms, while loading
+2027-01-02T07:08:22      32.4 s  stop of 571 ms, while loading
+2027-01-02T07:08:22      37.4 s  stop of 2645 ms, while loading
+2027-01-02T07:08:22      39.9 s  stop of 743 ms, while loading
+2027-01-02T07:08:22     133.2 s  stop of 518 ms, while loading
+2027-01-02T07:08:22     145.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:08:22     146.2 s  START PROBE done, 43 fps
+2027-01-02T07:08:22   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 128779942 bytes, 48 + data_size = 128779942, whole (magic 869)
+2027-01-02T07:08:22   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:08:22   log: [closing] waited 0 ms for jobs, 25 ms for shaders
+2027-01-02T07:08:22   log: [pipeline store] pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache cut from 128790262 to 128779942 bytes
+2027-01-02T07:08:22   log: [closing] saved; the game ends here, 213 ms after closing began
+2027-01-02T07:08:25 real saves, settings and logs unchanged: True
+2027-01-02T07:09:11 == I_new9
+2027-01-02T07:09:17 I_new9: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:09:30 I_new9: store 12 s into the start: 3147380 bytes
+2027-01-02T07:11:20 I_new9: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T07:11:31      10.8 s  title is up
+2027-01-02T07:11:31      20.8 s  stop of 1013 ms, while loading
+2027-01-02T07:11:31      22.4 s  stop of 1554 ms, while loading
+2027-01-02T07:11:31      22.9 s  stop of 566 ms, while loading
+2027-01-02T07:11:31      23.6 s  stop of 533 ms, while loading
+2027-01-02T07:11:31      24.5 s  stop of 516 ms, while loading
+2027-01-02T07:11:31      26.7 s  stop of 1862 ms, while loading
+2027-01-02T07:11:31      27.3 s  stop of 589 ms, while loading
+2027-01-02T07:11:31      28.2 s  stop of 567 ms, while loading
+2027-01-02T07:11:31      30.7 s  stop of 560 ms, while loading
+2027-01-02T07:11:31     114.0 s  stop of 534 ms, while loading
+2027-01-02T07:11:31     114.9 s  stop of 559 ms, while loading
+2027-01-02T07:11:31     119.0 s  stop of 511 ms, while loading
+2027-01-02T07:11:31     125.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:11:31     126.3 s  START PROBE done, 42 fps
+2027-01-02T07:11:31   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130809466 bytes, 48 + data_size = 130809466, whole (magic 869)
+2027-01-02T07:11:31   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:11:31   log: [closing] waited 0 ms for jobs, 15 ms for shaders
+2027-01-02T07:11:31   log: [closing] saved; the game ends here, 201 ms after closing began
+2027-01-02T07:11:34 real saves, settings and logs unchanged: True
+2027-01-02T07:12:20 == I_old10
+2027-01-02T07:12:26 I_old10: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T07:12:39 I_old10: store 12 s into the start: 3147380 bytes
+2027-01-02T07:14:48 I_old10: game closed by itself, exit code 0x00000000, open for 142 s
+2027-01-02T07:14:59      19.9 s  title is up
+2027-01-02T07:14:59      30.2 s  stop of 1049 ms, while loading
+2027-01-02T07:14:59      31.7 s  stop of 1566 ms, while loading
+2027-01-02T07:14:59      32.3 s  stop of 575 ms, while loading
+2027-01-02T07:14:59      33.0 s  stop of 521 ms, while loading
+2027-01-02T07:14:59      37.4 s  stop of 2432 ms, while loading
+2027-01-02T07:14:59      40.0 s  stop of 766 ms, while loading
+2027-01-02T07:14:59     133.6 s  stop of 529 ms, while loading
+2027-01-02T07:14:59     134.5 s  stop of 501 ms, while loading
+2027-01-02T07:14:59     139.3 s  stop of 589 ms, while loading
+2027-01-02T07:14:59     145.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:14:59     146.4 s  START PROBE done, 32 fps
+2027-01-02T07:14:59   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130734564 bytes, 48 + data_size = 130734564, whole (magic 869)
+2027-01-02T07:15:00   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:15:00   log: [closing] waited 0 ms for jobs, 25 ms for shaders
+2027-01-02T07:15:00   log: [closing] saved; the game ends here, 218 ms after closing began
+2027-01-02T07:15:03 real saves, settings and logs unchanged: True
+2027-01-02T07:15:48 == I_new10
+2027-01-02T07:15:55 I_new10: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:16:08 I_new10: store 12 s into the start: 3147380 bytes
+2027-01-02T07:17:53 I_new10: game closed by itself, exit code 0x00000000, open for 119 s
+2027-01-02T07:18:04      10.7 s  title is up
+2027-01-02T07:18:04      20.7 s  stop of 1005 ms, while loading
+2027-01-02T07:18:04      22.3 s  stop of 1542 ms, while loading
+2027-01-02T07:18:04      22.9 s  stop of 591 ms, while loading
+2027-01-02T07:18:04      23.5 s  stop of 505 ms, while loading
+2027-01-02T07:18:04      25.8 s  stop of 1078 ms, while loading
+2027-01-02T07:18:04      27.7 s  stop of 1873 ms, while loading
+2027-01-02T07:18:04      30.3 s  stop of 642 ms, while loading
+2027-01-02T07:18:04     112.2 s  stop of 531 ms, while loading
+2027-01-02T07:18:04     113.1 s  stop of 517 ms, while loading
+2027-01-02T07:18:04     123.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:18:05     124.3 s  START PROBE done, 42 fps
+2027-01-02T07:18:05   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130269323 bytes, 48 + data_size = 130269323, whole (magic 869)
+2027-01-02T07:18:05   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:18:05   log: [closing] waited 1 ms for jobs, 13 ms for shaders
+2027-01-02T07:18:05   log: [closing] saved; the game ends here, 193 ms after closing began
+2027-01-02T07:18:08 real saves, settings and logs unchanged: True
+2027-01-02T07:18:53 == I_old11
+2027-01-02T07:19:00 I_old11: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T07:19:13 I_old11: store 12 s into the start: 3147380 bytes
+2027-01-02T07:21:22 I_old11: game closed by itself, exit code 0x00000000, open for 142 s
+2027-01-02T07:21:33      20.0 s  title is up
+2027-01-02T07:21:33      30.2 s  stop of 1010 ms, while loading
+2027-01-02T07:21:33      31.8 s  stop of 1587 ms, while loading
+2027-01-02T07:21:33      32.4 s  stop of 570 ms, while loading
+2027-01-02T07:21:33      33.8 s  stop of 731 ms, while loading
+2027-01-02T07:21:33      36.5 s  stop of 1813 ms, while loading
+2027-01-02T07:21:33      37.6 s  stop of 504 ms, while loading
+2027-01-02T07:21:33      40.2 s  stop of 586 ms, while loading
+2027-01-02T07:21:33     133.3 s  stop of 518 ms, while loading
+2027-01-02T07:21:33     134.3 s  stop of 509 ms, while loading
+2027-01-02T07:21:33     145.1 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:21:33     146.0 s  START PROBE done, 47 fps
+2027-01-02T07:21:33   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130532055 bytes, 48 + data_size = 130532055, whole (magic 869)
+2027-01-02T07:21:33   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:21:33   log: [closing] waited 0 ms for jobs, 49 ms for shaders
+2027-01-02T07:21:33   log: [closing] saved; the game ends here, 239 ms after closing began
+2027-01-02T07:21:36 real saves, settings and logs unchanged: True
+2027-01-02T07:22:22 == I_new11
+2027-01-02T07:22:28 I_new11: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:22:41 I_new11: store 12 s into the start: 3147380 bytes
+2027-01-02T07:24:29 I_new11: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:24:40      10.7 s  title is up
+2027-01-02T07:24:40      20.7 s  stop of 1038 ms, while loading
+2027-01-02T07:24:40      22.3 s  stop of 1566 ms, while loading
+2027-01-02T07:24:40      23.3 s  stop of 1049 ms, while loading
+2027-01-02T07:24:40      24.1 s  stop of 744 ms, while loading
+2027-01-02T07:24:40      27.7 s  stop of 2582 ms, while loading
+2027-01-02T07:24:40      29.7 s  stop of 633 ms, while loading
+2027-01-02T07:24:40     111.8 s  stop of 511 ms, while loading
+2027-01-02T07:24:40     112.7 s  stop of 517 ms, while loading
+2027-01-02T07:24:40     123.3 s  stop of 606 ms, while loading
+2027-01-02T07:24:40     123.6 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:24:40     124.6 s  START PROBE done, 29 fps
+2027-01-02T07:24:40   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 131530029 bytes, 48 + data_size = 131530029, whole (magic 869)
+2027-01-02T07:24:40   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:24:40   log: [closing] waited 0 ms for jobs, 14 ms for shaders
+2027-01-02T07:24:40   log: [closing] saved; the game ends here, 200 ms after closing began
+2027-01-02T07:24:43 real saves, settings and logs unchanged: True
+2027-01-02T07:25:29 == I_old12
+2027-01-02T07:25:35 I_old12: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T07:25:48 I_old12: store 12 s into the start: 3147380 bytes
+2027-01-02T07:27:58 I_old12: game closed by itself, exit code 0x00000000, open for 142 s
+2027-01-02T07:28:09      19.8 s  title is up
+2027-01-02T07:28:09      30.0 s  stop of 1020 ms, while loading
+2027-01-02T07:28:09      31.6 s  stop of 1564 ms, while loading
+2027-01-02T07:28:09      32.4 s  stop of 733 ms, while loading
+2027-01-02T07:28:09      37.3 s  stop of 2576 ms, while loading
+2027-01-02T07:28:09      39.7 s  stop of 646 ms, while loading
+2027-01-02T07:28:09     133.3 s  stop of 528 ms, while loading
+2027-01-02T07:28:09     134.3 s  stop of 524 ms, while loading
+2027-01-02T07:28:09     145.2 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:28:09     146.1 s  START PROBE done, 42 fps
+2027-01-02T07:28:09   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130689418 bytes, 48 + data_size = 130689418, whole (magic 869)
+2027-01-02T07:28:09   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:28:09   log: [closing] waited 1 ms for jobs, 47 ms for shaders
+2027-01-02T07:28:09   log: [closing] saved; the game ends here, 241 ms after closing began
+2027-01-02T07:28:12 real saves, settings and logs unchanged: True
+2027-01-02T07:28:58 == I_new12
+2027-01-02T07:29:04 I_new12: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:29:17 I_new12: store 12 s into the start: 3147380 bytes
+2027-01-02T07:31:05 I_new12: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:31:16      10.7 s  title is up
+2027-01-02T07:31:16      20.7 s  stop of 992 ms, while loading
+2027-01-02T07:31:16      22.2 s  stop of 1561 ms, while loading
+2027-01-02T07:31:16      22.8 s  stop of 574 ms, while loading
+2027-01-02T07:31:16      23.5 s  stop of 527 ms, while loading
+2027-01-02T07:31:16      24.7 s  stop of 789 ms, while loading
+2027-01-02T07:31:16      26.8 s  stop of 1672 ms, while loading
+2027-01-02T07:31:16      28.1 s  stop of 574 ms, while loading
+2027-01-02T07:31:16      30.6 s  stop of 570 ms, while loading
+2027-01-02T07:31:16     114.3 s  stop of 525 ms, while loading
+2027-01-02T07:31:16     115.2 s  stop of 525 ms, while loading
+2027-01-02T07:31:16     119.7 s  stop of 643 ms, while loading
+2027-01-02T07:31:16     121.9 s  stop of 553 ms, while loading
+2027-01-02T07:31:16     125.7 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:31:16     126.7 s  START PROBE done, 26 fps
+2027-01-02T07:31:16   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 130492236 bytes, 48 + data_size = 130492236, whole (magic 869)
+2027-01-02T07:31:16   log: Town ahead: still waking up, the loading builds it
+2027-01-02T07:31:16   log: [closing] waited 1 ms for jobs, 15 ms for shaders
+2027-01-02T07:31:16   log: [closing] saved; the game ends here, 196 ms after closing began
+2027-01-02T07:31:20 real saves, settings and logs unchanged: True
+2027-01-02T07:31:20 finished
+
+==== result_W.txt
+2027-01-02T07:31:31 find is C:\windows\system32\find.exe
+2027-01-02T07:32:17 == W_prep
+2027-01-02T07:32:19 game folder at b2efc070db601004102a70665592743e002e1e0e
+2027-01-02T07:32:44 import exit 0
+2027-01-02T07:32:47 real saves, settings and logs unchanged: True
+2027-01-02T07:33:33 == W_base
+2027-01-02T07:33:41   before: save_0.cfg BD7ACF0803C50412488B923888361F96 59073 bytes last_played_unix=1798886896 clock "minutes": 50977.34860297839
+2027-01-02T07:33:41   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:33:47 W_base: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:34:00 W_base: store 12 s into the start: 1010612644 bytes
+2027-01-02T07:34:54 W_base: gone 0.4 s after closing began
+2027-01-02T07:34:54 W_base: game closed by itself, exit code 0x00000000, open for 67 s
+2027-01-02T07:35:05      11.9 s  title is up
+2027-01-02T07:35:05      21.8 s  stop of 544 ms, while loading
+2027-01-02T07:35:05      44.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:35:05      51.3 s  stop of 1879 ms, in the game
+2027-01-02T07:35:05      70.7 s  START PROBE done, 74 fps
+2027-01-02T07:35:05   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1013628809 bytes, 48 + data_size = 1013628809, whole (magic 869)
+2027-01-02T07:35:05   log: [pipeline store] pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache cut from 1013932015 to 1013628809 bytes
+2027-01-02T07:35:05   log: [closing] waited 1 ms for jobs, 13 ms for shaders
+2027-01-02T07:35:05   log: [closing] saved; the game ends here, 194 ms after closing began
+2027-01-02T07:35:05   after: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:35:05   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:35:13   base kept, places beyond of this version: 0
+2027-01-02T07:35:16 real saves, settings and logs unchanged: True
+2027-01-02T07:36:02 == W_trip1
+2027-01-02T07:36:07   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:36:07   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:36:14 W_trip1: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:36:27 W_trip1: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:38:38 W_trip1: gone 0.5 s after closing began
+2027-01-02T07:38:38 W_trip1: game closed by itself, exit code 0x00000000, open for 145 s
+2027-01-02T07:38:49      11.7 s  title is up
+2027-01-02T07:38:49      21.7 s  stop of 752 ms, while loading
+2027-01-02T07:38:49      23.1 s  stop of 530 ms, while loading
+2027-01-02T07:38:49      40.7 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:38:49      71.0 s  stop of 675 ms, on the way beyond
+2027-01-02T07:38:49      82.7 s  stop of 1124 ms, on the way beyond
+2027-01-02T07:38:49      91.5 s  stop of 7849 ms, on the way beyond
+2027-01-02T07:38:49     100.5 s  stop of 1200 ms, on the way beyond
+2027-01-02T07:38:49     121.4 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:38:49     132.1 s  stop of 1516 ms, in the game
+2027-01-02T07:38:49     134.1 s  stop of 1166 ms, in the game
+2027-01-02T07:38:49     148.9 s  START PROBE done, 47 fps
+2027-01-02T07:38:49   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035362554 bytes, 48 + data_size = 1035362554, whole (magic 869)
+2027-01-02T07:38:49   log: [closing] waited 1 ms for jobs, 16 ms for shaders
+2027-01-02T07:38:49   log: [closing] saved; the game ends here, 196 ms after closing began
+2027-01-02T07:38:50   after: save_0.cfg 138AE0B8FC75911A63992117623BE262 59054 bytes last_played_unix=1798900716 clock "minutes": 51039.698077523215
+2027-01-02T07:38:50   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:38:53 real saves, settings and logs unchanged: True
+2027-01-02T07:39:38 == W_trip2
+2027-01-02T07:39:46   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:39:46   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:39:52 W_trip2: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:40:05 W_trip2: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:41:53 W_trip2: gone 0.4 s after closing began
+2027-01-02T07:41:53 W_trip2: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:42:04      11.7 s  title is up
+2027-01-02T07:42:04      40.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:42:04      71.1 s  stop of 746 ms, on the way beyond
+2027-01-02T07:42:04      88.8 s  stop of 1189 ms, on the way beyond
+2027-01-02T07:42:04     101.0 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:42:04     126.0 s  START PROBE done, 45 fps
+2027-01-02T07:42:04   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035416619 bytes, 48 + data_size = 1035416619, whole (magic 869)
+2027-01-02T07:42:04   log: [closing] waited 1 ms for jobs, 15 ms for shaders
+2027-01-02T07:42:04   log: [closing] saved; the game ends here, 194 ms after closing began
+2027-01-02T07:42:05   after: save_0.cfg AD7966A576A8D1764D5676A5A6DCDF5C 59054 bytes last_played_unix=1798900912 clock "minutes": 51033.841361860366
+2027-01-02T07:42:05   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:42:08 real saves, settings and logs unchanged: True
+2027-01-02T07:42:53 == W_trip3
+2027-01-02T07:43:00   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:43:00   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:43:07 W_trip3: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:43:20 W_trip3: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:45:08 W_trip3: gone 0.4 s after closing began
+2027-01-02T07:45:08 W_trip3: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:45:19      11.7 s  title is up
+2027-01-02T07:45:19      21.7 s  stop of 530 ms, while loading
+2027-01-02T07:45:19      40.6 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:45:19      71.6 s  stop of 673 ms, on the way beyond
+2027-01-02T07:45:19      88.7 s  stop of 1193 ms, on the way beyond
+2027-01-02T07:45:19     100.5 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:45:19     125.5 s  START PROBE done, 45 fps
+2027-01-02T07:45:19   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035416619 bytes, 48 + data_size = 1035416619, whole (magic 869)
+2027-01-02T07:45:19   log: [closing] waited 1 ms for jobs, 14 ms for shaders
+2027-01-02T07:45:19   log: [closing] saved; the game ends here, 192 ms after closing began
+2027-01-02T07:45:20   after: save_0.cfg 73AC370750FABA32C2B7730CC4F9A49B 59054 bytes last_played_unix=1798901106 clock "minutes": 51033.380920860465
+2027-01-02T07:45:20   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:45:23 real saves, settings and logs unchanged: True
+2027-01-02T07:46:08 == W_trip4
+2027-01-02T07:46:16   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:46:16   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:46:22 W_trip4: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:46:35 W_trip4: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:48:23 W_trip4: gone 0.4 s after closing began
+2027-01-02T07:48:23 W_trip4: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:48:34      11.4 s  title is up
+2027-01-02T07:48:34      40.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:48:34      71.1 s  stop of 693 ms, on the way beyond
+2027-01-02T07:48:34      88.2 s  stop of 1196 ms, on the way beyond
+2027-01-02T07:48:34     100.2 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:48:34     125.1 s  START PROBE done, 43 fps
+2027-01-02T07:48:34   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035416619 bytes, 48 + data_size = 1035416619, whole (magic 869)
+2027-01-02T07:48:34   log: [closing] waited 1 ms for jobs, 16 ms for shaders
+2027-01-02T07:48:34   log: [closing] saved; the game ends here, 197 ms after closing began
+2027-01-02T07:48:34   after: save_0.cfg 5D21152D8F6B201868E746B920478524 59053 bytes last_played_unix=1798901301 clock "minutes": 51033.49177169397
+2027-01-02T07:48:34   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:48:37 real saves, settings and logs unchanged: True
+2027-01-02T07:49:23 == W_trip5
+2027-01-02T07:49:30   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:49:30   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:49:36 W_trip5: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:49:49 W_trip5: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:51:38 W_trip5: gone 0.4 s after closing began
+2027-01-02T07:51:38 W_trip5: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T07:51:49      11.4 s  title is up
+2027-01-02T07:51:49      40.6 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:51:49      71.6 s  stop of 681 ms, on the way beyond
+2027-01-02T07:51:49      88.5 s  stop of 1201 ms, on the way beyond
+2027-01-02T07:51:49     100.4 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:51:49     125.4 s  START PROBE done, 44 fps
+2027-01-02T07:51:49   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035416619 bytes, 48 + data_size = 1035416619, whole (magic 869)
+2027-01-02T07:51:49   log: [closing] waited 0 ms for jobs, 17 ms for shaders
+2027-01-02T07:51:49   log: [closing] saved; the game ends here, 198 ms after closing began
+2027-01-02T07:51:49   after: save_0.cfg D49BD1A5C1CB1663A4259FB38716CBBD 59053 bytes last_played_unix=1798901496 clock "minutes": 51033.41074669377
+2027-01-02T07:51:49   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:51:52 real saves, settings and logs unchanged: True
+2027-01-02T07:52:38 == W_trip6
+2027-01-02T07:52:45   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:52:45   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:52:52 W_trip6: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:53:05 W_trip6: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:54:54 W_trip6: gone 0.4 s after closing began
+2027-01-02T07:54:54 W_trip6: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T07:55:05      11.6 s  title is up
+2027-01-02T07:55:05      21.4 s  stop of 504 ms, while loading
+2027-01-02T07:55:05      40.6 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:55:05      61.7 s  stop of 667 ms, on the way beyond
+2027-01-02T07:55:05      89.4 s  stop of 1187 ms, on the way beyond
+2027-01-02T07:55:05     101.7 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:55:05     126.7 s  START PROBE done, 47 fps
+2027-01-02T07:55:05   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035984465 bytes, 48 + data_size = 1035984465, whole (magic 869)
+2027-01-02T07:55:05   log: [closing] waited 0 ms for jobs, 16 ms for shaders
+2027-01-02T07:55:05   log: [closing] saved; the game ends here, 196 ms after closing began
+2027-01-02T07:55:05   after: save_0.cfg CC3D8771797931F0A743F0D85297AB97 59053 bytes last_played_unix=1798901692 clock "minutes": 51033.99278686127
+2027-01-02T07:55:05   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:55:08 real saves, settings and logs unchanged: True
+2027-01-02T07:55:54 == W_trip7
+2027-01-02T07:56:01   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:56:01   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:56:08 W_trip7: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:56:21 W_trip7: store 12 s into the start: 1013628809 bytes
+2027-01-02T07:58:09 W_trip7: gone 0.4 s after closing began
+2027-01-02T07:58:09 W_trip7: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T07:58:21      11.3 s  title is up
+2027-01-02T07:58:21      40.0 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T07:58:21      61.2 s  stop of 655 ms, on the way beyond
+2027-01-02T07:58:21      88.9 s  stop of 1197 ms, on the way beyond
+2027-01-02T07:58:21     101.3 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T07:58:21     126.2 s  START PROBE done, 46 fps
+2027-01-02T07:58:21   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035984465 bytes, 48 + data_size = 1035984465, whole (magic 869)
+2027-01-02T07:58:21   log: [closing] waited 0 ms for jobs, 15 ms for shaders
+2027-01-02T07:58:21   log: [closing] saved; the game ends here, 194 ms after closing began
+2027-01-02T07:58:21   after: save_0.cfg 23788CA496F9B1A9FD976A272D2B6CB9 59053 bytes last_played_unix=1798901888 clock "minutes": 51033.99672801099
+2027-01-02T07:58:21   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:58:24 real saves, settings and logs unchanged: True
+2027-01-02T07:59:10 == W_trip8
+2027-01-02T07:59:17   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T07:59:17   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T07:59:23 W_trip8: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T07:59:36 W_trip8: store 12 s into the start: 1013628809 bytes
+2027-01-02T08:01:25 W_trip8: gone 0.4 s after closing began
+2027-01-02T08:01:25 W_trip8: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T08:01:36      11.5 s  title is up
+2027-01-02T08:01:36      40.4 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T08:01:36      71.5 s  stop of 798 ms, on the way beyond
+2027-01-02T08:01:36      88.7 s  stop of 1191 ms, on the way beyond
+2027-01-02T08:01:36     100.8 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T08:01:36     125.8 s  START PROBE done, 47 fps
+2027-01-02T08:01:36   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035563000 bytes, 48 + data_size = 1035563000, whole (magic 869)
+2027-01-02T08:01:36   log: [closing] waited 0 ms for jobs, 17 ms for shaders
+2027-01-02T08:01:36   log: [closing] saved; the game ends here, 198 ms after closing began
+2027-01-02T08:01:36   after: save_0.cfg 3FF2C12396F7C49763DAB411CF5299F4 59054 bytes last_played_unix=1798902083 clock "minutes": 51033.572670190144
+2027-01-02T08:01:37   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T08:01:40 real saves, settings and logs unchanged: True
+2027-01-02T08:02:25 == W_trip9
+2027-01-02T08:02:33   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T08:02:33   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T08:02:39 W_trip9: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T08:02:52 W_trip9: store 12 s into the start: 1013628809 bytes
+2027-01-02T08:04:40 W_trip9: gone 0.5 s after closing began
+2027-01-02T08:04:40 W_trip9: game closed by itself, exit code 0x00000000, open for 121 s
+2027-01-02T08:04:51      11.4 s  title is up
+2027-01-02T08:04:51      40.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T08:04:51      71.9 s  stop of 696 ms, on the way beyond
+2027-01-02T08:04:51      89.0 s  stop of 1227 ms, on the way beyond
+2027-01-02T08:04:51     100.9 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T08:04:51     125.9 s  START PROBE done, 45 fps
+2027-01-02T08:04:51   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035563000 bytes, 48 + data_size = 1035563000, whole (magic 869)
+2027-01-02T08:04:51   log: [closing] waited 0 ms for jobs, 15 ms for shaders
+2027-01-02T08:04:51   log: [closing] saved; the game ends here, 193 ms after closing began
+2027-01-02T08:04:51   after: save_0.cfg DE60229F70C1A48910E02A78DA49A07F 59053 bytes last_played_unix=1798902279 clock "minutes": 51033.53976975474
+2027-01-02T08:04:51   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T08:04:54 real saves, settings and logs unchanged: True
+2027-01-02T08:05:40 == W_trip10
+2027-01-02T08:05:48   before: save_0.cfg A5ED8867072997B3307AFCC7D56E75C8 59073 bytes last_played_unix=1798900492 clock "minutes": 50991.30360669194
+2027-01-02T08:05:48   before: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T08:05:54 W_trip10: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T08:06:07 W_trip10: store 12 s into the start: 1013628809 bytes
+2027-01-02T08:07:56 W_trip10: gone 0.4 s after closing began
+2027-01-02T08:07:56 W_trip10: game closed by itself, exit code 0x00000000, open for 122 s
+2027-01-02T08:08:07      11.5 s  title is up
+2027-01-02T08:08:07      40.5 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+2027-01-02T08:08:07      71.6 s  stop of 684 ms, on the way beyond
+2027-01-02T08:08:07      89.4 s  stop of 1215 ms, on the way beyond
+2027-01-02T08:08:07     101.9 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+2027-01-02T08:08:07     127.0 s  START PROBE done, 46 fps
+2027-01-02T08:08:07   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1035563000 bytes, 48 + data_size = 1035563000, whole (magic 869)
+2027-01-02T08:08:07   log: [closing] waited 71 ms for jobs, 8 ms for shaders
+2027-01-02T08:08:07   log: [closing] saved; the game ends here, 258 ms after closing began
+2027-01-02T08:08:07   after: save_0.cfg F9146B1F06D7A4AFAE7D973F596499A9 59053 bytes last_played_unix=1798902475 clock "minutes": 51034.15140086031
+2027-01-02T08:08:07   after: settings.cfg AC0E071E732448614E5D74A675B9F9FE 362 bytes
+2027-01-02T08:08:10 real saves, settings and logs unchanged: True
+2027-01-02T08:08:10 finished
