@@ -1368,6 +1368,9 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   meshes for the same shader (`_coat`, STUFF), colours from `MountRig._saddlery()`. Dark dyes need `sheen` with alpha about 1 or they come up grey.
 - **Hair**: `Steed.lock()` splits each lock in two thin ones; the shader cuts every strip to a point. Clamp UV at the strip's rim or its outline shows as a box.
   Most triangles: Swiftfang, 60,000 body and 135,000 hair (fewer locks further off, `_fewer_locks`). Not timed on a real graphics card.
+- **A grown body (Jan 2, trial on the Starfire Kirin)**: its skin, head, antlers and ears come from a painted picture through TripoSG (MIT), put on our joints by
+  `tools/sculpt/grown.py`; recipe and traps in `tools/sculpt/grow/README.md`, about an hour and a half of computing for one animal. Everything after the skin (paint, hair, tack, gait)
+  is as before. `sleek` in `mob_hide.gdshader` is its short satin coat. Two blind critics: 5.6 against 4.6, then 5.5 against 4.1 for the sculpted one. Hair is now the weakest part.
   Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,face,profile,feet,saddle,back,side`, `tests/feet_shots.gd`. Critics, second pass: 5.5, 5.5, 5.5 (scenes 7.5,
   faces 4.5 to 5, drake 7, lowest tide ray 4, wolf, stag and manticore 4.5). Still missing for a 9: heads of stag, tide ray and manticore, soft layered fur, courser's and wolf's necks.
 
