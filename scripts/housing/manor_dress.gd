@@ -914,6 +914,11 @@ func _heart_of_the_gallery() -> void:
 
 ## A turned stand with shoulders and a padded chest, so that it is somebody even when it is bare.
 func stand() -> void:
+	draw_stand(tm)
+
+
+## The same, wherever it is wanted (show_pick.gd).
+static func draw_stand(tm: TownMesh) -> void:
 	J.stamp(tm, "manor/stand", Transform3D.IDENTITY, 0, func(m: TownMesh) -> void:
 		J.turned(m, Vector3.ZERO, [Vector2(0, 0), Vector2(0.36, 0), Vector2(0.37, 0.05), Vector2(0.32, 0.08), Vector2(0.3, 0.12), Vector2(0.11, 0.14), Vector2(0.045, 0.18), Vector2(0.034, 0.5), Vector2(0.034, 0.95)], 18, "wood_dark")
 		J.turned(m, Vector3(0, 0.93, 0), [Vector2(0, 0), Vector2(0.075, 0.01), Vector2(0.085, 0.1), Vector2(0.1, 0.3), Vector2(0.105, 0.4), Vector2(0.07, 0.48), Vector2(0.035, 0.52), Vector2(0.032, 0.6)], 14, "cloth_deep_brown")
@@ -925,6 +930,11 @@ func stand() -> void:
 
 ## A felt-backed board on the wall with two pegs; a loose one stands on feet.
 func board(i: int, loose := false) -> void:
+	draw_board(tm, i, loose)
+
+
+## The same, wherever it is wanted (show_pick.gd).
+static func draw_board(tm: TownMesh, i: int, loose := false) -> void:
 	J.stamp(tm, "manor/board/%d" % (i % 2), Transform3D.IDENTITY, i, func(m: TownMesh) -> void:
 		m.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "felt_sand" if i % 2 else "felt_sage", Vector3.ZERO, false)
 		for s: float in [-1.0, 1.0]:
@@ -943,6 +953,11 @@ func board(i: int, loose := false) -> void:
 
 ## Three makes of plinth in turns: cut stone, a turned column, a chest-high box under a cloth. All 1.02 m.
 func plinth(i: int) -> void:
+	draw_plinth(tm, i)
+
+
+## The same, wherever it is wanted (show_pick.gd).
+static func draw_plinth(tm: TownMesh, i: int) -> void:
 	J.stamp(tm, "manor/plinth/%d" % (i % 3), Transform3D.IDENTITY, 0, func(m: TownMesh) -> void:
 		match i % 3:
 			0:

@@ -96,6 +96,9 @@ var _is_npc: bool = true
 var fall: FallDamage
 var way_back: WayBack         # the player's only
 
+## Everybody with a body and a name, for their voice to find them (PeopleVoice.body_of).
+const NAMED := &"named_people"
+
 ## Set before adding: the body is not there until look.build_in_steps() is done.
 var built_in_steps := false
 ## Whose face, hair and beard (CharacterLook.variant); -1: whatever falls to them.
@@ -106,6 +109,7 @@ var face := -1
 
 
 func _ready() -> void:
+	add_to_group(NAMED)
 	if collision_layer & 1:
 		collision_layer |= PERSON
 	_name_label.text = display_name if level < 1 else plate_text()

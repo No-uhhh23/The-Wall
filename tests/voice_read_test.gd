@@ -28,7 +28,7 @@ func _run() -> void:
 	for voice: String in v._lists.packs:
 		clips += v._lists.packs[voice].size()
 	var held := OS.get_static_memory_usage()
-	var again := {"done": false, "packs": {}, "loose": {}}
+	var again := {"done": false, "packs": {}, "mouths": {}, "loose": {}}
 	PeopleVoice._read_lists(again)
 	print("%d clips, the lists take %.1f MB" % [clips, (OS.get_static_memory_usage() - held) / 1048576.0])
 	ok(v._lists.packs.size() >= 60 and clips > 10000, "every voice has its list")

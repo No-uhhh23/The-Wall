@@ -28,6 +28,18 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
 
+## Lips that fit the words (Jan 2, thread "Make mouths match the spoken words")
+
+- **Every recording has its sounds written down**, with the moment of each: `audio/voices/<voice>.mouth`, made by `tools/voices/mouths.py` (a phoneme recogniser listens to the clips; nothing of it ships). `PeopleVoice._track` lays
+  the keys of a line's clips on the player it speaks from, `VrmFace.at` turns the player's place into A I U E O: lips meet for m b p, round for oo and w, shut in pauses. **After recording a line:** `render.py` or `lily_shop.py`,
+  `pack.py`, then `mouths.py`, which listens to new clips only. `tests/mouth_test.gd` fails for a clip without sounds.
+- **Words that only stand on the screen** (no recording, or voices off) are mimed from their letters: `VrmFace.mime(body, text)`; `PeopleHud.bubble` and `PeopleVoice` call it. Something new that shouts through `Notices.shout` alone
+  must call it too.
+- **Whose mouth:** `PeopleVoice.body_of(who, me, SPEAKERS)` looks through everybody with a name (group `Adventurer.NAMED`). Before, Odric, Maren, the guide, shopkeepers and householders spoke from nowhere with their lips shut.
+  Which people the talk view turns to (`FACES`) has not changed.
+- A beard goes down with the lower lip (`jaw_drop` in `vrm_toon.gdshaderinc`, `VrmFace.JAW`), and the inside of the mouth is darker than VRoid's, or a bearded man's talking doesn't show.
+- Pictures of every shape and of a line being said: `tests/mouth_test.gd -- --shots=<dir>` (xvfb, opengl3).
+
 ## The map in ink, sharp at every zoom (Jan 2, thread "Make the map super sharp when zoomed in")
 
 - **Nothing on the Map tab is a stretched picture.** `scripts/ui/menus/ink_chart.gd` draws the part that is looked at, at the screen's own resolution, into a SubViewport that is drawn again only when the view moves. The land
@@ -4258,6 +4270,7 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
 - Tests: `tests/housing_test.gd` (`-- --rules`: 5 s, without the town). Pictures in
   half a minute: `tests/place_studio.gd -- --only=none --with=plots
   --manor=<plot id>,<0 to 8>[,work][,full]`, views named `Manor/x` are in the house's frame.
+- **What hangs on a board or stands on a stand or plinth is chosen on a page of its own** (`scripts/housing/show_pick.gd`, `Housing._from_bag`): a short list, and the thing up close on the very spot, in a small world of its own (`ManorDress.draw_board/draw_stand/draw_plinth` and `ManorRooms._things`, so it looks as in the room). Questions in the talk box draw pictures at most 34 points wide: never put a large picture there. Test: `tests/show_pick_test.gd` (10 s; `-- --shots=<folder>` with Vulkan for pictures).
 
 ## Skill trees and leveling (`scripts/skills/`, Skills tab)
 
@@ -4375,7 +4388,7 @@ Names and stories are Claude's; Noah hasn't said who they should be, so they can
   because they stop colliding with the plank, and `VrmBody.lap()` lays a skirt over the thighs instead of up in front.
 - `keepsakes.gd`: bench by the lavender, and what each leaves in the house and garden. Placed from
   `ApothecaryHome.from_door` and home-local (-6.0, -4.6); check it when the house or garden moves.
-- `scripts/characters/vrm_face.gd`: blinking, lip sync from the Voice bus, moods. **Every** VRM person has it within 14 m;
+- `scripts/characters/vrm_face.gd`: blinking, lips (see "Lips that fit the words"), moods. **Every** VRM person has it within 14 m, whoever talks within 30;
   `VrmFace.set_mood(body, "joy|fun|soft|sorrow|surprised|angry|")`.
 - Friends tab: whoever she has met is at the top of Companions, with hearts, a line and where to find them.
 - Voices: keys juno, bastian, cass, thess, lily (and a few lines for Dorran, Maren, Hask, Odric), 722 lines, one take per
