@@ -239,7 +239,7 @@ class Steed(Beast):
         c = A([H(t, u) for t in (-.06, long) for u in (-tall, tall)]); s.faces = [((0, c[:, 1].min(), c[:, 2].min()), (.24 * H.k, c[:, 1].max(), c[:, 2].max()), .0046 * H.k, 9000, lambda p: (p - A(at)) @ H.fd + .01)]
 
     def finish(s, path, tris, at, legs=None):
-        m = s.isin("body", "fl", "fr", "hl", "hr", "neck") & (s.code // 16 != HORN); s.C = s.C * (1 - .60 * m * ss(.97, .62, s.open))[:, None]      # shade in the furrows between the muscles
+        m = s.isin("body", "fl", "fr", "hl", "hr", "neck") & (s.code // 16 != HORN); s.C = s.C * (1 - (.18 if s.name == "ram" else .60) * m * ss(.97, .62, s.open))[:, None]      # shade in the furrows between the muscles
         s.last()
         if "wing" in s.solid: s.solid.setdefault("hair", []).extend(s.solid.pop("wing"))       # loose cloth moves like a mane
         s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}
@@ -631,7 +631,7 @@ def scarf(s, t, r, w, cols, tail=.22, n=48):
 
 def ram():
     """A trail ram: packed, belled and in no hurry."""
-    c, pale, face = V3(.34, .275, .20), V3(.50, .43, .33), V3(.085, .062, .050); s = Steed("ram", c, 1.08); b = other(s, "ram"); r = s.rng
+    c, pale, face = V3(.34, .275, .20), V3(.50, .43, .33), V3(.085, .062, .050); s = Steed("ram", c, 1.08); b = other(s, "ram"); r = s.rng; s.open = .62 + .38 * s.open      # wool: no black pits between the curls
     s.shade(pale, ss(.2, .9, s.N[:, 1]) * .45); s.shade(dark(c, .45), s.m_belly * .6); s.shade(face, np.where(s.isin("head", "jaw"), ss(-.02, .05, s.ht), 0)); s.shade(face, s.isin("ear") * 1.); s.shade(face, np.where(s.leg_, ss(s.HL[2][1] * 1.35, s.HL[2][1] * 1.12, s.y), 0)); s.shade(V3(.10, .09, .08), np.where(s.isin("fl_hoof", "fr_hoof", "hl_hoof", "hr_hoof"), ss(.088, .074, s.y), 0)); s.mottle(dark(c, .3), 6., amt=.4, on=s.isin("body", "neck"))
     s.shade(V3(.42, .34, .26), np.where(s.isin("head"), ss(.30, .36, s.ht) * ss(-.02, .01, s.hu), 0) * .5); s.measure(.0); s.rng = np.random.default_rng(21); r = s.rng
     hc, ht_ = V3(.25, .185, .12), V3(.56, .47, .34)
@@ -641,7 +641,9 @@ def ram():
             R_ = spline(rows, 64); P, N, I, Lw = tube([tuple(q) for q in R_], sides=12, n=64); ring = np.repeat(np.arange(64), 12); g = .5 + .5 * np.cos(ring * 2 * np.pi / 2.67); Ctr = R_[ring, :3]; P = Ctr + (P - Ctr) * (1 + .17 * g - .07)[:, None]; C = mix(hc, ht_, 0)[None] * (1 - Lw[:, None]) + ht_[None] * Lw[:, None]; s.mesh(P, N, I, bones, hc, HORN, along=Lw * 1.2, cols=C * (.62 + .45 * g)[:, None])
         else: hard(s, rows, bones, kw, face, light(face, .2))
     for rows, bones, shade, kw in s.hairs: s.lock(rows, bones, pale * shade * .9, light(pale, .2), n=6)
+    s.even()
     s.tufts(260, lambda P, N, b_: s.isin("neck") * ss(.3, -.6, s.lat) + s.isin("body") * ss(-.2, -.8, s.lat) * .8, .11, .016, dark(c, .1), light(c, .18), lift=.2, flow=lambda p, n: (0, -1, -.2), curl=.4); s.tufts(60, lambda P, N, b_: s.isin("head") * ss(.05, -.03, s.ht) * ss(.2, .8, N[:, 1]), .06, .016, c, pale, lift=.7, curl=.6)
+    del s.__dict__['lay']                                                  # lay() again: even() had put its normals in its place
     ochre, wool, teal = V3(.42, .235, .070), V3(.50, .42, .30), V3(.075, .175, .180)
     def pat(u, v, a, x, d): z = abs(x); st = int(z / .055); return (ochre, ochre, teal, wool)[st % 4] if not (st % 4 == 0 and abs(((a + 1) % .10) - .05) + abs((z % .055) - .0275) * 1.2 < .022) else V3(.30, .07, .05)
     s.tack(.0, ochre, V3(.165, .095, .055), long=.95, skirt=.46, high=1.15, pattern=pat, pad=V3(.46, .39, .29), lift=.012, trim=V3(.36, .28, .18)); s.blanket_roll(.36, .075, .30, (teal, wool, teal, ochre)); s.bag(.40, .30, (.12, .11, .065), V3(.33, .26, .17), V3(.20, .12, .07))

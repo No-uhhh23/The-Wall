@@ -69,12 +69,12 @@ void fragment() {
 	float strand = v_kind > 11.5 ? 0.72 : sn_noise(vec2((v_obj.x + v_obj.z) * 170.0 + v_obj.y * 40.0, v_along * 9.0));
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.06);
 	c *= mix(1.0, mix(0.62, 1.16, strand), near);
-	c *= mix(0.62, 1.0, smoothstep(0.0, 0.09, v_along));        // dark where it leaves the skin
+	c *= mix(v_kind > 11.5 ? 0.90 : 0.62, 1.0, smoothstep(0.0, 0.09, v_along));        // dark where it leaves the skin
 	v_paint = strand;
 	v_gloss = 0.16 * strand;
 	v_tight = 10.0;
 	if (v_kind > 11.5) {
-		c *= mix(1.0, mix(0.74, 1.16, one) * mix(0.72, 1.04, body), near) * mix(0.50, 1.02, smoothstep(0.0, 0.75, UV.x));
+		c *= mix(1.0, mix(0.74, 1.16, one) * mix(0.72, 1.04, body), near) * mix(0.64, 1.02, smoothstep(0.0, 0.6, UV.x));
 		v_paint = mix(0.5, one, near);
 		v_gloss = 0.24 * one * body;
 		v_tight = 22.0;
