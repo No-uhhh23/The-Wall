@@ -1049,10 +1049,13 @@ void fragment() {
 			float hewn = COLOR.g * (1.0 - floor_);
 			result.n = normalize(mix(result.n, wn, 0.45 * hewn));      // where it was dressed the rock's own cracks are shallower
 			result.n = normalize(result.n + (within ? to_right * slope.x + to_up * slope.y : X * slope.x + Y * slope.y) * 1.7);
-			float deep = smoothstep(0.47, 0.14, cut.b);
+			float deep = smoothstep(0.47, mix(0.14, 0.30, smoothstep(14.0, 32.0, dist)), cut.b);      // (from afar thin strokes average out)
 			c *= 1.0 + (clamp(0.105 / max(dot(c, vec3(0.3, 0.6, 0.1)), 0.02), 1.0, 2.6) - 1.0) * max(band, 0.45 * hewn * (within ? 0.0 : 1.0)) * stone;
 			c = mix(c, c * 1.45 + 0.022, 0.8 * band * stone);      // wiped clean, a little paler: the name stands on even stone
 			c *= mix(1.0, mix(mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)), 0.17, 0.75 * band) + (within ? 0.34 : 0.0), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
+			// The groove's lower wall looks up at the sky, its upper wall lies in its own shade; dust has gathered at the bottom, and here and there an edge has broken away.
+			c *= 1.0 + clamp(slope.y * 2.2, -0.55, 1.1) * (0.35 + 0.65 * band) * (within ? 0.0 : 1.0);
+			c = mix(c, c * 1.9 + 0.02, band * stone * deep * smoothstep(0.56, 0.74, nf.r * 0.6 + nf2.g * 0.4));
 			c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.66, 0.62, 0.56), 0.50 * cut.a * (1.0 - 0.5 * band) * stone);
 			open_ *= mix(1.0, 0.72, deep);
 		}
@@ -1071,8 +1074,8 @@ void fragment() {
 		c *= mix(0.55, 1.0, smoothstep(0.02, 0.30, COLOR.b + (nm.g - 0.5) * 0.25 + (keeper || bare ? 1.0 : 0.0)));
 		gate_dark = mix(0.30, 1.0, smoothstep(0.05, 0.75, open_));
 		if (within) {
-			gate_dark = max(COLOR.r, 0.17) * mix(0.6, 1.0, smoothstep(0.1, 0.5, cut.b));
-			c *= mix(0.42, 1.0, smoothstep(0.0, 0.8, COLOR.r)) * (1.0 - 0.8 * clamp(v_more.y, 0.0, 1.0));
+			gate_dark = max(COLOR.r, 0.30) * mix(0.6, 1.0, smoothstep(0.1, 0.5, cut.b));
+			c *= mix(0.75, 1.0, smoothstep(0.0, 0.8, COLOR.r)) * (1.0 - 0.8 * clamp(v_more.y, 0.0, 1.0));
 		} else c *= mix(0.80, 1.12, smoothstep(0.05, 0.6, open_));      // (a little paler than the cliff: here the weathered skin was cut away)
 	}
 #endif

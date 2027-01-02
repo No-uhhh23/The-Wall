@@ -1405,22 +1405,11 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 		"frost":
 			# icicles under the arch and the cornice, snow drifts, ice crystals
 			var ex := _extrados(hw, spring)
-			for k in 26:
+			for k in (26 if hewn == &"" else 0):
 				var x := _rng.randf_range(-fw, fw)
 				var y := top_y - 0.2
 				var z := 1.6
-				if hewn != &"":      # under the hood and the ledges
-					for t in 14:      # where the rock over it stands out
-						x = _rng.randf_range(-13.0, 13.0)
-						y = _rng.randf_range(4.5, 17.0)
-						z = _face(x, y + 0.7)
-						if z > _face(x, y - 0.3) + 0.45:
-							break
-						z = -8.0
-					z -= 0.12
-					if z < -7.0 or Vector2(x, maxf(y - 6.4, 0.0)).length() < hw + 3.2:      # (not before its name)
-						continue
-				elif absf(x) < hw and _rng.randf() < 0.6:
+				if absf(x) < hw and _rng.randf() < 0.6:
 					y = _intrados_y(x, hw, spring) - 0.02
 					z = 1.6
 				var l := _rng.randf_range(0.4, 1.6)
