@@ -81,7 +81,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 		var y := -0.75
 		while y < 1.2:
 			var high := r.randf_range(0.19, 0.31)
-			var t := -1.0 + r.randf_range(-0.02, 0.05)
+			var t := -0.93 + r.randf_range(0.0, 0.03)
 			while t < 0.985:
 				var long := r.randf_range(0.26, 0.5) if r.randf() < 0.5 else r.randf_range(0.5, 0.82)
 				var p := _hull(0.0, clampf(t, -1.0, 1.0))
@@ -97,7 +97,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				if y > top - 0.07 or size < 0.05:
 					continue
 				var tall := minf(high, top - y + 0.03)
-				var key: String = ["stone_cut", "ancient_cut", "stone_dark_cut", "ancient_cut", "stone_warm_cut"][r.randi() % 5]
+				var key: String = ["ancient_cut", "stone_dark_cut", "ancient_cut", "stone_dark_cut", "stone_cut"][r.randi() % 5]
 				if y < 0.2 and r.randf() < 0.4:
 					key = "stone_dark_cut"
 				var batter := 0.10 * (1.0 - clampf(y, 0.0, 1.2) / 1.2)
@@ -108,6 +108,13 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(size * 1.02, tall * r.randf_range(0.95, 1.07), r.randf_range(0.50, 0.60)), key,
 					Vector3(r.randfn(0, 2.5), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 3.0), r.randfn(0, 2.0)), 4, 0.14)
 			y += high
+		var corner := -0.4      # and at her stern a pier of bigger ones, squared, for the door's wall to end on
+		var turn := 0
+		while corner < _rail(-1.0) - 0.06:
+			var high := minf(r.randf_range(0.24, 0.32), _rail(-1.0) - 0.03 - corner)
+			Stones.block(tm, Vector3(BACK + 0.33, corner + high * 0.5, (WIDE * _full(-1.0) - 0.16) * s), Vector3(0.62 if turn % 2 else 0.50, high * 0.99, 0.46 if turn % 2 else 0.54), "stone_dark_cut" if turn % 3 else "ancient_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 2.0), r.randfn(0, 1.0)), 5, 0.06)
+			corner += high
+			turn += 1
 		J.sheet(tm, 30, 4, Bits.CLAY, Vector3(0, 0, -s), Vector2(9.0, 1.4), func(u: float, v: float) -> Vector3:      # within, the stones lie in clay up to their faces; it closes the top of the wall too
 			var t := lerpf(-1.0, 0.97, u)
 			var p := _hull(0.0, t)
@@ -115,7 +122,7 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 			if v > 0.76:
 				return Vector3(p.x, top, maxf(p.z - 0.04, 0.0) * s)
 			var up := lerpf(-0.1, top, v / 0.75)
-			return Vector3(p.x, up, maxf(p.z - lerpf(0.295, 0.385, clampf(up, 0.0, 1.2) / 1.2) + 0.010 * sin(u * 91.0 + v * 9.0), 0.0) * s), true)
+			return Vector3(p.x, up, maxf(p.z - lerpf(0.27, 0.33, clampf(up, 0.0, 1.2) / 1.2) + 0.010 * sin(u * 91.0 + v * 9.0), 0.0) * s), true)
 		var core := []      # no light through its joints
 		for q in 21:
 			var p := _hull(0.0, lerpf(-1.0, 1.0, q / 20.0))
@@ -370,7 +377,7 @@ static func _chimney(tm: TownMesh, seed_value: int) -> void:
 		tm.box(Vector3(c.x, y + high * 0.5, c.y), Vector3(1.02 * s, high + 0.02, 0.70 * s), "stone_smoked", Vector3.ZERO, false)      # bedded in clay and soot
 		for e: Array in [[-0.27, 0.19, 0.52], [0.27, 0.19, 0.52], [-0.27, -0.19, 0.5], [0.27, -0.19, 0.5]]:
 			var shift := (0.10 if int(y * 7.0) % 2 else -0.10)
-			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["stone_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
+			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
 		y += high
 	for e: Vector2 in [Vector2(-0.30, 0), Vector2(0.30, 0)]:      # two stones and a slab keep the rain out
 		Stones.block(tm, Vector3(c.x + e.x, y + 0.10, c.y), Vector3(0.2, 0.24, 0.5), "stone_cut", Vector3(0, r.randfn(0, 6), 0), 4, 0.12)
@@ -440,6 +447,34 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 			if e.y - e.x > 0.1:
 				J.beam(tm, Vector3(e.x, FLOOR - 0.025 + r.randfn(0, 0.002), z), Vector3(e.y, FLOOR - 0.025 + r.randfn(0, 0.002), z), 0.160, 0.05, ["wood", "timber_old", "wood", "wood_dark", "timber_old", "timber_fresh"][r.randi() % 6], seed_value + 400 + k, {"arris": 0.006, "up": Vector3.UP})
 	tm.add_shape(TownMesh.box_shape(Vector3(FRONT - BACK - 0.5, 0.3, 3.9)), Transform3D(Basis(), Vector3((FRONT + BACK) * 0.5 - 0.2, FLOOR - 0.15, 0)), "wood")
+	# the wall as it is seen from within: stones chosen for their faces, fitted close, a finger of clay between them
+	for s: float in [-1.0, 1.0]:
+		var y := FLOOR - 0.02
+		while y < 1.14:
+			var high := r.randf_range(0.15, 0.23)
+			var t := -0.95 + r.randf_range(0.0, 0.03)
+			while t < 0.90:
+				var long := r.randf_range(0.20, 0.34) if r.randf() < 0.6 else r.randf_range(0.34, 0.52)
+				var a := _hull(0.0, t)
+				var t2 := t
+				while t2 < 0.95 and _hull(0.0, t2).distance_to(a) < long:
+					t2 += 0.004
+				var b := _hull(0.0, t2)
+				var top := _rail((t + t2) * 0.5) - 0.035
+				var tall := minf(high, top - y)
+				t = t2
+				if tall < 0.05:
+					continue
+				if top - y - tall < 0.07:
+					tall = top - y
+				var d := (b - a) * Vector3(1, 0, 1)
+				var out := Vector3(-d.z, 0, d.x).normalized()
+				if out.z < 0.0:
+					out = -out
+				var c := (a + b) * 0.5 - out * (0.285 + 0.06 * y + r.randfn(0, 0.008))
+				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["ancient_cut", "stone_dark_cut", "ancient_cut", "stone_cut", "stone_dark_cut"][r.randi() % 5],
+					Vector3(r.randfn(0, 0.8), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 1.0), r.randfn(0, 0.7)), 4, 0.07)
+			y += high
 	# her planking, seen from the bed
 	for s: float in [-1.0, 1.0]:
 		for q in 11:
@@ -456,9 +491,9 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 		var t := -0.90 + k * 0.165
 		for s: float in [-1.0, 1.0]:
 			var line := PackedVector3Array()
-			for q in 9:
-				var p := _hull(q / 8.0, t)
-				line.append(Vector3(p.x, p.y - 0.10 - 0.02 * q / 8.0, maxf(p.z - 0.11, 0.0) * s))
+			for q in 19:
+				var p := _hull(q / 18.0, t)
+				line.append(Vector3(p.x, p.y - 0.10 - 0.02 * q / 18.0, maxf(p.z - 0.11, 0.0) * s))
 			J.sweep(tm, line, 0.095, 0.085, "timber_old", seed_value + 440 + k * 2 + int(s > 0.0), {"arris": 0.014, "up": Vector3.RIGHT})
 	J.beam(tm, Vector3(BACK + 0.05, KEEL - 0.30, 0), Vector3(2.6, KEEL - 0.27, 0), 0.19, 0.17, "timber_old", seed_value + 470, {"arris": 0.022})
 	for s: float in [-1.0, 1.0]:      # a clamp along either side, from rib to rib: everything hangs from it
@@ -482,7 +517,7 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 	var k := 0
 	while ring < 0.78:
 		var line := []
-		var many := maxi(int(ring * 40.0), 9)
+		var many := maxi(int(ring * 62.0), 22)
 		for q in many + 1:
 			var a := TAU * q / many
 			line.append(c + Vector3(cos(a) * ring * 1.22, 0.004 * sin(a * 5.0 + k), sin(a) * ring * 0.94))

@@ -46,7 +46,10 @@ static func _inside(plot: Dictionary, p: Vector2) -> float:
 	var s := float(int(plot.seed) % 89)
 	var bx: float = plot.half.x - absf(p.x) + 0.35 * sin(p.y * 0.7 + s) + 0.22 * sin(p.y * 1.9 + s * 3.0)
 	var bz: float = plot.half.y - absf(p.y) + 0.45 * sin(p.x * 0.9 + s) + 0.25 * sin(p.x * 2.7 + s * 2.0)
-	return clampf(minf(bx, bz) / 1.1, 0.0, 1.0)
+	var round_ := 3.4      # the beast is turned in a bow: no corners
+	var c := Vector2(maxf(round_ - bx, 0.0), maxf(round_ - bz, 0.0))
+	var edge := minf(bx, bz) if c.x <= 0.0 or c.y <= 0.0 else round_ - c.length()
+	return clampf((edge - 0.5 * absf(sin(p.x * 0.31 + s) * sin(p.y * 0.27 + s * 2.0))) / 1.1, 0.0, 1.0)
 
 
 ## How high the ploughed earth stands there over the land, and how far up its ridge: [metres, 0..1].
@@ -450,15 +453,23 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		rad *= 1.0 + 0.035 * sin(a * 2.0 + t * 9.0 + ph) * (1.0 - t)
 		return Vector3(cos(a) * rad + 0.10 * t * t * s, t * tall - 0.04, sin(a) * rad)
 	_shell(tm, at_, 30, 18, mat, Vector2(6.5 * s, 0.13), Vector3(0, tall * 0.45, 0))
-	for k in int(620 * s):      # the straw itself, combed down by the rain: wisp upon wisp
+	for k in int(1050 * s):      # the straw itself, combed down by the rain: wisp upon wisp
 		var a := r.randf() * TAU
 		var t := lerpf(0.10, 0.99, pow(r.randf(), 0.8))
 		var a2 := a + r.randfn(0, 0.07)
-		var t2 := maxf(t - r.randf_range(0.09, 0.20), 0.0)
+		var t2 := maxf(t - r.randf_range(0.10, 0.24), -0.02)
 		var p: Vector3 = at_.call(a, t)
 		var q: Vector3 = at_.call(a2, t2)
 		var out := Vector3(cos(a), 0.35, sin(a))
-		tm.tube([p + out * 0.004, p.lerp(q, 0.55) + out * r.randf_range(0.015, 0.035), q + out * r.randf_range(0.0, 0.07)], [0.008, r.randf_range(0.012, 0.026), 0.003], "straw" if r.randf() < 0.22 else mat, 3, true)
+		tm.tube([p + out * 0.004, p.lerp(q, 0.55) + out * r.randf_range(0.02, 0.065), q + out * r.randf_range(0.01, 0.13)], [0.010, r.randf_range(0.014, 0.032), 0.004], ["straw", mat, mat, "wood", mat][r.randi() % 5], 3, true)
+	for ring in 3:      # laid in three courses, each hanging over the next like a shaggy coat
+		for k in int(150 * s):
+			var a := TAU * k / (150.0 * s) + r.randfn(0, 0.03)
+			var t: float = [0.13, 0.42, 0.68][ring] + r.randfn(0, 0.025)
+			var p: Vector3 = at_.call(a, t)
+			var out := Vector3(cos(a), 0.0, sin(a))
+			var l := r.randf_range(0.20, 0.42) * s
+			tm.tube([p - out * 0.02, p + out * r.randf_range(0.05, 0.09) - Vector3(0, l * 0.4, 0), p + out * r.randf_range(0.05, 0.15) - Vector3(0, minf(l, p.y + 0.02), 0)], [0.016, 0.020, 0.003], "straw" if r.randf() < 0.35 else mat, 3)
 	for k in int(60 * s):      # loose stalks standing off it, and a skirt of them on the ground
 		var a := r.randf() * TAU
 		var t := pow(r.randf(), 1.6) * 0.96

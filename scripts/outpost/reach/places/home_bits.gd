@@ -52,7 +52,7 @@ static func glaze(root: Node3D, panes: Array) -> void:
 ## top: how high the front of the breast goes before it meets the roof.
 static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_value: int) -> void:
 	var r := J.dice(seed_value)
-	var keys := ["stone_cut", "ancient_cut", "stone_dark_cut", "stone_warm_cut", "ancient_cut", "stone_dark_cut"]
+	var keys := ["ancient_cut", "stone_dark_cut", "stone_cut", "ancient_cut", "stone_dark_cut", "ancient_cut"]
 	tm.push_at(at)
 	var deep := 0.60
 	# its floor: three flags, and the sooty bed the fire lies on
@@ -107,7 +107,7 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 		tm.tube([Vector3(x, 0.17, 0.48), Vector3(x + 0.07, 0.06, 0.55)], [0.013, 0.013], SOOT, 6)
 		tm.blob(Vector3(x, 0.41, 0.53), Vector3(0.026, 0.026, 0.026), SOOT, 8, 6)
 	for e: Array in [[0.16, 0.235, 0.065], [0.34, 0.23, 0.060], [0.25, 0.335, 0.052]]:
-		Kit.limb(tm, [Vector3(-0.38, float(e[1]) + r.randfn(0, 0.02), e[0]), Vector3(0, e[1], float(e[0]) + 0.01), Vector3(0.37, float(e[1]) + r.randfn(0, 0.02), float(e[0]) + r.randfn(0, 0.03))], e[2], float(e[2]) * 0.86, "log", seed_value + 10 + int(float(e[1]) * 100.0), 9, 0.12, 0.2)
+		Kit.limb(tm, [Vector3(-0.38, float(e[1]) + r.randfn(0, 0.02), e[0]), Vector3(0, e[1], float(e[0]) + 0.01), Vector3(0.37, float(e[1]) + r.randfn(0, 0.02), float(e[0]) + r.randfn(0, 0.03))], e[2], float(e[2]) * 0.86, "wood_dark" if float(e[1]) < 0.3 else "timber_old", seed_value + 10 + int(float(e[1]) * 100.0), 9, 0.12, 0.2)
 	for k in 26:
 		tm.blob(Vector3(r.randfn(0, 0.19), 0.075, r.randf_range(0.10, 0.46)), Vector3(r.randf_range(0.02, 0.045), 0.022, r.randf_range(0.02, 0.04)), "fire" if k % 4 == 0 else SOOT, 6, 4)
 	tm.flame(Vector3(0, 0.20, 0.26), 0.50, 0.52)

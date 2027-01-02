@@ -25,10 +25,10 @@ const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 const SOWN := [
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34}, "rib", 1.5, [1, -0.62, 2.9]],
 	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, 0.30, 2.4]],
-	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.10}, "rib", 1.6, [0, 0.55, 2.9]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.08}, "rib", 1.6, [0, 0.55, 2.9]],
 	["keelroot", {"row": 1.0, "step": 0.92, "turn": 9.0}, "wattle", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.06}, "rib", 1.7, [0, 0.50, 3.0]],
-	["liftgourd", {"row": 2.0, "step": 1.75, "bald": 0.14}, "rib", 1.5, [0, 0.45, 2.8]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
@@ -304,7 +304,7 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 	_old_boat(tm, at, 28.0, 4401)
 	tm.push_at(at, 28.0)
 	for q in 9:
-		_note(3, "keel", tm.xf * _turned(Vector3(-1.0 + 0.27 * q + r.randfn(0, 0.05), 0.40 + r.randfn(0, 0.02), r.randfn(0, 0.16)), r.randf() * 360.0, r.randf_range(0.5, 0.68), Vector2(r.randfn(0, 14), r.randfn(0, 14))))
+		_note(3, "keel", tm.xf * _turned(Vector3(-1.0 + 0.27 * q + r.randfn(0, 0.05), 0.46 + r.randfn(0, 0.02), r.randfn(0, 0.16)), r.randf() * 360.0, r.randf_range(0.5, 0.68), Vector2(r.randfn(0, 14), r.randfn(0, 14))))
 	tm.pop()
 	# washed, they dry keel up on a rack of spars
 	var rack := _at(h, 3, 9.6, -3.2)
@@ -364,9 +364,19 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 				J.sheet(tm, 18, 2, "timber_old" if q % 3 else "timber_fresh", Vector3(0, -0.3, s) * face, Vector2(half * 2.0, 0.16), func(u: float, v: float) -> Vector3:
 					var t := lerpf(-1.0, 1.0, u)
 					var p: Vector3 = hull.call(lerpf(a0, minf(a1, 1.02), v), t)
-					var off := 0.020 * (1.0 - v) + (0.011 if face > 0.0 else -0.005)
+					var off := 0.040 * (1.0 - v) + (0.011 if face > 0.0 else -0.005)
 					off += sprung * 0.085 * smoothstep(0.80, 1.0, u)
 					return Vector3(p.x, p.y, s * (p.z + off)))
+	for s: float in [-1.0, 1.0]:      # the lap of each strake over the next lower one, and its rivets
+		for q in range(1, strakes):
+			var lap := PackedVector3Array()
+			for k in 17:
+				var p: Vector3 = hull.call(float(q) / strakes, lerpf(-0.985, 0.985, k / 16.0))
+				lap.append(Vector3(p.x, p.y, s * (p.z + 0.038)))
+			J.sweep(tm, lap, 0.020, 0.026, "wood_dark", seed_value + 50 + q + int(s) * 8, {"arris": 0.004})
+			for k in 15:
+				var p: Vector3 = hull.call((q + 0.16) / strakes, lerpf(-0.94, 0.94, k / 14.0))
+				tm.blob(Vector3(p.x, p.y, s * (p.z + 0.044)), Vector3(0.009, 0.009, 0.007), "iron_rust", 5, 4)
 	for s: float in [-1.0, 1.0]:      # gunwales
 		var rail := PackedVector3Array()
 		for q in 15:
@@ -388,8 +398,8 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 	var pool := []
 	for q in 17:      # the water, out to her sides
 		var t := lerpf(-0.90, 0.90, q / 16.0)
-		var p: Vector3 = hull.call(0.66, t)
-		pool.append(Vector3(p.x, 0.36, p.z * 0.97))
+		var p: Vector3 = hull.call(0.80, t)
+		pool.append(Vector3(p.x, 0.47, p.z * 0.98))
 	for q in 16:
 		var a: Vector3 = pool[q]
 		var b: Vector3 = pool[q + 1]

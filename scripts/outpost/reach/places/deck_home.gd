@@ -317,6 +317,24 @@ static func _under(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_valu
 	var up := lift(o)
 	var mid_x := (float(DOOR[0]) + float(DOOR[1])) * 0.5
 	if o.get("afloat", false):
+		for x: float in [-0.52, 0.72, 2.05]:      # her sides are ribbed outside, where the ropes used to chafe
+			J.beam(tm, Vector3(x, -0.05, HZ + 0.095), Vector3(x + r.randfn(0, 0.01), EAVE - 0.05, HZ + 0.095), 0.10, 0.06, "timber_old", seed_value + 480 + int(x * 4.0), {"arris": 0.012, "up": Vector3.BACK})
+		J.beam(tm, Vector3(-0.60, 0.60, HZ + 0.125), Vector3(HX + 0.10, 0.60, HZ + 0.125), 0.12, 0.06, "paint_ochre", seed_value + 484, {"arris": 0.014, "up": Vector3.BACK})      # the rubbing strake
+		for s: float in [-1.0, 1.0]:      # shutters, hooked open
+			var hinge := Vector3(float(SIDE[0]) - 0.06 if s < 0.0 else float(SIDE[1]) + 0.06, 0, HZ + 0.13)
+			for k in 2:
+				J.beam(tm, hinge + Vector3(s * (0.07 + k * 0.13), 0.99, 0.01 * k), hinge + Vector3(s * (0.07 + k * 0.13), 1.66, 0.01 * k), 0.126, 0.028, "paint_red" if k else "timber_old", seed_value + 486 + k + int(s) * 2, {"arris": 0.007, "up": Vector3.BACK})
+			for y: float in [1.12, 1.54]:
+				J.beam(tm, hinge + Vector3(0.0, y, 0.03), hinge + Vector3(s * 0.26, y, 0.035), 0.05, 0.02, "timber_old", seed_value + 490 + int(y * 9.0), {"arris": 0.005, "up": Vector3.BACK})
+		for k in 3:      # what hangs on her hooks: line, a net's corks, a sieve
+			tm.tube([Vector3(0.10 + k * 0.22, 1.78, HZ + 0.06), Vector3(0.10 + k * 0.22, 1.77, HZ + 0.14), Vector3(0.10 + k * 0.22, 1.81, HZ + 0.15)], [0.008, 0.008, 0.006], "iron", 5)
+		for q in 4:
+			W._flat(tm, Vector3(0.10, 1.60 - 0.01 * q, HZ + 0.115 + 0.012 * q), Vector3(90, 0, 0), 1.0)
+			W._hoop(tm, Vector3.ZERO, 0.17 - 0.008 * (q % 2), 0.012, "rope", 22)
+			tm.pop()
+		var string := Kit.rope(tm, Vector3(0.32, 1.78, HZ + 0.13), Vector3(0.54, 1.78, HZ + 0.13), 0.62, 0.007, "rope", 12)
+		for q in range(1, string.size() - 1):
+			tm.blob(string[q], Vector3(0.034, 0.026, 0.034), "timber_fresh" if q % 3 else "paint_red", 8, 6)
 		for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var eave := Vector3(e.x * (HX + 0.14), EAVE + 0.02, e.y * (HZ + 0.02))
 			for k in 4 + (1 if e.x > 0.0 else 0):      # its gourds: the biggest of the harvest
@@ -422,6 +440,27 @@ static func _stove(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 		J.beam(tm, Vector3(s * 0.29, 0.19, d), Vector3(s * 0.29, 0.71, d), 0.20, 0.032, BLACK, seed_value + 564 + int(s), {"arris": 0.008, "up": Vector3.BACK})
 	for y: float in [0.225, 0.655]:
 		J.beam(tm, Vector3(-w, y, d), Vector3(w, y, d), 0.10, 0.032, BLACK, seed_value + 567 + int(y * 9.0), {"arris": 0.008, "up": Vector3.BACK})
+	for s: float in [-1.0, 1.0]:      # cast edges, rivets, and the places where the black has burnt off it
+		for z: float in [-d, d]:
+			J.beam(tm, Vector3(s * (w + 0.004), 0.20, z * 1.01), Vector3(s * (w + 0.004), 0.71, z * 1.01), 0.05, 0.05, "iron", seed_value + 590 + int(s * 2.0 + z * 9.0), {"arris": 0.012})
+			for y: float in [0.24, 0.35, 0.46, 0.57, 0.68]:
+				tm.blob(Vector3(s * (w + 0.030), y, z * 1.01), Vector3(0.008, 0.011, 0.011), "iron_rust", 7, 5)
+		J.beam(tm, Vector3(s * (w + 0.016), 0.45, -0.17), Vector3(s * (w + 0.016), 0.45, 0.17), 0.34, 0.016, "iron", seed_value + 594 + int(s), {"arris": 0.014, "up": Vector3.RIGHT})      # a panel, and a ship cast in it
+		var ship := PackedVector3Array()
+		for k in 9:
+			ship.append(Vector3(s * (w + 0.028), 0.40 + 0.05 * pow((k - 4) / 4.0, 2.0), (k - 4) * 0.028))
+		J.sweep(tm, ship, 0.022, 0.014, BLACK, seed_value + 596, {"arris": 0.004, "up": Vector3.RIGHT})
+		tm.tri(Vector3(s * (w + 0.030), 0.43, 0.005), Vector3(s * (w + 0.030), 0.56, 0.005), Vector3(s * (w + 0.030), 0.43, 0.085), BLACK, [], [Vector3(s, 0, 0), Vector3(s, 0, 0), Vector3(s, 0, 0)])
+		tm.tri(Vector3(s * (w + 0.030), 0.43, 0.085), Vector3(s * (w + 0.030), 0.56, 0.005), Vector3(s * (w + 0.030), 0.43, 0.005), BLACK, [], [Vector3(s, 0, 0), Vector3(s, 0, 0), Vector3(s, 0, 0)])
+	for k in 9:
+		tm.blob(Vector3(-0.34 + k * 0.085, 0.675, d + 0.020), Vector3(0.010, 0.010, 0.007), "iron_rust", 7, 5)
+	J.beam(tm, Vector3(-w - 0.06, 0.700, d + 0.055), Vector3(w + 0.06, 0.700, d + 0.055), 0.028, 0.028, "iron_rust", seed_value + 598, {"arris": 0.008})      # the rail one dries a cloth on
+	J.cloth(tm, 6, 7, "cloth_cream", 4, Vector2(0.24, 0.30), func(u: float, v: float) -> Vector3:
+		return Vector3(0.20 + u * 0.15 + 0.01 * sin(v * 5.0), 0.716 - v * 0.27, d + 0.074 + 0.012 * sin(u * 9.0) * v), "lrb", 5.0)
+	for x: float in [-0.17, 0.17]:      # its two rings
+		W._flat(tm, Vector3(x, 0.744, 0.0), Vector3(0, 0, 0), 1.0)
+		W._hoop(tm, Vector3.ZERO, 0.125, 0.008, "iron_rust", 20)
+		tm.pop()
 	J.beam(tm, Vector3(-w - 0.05, 0.725, 0), Vector3(w + 0.05, 0.725, 0), d * 2.0 + 0.12, 0.035, BLACK, seed_value + 570, {"arris": 0.012, "up": Vector3.UP})
 	tm.box(Vector3(0, 0.30, 0), Vector3(0.68, 0.02, 0.48), "coal", Vector3.ZERO, false)
 	for k in 9:
@@ -458,11 +497,18 @@ static func _seat(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> vo
 	J.beam(tm, Vector3(x, 0.41, -HZ + 0.08), Vector3(x, 0.41, HZ - 0.08), 0.58, 0.04, "wood", seed_value + 606, {"arris": 0.012, "up": Vector3.UP})
 	for k in 4:
 		J.cushion(tm, Vector3(x + 0.0, 0.50, -1.28 + k * 0.855), Vector3(0.50, 0.14, 0.83), ["cloth_deep_rust", "cloth_moss", "cloth_oat", "cloth_deep_slate"][(k + seed_value) % 4], seed_value + 610 + k, 0.4)
-	for e: Array in [[-1.45, "cloth_cream", 20.0], [-0.72, "cloth_wine", -14.0], [1.42, "cloth_slate", -24.0]]:
-		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(e[2])) * Basis(Vector3.BACK, deg_to_rad(-76.0)), Vector3(x + 0.215, 0.735, e[0])))
-		J.cushion(tm, Vector3.ZERO, Vector3(0.36, 0.13, 0.38), e[1], seed_value + 615 + int(float(e[2])), 0.5)
+	for e: Array in [[-1.45, "cloth_cream", 20.0, 0.40, -74.0], [-1.12, "cloth_deep_rust", -8.0, 0.30, -60.0], [-0.60, "cloth_wine", -14.0, 0.34, -78.0], [1.40, "cloth_slate", -24.0, 0.42, -72.0], [1.02, "cloth_oat", 12.0, 0.32, -52.0]]:
+		var big: float = e[3]
+		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(e[2])) * Basis(Vector3.BACK, deg_to_rad(e[4])), Vector3(x + 0.25 - 0.10 * cos(deg_to_rad(e[4])), 0.565 + big * 0.48 * sin(-deg_to_rad(e[4])), e[0])))
+		J.cushion(tm, Vector3.ZERO, Vector3(big, 0.11 + 0.05 * (big - 0.3) * 8.0 * 0.5, big * (1.0 if e[1] != "cloth_oat" else 1.35)), e[1], seed_value + 615 + int(float(e[2])), 0.32 + big * 0.4)
 		tm.pop()
-	W.open_book(tm, Vector3(x - 0.05, 0.575, 0.55), 70.0, 0.9)
+	# a blanket thrown over the end of it, fringe and all
+	J.cloth(tm, 12, 14, "cloth_moss", 2, Vector2(0.62, 1.1), func(u: float, v: float) -> Vector3:
+		var z := 0.18 + u * 0.60 + 0.03 * sin(v * 6.0)
+		var run := v * 1.05
+		var in_ := 0.52
+		return Vector3(x + 0.24 - minf(run, in_), 0.595 + 0.010 * sin(u * 11.0 + v * 7.0), z) if run < in_ else Vector3(x - 0.285 - 0.012 * sin(u * 13.0), 0.59 - (run - in_), z), "lrb", 21.0)
+	W.open_book(tm, Vector3(x - 0.05, 0.575, -0.15), 70.0, 0.9)
 	for s: float in [-1.0, 1.0]:      # curtains, and the rod they run on
 		J.cloth(tm, 18, 12, "cloth_cream" if seed_value % 2 else "cloth_oat", 1, Vector2(0.5, 0.95), func(u: float, v: float) -> Vector3:
 			return Vector3(HX - 0.14 + 0.028 * sin(u * 34.0) * (0.6 + 0.4 * v), lerpf(1.84, 0.86, v), s * lerpf(1.50, 1.16 + 0.05 * sin(v * 3.0), u)), "b", 9.0)
@@ -561,7 +607,6 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 	W.basket(tm, Vector3(1.88, 0.0, -HZ + 0.34), "yarn", r, 0.85)
 	F.chest(tm, Vector3(-1.72, 0.0, -1.48), 0.0)
 	W.cloak_on_peg(tm, Vector3(-0.34, 1.70, HZ - 0.08), 180.0, "cloth_deep_moss")
-	W.hat_on_peg(tm, Vector3(0.02, 1.74, HZ - 0.08), 180.0)
 	W.boots(tm, Vector3(-0.30, 0.0, HZ - 0.28), 176.0)
 	W.broom(tm, Vector3(0.30, 0.0, HZ - 0.22), 180.0, 8.0)
 	# a frame on the wall with the leaf she weaves: warp, weft, a shuttle left in it

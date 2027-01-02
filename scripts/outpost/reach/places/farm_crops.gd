@@ -157,10 +157,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	## A peg, the crown of leaves it grows from, and one to three gourds straining at their ropes.
 	func liftgourd(kind: int) -> void:
 		heart = Vector3(0, 0.05, 0)
-		for k in (5 if far else 11):      # the leaves at its foot: broad, lobed by hand of the wind, lying low
+		for k in (7 if far else 17):      # the leaves at its foot: broad, lobed by hand of the wind, lying low
 			var a := k * 2.4 + rng.randf() * 0.5
-			var s := rng.randf_range(0.26, 0.44)
-			leaf(Vector3(cos(a), 0.02, sin(a)) * 0.07, _out(a, rng.randf_range(0.25, 0.9)), Vector3.UP, s, s * 0.78, _green(0.15).lerp(Color(0.36, 0.38, 0.26, 0.0), 0.4), 0.32, 0.4)
+			var s := rng.randf_range(0.28, 0.58)
+			leaf(Vector3(cos(a), 0.02, sin(a)) * (0.07 if k < 9 else rng.randf_range(0.25, 0.62)), _out(a, rng.randf_range(0.25, 0.9)), Vector3.UP, s, s * 0.78, _green(0.15).lerp(Color(0.36, 0.38, 0.26, 0.0), 0.4), 0.32, 0.4)
 		if kind == 3:      # one that is not ripe yet: still on the ground, a light side and a heavy one
 			_gourd(Vector3(0.16, 0.20, 0.12), 0.21, 0.15, 0.0)
 			_gourd(Vector3(-0.20, 0.13, -0.10), 0.14, 0.4, 0.0)
@@ -207,30 +207,46 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	func _gourd(at: Vector3, r: float, lean: float, afloat: float) -> void:
 		var lobes := 6
 		var ph := rng.randf() * TAU
-		var tall := rng.randf_range(1.18, 1.42)
+		var tall := rng.randf_range(0.98, 1.50)
+		var heavy := rng.randf_range(0.10, 0.26)      # one cheek has filled more than the other
+		var waist := rng.randf_range(-0.16, 0.24) * smoothstep(0.2, 0.3, r)
+		var uneven := rng.randf_range(0.5, 0.95)
+		var warts := []
+		for k in rng.randi_range(5, 11):
+			warts.append(Vector4(rng.randf(), rng.randf_range(0.10, 0.62), rng.randf_range(0.035, 0.085), rng.randf_range(0.05, 0.13)))
+		var scar := Vector2(rng.randf(), rng.randf_range(0.25, 0.5))
 		var puff := PackedFloat32Array()
 		for k in lobes:
 			puff.append(rng.randf_range(0.0, 0.11))
 		var wind := rng.randf_range(0.7, 1.25) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var way := Vector3(cos(ph), 0, sin(ph))
+		var warp := func(u: float) -> float: return u * lobes + uneven * sin(u * TAU + ph) + 0.35 * uneven * sin(u * TAU * 2.0 + ph * 2.0)      # no two panels are as wide
 		var at_ := func(u: float, w: float) -> Vector3:
 			var a := u * TAU + wind * w
 			var y := cos(w * PI)
 			var ring := pow(maxf(sin(w * PI), 0.0), 0.72) * (1.0 - 0.58 * smoothstep(0.40, 1.0, w))
-			var lobe := fposmod(u * lobes, float(lobes))
+			var lobe := fposmod(warp.call(u), float(lobes))
 			var f := lobe - floorf(lobe)
 			var seam := exp(-pow(minf(f, 1.0 - f) / 0.10, 2.0))
+			ring *= 1.0 + heavy * cos(a - ph * 1.7) * sin(w * PI) - waist * exp(-pow((w - 0.44) / 0.13, 2.0))
+			for q: Vector4 in warts:
+				var du := absf(fposmod(u - q.x + 0.5, 1.0) - 0.5) * 2.4
+				ring += q.w * exp(-(du * du + (w - q.y) * (w - q.y)) / (q.z * q.z))
 			ring *= 0.97 + puff[int(lobe) % lobes] * sin(f * PI) + 0.075 * seam * smoothstep(0.0, 0.25, w)
 			var p := Vector3(cos(a) * ring, y * tall + 0.05 * seam * smoothstep(0.3, 0.0, w), sin(a) * ring) * r
 			p += way * (p.y * lean + r * 0.05 * sin(p.y * 2.8 / r + ph))
 			return at + p
 		var tone := func(u: float, w: float) -> Color:
-			var f := fposmod(u * lobes, 1.0)
+			var f := fposmod(warp.call(u), 1.0)
 			var seam := exp(-pow(minf(f, 1.0 - f) / 0.09, 2.0))
 			var col := Color(0.80, 0.81, 0.66, 1.0).lerp(Color(0.52, 0.39, 0.45, 0.8), smoothstep(0.42, 0.04, w + 0.07 * sin(u * 31.0 + ph)))      # a dusky crown
 			col = col.lerp(Color(0.36, 0.42, 0.25, 0.3), smoothstep(0.66, 1.0, w))
-			return col.lerp(Color(0.33, 0.24, 0.22, 0.25), seam * 0.66)
-		skin(lobes * (2 if far else 6), 7 if far else 16, at_, tone, 0.0, at)
+			for q: Vector4 in warts:
+				var du := absf(fposmod(u - q.x + 0.5, 1.0) - 0.5) * 2.4
+				col = col.lerp(Color(0.60, 0.47, 0.30, 0.35), 0.75 * exp(-(du * du + (w - q.y) * (w - q.y)) / (q.z * q.z * 0.8)))
+			col = col.lerp(Color(0.30, 0.22, 0.16, 0.15), 0.8 * exp(-pow(angle_difference((u - scar.x) * TAU, 0.0) / 0.5, 2.0) - pow((w - scar.y - 0.05 * sin(u * 40.0)) / 0.018, 2.0)))      # where a rope once sawed it
+			return col.lerp(Color(0.38, 0.29, 0.24, 0.35), seam * 0.50)
+		skin(lobes * (2 if far else 6), 7 if far else 18, at_, tone, 0.0, at)
 		# the collar it hangs from, tendrils, and the star on its crown
 		if far:
 			return
@@ -356,7 +372,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			for b in flags:
 				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
 				var p: Vector3 = at_.call(t)
-				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.82, 1.12)
+				if not far and rng.randf() < 0.13:      # torn off
+					continue
+				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.55, 1.22)
 				if not far:      # its knot
 					cord([p - Vector3(0, 0.016, 0), p + Vector3(0, 0.016, 0)], 0.019, 0.015, REED.lerp(HEM, 0.35), 5)
 				_flag(p, 0.42 * big, 0.062 * big * (1.35 if far else 1.0), 0.10 * p.y * p.y)
@@ -383,8 +401,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	## Laid downwind by the shader: wide where it is tied, drawn in, and forked at the fly.
 	func _flag(at: Vector3, long: float, wide: float, sway: float) -> void:
 		var parts := 2 if far else 5
-		var k0 := rng.randf_range(0.80, 1.12)
+		var k0 := rng.randf_range(0.80, 1.12) * (1.45 if far else 1.0)      # (from afar its own shade would swallow the colour)
 		var half := func(t: float) -> float: return wide * (0.55 + 0.75 * sin(PI * minf(t * 0.62 + 0.16, 1.0)))
+		var droop := rng.randf_range(-0.11, 0.03) * (0.0 if far else 1.0)
 		for j in parts:
 			var t0 := float(j) / parts
 			var t1 := (j + 1.0) / parts
@@ -397,8 +416,11 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var rib1 := shade(FLAG.lerp(HEM, 0.55 - 0.4 * t1), k0)
 				var hem0 := shade(FLAG.lerp(Color(0.30, 0.25, 0.36, 0.9), 0.25 + 0.5 * t0), k0)
 				var hem1 := shade(FLAG.lerp(HEM, 0.75 if j == parts - 1 else 0.12), k0)
-				var a := [0.0, maxf(t0 * long, 0.012), rib0]
+				var a := [droop * t0 * t0, maxf(t0 * long, 0.012), rib0]
 				var b := [w0, maxf(t0 * long, 0.012), hem0]
+				w0 += droop * t0 * t0
+				w1 += droop * t1 * t1
+				in1 += droop * t1 * t1
 				var c_ := [w1, t1 * long + fly, hem1]
 				var e_ := [in1, t1 * long - fly * 0.6, rib1]
 				for e: Array in [a, b, c_, a, c_, e_]:

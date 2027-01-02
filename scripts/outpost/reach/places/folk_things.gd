@@ -43,7 +43,7 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 			W.basket(tm, by.call(1.0, 1.7), "cloth", r, 1.2)
 		"sew":
 			W.basket(tm, by.call(0.9, 0.3), "cloth", r, 1.2)
-			for k in 3:
+			for k in 2:
 				var a: Vector3 = by.call(2.2, -0.3 + k * 0.33) + Vector3(0, 0.02, 0)      # bolts on their cores, the loose ends trailing
 				tm.push(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y + r.randfn(0, 0.09)).scaled(Vector3(1.35, 1.75, 1.75)), a))
 				W.cloth_roll(tm, Vector3.ZERO, 0.0, ["cloth_rust", "cloth_cream", "cloth_slate"][k], r.randf_range(0.66, 0.86))

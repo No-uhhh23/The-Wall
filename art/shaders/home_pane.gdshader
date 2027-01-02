@@ -24,7 +24,8 @@ void fragment() {
 	vec2 p = UV - 0.5;
 	float own = v_which * 37.0;
 	// blown, not rolled: rings round the pontil mark, and a wave of its own
-	vec2 eye = p - vec2(sin(own), cos(own * 1.7)) * 0.14;
+	float clear_ = fract(sin(own * 12.9) * 437.5);      // some are nearly flat, some all swirl
+	vec2 eye = p - vec2(sin(own), cos(own * 1.7)) * (0.10 + 0.55 * clear_);
 	float r = length(eye);
 	float ring = sin(r * 46.0 + sn_noise(p * 5.0 + own) * 5.0);
 	float wave = sn_fbm(p * 3.1 + own);
@@ -34,7 +35,8 @@ void fragment() {
 	float day = 1.0 - night_amount;
 
 	// out: a pale sky over the green of the land, both only as colours
-	float land = smoothstep(0.10, -0.12, look.y + (wave - 0.5) * 0.10);
+	float rim_ = 0.06 * sin(v_world.x * 1.9 + v_world.z * 2.3 + wave * 2.0);
+	float land = smoothstep(0.05, -0.04, look.y + rim_ + (wave - 0.5) * 0.16 * clear_);
 	vec3 sky = mix(vec3(0.66, 0.72, 0.66), vec3(0.40, 0.54, 0.62), clamp(look.y * 1.6, 0.0, 1.0));
 	vec3 view = mix(sky, vec3(0.30, 0.34, 0.20), land * 0.85) * mix(0.03, 0.92, day);
 
@@ -53,6 +55,7 @@ void fragment() {
 	float runs = smoothstep(0.56, 0.80, sn_noise(vec2(UV.x * 17.0 + own, UV.y * 1.7)));
 	float seed = smoothstep(0.84, 0.90, sn_noise(UV * 31.0 + own * 3.0));
 	c *= 1.0 - 0.72 * corner;
+	c *= mix(vec3(1.0), mix(vec3(1.06, 1.0, 0.82), vec3(0.78, 0.95, 0.90), fract(own * 3.7)), 0.8) * (0.72 + 0.42 * fract(own * 7.3));      // no two from one melt
 	c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.0, 0.90, 0.70) * 0.80, runs * 0.42);
 	c *= 1.0 + 0.25 * seed;
 	// horn: scraped thin, all milk and honey

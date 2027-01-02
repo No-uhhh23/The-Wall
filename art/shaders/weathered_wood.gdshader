@@ -71,8 +71,10 @@ void fragment() {
 	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
 	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
 	// water: runs down upright faces, stands on level ones
-	float side = dot(v_w.xz, normalize(vec2(-v_wn.z, v_wn.x) + 1e-4));
-	float run = smoothstep(0.52, 0.80, sn_noise(vec2(side * 6.5, v_w.y * 0.45)) * 0.7 + spot * 0.38) * (1.0 - up);
+	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
+	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));
+	float runs = mix(sn_noise(vec2(v_w.x * 6.5, v_w.y * 0.45)), sn_noise(vec2(v_w.z * 6.5 + 31.0, v_w.y * 0.45)), sideways);
+	float run = smoothstep(0.52, 0.80, runs * 0.7 + spot * 0.38) * (1.0 - up);
 	float pool = smoothstep(0.50, 0.68, spot) * up;
 	c = mix(c, c * vec3(0.36, 0.34, 0.33), max(run, pool) * 0.80 * age);
 	// damp: a green film on the shaded side and underneath, moss in the furrows on top
