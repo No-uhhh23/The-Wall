@@ -242,14 +242,14 @@ void fragment() {
 			vec4 worn = textureLod(noise_tex, vec2(UV.x * 10.24 / 3.1 + float(door) * 0.37, UV.y * 8.96 / 4.7 + float(sd) * 0.5), 1.0);
 			vec4 runs = textureLod(noise_tex, vec2(UV.x * 10.24 / 3.3 + float(door) * 0.21, UV.y * 8.96 / 11.0 + 0.3 * float(sd)), 1.5);
 			vec4 pore = textureGrad(surfaces, vec3(UV * vec2(10.24, 8.96) / 1.7 + vec2(float(door) * 0.31, 0.0), ROCK), ux * vec2(10.24, 8.96) / 1.7, uy * vec2(10.24, 8.96) / 1.7);
-			s.bump *= mix(0.50, 1.0, slab);
+			s.bump *= mix(0.30, 1.0, slab);
 			// The cave's own stone, a little paler where the chisel was; soot and dirt have stayed in the folds, knees, noses and hands are rubbed light, and damp comes up from the feet.
-			vec3 old = mix(vec3(0.225, 0.183, 0.140), vec3(0.170, 0.142, 0.118), smoothstep(0.42, 0.62, worn.r)) * (0.30 + 1.35 * mix(s.c.a, pore.a, 0.6)) * (0.55 + 1.5 * dot(pore.rgb, vec3(1.1)));
+			vec3 old = mix(vec3(0.225, 0.183, 0.140), vec3(0.170, 0.142, 0.118), smoothstep(0.42, 0.62, worn.r)) * (0.62 + 0.72 * mix(s.c.a, pore.a, 0.6)) * (0.75 + 0.85 * dot(pore.rgb, vec3(1.1)));
 			col = mix(col, old, 0.72 * (1.0 - 0.75 * slab));
 			col *= 1.0 - 0.45 * smoothstep(0.50, 0.68, runs.g) * smoothstep(0.9, 1.6, from_keeper.y + worn.b) * (1.0 - slab);      // where water has run down them
 			col = mix(col, vec3(0.30, 0.27, 0.225) * (0.5 + pore.a), 0.45 * smoothstep(0.60, 0.74, runs.b) * (1.0 - slab));      // and left its lime
-			col *= mix(0.30, 1.0, smoothstep(0.24, 0.62, fold)) * (1.0 + 0.35 * smoothstep(0.62, 0.80, fold));
-			col *= 0.62 + 0.62 * clamp(dot(carved, normalize(to_side * 0.45 + vec3(0.0, 0.55, 0.0) + outward * 0.7)), 0.0, 1.0);
+			col *= mix(0.16, 1.0, smoothstep(0.30, 0.61, fold)) * (1.0 + 0.55 * smoothstep(0.62, 0.78, fold));
+			col *= mix(0.34, 1.34, smoothstep(0.0, 0.96, dot(carved, normalize(to_side * (sd == 1 ? -0.62 : 0.62) + vec3(0.0, 0.50, 0.0) + outward * 0.52))));      // (the light in the cave comes from everywhere and would leave a face blank: the way's own glow models it)
 			col *= mix(0.34, 1.0, smoothstep(0.00, 0.20, out_of)) * mix(0.50, 1.0, smoothstep(0.30, 0.95, from_keeper.y + (mid.g - 0.5) * 0.5));
 			col = mix(col, vec3(0.105, 0.112, 0.062) * (0.6 + s.c.a), 0.55 * smoothstep(0.52, 0.72, big.g * 0.4 + mid.b * 0.6 + 0.20 * max(n.y, 0.0)) * smoothstep(0.1, 0.5, n.y + 0.25) * (1.0 - 0.6 * slab));      // lichen on what looks up
 		} else if (niche > 0.0) {
