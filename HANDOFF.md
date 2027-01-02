@@ -1385,8 +1385,16 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Other new surfaces in `mob_hide.gdshader`: plate, wet eye (`wet_eye()`), feather. Wing veins: `veins` in `toon_cloth.gdshader` (set by the sculpt's meta).
 - Coats: `look.tint` and `look.sheen` in `mount_catalog.gd`. Paint under 0.002 stays pitch black (pupils): do not tint dark coats down, give them a `sheen`.
 - After a new body: `tests/mob_parts.gd -- --bake`, `tests/mob_distance.gd -- --bake` (with `--fixed-fps 60`), `tools/bake_tack.gd` if the back changed.
-  Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,feet`, `tests/feet_shots.gd`. Critics: 4.5, 5, 5.5 (scenes 7.5, drake's feet 8, animals 4.5); what
-  they still miss: muscle under the skin of legs and shoulders, the cats' skulls, finer fur, worn leather and stitching on the saddles.
+  `bake_tack.gd` writes everything in seconds and then may hang on quitting: run it under `timeout 60`.
+- **Second pass (Jan 2)**: heads are cut again in finer clay (`s.faces`, `Sculpt.cut_face`; `Steed.fine_face`, `Quad.go` does it for every mount). `feline()` and
+  `cat_face()` are the two cats' skull and paint. `Quad.muscles()` gives the big beasts their muscles, `fore()`, `hind()` and `kirin_body()` the others; furrows
+  between them are darkened by openness (`go()`, `Steed.finish()`; less on the ram, whose wool showed black pits).
+- **Saddles**: kinds LEATHER and CLOTH in `mob_hide.gdshader`. Steeds: `Steed.tack()` (rolled edge, `stitch()`, buckles). The six beasts: `bake_tack.gd` paints its
+  meshes for the same shader (`_coat`, STUFF), colours from `MountRig._saddlery()`. Dark dyes need `sheen` with alpha about 1 or they come up grey.
+- **Hair**: `Steed.lock()` splits each lock in two thin ones; the shader cuts every strip to a point. Clamp UV at the strip's rim or its outline shows as a box.
+  Most triangles: Swiftfang, 60,000 body and 135,000 hair (fewer locks further off, `_fewer_locks`). Not timed on a real graphics card.
+  Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,face,profile,feet,saddle,back,side`, `tests/feet_shots.gd`. Critics, second pass: 5.5, 5.5, 5.5 (scenes 7.5,
+  faces 4.5 to 5, drake 7, lowest tide ray 4, wolf, stag and manticore 4.5). Still missing for a 9: heads of stag, tide ray and manticore, soft layered fur, courser's and wolf's necks.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 

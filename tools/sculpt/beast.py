@@ -11,7 +11,7 @@ from sculpt import *
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER, HAIR = range(13)
+SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER, HAIR, LEATHER, CLOTH = range(15)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V3 = lambda *a: A(a)
 unit = lambda v: A(v) / (np.linalg.norm(v) + 1e-9)
@@ -298,6 +298,7 @@ class Beast(Animal):
         for j in range(3): np.add.at(area, I[:, j], a_)
         w = w * area
         if w.sum() <= 0: return
+        if s.rich and kind == FUR: n, r = int(n * 1.8), r * .62
         pick = s.rng.choice(len(w), size=min(n, int((w > 0).sum())), replace=False, p=w / w.sum()); keys = list(s.pivots)
         for i in pick:
             p, nn = s.P[i], s.N[i]; fl = A(flow(p, nn)) if flow else (V3(0, -1, -.1) if s.lim[i] > .5 else V3(0, -.35, -1))
@@ -328,6 +329,9 @@ class Beast(Animal):
         for plo, phi, ph, tris, top in s.patches:
             q, n, i, o = s.cut_finer(ph, plo, phi, tris, top); a = np.abs(s.P[:, 0]); m = (a > plo[0]) & (a < phi[0]) & (s.P[:, 1] < top - h * .6) & (s.P[:, 2] > plo[2]) & (s.P[:, 2] < phi[2]); s.I = s.I[~m[s.I].all(1)]
             for sg in (A([1, 1, 1]), MIR): s.I = np.concatenate([s.I, i + len(s.P)]); s.P = np.concatenate([s.P, q * sg]); s.N = np.concatenate([s.N, n * sg]); s.open = np.concatenate([s.open, o])
+        for lo_, hi_, fh, tris, past in getattr(s, 'faces', []):                      # a face in far finer clay than the trunk; past(points): metres beyond the cut in the neck
+            q, n, i, o = s.cut_face(fh, lo_, hi_, tris, lambda p: past(p) > -.010); s.I = s.I[~((past(s.P) > h * .6) & (np.abs(s.P[:, 0]) < hi_[0]) & (s.P[:, 1:] > A(lo_)[1:] + fh * 2).all(1) & (s.P[:, 1:] < A(hi_)[1:] - fh * 2).all(1))[s.I].all(1)]
+            s.I = np.concatenate([s.I, i + len(s.P)]); s.P = np.concatenate([s.P, q]); s.N = np.concatenate([s.N, n]); s.open = np.concatenate([s.open, o])
         P = s.P; Q = P * MIR; Dn = {}; best = np.full(len(P), 9.); s.C = np.zeros((len(P), 3)); s.code = np.zeros(len(P)); s.lim = np.zeros(len(P))
         ds = []
         for (bone, sh, k, mirror, cut, floor), pt in zip(s.parts, s.paints):
@@ -335,7 +339,7 @@ class Beast(Animal):
             for pts in (P, Q) if ('*' in bone or cut) else (P,):
                 m = ~np.any((pts < sh.lo - .25) | (pts > sh.hi + .25), axis=1)
                 if m.any(): d[m] = np.minimum(d[m], sh(pts[m]))
-            if cut: d = np.where(np.abs(d) < h * .9, -.05, 9.)
+            if cut: d = np.where(np.abs(d) < (np.where(np.arange(len(P)) < s.coarse, h * .9, .005) if getattr(s, 'faces', None) else h * .9), -.05, 9.)
             if len(ds) in s.detail: d = np.where(np.arange(len(P)) < s.coarse, 9., d)
             ds.append(d)
         D = np.stack(ds, 1); W = np.exp(-(D - D.min(1)[:, None]) / .014); W /= W.sum(1)[:, None]

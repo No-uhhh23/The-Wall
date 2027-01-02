@@ -523,9 +523,9 @@ def tideray():
     for x, ln, wd, k in ((2.28, .95, .050, 0.), (1.92, 1.15, .062, 1.3), (1.50, .90, .055, 2.4), (1.10, .70, .050, 3.6), (.72, .52, .045, 4.9)):
         f = np.interp(x, [.1, .55, 1.10, 1.45, 1.92, 2.25, 2.62], [1.0, .88, .56, .25, -.15, -.53, -1.02]) - 1.9 * np.interp(x, [.1, .55, 1.1, 1.92, 2.62], [.92, .82, .62, .31, .06]); p = q(x, f); veil(p + V3(0, .0, .06), (.18, .02, -1), ln, wd, bone(x), (.22, .52, .66), (.90, .93, .90), k)
     veil((.06, .03, -2.5), (.10, .02, -1), 1.15, .060, "tail2", (.13, .24, .40), (.95, .70, .42), .7); veil((.02, .05, -3.6), (.05, .03, -1), 1.05, .075, "tail3", (.22, .52, .66), (.95, .78, .55), 2.)
-    for i in range(5): z = .42 - .09 * i; p = q(.30, z, -1); s.tube([(.20, p[1] - .002, z + .02, .008), (.29, p[1] - .010, z, .011), (.40, p[1] + .004, z - .03, .006)], "body", (.35, .38, .42), kind=SKIN, sides=5, n=6, mirror=True)
-    e, o = V3(.368, .03, .93), unit((.9, .25, .25)); s.wet_eye(e, .056, o, (.62, .40, .11), "round"); ex = unit(np.cross([0, 1, 0], o)); eu = np.cross(o, ex)
-    s.tube([tuple(e + (ex * np.cos(a_) * 1.05 + eu * np.sin(a_) * .92) * .054 + o * .016) + (.016 + .006 * max(np.sin(a_), 0),) for a_ in np.linspace(0, 2 * np.pi, 21)], "head", c * .55, c * .55, SKIN, sides=8, n=34, up=tuple(o), mirror=True)
+    for i in range(5): z = .42 - .09 * i; p = q(.30, z, -1); s.tube([(.20, p[1] + .004, z + .02, .006), (.29, p[1] + .001, z, .008), (.40, p[1] + .010, z - .03, .005)], "body", (.46, .52, .58), kind=SKIN, sides=5, n=6, mirror=True)
+    e, o = V3(.368, .03, .93), unit((.9, .25, .25)); s.wet_eye(e - o * .024, .052, o, (.62, .40, .11), "round"); ex = unit(np.cross([0, 1, 0], o)); eu = np.cross(o, ex)
+    s.tube([tuple(e + (ex * np.cos(a_) * 1.05 + eu * np.sin(a_) * .92) * .050 - o * .002) + (.011 + .018 * max(np.sin(a_), 0),) for a_ in np.linspace(0, 2 * np.pi, 21)], "head", c * .55, c * .55, SKIN, sides=8, n=34, up=tuple(o), mirror=True)
     for i in range(7): t = i / 6; z = -.98 - .5 * t; s.spike((0, float(q(0, z)[1]) + .01, z), (0, 1, -.7), .016, .07 - .03 * t, "tail0", b, g)
     # The saddle: sailcloth over the back, a seat bound in leather, ship's rope round it all.
     def skin(a, z, lift):                                                         # the point of the back at angle a from straight up, and a little off it

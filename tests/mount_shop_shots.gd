@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the Stables screen as the player sees it, without the town.
-##   OUT=<folder> godot --path . --resolution 1600x900 --script res://tests/mount_shop_shots.gd -- drake,griffin [whole,head,feet,back]
+##   OUT=<folder> godot --path . --resolution 1600x900 --script res://tests/mount_shop_shots.gd -- drake,griffin [whole,head,face,profile,feet,back,side]
 ## All mounts are owned, so the hidden ones show too. Needs a renderer.
 
 
@@ -28,10 +28,12 @@ func _run() -> void:
 		s._mix = 0.999
 		for v in views:
 			s._close_to = 0.0 if v in ["whole", "back"] else (1.0 if v != "side" else 0.3)
-			s._rise_to = {"head": 1.0, "feet": 0.0}.get(v, 0.62)
+			if v == "saddle":
+				s._close_to = 0.72
+			s._rise_to = {"head": 1.0, "face": 1.0, "profile": 1.0, "feet": 0.0, "saddle": 0.42}.get(v, 0.62)
 			s._close = s._close_to
 			s._rise = s._rise_to
-			s._table.rotation.y = deg_to_rad({"whole": -128.0, "head": -140.0, "feet": -150.0, "back": 50.0, "side": -90.0}.get(v, -128.0))
+			s._table.rotation.y = deg_to_rad({"whole": -128.0, "head": -140.0, "face": -172.0, "profile": -95.0, "feet": -150.0, "back": 50.0, "side": -90.0, "saddle": -75.0}.get(v, -128.0))
 			s._idle = 0.0
 			s._eye = Vector3.INF
 			for i in 40:

@@ -1850,7 +1850,7 @@ const MOBS := {
 		"health": 2200.0, "walk": 1.9, "run": 10.5, "aggro": 24.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 300.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.105, 0.10, 0.135), "belly": Color(0.17, 0.16, 0.21),
-			"detail": Color(0.60, 0.62, 0.72), "eye": Color(0.95, 0.80, 0.42), "glow": Color(0.72, 0.78, 1.0), "sheen": Color(0.20, 0.13, 0.42)},
+			"detail": Color(0.60, 0.62, 0.72), "eye": Color(0.95, 0.80, 0.42), "glow": Color(0.72, 0.78, 1.0), "sheen": Color(0.14, 0.09, 0.32, 1.3)},
 		"shape": {"body": Vector3(0.205, 0.245, 0.80), "leg_len": 0.74, "leg_r": 0.060,
 			"neck": 0.42, "head": Vector3(0.150, 0.138, 0.165), "snout": 0.088, "tail": 1.75},
 		"features": [],
