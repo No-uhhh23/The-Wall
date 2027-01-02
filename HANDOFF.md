@@ -7,11 +7,26 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The map in ink, sharp at every zoom (Jan 2, thread "Make the map super sharp when zoomed in")
+
+- **Nothing on the Map tab is a stretched picture.** `scripts/ui/menus/ink_chart.gd` draws the part that is looked at, at the screen's own resolution, into a SubViewport that is drawn again only when the view moves. The land
+  beyond: `ink_land.gdshader` from `MapCharts.ink` (heights every 4 m, colours, shores, woods, kinds; made once per land version on a worker, kept in user://), trails `ink_trail.gdshader`. The Outpost: one mesh of pen
+  strokes (`ink_pen.gd`, drawn by `reach_chart.gd` on `town_chart.gd`) over `town_chart_ground.gdshader`, `MapCharts.outpost_sheet`. All share one hand: `ink_pen.gdshaderinc`. `map_paper.gdshader` is gone.
+- **When the land, a trail or a house's place changes, nothing has to be drawn again:** the sheets come from the land itself. Only the small drawings are made by hand of a tool:
+  castles, towns and ruins (`art/map/places/*.webp`, `places.json`), the town's houses (`art/map/town.webp`, `town.json`). A house whose size or turn no longer fits its drawing gets a plain one from `TownChart` by itself.
+- **To redraw those:** `tools/map/shoot_places.gd` photographs the real thing (add `--town` for the houses, `--only=Name`; ALWAYS `--no-first-look`, or the photos are empty), then `tools/map/draw_places.py DIR [--town]` turns
+  the photos into ink. The Heart Tree is drawn by the script itself (`heart_tree`). Trees and tufts: `tools/map/draw_stamps.py`. New pictures need mipmaps on and compress/mode=2 (stamps.png: mipmaps, lossless) in their .import.
+- **Found or not:** a place's drawing and name appear once you have been there (`map_seen.gd`); towns follow `BeyondTowns.is_found`, gates `GateLocks`. Signs of the town's places: `map_signs.gd`, by shape.
+- The corner map still uses pictures (`outpost_texture`, `side_textures`, 2 pixels a metre), printed from the same drawing.
+- Pictures: `tests/ink_tab_shots.gd` (the real page, 8 views; at 3840x2160 and halved it looks as the game does with its smoothing, which opengl3 lacks), `tests/ink_map_shots.gd`, `tests/ink_town_shots.gd -- --kept`.
+- Critic, five rounds against Elden Ring's map: 7.3 (castle view 8.2, town from afar 6.5). For more: ridges with one clear lit and one shaded side from afar, banks in town drawn with a brow line, region names curved along their land.
+  Not measured on a real graphics card: how long one drawing of the view takes there.
+
 ## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
 
-- **Map.** `reach_chart.gd` draws the whole outpost: the town (`town_chart.gd`, its base) and the land on both sides. Three sheets (`MapCharts.OUTPOST_RECT`, `SIDE_RECTS`) are three windows on that one drawing, at one sharpness (`OUTPOST_PX`), so nothing can differ where they meet. Nothing in it may ask which sheet it is on. Ground, wood edge and contour lines come from the place in the world alone (`town_chart_ground.gdshader`); the paper's grain runs on too (`grain_pos`, `grain_size` in `map_paper.gdshader`).
+- **Map.** `reach_chart.gd` draws the whole outpost as one drawing: the town (`town_chart.gd`, its base) and the land on both sides; the Map tab shows it live (section above), the corner map has three pictures of it at one sharpness. Ground and wood edge come from the place in the world alone (`town_chart_ground.gdshader`).
 - **It follows the land by itself**, on every start: heights from the baked grid (`ReachShape.grid`), brink, `ReachPlaces.SPOTS` and `WAYS`, trees from `Reach._scatter`. No picture to bake. A new kind of place needs its small drawing in `ReachChart._place()`.
-- **All three are there at once**, before the loading screen lifts: `MapCharts.capture_outpost()` reads the sides on a worker while the town is built, then prints the three and hands them out together. `capture_sides()` is gone. Test: `tests/map_load_test.gd` (prints the times). The sheets take about 100 MB of graphics memory.
+- **All three are there at once**, before the loading screen lifts: `MapCharts.capture_outpost()` reads the sides on a worker while the town is built, then prints the three pictures and hands them out together with the drawing. `capture_sides()` is gone. Test: `tests/map_load_test.gd` (prints the times). 
 - **Land at x 272, both sides.** The wood's floor stopped 2 m short of Reach's land and the bare sheet under it shone through as a bright strip (`outpost_builder.gd`, `_forest_floor`). Ring road and Cliff Walk stopped 10 m short of the roads they run into (`TownBuilder._stamp_all`, its end), and so did the low wall along the brink (`Reach._brink`). On the map both roads are one stroke from end to end (`TownChart.RUN_ON`). The town's wood goes on for `Reach.JOIN` metres and thins out (`Reach._join_wood`, dice of its own: no older tree moved).
 - Pictures: `tests/town_map_shots.gd -- --joins` (map), `tests/town_far_shots.gd` at x 272 and -272 (land, whole town needed).
 - Critic: map 9, land 8.5. Left: the Wall's own rock changes from flat slabs to round rock in a straight upright line above both joins (x about 290 and -290), older than this; the Wall's files were not touched.
@@ -361,7 +376,7 @@ shelf, duels, quest steps, the strollers).
   `for s in west east; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait`.
   Spoken lines: `tools/voices/dump_lines.gd`, then `tools/voices/render.py`. The Wall is carved full length: `tools/wall/bake_all.sh`.
 - The turf is painted by the town's own `turf_paint.gdshaderinc`; `rise.gd` gives the climb to the Wall here too.
-- Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
+- Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` shows the one drawing.
 - Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
   Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
 - Dec 31, second pass on the critic's words: `tp_drift()` (turf_paint) lays drifts of ripe, deep and red grass beyond
@@ -668,7 +683,7 @@ Test and picture sheet: `tests/compass_signs_test.gd`. (`hud_agree_test` fails "
 
 ## The town's map (Dec 25)
 
-`scripts/ui/menus/town_chart.gd` draws the town flat, once, from `TownBuilder`'s own plan (roads by width, stream,
+(Since Jan 2 drawn in ink, see "The map in ink" at the top.) `scripts/ui/menus/town_chart.gd` draws the town, once, from `TownBuilder`'s own plan (roads by width, stream,
 houses with roofs tinted by purpose, yards, stalls, every tree, hills from the height grid); the ground is
 `town_chart_ground.gdshader`. No photograph: same picture at any hour. `MapCharts.capture_outpost()` calls it, the
 corner map takes the same picture. `map_signs.gd` draws the little signs (inn, shrine, cave...) on the sheet and in
@@ -2835,7 +2850,7 @@ close, Q/E previous/next tab. While open it disables the local
   `BeyondWorldGen` on a worker thread the first time, then cached in
   `user://map_beyond_*.png`. The Outpost chart is a one-off orthographic
   photo of the live plateau (post pass hidden for that frame), inked by
-  `map_paper.gdshader`. Outpost place names come from the outpost's own
+  `map_paper.gdshader` (replaced Jan 2: "The map in ink"). Outpost place names come from the outpost's own
   Label3D signs, shafts from `OutpostBuilder.shafts`, so the map follows
   layout changes.
 - Friends: companions, nearby NPCs (group "npcs"), requests, and Grudges (the
