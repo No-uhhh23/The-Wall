@@ -386,6 +386,8 @@ void fragment() {
 			hewn = mix(hewn, hewn * vec3(1.25, 0.92, 0.72), smoothstep(0.52, 0.70, broad));
 			float pits = sn_noise(vec2(along, up_ + v_m.z * 0.7) * 95.0) * 0.55 + sn_noise(vec2(along, up_ - v_m.x * 0.7) * 41.0) * 0.45;
 			hewn *= 0.55 + 0.90 * smoothstep(0.22, 0.66, pits);      // the marks of the pick, and where frost has got in
+			hewn *= 1.0 - 0.60 * smoothstep(0.90, 1.0, cav) * wall_;      // their edges are as black as their faces: lit, they drew every block with a pen
+			hewn *= 1.0 - 0.75 * smoothstep(0.42, 0.70, sn_noise(vec2(along * 7.0, up_ * 2.0 + 9.0)) * 0.6 + sn_noise(vec2(along * 23.0, up_ * 6.0)) * 0.4) * wall_;      // and soot has settled on them in great fans
 			hewn *= 1.0 - 0.5 * smoothstep(0.50, 0.75, sn_noise(vec2(along * 26.0, up_ * 3.0))) * wall_;      // rain has run down them
 			// the treads are trodden earth; the bank below is turf burnt brown, with stones washed out of it
 			vec3 turf = mix(vec3(0.045, 0.040, 0.022), vec3(0.125, 0.115, 0.050), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.11 + 3.0) * 0.6 + sn_noise(vec2(v_w.x * 1.1, v_w.z * 1.1 + v_w.y * 2.0)) * 0.4));
