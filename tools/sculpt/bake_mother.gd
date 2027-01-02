@@ -3,12 +3,18 @@ extends "res://tools/sculpt/bake_monuments.gd"
 ## rest in metres, CUSTOM1 = its normal there (mother_bark.gdshader paints by those, so the bark never swims), and bones
 ## for the trunk and the hands (MotherBones says where they sit).
 
-const Bones := preload("res://scripts/bosses/colossus/mother_bones.gd")
-const INTO := "res://models/bosses/mother_%s.res"
+## With --hatch first: hatch.py's output into hatch_<name>.res, by HatchBones.
+
+var Bones: GDScript = load("res://scripts/bosses/colossus/mother_bones.gd")
+var into := "mother_"
 
 
 func _initialize() -> void:
 	for path in OS.get_cmdline_user_args():
+		if path == "--hatch":
+			Bones = load("res://scripts/bosses/hatchling/hatch_bones.gd")
+			into = "hatch_"
+			continue
 		_read(path)
 	OS.kill(OS.get_process_id())
 
@@ -33,10 +39,10 @@ func _read(path: String) -> void:
 		var flags := (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, fine, [], {}, null, s[0], flags)
 		out.generate_lods(60.0, 25.0, [])
-		ResourceSaver.save(out.get_mesh(), INTO % s[0], ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(out.get_mesh(), "res://models/bosses/%s%s.res" % [into, s[0]], ResourceSaver.FLAG_COMPRESS)
 		print(s[0], ": ", fine[Mesh.ARRAY_INDEX].size() / 3, " triangles")
 		if int(s[4]) > 0:
-			_shape("../bosses/mother_" + String(s[0]), _corners(fine), int(s[4]))
+			_shape("../bosses/" + into + String(s[0]), _corners(fine), int(s[4]))
 
 
 func _dress(a: Array, part: String) -> void:
@@ -50,7 +56,7 @@ func _dress(a: Array, part: String) -> void:
 	var weights := PackedFloat32Array()
 	for i in v.size():
 		var n := nn[i].normalized()
-		var t := Bones.lie_of(n)
+		var t: Vector3 = Bones.lie_of(n)
 		at.append_array([v[i].x * size, v[i].y * size, v[i].z * size])
 		way.append_array([n.x, n.y, n.z])
 		tan.append_array([t.x, t.y, t.z, 1.0])

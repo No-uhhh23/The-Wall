@@ -220,6 +220,40 @@ const FIGHTS := {
 			{"id": "fan", "stage": 3},
 		],
 	},
+	# Moonfall's two keepers: made to be fought together. Orrun holds the ground, Vael never stays on it.
+	&"orrun": {
+		"stages": [
+			{"at": 1.0, "rest": [1.3, 2.1]},
+			{"at": 0.45, "name": "The shell remembers", "open": "moonquake", "tempo": 0.84, "speed": 1.35, "rest": [0.5, 1.0]},
+		],
+		"moves": [
+			{"id": "ram", "unblockable": true, "combo": "maul", "combo_stage": 2, "combo_chance": 0.5},
+			{"id": "maul", "combo": "quake", "combo_chance": 0.35, "delay": [0.3, 0.4]},
+			{"id": "quake", "wave": {"air": true, "damage": 18.0, "speed": 9.5, "reach": 14.0}, "s2": {"wave": {"air": true, "damage": 20.0, "speed": 10.5, "reach": 18.0, "count": 2, "gap": 0.65}}},
+			{"id": "shards", "anim": "tail", "kind": "spokes", "spokes": 5, "spike": "shell", "damage": 28.0, "range": 17.0, "radius": 1.6, "windup": 1.25, "hold": 0.4,
+				"recover": 1.1, "cooldown": 10.0, "type": &"pierce", "knockback": 8.0, "stagger": true, "s2": {"spokes": 7}},
+			{"id": "moonquake", "anim": "tail", "kind": "rain", "count": 7, "area": 8.0, "gap": 0.18, "delay": 1.15, "drop_radius": 2.5, "damage": 24.0, "range": 40.0,
+				"windup": 1.1, "recover": 1.0, "cooldown": 12.0, "type": &"blunt", "spike": "shell", "stage": 2},
+		],
+	},
+	&"vael": {
+		"stages": [
+			{"at": 1.0, "rest": [0.9, 1.6]},
+			{"at": 0.45, "name": "The needle sings", "open": "flurry", "tempo": 0.8, "speed": 1.2, "rest": [0.35, 0.75]},
+		],
+		"moves": [
+			{"id": "reap_two", "anim": "pinch", "damage": 24.0, "range": 5.4, "arc": 130.0, "lunge": 2.6, "windup": 0.4, "cooldown": 1.0, "type": &"slash", "knockback": 6.0,
+				"follow_only": true, "combo": "needle", "combo_stage": 2, "combo_chance": 0.45, "delay": [0.3, 0.3]},
+			{"id": "needle", "combo": "needle_back", "combo_stage": 2, "combo_chance": 0.6},
+			{"id": "needle_back", "anim": "pounce", "damage": 34.0, "range": 20.0, "arc": 50.0, "lunge": 14.0, "windup": 0.6, "strike": 0.16, "hold": 0.5, "recover": 0.7,
+				"cooldown": 3.0, "type": &"pierce", "knockback": 8.0, "stagger": true, "follow_only": true},
+			{"id": "drop", "wave": {"air": true, "damage": 14.0, "speed": 11.0, "reach": 9.0}},
+			{"id": "flurry", "anim": "pinch", "kind": "volley", "count": 7, "gap": 0.16, "damage": 12.0, "range": 34.0, "min_range": 7.0, "speed": 30.0, "windup": 0.9,
+				"recover": 0.6, "cooldown": 9.0, "type": &"slash", "projectile": "sliver", "s2": {"count": 11, "gap": 0.13}},
+			{"id": "halfmoon", "anim": "pinch", "kind": "halo", "inner": 3.6, "radius": 9.0, "damage": 30.0, "range": 9.0, "windup": 1.0, "hold": 0.4, "recover": 0.8,
+				"cooldown": 11.0, "type": &"slash", "knockback": 8.0, "stagger": true, "stage": 2},
+		],
+	},
 	# A boar the size of a house. It charges, and charges again.
 	&"old_gnasher": {
 		"stages": [
