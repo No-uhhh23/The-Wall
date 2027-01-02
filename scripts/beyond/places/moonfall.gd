@@ -68,6 +68,18 @@ func build() -> void:
 	shell.mesh.surface_set_material(0, outer)
 	shell.mesh.surface_set_material(1, inner)
 	shell.position = MID
+	# Inside there is what falls in through the holes and what comes out of its heart, no light from the open sky.
+	var dusk := ReflectionProbe.new()
+	dusk.interior = true
+	dusk.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	dusk.ambient_color = Color(0.085, 0.085, 0.125)
+	dusk.intensity = 0.0
+	dusk.cull_mask = 0
+	dusk.max_distance = 1.0
+	dusk.size = Vector3(40, 34, 40)
+	dusk.blend_distance = 7.0
+	dusk.position = MID
+	add_child(dusk)
 	add_child(shell)
 	await breathe()
 	# Its collision in eight parts: the physics engine takes some 50 ms to sort the whole of it.

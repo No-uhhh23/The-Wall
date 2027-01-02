@@ -274,7 +274,7 @@ static func _bone_gate(tm: TownMesh, h: Callable, at: Vector2) -> void:
 			for q in 9:
 				var a := TAU * q / 8.0
 				w.append(p + Vector3(cos(a) * 0.085, -0.05 + k * 0.022 + 0.05 * sin(a + k), sin(a) * 0.085))
-			tm.tube(w, [0.009, 0.009], "rope_old", 5)
+			tm.tube(w, [0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009], "rope_old", 5)      # a thickness for every point
 
 
 ## Where they beat it out: an old cloth on the trodden ground, the flail left on it, kernels everywhere.
