@@ -127,6 +127,9 @@ func build_gate(spawn: StringName) -> void:
 	gate.own_rock = bare
 	_about = (JSON.parse_string(FileAccess.get_file_as_string("res://models/gates/gates.json")) as Dictionary)[String(spawn)]
 	gate.front = PackedFloat32Array(_about.front)
+	for k: Dictionary in _about.keepers:
+		var g := float(k.get("great", 1.0)) * 2.15      # (far_gates.SIZE)
+		gate.great.append(Vector3(k.at[0], g * 0.80, g * 3.6) / GATE_SCALE)
 	await gate.build(ShaftGate.region_for_spawn(spawn), _seed_of(spawn))
 	if not is_inside_tree():
 		return
@@ -201,15 +204,16 @@ func _hew(spawn: StringName) -> void:
 		mi.mesh = got[6 + i]
 		mi.material_override = m
 		mi.position = at
-		mi.scale.x = -1.0 if who[i].turned else 1.0
+		var great := float(who[i].get("great", 1.0))      # (how much larger than in the cave)
+		mi.scale = Vector3(-great if who[i].turned else great, great, great)
 		mi.visibility_range_end = 420.0
 		add_child(mi)
 		var round_ := CollisionShape3D.new()
 		var post := CylinderShape3D.new()
-		post.radius = 1.0
-		post.height = 6.0
+		post.radius = 1.0 * great
+		post.height = 6.0 * great
 		round_.shape = post
-		round_.position = at + Vector3(0, 2.6, 0.3)
+		round_.position = at + Vector3(0, 2.6, 0.3) * great
 		body.add_child(round_)
 	add_child(body)
 	var faces := (got[1] as ConcavePolygonShape3D).get_faces()

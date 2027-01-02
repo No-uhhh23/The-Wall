@@ -188,7 +188,7 @@ def ground(i, sx, side, x, y, robbed=False):
     q = np.load(f'{OUT}/{KIND(i, sx, side)}.npz'); z = q['img'][..., 3] / 255. * (FRONT - BACK) + BACK; z = np.where(q['sil'], z, 0.); m = PW / (2 * HALF)
     if TURNED(i, sx): z = z[:, ::-1]
     low = np.clip(z, 0, .24) * .75; low = np.minimum(nd.gaussian_filter(nd.grey_dilation(low, size=(25, 25)), .035 * m), np.where(nd.binary_erosion(q['sil'][:, ::-1] if TURNED(i, sx) else q['sil'], iterations=4), np.maximum(nd.grey_erosion(z, size=(31, 31)) - .03, 0), 9))
-    if robbed: low[:int((HIGH - .55) * PH / (HIGH - LOW))] *= .15
+    if robbed: low[:int((HIGH - (.55 if robbed is True else robbed)) * PH / (HIGH - LOW))] *= .15
     return nd.map_coordinates(low, [(HIGH - y) * PH / (HIGH - LOW) - .5, (x + HALF) * m - .5], order=1, mode='nearest')
 
 

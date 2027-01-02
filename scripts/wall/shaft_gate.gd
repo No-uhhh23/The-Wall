@@ -158,6 +158,7 @@ var top_y := 20.0
 ## (BeyondArch._hew), and only its forecourt, its fires and what has grown about it are made here.
 var hewn := &""
 var front: PackedFloat32Array     # how far out the face stands (models/gates/gates.json), for what grows on it
+var great: Array[Vector3] = []      # the great keepers beside a hewn arch: where (x), how far they reach to each side, how high
 var own_cover := Color.WHITE     # what blows about there, and lies on ledges
 var own_rock: Material            # and the land's own rock, for what stands in the forecourt
 var own_stone := Color.BLACK      # the land's rock there: what is made here is cut from it too
@@ -1156,7 +1157,7 @@ func _spiral_horn(base: Vector3, sx: float, size: float, mat: String) -> void:
 
 func _brazier(side: float) -> void:
 	var tm := _tm
-	var p := Vector3(side * (mouth_width * 0.5 + (2.4 if hewn == &"" else 4.7)), 0, 5.4 if hewn == &"" else 4.2)      # (not before the keepers)
+	var p := Vector3(side * (mouth_width * 0.5 + (2.4 if hewn == &"" else 2.3)), 0, 5.4 if hewn == &"" else 4.2)      # (not before the keepers)
 	tm.lathe(p, [Vector2(0.66, 0.0), Vector2(0.68, 0.1), Vector2(0.64, 0.17), Vector2(0.52, 0.2), Vector2(0.5, 0.33), Vector2(0.42, 0.4)], 24, "g_rough")
 	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.36, 0), Vector2(0.28, 0.5), Vector2(0.27, 0.8), Vector2(0.32, 1.22)], 24, "g_carved", Vector3.ZERO, false)
 	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.32, 1.2), Vector2(0.4, 1.24), Vector2(0.41, 1.3), Vector2(0.35, 1.34), Vector2(0.52, 1.42), Vector2(0.7, 1.58), Vector2(0.79, 1.76),
@@ -1218,7 +1219,15 @@ func _face(x: float, y: float) -> float:
 func _over_name(x: float, y: float) -> bool:
 	const CUT := 1.25 / 2.15      # to the measure of the cave gate's carving
 	var on := Vector2(x, y) * CUT
-	return on.y > 2.6 and (on - Vector2(0.0, 3.7)).length() < 4.45
+	return on.y > 2.6 and (on - Vector2(0.0, 3.7)).length() < 4.45 or _over_keeper(x, y)
+
+
+## Or hide one of the great keepers beside the arch.
+func _over_keeper(x: float, y: float) -> bool:
+	for k in great:
+		if absf(x - k.x) < k.y and y < k.z:
+			return true
+	return false
 
 
 ## One ivy vine hanging from `top`: a thin stem that wanders down the facade,
@@ -1377,7 +1386,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 						var d := Vector3(sx * (fw + 2.5 + r * 2.0), -0.2, 4.0 + r * 1.5)
 						if hewn != &"":      # down over the face beside the keepers
 							var way := []
-							var x0 := sx * (hw + 3.6 + r * 2.2 + _rng.randf_range(-0.4, 0.4))
+							var x0 := sx * (hw + (6.9 if _over_keeper(sx * 9.5, 2.0) else 3.6) + r * (1.5 if _over_keeper(sx * 9.5, 2.0) else 2.2) + _rng.randf_range(-0.4, 0.4))
 							way.append(Vector3(x0 - sx * 0.6, 18.0, _face(x0, 17.0) - 2.2))
 							for h: float in [16.0, 13.0, 9.5, 6.0, 3.0, -0.3]:
 								var x1 := x0 + sx * (16.5 - h) * 0.12 + _rng.randf_range(-0.5, 0.5)

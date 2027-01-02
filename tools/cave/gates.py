@@ -165,7 +165,7 @@ def niches(X, Y, i, ppm, s):
     return M
 
 
-def height(door, i, S=2):
+def height(door, i, S=2, niche_=True):
     """The fine relief of one gate in metres, and where dirt lies. Top row = top."""
     W, H = PX * S, PY * S; ppm = W / WIDE; x = (np.arange(W) + .5) / ppm - WIDE / 2; y = HIGH + LOW - (np.arange(H) + .5) / ppm; X, Y = np.meshgrid(x, y); sh = (H, W); s = 1000 + i * 37
     e = np.where(Y < SPRING, np.abs(X), np.hypot(X, Y - SPRING)) - HW; worked = np.clip((2.35 + .35 * noise(sh, 1.1 * ppm, s) - e) / .35, 0, 1) * (e > -1)
@@ -179,7 +179,7 @@ def height(door, i, S=2):
     g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .72); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
     sp = np.clip(noise(sh, .55 * ppm, s + 9, 5) - .55, 0, 1) * keep * worked; h -= np.minimum(sp * .10, .03)      # flakes fallen off
     h -= cracks(sh, ppm, s + 10, 5) * (.25 + .75 * keep)
-    niche = niches(X, Y, i, ppm, s); h = h * (1 - .93 * niche) - b * .9 * niche      # (the sign: on the pedestal of the one who stands there)
+    niche = niches(X, Y, i, ppm, s) if niche_ else np.zeros_like(h); h = h * (1 - .93 * niche) - b * .9 * niche      # (the sign: on the pedestal of the one who stands there)
     dirt = np.clip(.5 + .8 * noise(sh, .5 * ppm, s + 11, 4, (3.2, 1)), 0, 1) * np.clip((e + .3) / .6, 0, 1); foot = np.clip((1.3 + .5 * noise(sh, .5 * ppm, s + 12) - Y) / 1.1, 0, 1)      # runs of soot and lime down the face, mud at its foot
     own = np.random.default_rng(500 + i); dirt = np.clip(dirt * own.uniform(.7, 1.35), 0, 1)
     for sx in ([-1, 1][i % 2], -[-1, 1][i % 2])[:1 if i % 3 == 2 else 2]:      # soot over the candles (model.Things.candles)
@@ -204,7 +204,7 @@ def paint(doors, only=None):
     Image.fromarray(im, 'RGBA').save(ROOT + '/art/cave/gates.webp', quality=93, method=4, exact=True, use_sharp_yuv=True)
 
 
-def one(q):
+def one(q, niches_=True):
     if q is None:      # the passages: only the pick, 4 by 3.5 metres that tile
         S = 1; ppm = PX / 4.; r = np.random.default_rng(5); L = []
         for c in range(8):      # courses round the way, half a metre each: the miner stood and swung, then took a step
@@ -218,7 +218,7 @@ def one(q):
         pt = np.stack([Yp + bend_(11), Xp + bend_(12)], -1).reshape(-1, 2); dd, who = cKDTree(CC * [1, .8]).query(pt * [1, .8]); tilt = r.normal(size=(170, 2)) * [.085, .075]; lift_ = r.normal(size=170) * .005; off = pt - CC[who]; who = who % 170
         scoop = (1.1 * dd ** 2 + lift_[who] + (off * tilt[who]).sum(1)).reshape(PY, PX); scoop = nd.gaussian_filter(scoop, 1.4, mode='wrap')
         h = scoop + .10 * strokes((PY, PX), ppm, L, True) * np.clip(.75 + 9 * (nd.gaussian_filter(np.random.default_rng(6).random((PY, PX)), 30, mode='wrap') - .5) * 3, .15, 1); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.25 + (n - .5) * .4; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .40; return q      # (half as dark as the face's: a little dirt lies in them)
-    return encode(*height(*q))
+    return encode(*height(*q, niche_=niches_))
 
 
 def ward():
@@ -275,26 +275,55 @@ def cliff(u, v, k):
     return rock
 
 
+# How the free gates beyond the Wall differ from their twins in the cave: what frames them, how far their head is drawn up, how much larger than in the cave their keepers are.
+FRAMES = dict(glasswind_steppe=('steps', .2, 1.85), stonehorn_rise=('pillars', .9, 1.), frostpeak_ledge=('court', -.6, 1.75), verdant_gate=('raw', .5, 1.6), deepwood_hollow=('gable', 1.5, 1.9), cinder_hollow=('pillars', .3, 1.65),
+              amber_meadow=('raw', 1.3, 1.75), highcrag_pass=('gable', -.3, 1.7), old_root_grove=('steps', -.1, 1.), sunscar_mesa=('court', 1.7, 1.9), shimmer_glade=('raw', .1, 1.7), redrock_canyon=('pillars', -.7, 1.75), ashen_verge=('steps', 1.2, 1.65),
+              mirefen_shallows=('raw', -.4, 1.), sunken_fen=('court', .7, 1.8), southmarch_fields=('gable', .6, 1.6), everfall=('steps', 1.5, 1.8), saltmirror=('pillars', .1, 1.9), nightfold=('gable', 1.7, 1.9), wreckers_shore=('court', 1.0, 1.7))
+BROKEN = 1.7       # where a robbed one is broken off beyond the Wall: so large, somebody took only the upper half
+BESIDE = 3.25      # how far from the edge of the way the middle of a great keeper stands
+
+
+def framed(what, u, v, r, k, great, crown):
+    """The frame hewn round a free gate, worn: how far it stands out of the cliff, and how much of the cliff's own roughness is dressed away."""
+    rag = .10 * vn(u * 1.1 + k, v * 1.1, 81.) + .05 * vn(u * 3.1 + k, v * 3.1, 82.); gone = ss(.10, .34, vn(u * .42 + k, v * .42, 83.) + .35 * vn(u * 1.3, v * 1.3 + k, 84.)); au = np.abs(u); on = ss(1.55, 1.72, r)
+    if what == 'steps':
+        L = (1.74, 1.98) if great else (1.78, 2.22, 2.70); return on * sum(.42 * ss(c, c + .07, r + .8 * rag) * (1 - .55 * gone) for c in L), .75 * ss(3.4, 2.4, r)
+    if what == 'court':
+        w_, h_ = (HW + BESIDE + 1.75 if great else HW + 2.6), crown + 2.15; d = np.maximum(au - w_, v - h_) + rag; out = ss(-.05, .10, d)
+        return 1.15 * out * (1 - .45 * gone) + .22 * ss(-.62, -.56, d) * (1 - out) * (v > h_ - .7) * (1 - gone), .80 * (1 - out)      # a smooth wall in a sunk field, a ledge left under its lintel
+    if what == 'gable':
+        w_, top, foot = 6.9, crown + 3.1, crown - .6; line = foot + (top - foot) * (1 - au / w_); d = (v - line) * .8 + rag; rib = ss(-.42, -.34, d) * ss(.34, .24, d) * (au < w_ + .3); under = ss(.0, -.3, d) * (v > foot - .8) * ss(w_, w_ - .5, au)
+        return 1.05 * rib * (1 - .85 * gone) - .30 * under * on, .85 * np.maximum(under, rib)
+    if what == 'pillars':
+        c = HW + (BESIDE + 1.75 if great else 2.55); x = (au - c) / .58; top = crown + 1.95; shaft = np.sqrt(np.clip(1 - x * x, 0, 1)) * ss(top, top - .05, v + rag); cap = (np.abs(x) < 1.35) * ss(top - .55, top - .45, v) * ss(top + .05, top, v); base = (np.abs(x) < 1.35) * ss(.75, .65, v + rag)
+        beam = ss(top - .02, top + .05, v + rag) * ss(top + .95, top + .85, v + rag) * ss(c + .95, c + .85, au + rag); broken = np.where(u * math.sin(k * 3 + 1) > 0, ss(.5, .62, v / top + rag), 0.) * .9      # one of the two is broken off
+        return np.maximum(np.maximum(1.05 * shaft, 1.15 * np.maximum(cap, base)) * (1 - broken), 1.05 * beam * (1 - .9 * gone)), .85 * ss(c + .9, c + .5, au) * ss(top + 1.3, top + .9, v)
+    return .35 * ss(crown + .6, crown + 1.1, v + 3 * rag - .10 * au) * (1 - gone), np.zeros_like(u)      # raw: only a brow of rock that overhangs it
+
+
 def sheet(i, door, A, loose=False):
     """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into.
     Without A it stands free of the cave, in a cliff of its own that bends back at its rim; then how open to the sky each point lies comes back too, and where the keepers stand."""
     free = A is None
     o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
     own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.55, 1.0), own.uniform(-.05, .05), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
-    def world(u, v, w): t = ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / 3.4, 0, 1); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
+    frame, great = 'none', 1.
+    if free: frame, tall, great = FRAMES[door['spawn']]
+    def drawn(u, v, w): return ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / (2.9 if free else 3.4), 0, 1)
+    def world(u, v, w): t = drawn(u, v, w); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
     # across: from the left foot over the head to the right foot
     legs = np.linspace(-1., SPRING, 52)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(51, -HW), np.cos(th) * HW, np.full(51, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(51, -1.), np.cos(th), np.full(51, 1.)]; ny = np.r_[np.zeros(51), np.sin(th), np.zeros(51)]
     ci = np.unique(np.r_[np.arange(0, len(cx), step), len(cx) - 1]); cx, cy, nx, ny = cx[ci], cy[ci], nx[ci], ny[ci]
     # outward: up the passage, round the edge, over the face
     deep = -np.r_[np.linspace(DEEP, 5.6, 10), 5.3, 5.18, 5.05, 4.7, 4.35, 4.27, 4.19, 4.1, 3.8, 3.3, 2.9, 2.62, 2.50, 2.30, 2.0, 1.76, 1.64, 1.61, 1.58, 1.55, 1.52, 1.49, 1.46, 1.42, 1.30, np.linspace(1.1, .3, 5)]; face = np.r_[.30, .36, .405, .45, np.arange(.52, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
     if loose: deep = -np.array([DEEP, 9., 7., 5.4, 4., 2.9, 2.55, 1.9, 1.62, 1.44, .9, .3]); face = face[::4]; arc = arc[::3]
-    if free: face = np.r_[face, [5.6, 7.4] if loose else np.arange(4.75, 8.5, .17)]
+    if free: face = np.r_[face[face < 2.25], [2.6, 3.4, 4.6, 5.6, 7.4] if loose else np.r_[np.arange(2.3, 6.0, .105), np.arange(6.1, 8.5, .18)]]
     e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
     E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
     chip = np.clip(vn(U * 1.7 + k, V * 1.7, k + 5) * 2.6 - .35, 0, 1) * np.where(V < SPRING - .3, ss(.2, .8, V), .38)      # pieces knocked off the edge, fist to head size
     R = .20 + .26 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5 + .52 * chip + .07 * vn(U * 3.6 + k, V * 3.6, k + 2.) * np.where(V < SPRING + 9, 1, 0); whole_ = np.zeros(U.shape, bool)
     for sx in (-1, 1):
-        if (i, sx) not in BARE: whole_ |= (np.sign(U) == sx) & (V > -.2) & (V < 3.6)
+        if (i, sx) not in BARE and not free: whole_ |= (np.sign(U) == sx) & (V > -.2) & (V < 3.6)
     R = np.where(whole_, np.minimum(R, .24 + .30 * np.clip(R - .24, 0, .5) + .09 * vn(U * 2.1 + k, V * 2.1, 61.)), R); R = np.maximum(R, .10);      # (beside a niche the edge is whole: broken back so far, it took the keeper's side with it)
     E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
     # nothing here was ever true: the way leans, narrows and swells
@@ -323,16 +352,23 @@ def sheet(i, door, A, loose=False):
         H = H - lost.uniform(.16, .30) * ss(1.08, .86, d_ + .30 * fbm(u * 1.5 + k, v * 1.5, 13., 7, 3)) * ss(1.38, 1.52, r)
     H = H - sunk * ss(brim + .68, brim + .23, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
     if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = cliff(u[far], v[far], k) + .55 * ss(2.6, 4.6, r[far]) - 3.4 * ss(5.2, 8.6, r[far]) ** 1.4 + .3 if free else fronts(P0[far], o, *A); q = q if free else nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - (0. if free else .7) * ss(3.0, 3.9, r) - H) * ss(brim + .23, brim + 1.23, r), H)
+    if free:      # the frame, hewn out of the cliff
+        vw = v + drawn(u, v, np.zeros_like(u)); crown = SPRING + HW + tall; out_, dress = framed(frame, u, vw, r, k, great > 1.2 and any((i, s_) not in BARE for s_ in (-1, 1)), crown); on = K == 2; soft = nd.gaussian_filter(H, (0, 9), mode='nearest') * .35 + np.clip(H[on & (r > 2)].mean(), -.2, .6) * .65
+        H = np.where(on, H + (soft + .25 * (H - soft) - H) * dress * ss(1.7, 2.3, r) + out_, H)
     W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.9; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
     deep_ = []      # the niches, half a metre into the jamb, each with a keeper in the round
     side_ = [-1, 1][(i * 7 // 3) % 2]
     for sx in (-1, 1):
         if (i, sx) in BARE or loose: continue
+        if free:      # a great one, in an alcove of its own beside the arch
+            x_, y_ = (u + lean * np.maximum(v, 0) - sx * (HW + BESIDE)) / great, (v + drawn(u, v, np.zeros_like(u)) - .1) / great; q = np.where(y_ < NICHE + .1, np.abs(x_), np.hypot(x_, y_ - NICHE - .1)) - .05 * vn(u * .9 + k, v * .9, 51.) - .03 * np.clip(vn(u * 3.3 + k, v * 3.3, 53.), 0, 1); on = (K == 2) & (r > 1.66)
+            w0 = np.percentile(W[on & (q < .95) & (y_ > .1)], 62); pier = ss(1.02, .80, q) * on * np.clip((y_ + .5) / .4, 0, 1); n_ = ss(.72, .64, q) * np.clip((y_ + .10) / .05, 0, 1) * on; W = W + (w0 + .28 * (W - w0) + .10 * ss(.66, .76, q) - W) * pier
+            sw = np.zeros_like(u); m_ = n_ > 0; sw[m_] = keepers.ground(i, sx, side_, x_[m_], y_[m_], (i, sx) in ROBBED and BROKEN - .1) * great; W = W * (1 - n_) + (w0 - SUNK * great + sw) * n_; deep_.append((sx, w0 - SUNK * great, n_)); continue
         x_, y_ = u - sx * (HW + .98), v - .35; q = np.where(y_ < NICHE, np.abs(x_), np.hypot(x_, y_ - NICHE)); q = q - .045 * vn(u * 1.9 + k, v * 1.9, 51.) - .035 * np.clip(vn(u * 5.3 + k, v * 5.3, 53.), 0, 1); n_ = ss(.66, .565, q) * np.clip((y_ + .13) / .06, 0, 1) * (K == 2); w0 = W[(K == 2) & (np.abs(x_) < .75) & (y_ > 0) & (y_ < 2.8)].mean(); sw = np.zeros_like(u); on = n_ > 0; sw[on] = keepers.ground(i, sx, side_, x_[on], y_[on], (i, sx) in ROBBED); W = W * (1 - n_) + (w0 - SUNK + sw) * n_; deep_.append((sx, w0 - SUNK, n_))
     smooth = world(u, v, W)
     # the picture's letters, in the points as well (soft: the picture has the edges)
     if not loose:
-        h, _, _, ppm = height(door, i, 1); h = np.clip(h, -.2, .3); low = np.arange(len(h))[:, None] > (HIGH + LOW - 3.55) * ppm; h = np.where(low, nd.gaussian_filter(h, .062 * ppm), nd.gaussian_filter(h, .030 * ppm))
+        h, _, _, ppm = height(door, i, 1, not free); h = np.clip(h, -.2, .3); low = np.arange(len(h))[:, None] > (HIGH + LOW - 3.55) * ppm; h = np.where(low, nd.gaussian_filter(h, .062 * ppm), nd.gaussian_filter(h, .030 * ppm))
         d = nd.map_coordinates(h, [(HIGH + LOW - v) * ppm - .5, (u + WIDE / 2) * ppm - .5], order=1, mode='nearest'); d = d * np.prod([1 - q[2] for q in deep_], 0) if deep_ else d; W = W + d * (K == 2) * ss(2.4, 2., r)
     P = world(u, v, W); n, m = u.shape; idx = np.arange(n * m).reshape(n, m); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]
     P, sm = P.reshape(-1, 3), smooth.reshape(-1, 3); f = np.cross(sm[T[:, 1]] - sm[T[:, 0]], sm[T[:, 2]] - sm[T[:, 0]]); mid = np.flatnonzero((r[:-1, :-1].ravel() > 1) & (r[:-1, :-1].ravel() < 1.5)); 
@@ -355,7 +391,7 @@ def sheet(i, door, A, loose=False):
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
     uv2 = np.stack([paced(FW) / 4., FU / 3.5, len(SIGNS) + np.clip(gap / 2.5, 0, 1) * .4, ss(-8.9, -10.8, FW)], -1).reshape(-1, 4)
-    if free: return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)], dict(u=u, v=v, w=W, k=K, keepers=[(sx, w0) for sx, w0, _ in deep_], side=side_)
+    if free: return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)], dict(u=u + lean * np.maximum(v, 0), v=v + drawn(u, v, np.zeros_like(u)) * (K == 2), w=W, k=K, great=great, tall=tall, lean=lean, keepers=[(sx, w0) for sx, w0, _ in deep_], side=side_)
     for sx, w0, _ in deep_:
         Pf, Nf, Tf = keepers.body(i, sx, side_, .62 if (i, sx) in ROBBED else None); u_, v_ = Pf[:, 0] + sx * (HW + .98), Pf[:, 1] + .35; pf = world(u_, v_, w0 + Pf[:, 2]); nf = Nf[:, :1] * side + Nf[:, 1:2] * np.array([0, 1., 0]) + Nf[:, 2:] * o; m_ = len(P); P, N = np.vstack([P, pf]), np.vstack([N, nf / (np.linalg.norm(nf, axis=1, keepdims=True) + 1e-9)]); worked = np.r_[worked, np.ones(len(pf))]
         f = np.cross(pf[Tf[:, 1]] - pf[Tf[:, 0]], pf[Tf[:, 2]] - pf[Tf[:, 0]]); f0 = np.einsum('ij,ij->i', f, nf[Tf[:, 0]]).sum(); t0 = np.einsum('ij,ij->i', np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), N[T[:, 0]]).sum(); Tf = Tf[:, ::-1] if f0 * t0 < 0 else Tf      # (wound the way the rest is)

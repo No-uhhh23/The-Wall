@@ -1069,7 +1069,7 @@ void fragment() {
 		// What lies on it in this land. Moss where the damp sits: in cuts, on ledges, up from the foot.
 		float foot = smoothstep(0.55, 0.0, COLOR.b) * (keeper || bare ? 0.0 : 1.0);
 		float damp = (0.55 - open_) * 0.5 + smoothstep(0.1, 0.7, up) * 0.55 + foot * 0.45 + smoothstep(0.5, 0.2, cut.b) * 0.25 - band * 0.35;
-		float moss = smoothstep(0.52, 0.66, nm.b * 0.50 + nf.g * 0.30 + damp * 0.45 + (moss_much - 0.5) * 0.45) * smoothstep(0.02, 0.15, moss_much) * stone * (within ? smoothstep(-0.75, -0.1, UV.x) : 1.0);
+		float moss = smoothstep(0.52, 0.66, nm.b * 0.50 + nf.g * 0.30 + damp * 0.45 + (moss_much - 0.5) * 0.45) * smoothstep(0.02, 0.15, moss_much) * stone * (keeper ? 0.45 : 1.0) * (within ? smoothstep(-0.75, -0.1, UV.x) : 1.0);
 		c = mix(c, moss_color * mix(vec3(0.34, 0.33, 0.30), vec3(0.72, 0.66, 0.50), smoothstep(0.3, 0.7, nf.r * 0.6 + result.height * 0.4)) * (0.5 + 0.9 * result.height), moss * 0.88);
 		float blown = smoothstep(0.30, 0.72, up + (nf.g - 0.5) * 0.5 + foot * 0.25 + (cover_much - 0.5) * 0.3) * smoothstep(0.02, 0.2, cover_much) * smoothstep(0.10, 0.34, up) * (1.0 - within_far(within, UV.x)) * (bare ? smoothstep(0.70, 0.92, up) : 1.0);
 		c = mix(c, cover_color * (0.75 + 0.4 * nf.b), blown * 0.92 * (1.0 - snow));
