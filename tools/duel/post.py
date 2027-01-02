@@ -13,7 +13,7 @@ def noise(sc, seed, oct_=3):
     return o / 1.3
 grain = noise((16, 1.6, 16), 1, 4); blot = noise((2.2, 2.2, 2.2), 2, 4); small = noise((11, 11, 11), 3, 3); streak = noise((26, 1.1, 26), 4, 3)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); up = np.zeros(len(v))
-col = np.empty((len(v), 3)); pal = {SKIN: (.105, .050, .032), HORN: (.330, .265, .180), TOOTH: (.66, .58, .42), EYE: (.85, .42, .06), MOUTH: (.060, .034, .026), WOOD: (.215, .185, .150), STONE: (.110, .098, .082), 0: (.25, .2, .15)}
+col = np.empty((len(v), 3)); pal = {SKIN: (.105, .050, .032), HORN: (.200, .155, .100), TOOTH: (.52, .45, .32), EYE: (.85, .42, .06), MOUTH: (.060, .034, .026), WOOD: (.215, .185, .150), STONE: (.110, .098, .082), 0: (.25, .2, .15)}
 for k, q in pal.items(): col[K == k] = q
 wood = (K != STONE) & (K != EYE); col[wood] *= (1 + .26 * grain + .20 * blot + .22 * streak)[wood, None]; col[~wood] *= (1 + .16 * blot + .14 * small)[~wood, None]
 y = v[:, 1]; silver = sm(.1, .7, blot + .5 * streak) * (K == WOOD) * .8; col = col * (1 - silver[:, None]) + silver[:, None] * V(.34, .31, .275)                  # old oak goes grey
@@ -21,7 +21,7 @@ worn = sm(.44, .24, shut) * (K != EYE); col = col * (1 + .75 * worn[:, None]) + 
 paint = (K == SKIN) * sm(.50, .62, shut + .10 * blot) * sm(-.35, .15, blot + .3 * small) * .60; col = col * (1 - paint[:, None]) + paint[:, None] * V(.165, .030, .022)     # red lead, left where the weather cannot reach
 mouth = np.linalg.norm((v - V(.98, 3.03, 0)) / V(.50, .42, .34), axis=1); soot = sm(1.15, .45, mouth + .18 * small + .12 * blot) * (K != TOOTH) * (K != EYE); col *= (1 - .80 * soot)[:, None]; col[K == TOOTH] *= (1 - .45 * sm(1.1, .3, mouth + .2 * small))[K == TOOTH, None]
 damp = sm(.55, -.3, y + .35 * blot) * (K == WOOD) + sm(-.45, -.95, y + .25 * blot) * (K == STONE); col *= (1 - .45 * damp)[:, None]; moss = damp * sm(-.1, .35, small + .6 * blot) * sm(.42, .56, shut) + (K == STONE) * sm(.2, .5, blot) * sm(.5, .62, shut) * .8; col = col * (1 - .8 * moss[:, None]) + .8 * moss[:, None] * V(.105, .150, .045)
-deep = sm(.50, .80, shut); far = sm(.45, .85, shut2); col *= (1 - .66 * deep)[:, None] * (1 - .38 * far)[:, None]; col = np.clip(col, .004, 1)
+deep = sm(.49, .72, shut); far = sm(.45, .85, shut2); col *= (1 - .66 * deep)[:, None] * (1 - .38 * far)[:, None]; col = np.clip(col, .004, 1)
 glow = ((K == EYE) * 1.).clip(0, 1); ember = sm(.85, .2, mouth) * (K == MOUTH); glow = np.maximum(glow, .55 * ember)
 hi = scene(v, f, col); me = hi.data; a = me.color_attributes.new("g", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[glow, glow, glow, np.ones(len(v))].astype(np.float32).ravel()); a = me.color_attributes.new("w", "FLOAT_COLOR", "POINT"); w_ = wood * (1 - .8 * (K == TOOTH)) * 1.; a.data.foreach_set("color", np.c_[w_, w_, w_, np.ones(len(v))].astype(np.float32).ravel())
 lo = hi.copy(); lo.data = hi.data.copy(); bpy.context.collection.objects.link(lo); bpy.context.view_layer.objects.active = lo; hi.select_set(False); lo.select_set(True)

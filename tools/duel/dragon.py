@@ -206,7 +206,7 @@ def post(h=.009, turn=0., gape=.62):
     L = run[-1]
     def hide(R_, x_, u_, an, W):
         size = np.clip(W / .2, .25, 1.05); belly = np.exp(-((np.abs(an) - np.pi) / .62) ** 6)
-        s1 = scales(L - R_, an * W, .115, .105, .034)
+        s1 = scales(L - R_, an * W, .115, .105, .046)
         q = R_ / .088; f = q - np.floor(q); plate = .020 * (.25 + .75 * f) * np.clip((1 - f) * 9, 0, 1) ** .7 + .004 * np.cos(an * 3)
         return size * (s1 * (1 - belly) + plate * belly)
     c.tube(rows, .030, up=lambda r_: np.stack([np.interp(r_, run, U[:, j]) for j in range(3)], 1), skin=hide, kind=SKIN)

@@ -93,7 +93,7 @@ def dragon():
     # the long body: scales down to the belly, plates below
     an = (1 - np.clip(b.side, -1, 1)) * .5 * PI; W = b.wide; size = np.clip(W / .45, .22, 1.1); belly = sm(2.05, 2.25, an)
     s1 = scales(L - b.run, (an - .35) * W * .95, .215, .195, .046); q = b.run / .165; f = q - np.floor(q); plate = .036 * (.2 + .8 * f) * np.clip((1 - f) * 8, 0, 1) ** .7
-    round_ = np.sqrt(np.clip(1 - b.side ** 2, 0, 1)); hb = (.012 + .100 * np.minimum(W / .45, 1.1) * round_ + size * np.where(W > .1, s1 * (1 - belly) + plate * belly, 0) * sm(1., .88, np.abs(b.side)) - .010 * np.exp(-((an - 2.15) / .05) ** 2)) * (np.abs(b.side) < 1)
+    round_ = np.sqrt(np.clip(1 - b.side ** 2, 0, 1)); hb = (.012 + .135 * np.minimum(W / .45, 1.1) * round_ + size * np.where(W > .1, s1 * (1 - belly) + plate * belly, 0) * sm(1., .88, np.abs(b.side)) - .010 * np.exp(-((an - 2.15) / .05) ** 2)) * (np.abs(b.side) < 1)
     lay(b.full(hb), b.full(np.abs(b.side) < 1, 0) > 0, 1, b.full(.15 + .7 * (1 - b.run / L)))
     # two legs, with their claws in the stone
     for (a0, a1, a2, a3), k in ((((6.15, -1.1), (5.35, .55), (4.30, .95), (3.35, 1.30)), 1.), (((6.90, 1.9), (5.95, 2.75), (4.95, 2.65), (4.05, 2.95)), .92)):
@@ -108,8 +108,8 @@ def dragon():
     ii, jj = np.nonzero(has); t = top[ii, jj]; d0 = cl.D[ii, jj, t]; d1 = cl.D[ii, jj, np.minimum(t + 1, I.shape[2] - 1)]; dep = np.zeros(has.shape, np.float32); dep[ii, jj] = (t + d0 / (d0 - d1 + 1e-9)) * h; K = np.zeros(has.shape, np.uint8); K[ii, jj] = cl.K[ii, jj, t]
     u = (2.62 - X) / k; v = -(Z + .16) / k; ci = (u + 1.2) / h; cj = (v + .66) / h; ins = (ci > 0) & (ci < has.shape[0] - 1) & (cj > 0) & (cj < has.shape[1] - 1)
     dd = nd.map_coordinates(dep, [ci[ins], cj[ins]], order=1); hh = nd.map_coordinates(has.astype(np.float32), [ci[ins], cj[ins]], order=1); kk = K[np.round(ci[ins]).astype(int), np.round(cj[ins]).astype(int)]
-    A = np.zeros((N, N), np.float32); G = np.zeros((N, N), bool); KK = np.zeros((N, N), np.uint8); G[ins] = hh > .5; A[ins] = dd; KK[ins] = kk
-    low = cv2.GaussianBlur(A, (0, 0), M(.16)); A = .045 + .22 * low + .62 * (A - low); A = np.clip(A, .012, None); kk = np.select([KK == HORN, KK == TOOTH, KK == EYE, KK == MOUTH], [2, 4, 5, 6], 1)
+    A = np.zeros((N, N), np.float32); G = np.zeros((N, N), bool); KK = np.zeros((N, N), np.uint8); hh = nd.gaussian_filter(nd.map_coordinates(nd.gaussian_filter(has.astype(np.float32), .010 / h), [ci[ins], cj[ins]], order=1), 0); G[ins] = hh > .5; A[ins] = dd; KK[ins] = kk
+    low = cv2.GaussianBlur(A, (0, 0), M(.16)); A = .040 + .30 * low + 1.0 * (A - low); A = np.clip(A, .012, None); kk = np.select([KK == HORN, KK == TOOTH, KK == EYE, KK == MOUTH], [2, 4, 5, 6], 1)
     A = np.where(KK == MOUTH, .004 + .25 * A, A); up = G; H = np.where(up, A + .012, H); kind[up] = kk[up]; flow[up] = .12
     return H, kind, flow
 
@@ -203,7 +203,7 @@ def scars(H, glow, J, on):
         for j in range(7):
             a = j * .9 + g.uniform(-.2, .2); cc, _ = crack((x + r * .5 * np.cos(a), z + r * .5 * np.sin(a)), (x + r * g.uniform(1.6, 3.) * np.cos(a), z + r * g.uniform(1.6, 3.) * np.sin(a)), .008, 200 + j + int(r * 100), .07); w = cc.full(sm(1, .4, np.abs(cc.side))); H -= .018 * w; cuts = np.maximum(cuts, w)
     for (x, z, r, d) in [(3.1, 3.3, 1.5, .5), (-4.6, -3.3, 1.3, 2.2), (-1.9, 2.2, .9, -.4), (5.9, -1.9, 1.0, 1.5)]:      # dragon fire, or something like it
-        u = (X - x) * np.cos(d) + (Z - z) * np.sin(d); v = -(X - x) * np.sin(d) + (Z - z) * np.cos(d); q = np.hypot(u / (r * 1.5), v / r) + .30 * field((N, N), M(.6), int(x * 7) + 300, 4); burn = np.maximum(burn, sm(1.0, .25, q))
+        u = (X - x) * np.cos(d) + (Z - z) * np.sin(d); v = -(X - x) * np.sin(d) + (Z - z) * np.cos(d); q = np.hypot(u / (r * 1.5), v / r) + .30 * field((N, N), M(.6), int(x * 7) + 300, 4); ray_ = .5 + .5 * np.sin(np.arctan2(v, u) * 23 + 3 * field((N, N), M(.5), int(x * 9) + 320, 2)); burn = np.maximum(burn, sm(1.05, .15, q + .16 * ray_ * np.clip(np.hypot(u / (r * 1.5), v / r), 0, 1)) * (.62 + .30 * field((N, N), M(.10), int(x * 5) + 340, 3)))
     for k in range(16): a = g.uniform(-PI, PI); r = g.uniform(1., 7.5); q = np.hypot(X - r * np.cos(a), Z - r * np.sin(a)) / g.uniform(.10, .45) + .5 * field((N, N), M(.18), 400 + k, 3); stain = np.maximum(stain, sm(1, .7, q) * g.uniform(.4, 1))
     return burn, stain, cuts
 
@@ -214,17 +214,18 @@ def finish(H, glow, flow, kind, K, I, Jw, on, burn, stain, cuts, wrap=False, pxx
     pit = np.clip(field(shape, .028 * q, 505, 2, wrap) - .52, 0, 1); flake = sm(.22, .30, n1 + .35 * n2); H = H - .010 * pit - .0035 * flake + .0011 * n3 + .0016 * n2
     blur = lambda A, s: cv2.GaussianBlur(A.astype(np.float32), (0, 0), s * q)
     H = H.astype(np.float32); cav = blur(H, .030) - H; cav2 = blur(H, .11) - H; open_ = np.clip(1 - sm(.0, .024, cav) * .60 - sm(.005, .055, cav2) * .45, .16, 1); edge = sm(.002, .010, -cav)
-    c = np.empty((*shape, 3), np.float32); BED, PALE, DARK, BRONZE = V(.335, .315, .290), V(.560, .505, .415), V(.120, .125, .145), V(.36, .245, .115)
+    c = np.empty((*shape, 3), np.float32); BED, PALE, DARK, BRONZE = V(.335, .315, .290), V(.500, .445, .355), V(.120, .125, .145), V(.36, .245, .115)
     for k, col in enumerate((BED, PALE, DARK, BRONZE)): c[kind == k] = col
     c *= (1 + .16 * big + .13 * n1 + .10 * n2 + .07 * n3)[..., None]; c *= (1 + .26 * (I - .5) * (kind != 3))[..., None]; c *= (1 + .05 * np.sin(I * 40))[..., None] * 1 ** 0
     warm = sm(.0, .5, field(shape, .9 * q, 506, 4, wrap)); c *= 1 + warm[..., None] * V(.07, .01, -.07)
-    c[K == 2] = c[K == 2] * 1.18; c[K == 4] = np.maximum(c[K == 4] * 1.3, .5); c[(K == 3) & (kind == 2)] *= V(1.25, .95, .9); c[(K == 3) & (kind == 1)] *= V(.92, .86, .80); c[K == 5] = V(.55, .30, .08); c[K == 6] *= V(.55, .42, .40)
+    c[K == 2] = c[K == 2] * 1.18; c[K == 4] = np.clip(c[K == 4] * 1.2, .34, .46); c[(K == 3) & (kind == 2)] *= V(1.25, .95, .9); c[(K == 3) & (kind == 1)] *= V(.74, .60, .48); c[K == 5] = V(.55, .30, .08); c[K == 6] *= V(.55, .42, .40)
     grn = (kind == 3) * sm(.35, .8, sm(.0, .02, cav) + .5 * n1); c = c * (1 - grn[..., None] * .8) + grn[..., None] * .8 * V(.22, .36, .30)
     c += (edge * (.07 + .10 * (kind == 2)) * (kind != 3))[..., None] * V(1., .97, .9)                                 # worn bright where boots and blades go
     dirt = np.clip(sm(.002, .020, cav) * .8 + .9 * Jw, 0, 1) * sm(-.7, .1, n1 + .5 * big + .4); c = c * (1 - .72 * dirt[..., None]) + .72 * dirt[..., None] * V(.150, .115, .080)
     moss = sm(.10, .45, big + .6 * n1 - .15) * np.clip(Jw * 1.1 + sm(.004, .018, cav), 0, 1) * (.35 + .65 * sm(-.2, .3, n2)); c = c * (1 - .85 * moss[..., None]) + .85 * moss[..., None] * (V(.150, .205, .070) * (1 + .5 * n3[..., None])); H = H + .006 * moss
-    c *= (1 - .78 * np.clip(burn * (1 + .25 * n2), 0, 1))[..., None]; c = c * (1 - .55 * stain[..., None]) + .55 * stain[..., None] * c * V(.62, .36, .30); fresh = cuts * (1 - sm(.3, .7, cuts)) ; c += (.10 * np.clip(cuts, 0, .5))[..., None]; c *= (1 - .6 * sm(.7, 1., cuts))[..., None]
+    b_ = np.clip(burn * (1 + .25 * n2), 0, 1); c *= (1 - .56 * b_)[..., None]; ash = np.clip(4 * b_ * (1 - b_), 0, 1) * sm(.1, .6, n2 + n3) * .35; c = c * (1 - ash[..., None]) + ash[..., None] * V(.40, .39, .37); c = c * (1 - .55 * stain[..., None]) + .55 * stain[..., None] * c * V(.62, .36, .30); fresh = cuts * (1 - sm(.3, .7, cuts)) ; c += (.10 * np.clip(cuts, 0, .5))[..., None]; c *= (1 - .6 * sm(.7, 1., cuts))[..., None]
     lich = sm(.52, .60, field(shape, .13 * q, 507, 5, wrap) + .30 * big) * (kind != 3) * np.where(kind == 2, .25, .8) * (1 - burn) * sm(.0, -.3, glow * 0 - .1); c = c * (1 - .5 * lich[..., None]) + .5 * lich[..., None] * V(.56, .57, .44)
+    deep = ((kind == 1) | (kind == 2)) * (K > 0); hollow = deep * np.clip(sm(.0, .012, cav) * .55 + sm(.0, .05, cav2) * .5, 0, .85); c = c * (1 - hollow[..., None]) + hollow[..., None] * c * V(.42, .34, .26); c *= (1 + .16 * deep * sm(.0, -.05, cav2))[..., None]      # grime sits low, hands and boots polish what stands proud
     c *= open_[..., None]; gx = nd.sobel(H, 1, mode='wrap' if wrap else 'nearest') / 8 * q; gz = nd.sobel(H, 0) / 8 * q; return H, gx, gz, np.clip(c, 0, 1), np.clip(glow * (1 - .9 * moss), 0, 1.6) / 1.6
 
 
@@ -233,24 +234,30 @@ def shade(c, gx, gz, glow, power=0.):
 
 
 # ------------------------------------------------------------------ the ring and its steps: a quarter, four times round
-R0, R1, PU, PV = S, 13.45, int(N * 1.0), int(N * 1.0 * 4.85 / 17.3)
 STEPS = ((11.0, .2), (11.65, .2), (12.3, .2))
 
 
-def tread(r): return sum(h * sm(a - .005, a + .045, r) for a, h in STEPS)
+def line(P, soft=.022):
+    """Evenly along a profile, its corners a little round: how far along, places, normals, where its corners are."""
+    P = np.array(P, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; s = np.linspace(0, L[-1], int(L[-1] / .004)); Q = np.stack([np.interp(s, L, P[:, k]) for k in (0, 1)], 1); Q = nd.gaussian_filter1d(Q, soft / .004, axis=0, mode="nearest"); T = np.gradient(Q, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+    return s, Q, np.stack([-T[:, 1], T[:, 0]], 1), L
+
+
+R0, R1 = S, 13.45; SR, QR, NR, LR = line([(S, 0), (11, 0), (11, .2), (11.65, .2), (11.65, .4), (12.3, .4), (12.3, .6), (R1, .6), (R1 + .06, .25)]); PU, PV = N, int(N * LR[-1] / 17.3)
 
 
 def ring():
     global px
-    r = R0 + (np.arange(PV) + .5) / PV * (R1 - R0); th = (np.arange(PU) + .5) / PU * PI / 2; RR, TT = np.meshgrid(r, th, indexing="ij"); p = 17.3 / PU; f = lambda m, seed, o=1: field((PV, PU), m / p, seed, o, True); g = np.random.default_rng(31)
+    v = (np.arange(PV) + .5) / PV * LR[-1]; r = np.interp(v, LR, [S, 11, 11, 11.65, 11.65, 12.3, 12.3, R1, R1]); th = (np.arange(PU) + .5) / PU * PI / 2; RR, TT = np.meshgrid(r, th, indexing="ij"); SS = np.repeat(v[:, None], PU, 1).astype(np.float32); p = 17.3 / PU; f = lambda m, seed, o=1: field((PV, PU), m / p, seed, o, True); g = np.random.default_rng(31)
     J = np.full((PV, PU), 9., np.float32); I = np.zeros((PV, PU), np.float32); T = np.zeros((PV, PU), np.float32); wob = f(.5, 800, 3) * .015
-    edges = [8.60, 9.56, 10.28, 11.0, 11.65, 12.3, 13.06, 13.45]; per = [10, 17, 15, 13, 15, 12, 14]
+    edges = [0, .96, 1.68, LR[1], LR[3], LR[5], LR[7] - .42, LR[8]]; per = [10, 17, 15, 13, 15, 12, 14]
     for c in range(len(per)):
-        on = (RR >= edges[c]) & (RR < edges[c + 1]); n = per[c]; a = np.sort((np.arange(n) + g.uniform(-.27, .27, n) + .5 * (c % 2)) / n % 1) * PI / 2; t = TT[on]; k = np.searchsorted(a, t) % n; dl = lambda q: np.abs((t - q + PI / 4) % (PI / 2) - PI / 4) * RR[on]
-        J[on] = np.minimum(np.minimum(dl(a[k]), dl(a[k - 1])), np.minimum(RR[on] - edges[c], edges[c + 1] - RR[on])) + wob[on]; I[on] = g.uniform(0, 1, n)[k]; T[on] = g.normal(0, .008, n)[k] + g.normal(0, .010, n)[k] * ((RR[on] - edges[c]) / (edges[c + 1] - edges[c]) - .5)
+        on = (SS >= edges[c]) & (SS < edges[c + 1]); n = per[c]; a = np.sort((np.arange(n) + g.uniform(-.27, .27, n) + .5 * (c % 2)) / n % 1) * PI / 2; t = TT[on]; k = np.searchsorted(a, t) % n; dl = lambda q: np.abs((t - q + PI / 4) % (PI / 2) - PI / 4) * RR[on]
+        J[on] = np.minimum(np.minimum(dl(a[k]), dl(a[k - 1])), np.minimum(SS[on] - edges[c], edges[c + 1] - SS[on])) + wob[on]; I[on] = g.uniform(0, 1, n)[k]; T[on] = g.normal(0, .008, n)[k] + g.normal(0, .010, n)[k] * ((SS[on] - edges[c]) / (edges[c + 1] - edges[c]) - .5)
     Jw = 1 - sm(.004, .032, J); H = T + .005 * f(.9, 801, 4) + .0025 * f(.10, 802, 3) - .006; glow = np.zeros((PV, PU), np.float32); kind = np.zeros((PV, PU), int); K = np.zeros((PV, PU), np.uint8); on = np.zeros((PV, PU), bool)
     H *= sm(8.6, 8.66, RR); H -= .018 * sm(8.68, 8.6, RR)
-    nose = sum(np.exp(-((RR - a - .06) / .07) ** 2) for a, _ in STEPS); H -= nose * .018 * sm(-.1, .5, f(.55, 803, 3)) ; H -= sum(sm(a + .0, a + .05, RR) * sm(a + .16, a + .05, RR) for a, _ in STEPS) * .05 * sm(.28, .5, f(.30, 804, 3))      # the steps' edges trodden and chipped
+    for c in (2, 4, 6, 7):                                                     # the edges rubbed round by feet, and broken
+        e = SS - LR[c]; H -= .012 * np.exp(-((e - .05) / .10) ** 2) + .030 * np.exp(-((e - .01) / .055) ** 2) * sm(.10, .55, f(.33, 803 + c, 3)) + .016 * np.exp(-((e + .05) / .06) ** 2) * sm(.25, .5, f(.12, 833 + c, 2))
     # the band of words: what both swear
     for q in (8.74, 9.44): e = np.exp(-((RR - q) / .016) ** 2); H -= .020 * e; glow = np.maximum(glow, e * .9)
     sunk = sm(8.78, 8.81, RR) * sm(9.40, 9.37, RR); H -= .014 * sunk; kind[(sunk > .5)] = 2
@@ -269,6 +276,8 @@ def ring():
         o = np.array([g.uniform(.4, 16.9), g.uniform(8.7, 12.6)]); d = g.uniform(0, PI); l = g.uniform(.2, .8); v = np.array([np.cos(d), np.sin(d)]); x = TT * RR * 1. - o[0] * RR / 11.; y = RR - o[1]; t = np.clip(x * v[0] + y * v[1], -l / 2, l / 2); dd = np.hypot(x - t * v[0], y - t * v[1]); w = g.uniform(.005, .010) * (1 - (2 * t / l) ** 2) + 1e-4; q = np.clip(1 - dd / w, 0, 1); H -= .010 * q; cuts = np.maximum(cuts, q * .55)
     H -= .024 * Jw * (1 - .5 * sunk); glow *= 1 - .8 * Jw
     H, gx, gz, c, glow = finish(H, glow, H * 0, kind, K, I, Jw, on, burn, stain, cuts, True, p); gx[:, [0, -1]] = gx[:, [1, -2]]
+    for k in (1, 3, 5): c *= (1 - .60 * np.exp(-np.abs(SS - LR[k]) / .09))[..., None]       # dusk where a front meets the tread below
+    c *= (1 - .5 * sm(LR[7], LR[8], SS))[..., None]
     return H, gx, gz, c, glow
 
 
@@ -295,6 +304,7 @@ if __name__ == "__main__":
         print(name, q.size // 3, "triangles")
     HB = cv2.GaussianBlur(H, (0, 0), .018 / px); rad = np.r_[np.linspace(0, 8.34, 112), 8.40, 8.48, 8.56, 8.6]; an = np.linspace(0, 2 * PI, 321); RR, AA = np.meshgrid(rad, an, indexing="ij"); x, z = (RR * np.cos(AA)).ravel(), (RR * np.sin(AA)).ravel()
     y = nd.map_coordinates(HB, [(z + S) / px - .5, (x + S) / px - .5], order=1, mode="nearest"); y = np.where(RR.ravel() > 8.59, -.018, y); mesh("seal", np.stack([x, y, z], 1), np.tile([0., 1, 0], (len(x), 1)), np.stack([(x + S) / (2 * S), (z + S) / (2 * S)], 1), len(rad), 321, True)
-    hb = cv2.GaussianBlur(h, (0, 0), 3.); rad = np.r_[8.6, 8.66, 8.78, 9.05, 9.38, 9.5, 9.9, 10.3, 10.65, np.concatenate([[a - .10, a - .008, a + .004, a + .022, a + .045, a + .10, a + .33] for a, _ in STEPS]), 13.0, 13.45]; an = np.linspace(0, 2 * PI, 321); RR, AA = np.meshgrid(rad, an, indexing="ij"); u = AA.ravel() / (PI / 2); r = RR.ravel(); m = PU
-    d = nd.map_coordinates(np.pad(hb, ((0, 0), (2, 2)), mode="wrap"), [(r - R0) / (R1 - R0) * PV - .5, (u % 1) * m - .5 + 2], order=1, mode="nearest"); d = np.where(r < 8.61, -.018, d); e = 1e-3; sl = (tread(r + .02) - tread(r - .02)) / .04; nr = np.hypot(sl, 1); N_ = np.stack([-sl / nr * np.cos(AA.ravel()), 1 / nr, -sl / nr * np.sin(AA.ravel())], 1)
-    mesh("ring", np.stack([r * np.cos(AA.ravel()), d + tread(r), r * np.sin(AA.ravel())], 1), N_, np.stack([u, (r - R0) / (R1 - R0)], 1), len(rad), 321, True)
+    hb = cv2.GaussianBlur(h, (0, 0), 3.); rows = np.unique(np.round(np.r_[0, .06, .18, .45, .78, .90, 1.3, 1.7, 2.05, np.concatenate([[LR[k] - .03, LR[k] + .03, LR[k + 1] - .06, LR[k + 1] - .02, LR[k + 1] + .015, LR[k + 1] + .05, LR[k + 1] + .12, LR[k + 1] + .33] for k in (1, 3, 5)]), LR[7] - .4, LR[7] - .06, LR[7] - .01, LR[7] + .04, LR[8]], 4))
+    i = np.clip(np.round(rows / SR[-1] * (len(SR) - 1)).astype(int), 0, len(SR) - 1); an = np.linspace(0, 2 * PI, 321); I_, AA = np.meshgrid(np.arange(len(rows)), an, indexing="ij"); I_, AA = I_.ravel(), AA.ravel(); u = AA / (PI / 2); v = rows[I_] / LR[-1]
+    d = nd.map_coordinates(np.pad(hb, ((0, 0), (2, 2)), mode="wrap"), [v * PV - .5, (u % 1) * PU - .5 + 2], order=1, mode="nearest"); d = np.where(I_ == 0, -.018, d); q = QR[i][I_] + NR[i][I_] * d[:, None]; n_ = NR[i][I_]; W = lambda r, y: np.stack([r * np.cos(AA), y, r * np.sin(AA)], 1)
+    mesh("ring", W(q[:, 0], q[:, 1]), W(n_[:, 0], n_[:, 1]), np.stack([u, v], 1), len(rows), 321, True)

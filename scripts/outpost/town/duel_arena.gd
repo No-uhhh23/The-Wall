@@ -61,6 +61,7 @@ func _ready() -> void:
 	_here = weakref(self)
 	_seal = _stone("seal", false)
 	_ring = _stone("ring", true)
+	_ring.set_shader_parameter("size", Vector2(17.3, 5.81))
 	_put(load("res://models/duel/seal.res"), _seal, Transform3D(), 170.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(load("res://models/duel/ring.res"), _ring, Transform3D(), 210.0)
 	_stand = _stone("stand", true)
@@ -76,7 +77,7 @@ func _ready() -> void:
 	var gas := ShaderMaterial.new()
 	gas.shader = load("res://art/shaders/duel_fire.gdshader")
 	gas.set_shader_parameter("energy", 1.35)
-	var card := _card(0.40, 0.74)
+	var billows := [_billows(13), _billows(44)]
 	for k in 8:
 		var a := deg_to_rad(22.5 + 45.0 * k)
 		var b := Basis(Vector3.UP, PI - a + 0.10 * sin(k * 2.4))      # looking in over the ring, no two quite alike
@@ -87,13 +88,13 @@ func _ready() -> void:
 		_posts.append(p)
 		for kind in 2:
 			var f := MeshInstance3D.new()
-			f.mesh = card
+			f.mesh = billows[kind]
 			f.material_override = gas
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			f.visibility_range_end = 150.0
 			f.custom_aabb = AABB(Vector3(-1, -1.5, -1.5), Vector3(7, 4, 3))
 			var mouth := at * JAWS
-			f.transform = Transform3D(b * Basis(Vector3.BACK, -0.16 if kind else 0.0), mouth + b.x * (0.18 if kind else 0.0))
+			f.transform = Transform3D(b * Basis(Vector3.BACK, -0.26 if kind else 0.0), mouth + b.x * (0.12 if kind else 0.04))
 			add_child(f)
 			if kind == 1:
 				f.visible = false
@@ -102,8 +103,8 @@ func _ready() -> void:
 				_fires.append(f)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.55, 0.24)
-		l.light_energy = 1.1
-		l.omni_range = 9.0
+		l.light_energy = 1.7
+		l.omni_range = 10.5
 		l.shadow_enabled = false
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 70.0
@@ -153,12 +154,25 @@ func _put(mesh: Mesh, mat: Material, at: Transform3D, see: float) -> MeshInstanc
 	return mi
 
 
-static func _card(w: float, tall: float) -> ArrayMesh:
+## Cards for so many billows of fire (duel_fire.gdshader puts them where they belong).
+static func _billows(many: int) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var corner := PackedVector2Array()
+	var own := PackedVector2Array()
+	var turns := PackedInt32Array()
+	for i in many:
+		for q: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+			v.append(Vector3.ZERO)
+			corner.append(q)
+			own.append(Vector2(float(i) / many, fposmod(i * 0.618, 1.0)))
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			turns.append(i * 4 + k)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
-	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-w * 0.5, 0), Vector2(-w * 0.5, tall), Vector2(w * 0.5, tall), Vector2(w * 0.5, 0)])
-	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_TEX_UV] = corner
+	a[Mesh.ARRAY_TEX_UV2] = own
+	a[Mesh.ARRAY_INDEX] = turns
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
@@ -300,8 +314,8 @@ func set_state(t: float, left := 1.0) -> void:
 		_breaths[k].set_instance_shader_parameter("breath", 0.3 + 0.7 * breath)
 		_breaths[k].set_instance_shader_parameter("thick", smoothstep(0.0, 0.5, breath))
 		_breaths[k].set_instance_shader_parameter("reach", 5.2)
-		_lights[k].light_energy = 1.1 + on * (0.9 + 1.2 * _flare + 0.25 * sin(t * 9.0 + k * 2.1)) + 2.2 * breath
-		_lights[k].omni_range = 9.0 + 2.5 * on
+		_lights[k].light_energy = 1.7 + on * (0.7 + 1.0 * _flare + 0.25 * sin(t * 9.0 + k * 2.1)) + 1.3 * breath
+		_lights[k].omni_range = 10.5 + 2.0 * on
 
 
 func _quiet() -> void:

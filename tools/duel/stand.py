@@ -15,12 +15,6 @@ SEAT = [(14.80, -.15), (14.80, .45), (16.25, .45), (16.25, .90), (17.70, .90), (
 a = np.linspace(0, PI, 15); KERB = [(12.74, -.10)] + [(13 - .26 * np.sign(np.cos(t)) * abs(np.cos(t)) ** .75, .10 + .36 * np.sin(t) ** .8) for t in a] + [(13.26, -.10)]
 
 
-def line(P, soft=.022):
-    """Evenly along a profile, its corners a little round: places, normals, how far along, where its corners are."""
-    P = np.array(P, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; s = np.linspace(0, L[-1], int(L[-1] / .004)); Q = np.stack([np.interp(s, L, P[:, k]) for k in (0, 1)], 1); Q = nd.gaussian_filter1d(Q, soft / .004, axis=0, mode="nearest"); T = np.gradient(Q, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
-    return s, Q, np.stack([-T[:, 1], T[:, 0]], 1), L
-
-
 sS, QS, NS, LS = line(SEAT); sK, QK, NK, LK = line(KERB, .012)
 
 
@@ -90,8 +84,8 @@ rows = np.unique(np.round(np.concatenate([[0, .15]] + [[LS[k] - .035, LS[k] - .0
 gr = np.random.default_rng(5); brk = np.zeros(4000); tt = np.linspace(-SPAN / 2, SPAN / 2, 4000)
 for a, w in ((-.62, .085), (.35, .05), (.83, .10)): brk = np.maximum(brk, sm(w, w * .55, np.abs(tt - a + .02 * np.sin(tt * 90))) * 1.)
 sag = nd.gaussian_filter1d(gr.normal(0, 1, 4000), 130); sag = sag / np.abs(sag).max() * .035
-def bend(q, t):
-    b = np.interp(t, tt, brk); r, h = q[..., 0], q[..., 1]; rough = .04 * np.sin(t * 131) + .03 * np.sin(t * 57 + 1); h2 = np.where(h > 1.36, 1.36 + (h - 1.36) * (1 - b * (.72 + rough * 3)), h); return np.stack([r + np.interp(t, tt, sag) * .8, h2 + np.interp(t, tt, np.roll(sag, 900)) * sm(0, .5, h)], -1)
+def bend(q, t):      # one end has come down
+    b = np.interp(t, tt, brk); r, h = q[..., 0], q[..., 1]; fall = sm(.74, 1.06, t); rough = .04 * np.sin(t * 131) + .03 * np.sin(t * 57 + 1); h2 = np.where(h > 1.36, 1.36 + (h - 1.36) * (1 - b * (.72 + rough * 3)), h); h2 = np.where(h2 > .45, .45 + (h2 - .45) * (1 - fall * (.66 + .10 * np.sin(t * 43) + .08 * np.sin(t * 97 + r * 5))), h2); return np.stack([r + np.interp(t, tt, sag) * .8, h2 + np.interp(t, tt, np.roll(sag, 900)) * sm(0, .5, h)], -1)
 P, Nn, U, q, Q2 = skin(QS, NS, sS, seat[0], rows, t, R_SEAT, 0, VS, bend)
 for end, j, sgn in ((0, 0, -1), (1, len(t) - 1, 1)):                                       # the ends: masonry, like the back
     r, h = Q2[:, j, 0], Q2[:, j, 1]; a = t[j]; k = len(P); m = len(r); w = lambda r, h: np.stack([r * np.cos(a), h, r * np.sin(a)], 1); back = lambda h: (VS - 4 - np.clip(h + .3, 0, 2) / 2 * (VS * 2.0 / LS[-1])) / TALL

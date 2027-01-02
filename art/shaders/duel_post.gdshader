@@ -34,7 +34,7 @@ void fragment() {
 	float d2 = dot(to, to);
 	float warm = max(dot(normalize(n), normalize(to)) * 0.8 + 0.2, 0.0) / (0.25 + 5.0 * d2) * flick;
 	float burn = fire * 0.9 + 0.05 + 0.35 * night_amount;
-	EMISSION = vec3(1.0, 0.42, 0.10) * (c.a * (0.25 + 2.6 * fire + 0.9 * night_amount) * flick + col * warm * burn * 1.1);
+	EMISSION = vec3(1.0, 0.42, 0.10) * (c.a * (0.25 + 2.6 * fire + 0.9 * night_amount) * flick + col * warm * burn * 0.75);
 	col *= mix(1.0, 0.62, rain_wet.x);
 	v_gloss = mix(0.22 * smoothstep(0.06, 0.35, c.r), 0.8, rain_wet.x);
 	ALBEDO = col;

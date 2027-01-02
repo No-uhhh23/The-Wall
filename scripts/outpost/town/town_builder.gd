@@ -1654,13 +1654,16 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 			var top: float = [COURSE, COURSE * 2.0, COURSE * 3.0, 1.68][k]
 			var n := 16
 			for j in n:
-				var m := PI * (half + 0.5) + SPAN * ((j + 0.5) / n - 0.5)
+				var along := SPAN * ((j + 0.5) / n - 0.5)
+				var m := PI * (half + 0.5) + along
+				if k:      # one end has come down
+					top = lerpf([COURSE, COURSE * 2.0, COURSE * 3.0, 1.68][k], COURSE, 0.66 * smoothstep(0.74, 1.06, along))
 				var turned := Basis(Vector3.UP, -m)
 				var at := dr + Vector3(cos(m), 0, sin(m)) * rad
 				var cs := BoxShape3D.new()
 				cs.size = Vector3(wide, top + 0.3, SPAN / n * (rad + wide * 0.5) + 0.01)
 				tm.add_shape(cs, Transform3D(turned, at + Vector3(0, top * 0.5 - 0.15, 0)))
-				if k == 3 or j == 0 or j == n - 1:
+				if k == 3 or j == 0 or j > n - 4:
 					continue
 				# here and there half a log, flat side up, or a cushion of sacking; else only the stone, worn hollow
 				var pick := r.randf()
@@ -1670,8 +1673,14 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 					var x := r.randf_range(-0.22, -0.05)
 					Joinery.beam(tm, Vector3(x, top + 0.045, -l), Vector3(x + r.randf_range(-0.05, 0.05), top + 0.045, l), r.randf_range(0.38, 0.5), 0.12, "timber_old", r.randi() % 40, {"arris": 0.05, "rough": 0.02})
 				elif pick < 0.36:
-					Joinery.cushion(tm, Vector3(-0.15, top + 0.06, r.randf_range(-0.3, 0.3)), Vector3(0.5, 0.16, 0.52), "sackcloth", r.randi() % 50, 0.4, 10, 6)
+					Joinery.cushion(tm, Vector3(-0.15, top + 0.06, r.randf_range(-0.3, 0.3)), Vector3(0.5, 0.16, 0.52), "cloth_rust" if j % 2 else "leather_dark", r.randi() % 50, 0.4, 10, 6)
 				tm.pop()
+		for j in 11:      # and lies there
+			var m := PI * (half + 0.5) + r.randf_range(1.08, 1.24)
+			var size := Vector3(r.randf_range(0.3, 0.75), r.randf_range(0.22, 0.4), r.randf_range(0.3, 0.6)) * (1.0 if j < 6 else 0.55)
+			tm.push(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.BACK, r.randfn(0.0, 0.3)), dr + Vector3(cos(m), 0, sin(m)) * r.randf_range(16.4, 19.6) + Vector3(0, size.y * 0.28, 0)))
+			Stones.block(tm, Vector3.ZERO, size, "ancient_cut", Vector3(r.randfn(0, 6.0), 0, r.randfn(0, 6.0)), 4, 0.10)
+			tm.pop()
 
 
 func _build_districts() -> void:
