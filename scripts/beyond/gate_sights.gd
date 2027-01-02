@@ -877,17 +877,28 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		await Pace.rest("gate sight")
 		if not is_inside_tree():
 			return
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(_solid)
-	_solid.clear()
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	var body := StaticBody3D.new()
-	body.name = "Solid"
-	body.set_meta("surface", "stone")
-	body.add_child(cs)
-	add_child(body)
+	# Stood up in pieces, one a frame: Jolt builds a shape as its body comes into the world,
+	# and the arrival's giants in one piece (over a million triangles) held the loading
+	# screen still for 1.2 s on the PC, 1.7 s in the cloud, on every trip beyond.
+	var all := _solid
+	_solid = PackedVector3Array()
+	for from in range(0, all.size(), SOLID_PIECE * 3):
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(all.slice(from, mini(from + SOLID_PIECE * 3, all.size())))
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		var body := StaticBody3D.new()
+		body.name = "Solid"
+		body.set_meta("surface", "stone")
+		body.add_child(cs)
+		add_child(body, true)
+		await Pace.rest("gate sight: solid")
+		if not is_inside_tree():
+			return
+
+
+const SOLID_PIECE := 30000   # triangles in one body: about 35 ms for Jolt on the PC, 45 in the cloud
 
 
 ## A soft round light that always faces you.
