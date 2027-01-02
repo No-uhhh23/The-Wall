@@ -103,7 +103,83 @@ func _ready() -> void:
 		_pick_target()
 
 
+# ------------------------------------------------------------------ with two players in town (Townsfolk)
+
+const LAG := 1.2             # m behind is near enough
+const LOST := 14.0           # further than this they are simply put there, when nobody looks
+
+var _led_until := 0          # msec
+var _led := [Vector3.INF, 0.0, -1]
+
+
+## Nobody is at their throat and nobody has asked them to wait: they stroll.
+func is_free() -> bool:
+	return not post.is_finite() and is_physics_processing() and not Combat.is_dead(body) and Combat.duel_of(body).is_empty() and not RingDuel.holds(body)
+
+
+## The errand they stand at now, or -1.
+func errand_now() -> int:
+	return _errand if _errand >= 0 and _wait > 0.0 else -1
+
+
+## In the host's game they are there, at that. They go there instead of where they had a mind to.
+func follow(at: Vector3, yaw: float, errand: int) -> void:
+	_led_until = Time.get_ticks_msec() + 2000
+	_led = [at, yaw, errand if errand >= 0 and errand < Yard.ERRANDS.size() else -1]
+
+
+func _go_along(delta: float) -> void:
+	var at: Vector3 = _led[0]
+	var errand: int = _led[2]
+	if errand != _errand:
+		if _errand >= 0 and _taken.get(_errand) == self:
+			_taken.erase(_errand)
+		_errand = errand
+		_put_to_work(burden)
+		if errand >= 0:
+			_taken[errand] = self
+	var to := (at - body.global_position) * Vector3(1, 0, 1)
+	var far := to.length()
+	body.wants_sprint = far > 5.0
+	if far > LOST or absf(at.y - body.global_position.y) > 4.0 or _stuck > 2.5:
+		var eye := get_viewport().get_camera_3d()
+		if eye == null or not _seen_by(eye, body.global_position) and not _seen_by(eye, at):
+			body.global_position = at + Vector3.UP * 0.05
+			body.velocity = Vector3.ZERO
+			body.rotation.y = _led[1]
+			body.reset_physics_interpolation()
+			if body.look:
+				body.look.placed()
+			_stuck = 0.0
+			return
+	_homeward = far > (0.35 if _homeward else LAG)
+	if _homeward:
+		_wait = 0.0
+		body.nav_goal = at
+		body.move_intent = TalkView.round_us(body.global_position, to / far)
+		_stuck = _stuck + delta if body.is_on_wall() and body.get_real_velocity().length() < 0.4 else maxf(_stuck - delta, 0.0)
+		if _stuck > 0.35 and body.is_on_floor():
+			body.step_up(body.move_intent)
+		return
+	_stuck = 0.0
+	body.move_intent = Vector3.ZERO
+	_turn(_led[1], 1.0 - exp(-4.0 * delta))
+	_wait = 1.0
+	if errand >= 0:
+		_put_to_work(_kind_now())
+
+
+static func _seen_by(eye: Camera3D, p: Vector3) -> bool:
+	return eye.global_position.distance_to(p) < 90.0 and eye.is_position_in_frustum(p + Vector3.UP)
+
+
 func _physics_process(delta: float) -> void:
+	if _led_until > 0:
+		if Time.get_ticks_msec() < _led_until and not post.is_finite():
+			_go_along(delta)
+			return
+		_led_until = 0
+		_wait = 0.5      # and then wherever they like
 	if post.is_finite():
 		_keep_post(delta)
 		return

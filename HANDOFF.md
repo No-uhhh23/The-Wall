@@ -187,10 +187,10 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, step 2, fighting together, and of step 3, sharing the town,
-trading, Lily's shelf and duels are built.** Still each player's own: townspeople, chests, quests.
+Two people on the same Wi-Fi, one the host, one the guest. **All three steps are built: being together, fighting together, sharing the town** (trading, Lily's
+shelf, duels, quest steps, the strollers).
 - **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
-  the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
+  the other or by a lost line. Creatures are shared. Rival adventurers, companions, chests, shops and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
   24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
   versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
@@ -213,7 +213,6 @@ trading, Lily's shelf and duels are built.** Still each player's own: townspeopl
 - Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).
 - `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
   it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
-- Quest and story monsters are seen and hit by both but count only for their owner.
 - **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. Once both
   agree the guest's pile is put aside in its save, the host settles and saves, then the guest does. A line that breaks or a game shut at any moment neither loses nor
   doubles anything: it is settled when the same two characters meet again (`met`). Quest things and favourites can't be given. What comes is checked by `pile_of`.
@@ -222,8 +221,15 @@ trading, Lily's shelf and duels are built.** Still each player's own: townspeopl
 - **Duels** (`net_duel.gd`): the usual key (G) while you look at them, or the Friends page. `RingDuel` in town (each game places only its own player; it begins once both
   have chosen a weapon), on the spot beyond. Blows go over as a share of full health, so levels don't decide it, and land in the other's own game
   (`Combat.from_their_game`); whoever falls says so. `Combat.call_off`: the line broke, nobody has lost.
+- **Quest steps** (`shared_quests.gd`): on the same step, both beyond and within 200 m, what one does counts for the other: creatures to fell, a boss, lights, things to
+  find or pick up. `Journey.step_moved` and `SideQuests.step_moved` say so; `StoryBeyond.friend_did` and `QuestBeyond.friend_did` then do for their own player what
+  they always do, so each gets their own items and words. Left to each alone: going somewhere, talks, choices, visions, duels, rivals, escorts, riddles, tones, and a
+  quest only one has. A new kind of step that two can do together needs a line in `friend_did`. The Friends page says where the other's story stands.
+- **Strollers** (`townsfolk.gd`): the 24 in the streets are the same people in both games (`seed_`, told at the door) and the guest's walk after the host's
+  (`NpcBrain.follow`, four times a second). Householders and shopkeepers live by the hour, which is shared already. The regulars (`PeopleOutpost`) are not led: whether they
+  are in town and how they feel about you is in each save.
 - A trade and a bottle bought are the only things from the other side that reach a save.
-- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel) and `=fight,hand,leave`, each under ten minutes, one after the other;
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel), `=folk,quest` and `=fight,hand,leave`, each under ten minutes, one after the other;
   `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
   Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`), `tests/deal_page_shots.gd` (the two pages). Never tried yet on two real computers.
 

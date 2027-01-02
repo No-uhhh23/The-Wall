@@ -98,6 +98,8 @@ func _build_together(to: Control) -> void:
 
 func _show_together() -> void:
 	_net_word.text = _net.news if _net.news != "" else "Only you are in this world."
+	if _net.joined and _net.quests.words() != "":
+		_net_word.text += "\n" + _net.quests.words()
 	_net_button.text = ["OPEN MY WORLD TO THE WI-FI", "CLOSE MY WORLD", "LEAVE THEIR WORLD"][_net.role]
 	for c in _net_deals.get_children():
 		c.queue_free()

@@ -21,6 +21,8 @@ extends Node
 signal quest_changed(quest_id: StringName)
 signal gold_changed(gold: int)
 signal loot_changed
+## A step has come along or is done: here, by your own doing (SharedQuests tells the other player).
+signal step_moved(quest_id: StringName, step_id: String)
 ## A main questline chapter began (MainQuest, scripts/story/).
 signal story_started(quest_id: StringName)
 ## The player made a story choice with someone. sway: character key -> amount
@@ -419,6 +421,7 @@ func add_step_progress(quest_id: StringName, step_id: String, amount := 1) -> vo
 		else:
 			_publish(quest_id)
 			quest_changed.emit(quest_id)
+			step_moved.emit(quest_id, step_id)
 		return
 
 
@@ -459,6 +462,7 @@ func complete_step(quest_id: StringName, step_id: String) -> void:
 	if all_done:
 		q["state"] = "done"
 	_publish(quest_id)
+	step_moved.emit(quest_id, step_id)
 	if all_done:
 		PlayerData.complete_quest(quest_id)   # pays the rewards
 		_sync_gold()

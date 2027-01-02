@@ -152,9 +152,12 @@ func _physics_process(delta: float) -> void:
 
 func _spawn_npcs() -> void:
 	var names: Array = NpcBrain.NAMES.duplicate()
-	names.shuffle()
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	var rng := preload("res://scripts/net/townsfolk.gd").draw(get_node_or_null("/root/Together"))
+	for i in range(names.size() - 1, 0, -1):      # (Array.shuffle doesn't go by `rng`)
+		var k := rng.randi_range(0, i)
+		var was: String = names[i]
+		names[i] = names[k]
+		names[k] = was
 	var town: TownBuilder = outpost.town
 	for i in npc_count:
 		var npc: Adventurer = NPC_SCENE.instantiate()
@@ -171,6 +174,7 @@ func _spawn_npcs() -> void:
 		var errand := brain.begin_errand()
 		if errand.is_finite():
 			npc.position = errand + Vector3(0, 0.1, 0)
+		npc.set_meta("stroller", i)
 		$NPCs.add_child(npc)
 		await Pace.next("main: townsperson")
 
