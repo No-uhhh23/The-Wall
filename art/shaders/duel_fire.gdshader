@@ -28,10 +28,10 @@ void vertex() {
 	vec3 side = normalize(cross(along, vec3(0.0, 1.0, 0.0)));
 	vec3 sway = vec3(sin(n * 3.0 + age * 5.0 + t), cos(n * 5.0 + age * 4.0), sin(n * 7.0 - age * 6.0)) * 0.5;
 	// in the jaws: out past the lips, then up round the nose
-	vec3 quiet = foot + along * (age * 0.62 + r.x * 0.16) * grow + side * (r.y * 0.20 + sway.x * 0.10 * age) * grow + vec3(0.0, (age * age * 0.62 - 0.02 + r.z * 0.05) * grow, 0.0);
-	float run = pow(age, 0.72);
+	vec3 quiet = foot + along * (0.14 + age * 0.66 + r.x * 0.16) * grow + side * (r.y * 0.20 + sway.x * 0.10 * age) * grow + vec3(0.0, (age * age * 0.62 - 0.02 + r.z * 0.05) * grow, 0.0);
+	float run = pow(age, 1.15);
 	vec3 thrown = foot + along * (0.10 + run * reach * breath) + (side * (r.y + sway.x * 0.5) + vec3(0.0, r.z + sway.y * 0.5, 0.0)) * 0.62 * age + vec3(0.0, age * age * 0.55, 0.0);
-	float wide = mix((0.10 + 0.15 * sin(3.14 * pow(age, 0.7))) * grow, 0.06 + 0.56 * run, blown) * (0.8 + 0.5 * (r.x + 0.5));
+	float wide = mix((0.10 + 0.15 * sin(3.14 * pow(age, 0.7))) * grow, 0.10 + 0.52 * pow(age, 0.8), blown) * (0.8 + 0.5 * (r.x + 0.5));
 	vec3 at = mix(quiet, thrown, blown);
 	vec3 to = normalize(CAMERA_POSITION_WORLD - at);
 	vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), to) + vec3(1e-4, 0.0, 0.0));
@@ -40,7 +40,7 @@ void vertex() {
 	vec2 c = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * UV;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at + (x * c.x + y * c.y) * wide, 1.0)).xyz;
 	v_q = UV;
-	float there = smoothstep(0.0, mix(0.16, 0.05, blown), age) * smoothstep(1.0, mix(0.55, 0.70, blown), age);
+	float there = smoothstep(0.0, mix(0.16, 0.05, blown), age) * smoothstep(1.0, mix(0.55, 0.45, blown), age);
 	v_own = vec4(age, n, 1.0 - age, there * thick);
 }
 

@@ -14,5 +14,5 @@ void light() {
 	vec3 lc = LIGHT_COLOR / PI;
 	DIFFUSE_LIGHT += lc * (vec3(lit * shadow) + shade_cool * 0.20 * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * (1.0 - lit * shadow));
 	float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(14.0, 70.0, v_gloss));
-	SPECULAR_LIGHT += lc * s * shadow * (0.10 + 0.65 * v_gloss);
+	SPECULAR_LIGHT += lc * s * shadow * (0.045 + 0.70 * v_gloss);
 }

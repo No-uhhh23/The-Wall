@@ -5,7 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	var dir := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://models/duel"))
-	for n: String in ["seal", "ring", "stand", "kerb", "post"]:
+	for n: String in ["seal", "ring", "stand", "kerb", "post", "post2"]:
 		if not FileAccess.file_exists(dir + "/" + n + ".bin"):
 			continue
 		var f := FileAccess.open(dir + "/" + n + ".bin", FileAccess.READ)

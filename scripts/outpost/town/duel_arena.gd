@@ -70,19 +70,25 @@ func _ready() -> void:
 		_put(load("res://models/duel/stand.res"), _stand, Transform3D(Basis(Vector3.UP, PI * (k + 0.5)), Vector3(0, DEEP - LIP, 0)), 260.0)
 	for k: int in KERBS:
 		_put(load("res://models/duel/kerb.res"), _stand, Transform3D(Basis(Vector3.UP, -PI * 0.25 * k), Vector3(0, DEEP - LIP, 0)), 200.0)
-	var wood := ShaderMaterial.new()
-	wood.shader = load("res://art/shaders/duel_post.gdshader")
-	wood.set_shader_parameter("look", load("res://art/textures/duel/post_look.webp"))
-	wood.set_shader_parameter("turn", load("res://art/textures/duel/post_turn.webp"))
+	var woods: Array[ShaderMaterial] = []
+	for n: String in ["post", "post2"]:
+		var wood := ShaderMaterial.new()
+		wood.shader = load("res://art/shaders/duel_post.gdshader")
+		wood.set_shader_parameter("look", load("res://art/textures/duel/%s_look.webp" % n))
+		wood.set_shader_parameter("turn", load("res://art/textures/duel/%s_turn.webp" % n))
+		woods.append(wood)
 	var gas := ShaderMaterial.new()
 	gas.shader = load("res://art/shaders/duel_fire.gdshader")
 	gas.set_shader_parameter("energy", 1.35)
-	var billows := [_billows(13), _billows(44)]
+	var billows := [_billows(13), _billows(64)]
 	for k in 8:
 		var a := deg_to_rad(22.5 + 45.0 * k)
 		var b := Basis(Vector3.UP, PI - a + 0.10 * sin(k * 2.4))      # looking in over the ring, no two quite alike
+		var hurt := int(k in [1, 4, 6])      # three have been hit: a horn gone, the neck split, the head aside
+		if k in [2, 3, 6, 7]:
+			b = b * Basis.from_scale(Vector3(1, 1, -1))      # wound the other way round its trunk
 		var at := Transform3D(b.scaled(Vector3.ONE * (1.22 + 0.03 * sin(k * 1.9))), Vector3(cos(a) * POSTS, FOOT, sin(a) * POSTS))
-		var p := _put(load("res://models/duel/post.res"), wood, at, 230.0)
+		var p := _put(load("res://models/duel/%s.res" % ["post", "post2"][hurt]), woods[hurt], at, 230.0)
 		p.name = "Dragon%d" % k
 		p.set_instance_shader_parameter("dye", Vector3(0.62, 0.60, 0.66) if sin(a) < 0.0 else Vector3(1.0, 0.95, 0.88))      # the dark one's side, the pale one's side
 		_posts.append(p)
@@ -93,8 +99,9 @@ func _ready() -> void:
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			f.visibility_range_end = 150.0
 			f.custom_aabb = AABB(Vector3(-1, -1.5, -1.5), Vector3(7, 4, 3))
-			var mouth := at * JAWS
-			f.transform = Transform3D(b * Basis(Vector3.BACK, -0.26 if kind else 0.0), mouth + b.x * (0.12 if kind else 0.04))
+			var aside := Basis(Vector3.UP, -0.30 * hurt)
+			var mouth := at * (aside * (JAWS - Vector3(0.5, 0, 0)) + Vector3(0.5, 0, 0))
+			f.transform = Transform3D(b * aside * Basis(Vector3.BACK, -0.26 if kind else 0.0), mouth + b.x * (0.12 if kind else 0.04))
 			add_child(f)
 			if kind == 1:
 				f.visible = false

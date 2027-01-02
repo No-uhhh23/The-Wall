@@ -37,7 +37,7 @@ void fragment() {
 	float far = length(VERTEX);
 	float near = 1.0 - smoothstep(3.0, 11.0, far);
 	vec4 g = near > 0.0 ? texture(grain, steps ? uv * size * 0.62 : v_p.xz * 0.62) : vec4(0.5, 0.5, 0.5, 0.8);
-	vec2 fine = (g.xy - 0.5) * vec2(1.0, -1.0) * near * 0.9;
+	vec2 fine = (g.xy - 0.5) * vec2(1.0, -1.0) * near * 0.6;
 	vec3 n;
 	if (steps) {
 		vec2 o = normalize(v_p.xz);
@@ -70,7 +70,8 @@ void fragment() {
 	float t = mod(TIME, 1000.0);
 	float live = 0.55 + 0.75 * soft(v_p.xz * 1.7 + vec2(t * 0.35, -t * 0.22)) * (0.6 + 0.8 * soft(v_p.xz * 7.0 - vec2(t * 0.9, t * 0.6)));
 	float coal = soft(v_p.xz * 5.0 + 9.0);
-	float cut = c.a;
+	float torn = soft(v_p.xz * 2.3 + 31.0) * 0.6 + soft(v_p.xz * 9.0 - 7.0) * 0.4;      // no line burns evenly: here a thread, there a pool, there nothing
+	float cut = c.a * smoothstep(0.02, 0.5, c.a - 0.26 * smoothstep(0.45, 0.22, torn)) * mix(0.80, 1.45, smoothstep(0.3, 0.7, torn));
 	float idle = mix(0.010, 0.16, night_amount) * smoothstep(0.28, 0.75, soft(v_p.xz * 0.55 + vec2(t * 0.045, 0.0))) * smoothstep(0.25, 0.7, coal + 0.25);
 	float burn = idle + here * power * live + front * max(power, 0.3) * 2.2;
 	float core = smoothstep(0.35, 0.95, cut);
@@ -79,7 +80,7 @@ void fragment() {
 	float hot = cut * cut * (3.0 - 2.0 * cut);
 	// its light on the stone beside it: the same picture, blurred
 	float halo = textureLod(look, vec2(uv.x, v), 4.5).a * 0.55 + textureLod(look, vec2(uv.x, v), 6.0).a * 0.6;
-	EMISSION = heat * hot * burn * 3.2 + vec3(1.0, 0.30, 0.05) * halo * burn * (0.25 + col * 2.2) * 0.9;
+	EMISSION = heat * hot * burn * 4.4 + vec3(1.0, 0.30, 0.05) * halo * burn * (0.35 + 0.9 * torn) * (0.25 + col * 2.6) * 1.35;
 	ALBEDO = col * (1.0 - 0.55 * hot);
 	ROUGHNESS = mix(0.92, 0.45, wet);
 	SPECULAR = mix(0.12, 0.5, wet);

@@ -1,10 +1,10 @@
-"""The dragon post for the game: python post.py <work dir> [pixels] [triangles]. Sculpts it fine (dragon.py), thins it, and bakes the
+"""The dragon post for the game: python post.py <work dir> [pixels] [triangles] [--hurt: the one that has been hit]. Sculpts it fine (dragon.py), thins it, and bakes the
 fine one's relief and paint onto the thin one. Writes post.bin and post_look.webp (paint, alpha: what glows), post_turn.webp (its normals, own axes)."""
 import sys, time, numpy as np, bpy, cv2
 from dragon import *
 from look import scene
 W = sys.argv[1]; PIX = int(sys.argv[2]) if len(sys.argv) > 2 else 2048; TRIS = int(sys.argv[3]) if len(sys.argv) > 3 else 26000; t0 = time.time()
-c = post(.009 if PIX > 1000 else .014); lab, n = nd.label(c.D < 0); big = np.argmax(np.bincount(lab.ravel())[1:]) + 1; c.D[(lab != big) & (lab > 0)] = .01
+HURT = "--hurt" in sys.argv; NAME = "post2" if HURT else "post"; c = post(.009 if PIX > 1000 else .014, .30 if HURT else 0., .46 if HURT else .62, HURT); lab, n = nd.label(c.D < 0); big = np.argmax(np.bincount(lab.ravel())[1:]) + 1; c.D[(lab != big) & (lab > 0)] = .01
 cav = nd.gaussian_filter((c.D < 0).astype(np.float32), .035 / c.h); cav2 = nd.gaussian_filter((c.D < 0).astype(np.float32), .13 / c.h); v, f, K = c.mesh(); print("clay", len(f), round(time.time() - t0, 1))
 at = ((v - c.lo) / c.h).T; shut = nd.map_coordinates(cav, at, order=1); shut2 = nd.map_coordinates(cav2, at, order=1); g = np.random.default_rng(1)
 def noise(sc, seed, oct_=3):
@@ -17,11 +17,11 @@ col = np.empty((len(v), 3)); pal = {SKIN: (.105, .050, .032), HORN: (.200, .155,
 for k, q in pal.items(): col[K == k] = q
 wood = (K != STONE) & (K != EYE); col[wood] *= (1 + .26 * grain + .20 * blot + .22 * streak)[wood, None]; col[~wood] *= (1 + .16 * blot + .14 * small)[~wood, None]
 y = v[:, 1]; silver = sm(.1, .7, blot + .5 * streak) * (K == WOOD) * .8; col = col * (1 - silver[:, None]) + silver[:, None] * V(.34, .31, .275)                  # old oak goes grey
-worn = sm(.44, .24, shut) * (K != EYE); col = col * (1 + .75 * worn[:, None]) + worn[:, None] * V(.035, .026, .016)                                        # edges rubbed by rain and hands
-paint = (K == SKIN) * sm(.50, .62, shut + .10 * blot) * sm(-.35, .15, blot + .3 * small) * .60; col = col * (1 - paint[:, None]) + paint[:, None] * V(.165, .030, .022)     # red lead, left where the weather cannot reach
+worn = sm(.45, .27, shut + .05 * small) * (K != EYE); col = col * (1 + .75 * worn[:, None]) + worn[:, None] * V(.035, .026, .016); rub = worn * (K == SKIN) * sm(-.5, .25, blot + .5 * small); col = col * (1 - .62 * rub[:, None]) + .62 * rub[:, None] * V(.27, .20, .135)                                        # edges rubbed by rain and hands
+paint = (K == SKIN) * sm(.50, .62, shut + .10 * blot) * sm(-.35, .15, blot + .3 * small) * .85; col = col * (1 - paint[:, None]) + paint[:, None] * V(.165, .030, .022)     # red lead, left where the weather cannot reach
 mouth = np.linalg.norm((v - V(.98, 3.03, 0)) / V(.50, .42, .34), axis=1); soot = sm(1.15, .45, mouth + .18 * small + .12 * blot) * (K != TOOTH) * (K != EYE); col *= (1 - .80 * soot)[:, None]; col[K == TOOTH] *= (1 - .45 * sm(1.1, .3, mouth + .2 * small))[K == TOOTH, None]
-damp = sm(.55, -.3, y + .35 * blot) * (K == WOOD) + sm(-.45, -.95, y + .25 * blot) * (K == STONE); col *= (1 - .45 * damp)[:, None]; moss = damp * sm(-.1, .35, small + .6 * blot) * sm(.42, .56, shut) + (K == STONE) * sm(.2, .5, blot) * sm(.5, .62, shut) * .8; col = col * (1 - .8 * moss[:, None]) + .8 * moss[:, None] * V(.105, .150, .045)
-deep = sm(.49, .72, shut); far = sm(.45, .85, shut2); col *= (1 - .66 * deep)[:, None] * (1 - .38 * far)[:, None]; col = np.clip(col, .004, 1)
+run_ = sm(.12, .6, streak + .35 * blot) * (K == WOOD) * sm(.2, 2.2, y); col *= (1 - .55 * run_)[:, None]; damp = sm(.55, -.3, y + .35 * blot) * (K == WOOD) + sm(-.45, -.95, y + .25 * blot) * (K == STONE); col *= (1 - .45 * damp)[:, None]; moss = damp * sm(-.1, .35, small + .6 * blot) * sm(.42, .56, shut) + (K == STONE) * sm(.2, .5, blot) * sm(.5, .62, shut) * .8; col = col * (1 - .8 * moss[:, None]) + .8 * moss[:, None] * V(.105, .150, .045)
+deep = sm(.49, .72, shut); far = sm(.45, .85, shut2); col *= (1 - .80 * deep)[:, None] * (1 - .38 * far)[:, None]; col = np.clip(col, .004, 1)
 glow = ((K == EYE) * 1.).clip(0, 1); ember = sm(.85, .2, mouth) * (K == MOUTH); glow = np.maximum(glow, .55 * ember)
 hi = scene(v, f, col); me = hi.data; a = me.color_attributes.new("g", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[glow, glow, glow, np.ones(len(v))].astype(np.float32).ravel()); a = me.color_attributes.new("w", "FLOAT_COLOR", "POINT"); w_ = wood * (1 - .8 * (K == TOOTH)) * 1.; a.data.foreach_set("color", np.c_[w_, w_, w_, np.ones(len(v))].astype(np.float32).ravel())
 lo = hi.copy(); lo.data = hi.data.copy(); bpy.context.collection.objects.link(lo); bpy.context.view_layer.objects.active = lo; hi.select_set(False); lo.select_set(True)
@@ -46,10 +46,10 @@ for kind, ty in (("c", "EMIT"), ("g", "EMIT"), ("n", "NORMAL")):
     hi.data.materials.clear(); hi.data.materials.append(mat(hi, kind)); I = bpy.data.images.new(kind, PIX, PIX, float_buffer=True, is_data=True); tx.image = I; bpy.ops.object.bake(type=ty); a = np.empty(PIX * PIX * 4, np.float32); I.pixels.foreach_get(a); img[kind] = a.reshape(PIX, PIX, 4)[::-1]; print(kind, round(time.time() - t0, 1))
 srgb = lambda x: np.where(x < .0031308, x * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - .055); n = img["n"][..., :3] * 2 - 1; bare = np.abs(img["n"][..., :3]).sum(2) < 1e-4; to = nd.distance_transform_edt(bare, return_distances=False, return_indices=True); fill = lambda a: a[to[0], to[1]]
 C = fill(srgb(img["c"][..., :3])); G = fill(img["g"][..., 0]); n = fill(np.dstack([n[..., 0], n[..., 2], -n[..., 1]])); n /= np.linalg.norm(n, axis=2)[..., None] + 1e-6; from PIL import Image
-Image.fromarray((np.clip(np.dstack([C, G]), 0, 1) * 255 + .5).astype(np.uint8)).save(W + "/post_look.webp", quality=90, method=4, exact=True)
-Image.fromarray((np.vstack([n[..., 0], n[..., 1], n[..., 2]]) * 127.5 + 128).clip(0, 255).astype(np.uint8)).save(W + "/post_turn.webp", quality=90, method=4)
+Image.fromarray((np.clip(np.dstack([C, G]), 0, 1) * 255 + .5).astype(np.uint8)).save(W + "/" + NAME + "_look.webp", quality=90, method=4, exact=True)
+Image.fromarray((np.vstack([n[..., 0], n[..., 1], n[..., 2]]) * 127.5 + 128).clip(0, 255).astype(np.uint8)).save(W + "/" + NAME + "_turn.webp", quality=90, method=4)
 me = lo.data; me.calc_loop_triangles(); nt = len(me.loop_triangles); li = np.empty(nt * 3, np.int32); me.loop_triangles.foreach_get("loops", li); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); no = np.empty(len(me.vertices) * 3, np.float32); me.vertex_normals.foreach_get("vector", no); no = no.reshape(-1, 3)
 key = np.c_[vi[li].astype(np.int64), np.round(uv[li] * 65535).astype(np.int64)]; _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); flip = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 P, Nn, U = flip(co[vi[li]][first]), flip(no[vi[li]][first]), uv[li][first] * [1, -1] + [0, 1]; idx = inv.reshape(-1, 3)[:, ::-1].astype(np.int32)
-with open(W + "/post.bin", "wb") as o: np.array([len(P), idx.size], np.int32).tofile(o); P.astype(np.float32).tofile(o); Nn.astype(np.float32).tofile(o); U.astype(np.float32).tofile(o); idx.tofile(o)
+with open(W + "/" + NAME + ".bin", "wb") as o: np.array([len(P), idx.size], np.int32).tofile(o); P.astype(np.float32).tofile(o); Nn.astype(np.float32).tofile(o); U.astype(np.float32).tofile(o); idx.tofile(o)
 print("post", len(P), "corners", len(idx), "triangles", round(time.time() - t0, 1))

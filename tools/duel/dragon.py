@@ -171,7 +171,7 @@ def head(c, at=lambda p: np.asarray(p, float), s=1., gape=.55, fine=1.):
 def turnz(a): return np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1.]])
 
 
-def post(h=.009, turn=0., gape=.62):
+def post(h=.009, turn=0., gape=.62, hurt=False):
     """One old trunk, its foot still in its bark. A dragon is cut out of it: the tail winds up round the wood, the body
     frees itself at the top, and the neck bends out over the ring. Stands on y = 0, looks along x."""
     c = Clay((-1.5, -1.02, -.84), (1.75, 4.25, .84), h); g = np.random.default_rng(5)
@@ -220,13 +220,17 @@ def post(h=.009, turn=0., gape=.62):
     # ---- its arms: they hold on to the wood
     for s in (-1, 1):
         z0 = .17 * s; W_ = [(-.27, 2.26, z0 * 1.1, .100, .115), (-.13, 2.27, s * .285, .112, .118), (.02, 2.23, s * .345, .080, .082), (.17, 2.17, s * .365, .082, .086), (.27, 2.08, s * .325, .070, .074), (.36, 1.97, s * .27, .050, .054), (.40, 1.86, s * .23, .066, .052)]
-        c.tube(W_, .05, up=(-.3, 1, 0), kind=SKIN, skin=lambda R_, x_, u_, an, W: scales(R_, an * W, .085, .078, .022) * np.clip(u_ + 1.1, 0, 1))
+        c.tube(W_, .05, up=(-.3, 1, 0), kind=SKIN, skin=lambda R_, x_, u_, an, W: scales(R_, an * W, .085, .078, .034) * np.clip(u_ + 1.1, 0, 1))
         c.tube([(.13, 2.20, s * .42, .034, .034), (.06, 2.25, s * .49, .022, .022), (-.04, 2.33, s * .535, .003, .003)], .03, kind=HORN)                # a spur at the elbow
         for k, (dz, l) in enumerate(((-.085, .22), (-.005, .26), (.075, .21))):
             f = [(.395, 1.87, s * (.23 + dz * .5), .034, .036), (.445, 1.79, s * (.23 + dz), .034, .036), (.43, 1.70 - l * .1, s * (.23 + dz * 1.25), .028, .030), (.405, 1.64 - l * .3, s * (.23 + dz * 1.3), .024, .026)]
             c.tube(f, .018, up=(1, 0, 0), kind=SKIN, rings=.16, ringed=1.6); e = f[-1]
-            c.tube([(e[0] + .012, e[1] + .02, e[2], .024, .028), (e[0] + .025, e[1] - .05, e[2], .016, .020), (e[0] - .022, e[1] - .115, e[2], .003, .003)], .006, up=(1, 0, 0), kind=HORN)
+            c.tube([(e[0] + .012, e[1] + .02, e[2], .024, .028), (e[0] + .040, e[1] - .06, e[2], .018, .022), (e[0] - .030, e[1] - .155, e[2], .003, .003)], .006, up=(1, 0, 0), kind=HORN)
     # ---- the head, tipped down at whoever stands there
     tip = -.30; M = turnz(tip).T @ np.eye(3); yaw = np.array([[np.cos(turn), 0, -np.sin(turn)], [0, 1, 0], [np.sin(turn), 0, np.cos(turn)]]); o = V(.50, 3.27, 0)
     head(c, lambda p: o + yaw @ (turnz(tip).T @ np.asarray(p, float)), 1.12, gape)
+    if hurt:                                                               # one horn snapped off, a bite out of its crest, a split down the neck
+        R_ = lambda p: o + yaw @ (turnz(tip).T @ (V(*p) * 1.12)); sl, (x, y, z) = c.box((-1.4, 2.9, -.84), (1.7, 4.2, .84)); at_ = R_((-.52, .30, .215)); d_ = R_((-1., .30, .215)) - at_; d_ /= np.linalg.norm(d_); w = (x - at_[0]) * d_[0] + (y - at_[1]) * d_[1] + (z - at_[2]) * d_[2]; side_ = (z - o[2]) - .07; c.cut(sl, np.maximum(-w + .02 * np.sin(y * 90) + .015 * np.sin(z * 120), -side_), .004, WOOD)
+        for q, r in (((-.50, 2.95, .05), .12), ((-.52, 2.55, -.06), .10), ((.28, 2.05, .38), .05)): c.ball(q, np.ones(3) * r, .01, kind=WOOD, cut=True)
+        c.tube([(-.42, 2.45, .17, .010, .05), (-.24, 2.80, .215, .016, .07), (-.20, 3.05, .19, .010, .05)], .004, up=(0, 0, 1), cut=True, kind=WOOD)
     return c

@@ -50,7 +50,7 @@ H -= .026 * Jw * (1 - .6 * hide); glow *= 1 - .8 * Jw
 cuts = np.zeros(sh, np.float32); stain = sm(.3, .9, f(.5, 71, 5)) * .5; burn = sm(.6, 1.1, f(1.0, 72, 5)) * .6
 H, gx, gz, c, glow = finish(H, glow, H * 0, kind, K, I, Jw * (1 - .5 * hide), H > 9, burn, stain, cuts, True, p); c[kind == 1] *= V(.66, .67, .71)
 for k, d in ((2, .30), (4, .30), (6, .22)): c *= (1 - .62 * np.exp(-np.abs(v - LS[k]) / (d * .5)))[..., None]       # dusk in the corners
-c *= (1 - .55 * sm(.35, .0, v) - .35 * sm(LS[9] - .8, LS[9], v))[..., None]; seat = (H, gx, gz, c, glow)
+c *= (1 - .55 * sm(.35, .0, v) - .35 * sm(LS[9] - .8, LS[9], v))[..., None]; q = np.prod([sm(.006, .030, np.abs(v - LS[k])) for k in (2, 4, 6)], 0); gx *= q; gz *= q; seat = (H, gx, gz, c, glow)
 # ---------------------------------------------------------------- the kerb: a serpent's back
 V_ = (np.arange(VK) + .5) / VK * LK[-1]; sh = (VK, PU); v = V_[:, None]; mid = LK[-1] / 2; f = lambda m, seed, o=1: field(sh, m / p, seed, o, True)
 J, I, T = blocks(sh, [0, LK[-1]], [13], 81, .010); J = np.abs(J); Jw = 1 - sm(.004, .030, J); n_ = 96; o = np.abs(v - mid)
@@ -85,7 +85,7 @@ gr = np.random.default_rng(5); brk = np.zeros(4000); tt = np.linspace(-SPAN / 2,
 for a, w in ((-.62, .085), (.35, .05), (.83, .10)): brk = np.maximum(brk, sm(w, w * .55, np.abs(tt - a + .02 * np.sin(tt * 90))) * 1.)
 sag = nd.gaussian_filter1d(gr.normal(0, 1, 4000), 130); sag = sag / np.abs(sag).max() * .035
 def bend(q, t):      # one end has come down
-    b = np.interp(t, tt, brk); r, h = q[..., 0], q[..., 1]; fall = sm(.74, 1.06, t); rough = .04 * np.sin(t * 131) + .03 * np.sin(t * 57 + 1); h2 = np.where(h > 1.36, 1.36 + (h - 1.36) * (1 - b * (.72 + rough * 3)), h); h2 = np.where(h2 > .45, .45 + (h2 - .45) * (1 - fall * (.66 + .10 * np.sin(t * 43) + .08 * np.sin(t * 97 + r * 5))), h2); return np.stack([r + np.interp(t, tt, sag) * .8, h2 + np.interp(t, tt, np.roll(sag, 900)) * sm(0, .5, h)], -1)
+    b = np.interp(t, tt, brk); r, h = q[..., 0], q[..., 1]; b0 = np.floor(t / .075); tier = np.floor((r - 14.6) / 1.45); dice = lambda k: (lambda x: x - np.floor(x))(np.sin(b0 * 12.9898 + tier * 78.233 + k) * 43758.5453); fall = np.clip(sm(.74, 1.02, (b0 + .5) * .075) + .35 * (dice(0) - .5) * sm(.72, .85, t), 0, 1); rough = .04 * np.sin(t * 131) + .03 * np.sin(t * 57 + 1); h2 = np.where(h > 1.36, 1.36 + (h - 1.36) * (1 - b * (.72 + rough * 3)), h); h2 = np.where(h2 > .45, .45 + (h2 - .45) * (1 - fall * (.72 + .05 * np.sin(t * 43)) + .10 * (dice(1) - .5) * (fall > .1)), h2); return np.stack([r + np.interp(t, tt, sag) * .8, h2 + np.interp(t, tt, np.roll(sag, 900)) * sm(0, .5, h) * (1 - sm(.7, .8, t))], -1)
 P, Nn, U, q, Q2 = skin(QS, NS, sS, seat[0], rows, t, R_SEAT, 0, VS, bend)
 for end, j, sgn in ((0, 0, -1), (1, len(t) - 1, 1)):                                       # the ends: masonry, like the back
     r, h = Q2[:, j, 0], Q2[:, j, 1]; a = t[j]; k = len(P); m = len(r); w = lambda r, h: np.stack([r * np.cos(a), h, r * np.sin(a)], 1); back = lambda h: (VS - 4 - np.clip(h + .3, 0, 2) / 2 * (VS * 2.0 / LS[-1])) / TALL

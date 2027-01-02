@@ -79,7 +79,7 @@ def dragon():
     edge = nd.distance_transform_edt(inside) * px; skin_ = np.zeros((N, N), np.float32); sag = np.full((N, N), 9., np.float32); bones = []
     for k, tp in enumerate(tips + [np.array([3.1, -2.10])]):
         bow = np.array([-(tp - hub)[1], (tp - hub)[0]]) * (-.07 if k < 5 else .05); m = (hub + tp) / 2 + bow; f = Ribbon([(*hub, .075), (*((hub * 2 + m) / 3), .060), (*m, .050), (*((m + tp * 2) / 3), .034), (*tp, .012)], px, 1.0, more=.75, n=120); bones.append(f); sag = np.minimum(sag, f.full(np.abs(f.off), 9.))
-    vein = np.abs(field((N, N), M(.34), 61, 3)); skin_ = .016 + .020 * np.exp(-sag / .10) - .012 * sm(0, .5, sag) + .004 * sm(.10, .0, vein)
+    vein = np.abs(field((N, N), M(.34), 61, 3)); skin_ = .016 + .020 * np.exp(-sag / .10) - .012 * sm(0, .5, sag) + .004 * sm(.10, .0, vein) + .009 * np.sin(np.arctan2(Z - wrist[1], X - wrist[0]) * 46 + 1.5 * field((N, N), M(.5), 62, 2)) * sm(.02, .16, sag) * sm(.3, 1.6, np.hypot(X - wrist[0], Z - wrist[1]))
     skin_ += .010 * sm(.05, .0, edge); lay(np.where(inside, skin_ * sm(0, .012, edge), 0), inside, 3, .55)
     for f in bones: lay(f.full(np.sqrt(np.clip(1 - f.side ** 2, 0, 1)) * (.030 + .38 * f.wide) * (np.abs(f.side) < 1)), f.full(np.abs(f.side) < 1, 0) > 0, 2, .5)
     arm = Ribbon([(*sh, .19), (5.95, -2.85, .15), (*wrist, .11)], px, 1.0); lay(arm.full(np.sqrt(np.clip(1 - arm.side ** 2, 0, 1)) * .075 + .6 * scales(arm.run, arm.side * arm.wide, .11, .10, .012) * (np.abs(arm.side) < .95)), arm.full(np.abs(arm.side) < 1, 0) > 0, 1, .45)
@@ -120,7 +120,7 @@ def joints(seed, courses, gap=.011):
     for c in range(len(courses) - 1):
         r0, r1 = courses[c], courses[c + 1]; on = (R >= r0) & (R < r1); n = max(3, int(round(PI * (r0 + r1) / ((r1 - r0) * 1.35)))); a = (np.arange(n) + g.uniform(-.24, .24, n)) / n * 2 * PI - PI + g.uniform(0, .5); a = np.sort((a + PI) % (2 * PI) - PI)
         k = np.searchsorted(a, TH[on]) % n; near = np.minimum(np.abs((TH[on] - a[k] + PI) % (2 * PI) - PI), np.abs((TH[on] - a[k - 1] + PI) % (2 * PI) - PI)) * R[on]; d = np.minimum(near + wob[on], np.minimum(R[on] - r0, r1 - R[on]) + wob[on]); J[on] = d; num = g.uniform(0, 1, n); I[on] = num[k]
-        mid = a[k] - .5 * ((a[k] - a[k - 1]) % (2 * PI)); T[on] = (g.normal(0, .006, n)[k] * np.sin((TH[on] - mid) * n * .4) + g.normal(0, .005, n)[k] * ((R[on] - r0) / (r1 - r0) - .5) + g.normal(0, .0035, n)[k])
+        mid = a[k] - .5 * ((a[k] - a[k - 1]) % (2 * PI)); T[on] = (g.normal(0, .012, n)[k] * np.sin((TH[on] - mid) * n * .4) + g.normal(0, .016, n)[k] * ((R[on] - r0) / (r1 - r0) - .5) + g.normal(0, .0055, n)[k])
     return J, I, T
 
 
@@ -139,8 +139,8 @@ RUNES = ["0,0 0,1|0,.75 .5,1|0,.45 .5,.7", "0,0 0,1|0,1 .55,.75|.55,.75 .55,0", 
 
 def seal():
     g = np.random.default_rng(12); D, K, F = dragon(); Da, Ka = D, K; D2, K2, F2 = turned(D), turned(K), turned(F); who = np.where(D >= D2, 1, 2); dr = np.maximum(D, D2); K = np.where(who == 1, K, K2); F = np.where(who == 1, F, F2); on = dr > 0
-    J, I, T = joints(3, [.82, 2.15, 3.55, 5.0, 6.65, 8.36], .01); Jw = 1 - sm(.004, .030, J)
-    bed = -.034 + T + .004 * field((N, N), M(.9), 4, 4) + .0022 * field((N, N), M(.10), 5, 3); H = np.where(on, bed * .35 + dr * .92, bed)
+    J, I, T = joints(3, [.82, 2.15, 3.55, 5.0, 6.65, 8.36], .01); wid = np.clip(1 + 1.1 * field((N, N), M(.7), 9, 2), .45, 2.3); Jw = 1 - sm(.004 * wid, .024 * wid, J); H_chip = .020 * sm(.085, .0, J) * sm(.22, .42, field((N, N), M(.16), 10, 3))
+    bed = -.034 + T + .004 * field((N, N), M(.9), 4, 4) + .0022 * field((N, N), M(.10), 5, 3); bed = bed - H_chip; H = np.where(on, bed * .35 + dr * .92, bed)
     out = nd.distance_transform_edt(~on) * px; H -= .012 * np.exp(-((out - .03) / .022) ** 2) * (~on)                         # a cut all along its edge
     glow = np.exp(-((out - .030) / .016) ** 2) * (~on) * 1.; flow = F.copy(); idx = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); flow = F[idx[0], idx[1]]
     fine = lambda A, a, b: sm(a, b, A)
@@ -208,22 +208,23 @@ def scars(H, glow, J, on):
     return burn, stain, cuts
 
 
-def finish(H, glow, flow, kind, K, I, Jw, on, burn, stain, cuts, wrap=False, pxx=None):
+def finish(H, glow, flow, kind, K, I, Jw, on, burn, stain, cuts, wrap=False, pxx=None, feet=0.):
     """Weather and paint. Returns normal (x, z), paint (linear-ish sRGB), light."""
     shape = H.shape; q = 1 / (pxx or px); n1 = field(shape, .55 * q, 501, 5, wrap); n2 = field(shape, .16 * q, 502, 4, wrap); n3 = field(shape, .035 * q, 503, 3, wrap); big = field(shape, 2.6 * q, 504, 3, wrap)
-    pit = np.clip(field(shape, .028 * q, 505, 2, wrap) - .52, 0, 1); flake = sm(.22, .30, n1 + .35 * n2); H = H - .010 * pit - .0035 * flake + .0011 * n3 + .0016 * n2
+    pit = np.clip(field(shape, .028 * q, 505, 2, wrap) - .52, 0, 1); flake = sm(.22, .30, n1 + .35 * n2); raw = 1 - .8 * feet; H = H - (.010 * pit + .0035 * flake) * raw + .0011 * n3 * raw + .0016 * n2
     blur = lambda A, s: cv2.GaussianBlur(A.astype(np.float32), (0, 0), s * q)
     H = H.astype(np.float32); cav = blur(H, .030) - H; cav2 = blur(H, .11) - H; open_ = np.clip(1 - sm(.0, .024, cav) * .60 - sm(.005, .055, cav2) * .45, .16, 1); edge = sm(.002, .010, -cav)
-    c = np.empty((*shape, 3), np.float32); BED, PALE, DARK, BRONZE = V(.335, .315, .290), V(.500, .445, .355), V(.120, .125, .145), V(.36, .245, .115)
+    c = np.empty((*shape, 3), np.float32); BED, PALE, DARK, BRONZE = V(.335, .315, .290), V(.500, .445, .355), V(.140, .147, .172), V(.36, .245, .115)
     for k, col in enumerate((BED, PALE, DARK, BRONZE)): c[kind == k] = col
     c *= (1 + .16 * big + .13 * n1 + .10 * n2 + .07 * n3)[..., None]; c *= (1 + .26 * (I - .5) * (kind != 3))[..., None]; c *= (1 + .05 * np.sin(I * 40))[..., None] * 1 ** 0
     warm = sm(.0, .5, field(shape, .9 * q, 506, 4, wrap)); c *= 1 + warm[..., None] * V(.07, .01, -.07)
-    c[K == 2] = c[K == 2] * 1.18; c[K == 4] = np.clip(c[K == 4] * 1.2, .34, .46); c[(K == 3) & (kind == 2)] *= V(1.25, .95, .9); c[(K == 3) & (kind == 1)] *= V(.74, .60, .48); c[K == 5] = V(.55, .30, .08); c[K == 6] *= V(.55, .42, .40)
+    c *= (1 + .13 * feet * (kind != 3))[..., None] if np.ndim(feet) else 1; c[K == 2] = c[K == 2] * 1.18; c[K == 4] = np.clip(c[K == 4] * 1.2, .34, .46); c[(K == 3) & (kind == 2)] *= V(1.25, .95, .9); c[(K == 3) & (kind == 1)] *= V(.66, .58, .52); c[K == 5] = V(.55, .30, .08); c[K == 6] *= V(.55, .42, .40)
     grn = (kind == 3) * sm(.35, .8, sm(.0, .02, cav) + .5 * n1); c = c * (1 - grn[..., None] * .8) + grn[..., None] * .8 * V(.22, .36, .30)
     c += (edge * (.07 + .10 * (kind == 2)) * (kind != 3))[..., None] * V(1., .97, .9)                                 # worn bright where boots and blades go
     dirt = np.clip(sm(.002, .020, cav) * .8 + .9 * Jw, 0, 1) * sm(-.7, .1, n1 + .5 * big + .4); c = c * (1 - .72 * dirt[..., None]) + .72 * dirt[..., None] * V(.150, .115, .080)
     moss = sm(.10, .45, big + .6 * n1 - .15) * np.clip(Jw * 1.1 + sm(.004, .018, cav), 0, 1) * (.35 + .65 * sm(-.2, .3, n2)); c = c * (1 - .85 * moss[..., None]) + .85 * moss[..., None] * (V(.150, .205, .070) * (1 + .5 * n3[..., None])); H = H + .006 * moss
     b_ = np.clip(burn * (1 + .25 * n2), 0, 1); c *= (1 - .56 * b_)[..., None]; ash = np.clip(4 * b_ * (1 - b_), 0, 1) * sm(.1, .6, n2 + n3) * .35; c = c * (1 - ash[..., None]) + ash[..., None] * V(.40, .39, .37); c = c * (1 - .55 * stain[..., None]) + .55 * stain[..., None] * c * V(.62, .36, .30); fresh = cuts * (1 - sm(.3, .7, cuts)) ; c += (.10 * np.clip(cuts, 0, .5))[..., None]; c *= (1 - .6 * sm(.7, 1., cuts))[..., None]
+    bare = (K == 3) * sm(.22, .42, n1 + .7 * n2 + .25 * big); c = c * (1 - .75 * bare[..., None]) + .75 * bare[..., None] * BED * (1 + .2 * n2[..., None]) * (.9 + .35 * open_[..., None])
     lich = sm(.52, .60, field(shape, .13 * q, 507, 5, wrap) + .30 * big) * (kind != 3) * np.where(kind == 2, .25, .8) * (1 - burn) * sm(.0, -.3, glow * 0 - .1); c = c * (1 - .5 * lich[..., None]) + .5 * lich[..., None] * V(.56, .57, .44)
     deep = ((kind == 1) | (kind == 2)) * (K > 0); hollow = deep * np.clip(sm(.0, .012, cav) * .55 + sm(.0, .05, cav2) * .5, 0, .85); c = c * (1 - hollow[..., None]) + hollow[..., None] * c * V(.42, .34, .26); c *= (1 + .16 * deep * sm(.0, -.05, cav2))[..., None]      # grime sits low, hands and boots polish what stands proud
     c *= open_[..., None]; gx = nd.sobel(H, 1, mode='wrap' if wrap else 'nearest') / 8 * q; gz = nd.sobel(H, 0) / 8 * q; return H, gx, gz, np.clip(c, 0, 1), np.clip(glow * (1 - .9 * moss), 0, 1.6) / 1.6
@@ -253,8 +254,8 @@ def ring():
     edges = [0, .96, 1.68, LR[1], LR[3], LR[5], LR[7] - .42, LR[8]]; per = [10, 17, 15, 13, 15, 12, 14]
     for c in range(len(per)):
         on = (SS >= edges[c]) & (SS < edges[c + 1]); n = per[c]; a = np.sort((np.arange(n) + g.uniform(-.27, .27, n) + .5 * (c % 2)) / n % 1) * PI / 2; t = TT[on]; k = np.searchsorted(a, t) % n; dl = lambda q: np.abs((t - q + PI / 4) % (PI / 2) - PI / 4) * RR[on]
-        J[on] = np.minimum(np.minimum(dl(a[k]), dl(a[k - 1])), np.minimum(SS[on] - edges[c], edges[c + 1] - SS[on])) + wob[on]; I[on] = g.uniform(0, 1, n)[k]; T[on] = g.normal(0, .008, n)[k] + g.normal(0, .010, n)[k] * ((SS[on] - edges[c]) / (edges[c + 1] - edges[c]) - .5)
-    Jw = 1 - sm(.004, .032, J); H = T + .005 * f(.9, 801, 4) + .0025 * f(.10, 802, 3) - .006; glow = np.zeros((PV, PU), np.float32); kind = np.zeros((PV, PU), int); K = np.zeros((PV, PU), np.uint8); on = np.zeros((PV, PU), bool)
+        J[on] = np.minimum(np.minimum(dl(a[k]), dl(a[k - 1])), np.minimum(SS[on] - edges[c], edges[c + 1] - SS[on])) + wob[on]; I[on] = g.uniform(0, 1, n)[k]; T[on] = g.normal(0, .013, n)[k] + g.normal(0, .022, n)[k] * ((SS[on] - edges[c]) / (edges[c + 1] - edges[c]) - .5)
+    wid = np.clip(1 + 1.1 * f(.7, 820, 2), .45, 2.3); Jw = 1 - sm(.004 * wid, .026 * wid, J); H = T - .022 * sm(.085, .0, J) * sm(.22, .42, f(.16, 821, 3)) + .005 * f(.9, 801, 4) + .0025 * f(.10, 802, 3) - .006; glow = np.zeros((PV, PU), np.float32); kind = np.zeros((PV, PU), int); K = np.zeros((PV, PU), np.uint8); on = np.zeros((PV, PU), bool)
     H *= sm(8.6, 8.66, RR); H -= .018 * sm(8.68, 8.6, RR)
     for c in (2, 4, 6, 7):                                                     # the edges rubbed round by feet, and broken
         e = SS - LR[c]; H -= .012 * np.exp(-((e - .05) / .10) ** 2) + .030 * np.exp(-((e - .01) / .055) ** 2) * sm(.10, .55, f(.33, 803 + c, 3)) + .016 * np.exp(-((e + .05) / .06) ** 2) * sm(.25, .5, f(.12, 833 + c, 2))
@@ -275,9 +276,10 @@ def ring():
     for k in range(46):
         o = np.array([g.uniform(.4, 16.9), g.uniform(8.7, 12.6)]); d = g.uniform(0, PI); l = g.uniform(.2, .8); v = np.array([np.cos(d), np.sin(d)]); x = TT * RR * 1. - o[0] * RR / 11.; y = RR - o[1]; t = np.clip(x * v[0] + y * v[1], -l / 2, l / 2); dd = np.hypot(x - t * v[0], y - t * v[1]); w = g.uniform(.005, .010) * (1 - (2 * t / l) ** 2) + 1e-4; q = np.clip(1 - dd / w, 0, 1); H -= .010 * q; cuts = np.maximum(cuts, q * .55)
     H -= .024 * Jw * (1 - .5 * sunk); glow *= 1 - .8 * Jw
-    H, gx, gz, c, glow = finish(H, glow, H * 0, kind, K, I, Jw, on, burn, stain, cuts, True, p); gx[:, [0, -1]] = gx[:, [1, -2]]
+    H, gx, gz, c, glow = finish(H, glow, H * 0, kind, K, I, Jw, on, burn, stain, cuts, True, p, sm(-.5, .5, f(1.5, 822, 3) + .6 * sm(10.4, 9.6, RR)) * .8); gx[:, [0, -1]] = gx[:, [1, -2]]
     for k in (1, 3, 5): c *= (1 - .60 * np.exp(-np.abs(SS - LR[k]) / .09))[..., None]       # dusk where a front meets the tread below
     c *= (1 - .5 * sm(LR[7], LR[8], SS))[..., None]
+    for k in (1, 3, 5): q = sm(.006, .030, np.abs(SS - LR[k])); gx *= q; gz *= q       # no glints in the very corner
     return H, gx, gz, c, glow
 
 
@@ -286,7 +288,7 @@ if __name__ == "__main__":
   if not again:
     H, glow, flow, kind, K, I, Jw, on = seal(); print("seal", round(time.time() - t, 1)); burn, stain, cuts = scars(H, glow, Jw, on)
     trod = np.exp(-((R - 3.2) / 2.3) ** 2) * (.5 + .5 * sm(-.3, .4, field((N, N), M(1.6), 700, 3))) * on; H = H * (1 - .22 * trod)
-    H, gx, gz, c, glow = finish(H, glow, flow, kind, K, I, Jw, on, burn, stain, cuts); print("done", round(time.time() - t, 1))
+    H, gx, gz, c, glow = finish(H, glow, flow, kind, K, I, Jw, on, burn, stain, cuts, feet=np.clip(np.exp(-((R - 3.4) / 2.2) ** 2) * (.75 + .5 * field((N, N), M(1.4), 701, 3)), 0, 1)); print("done", round(time.time() - t, 1))
     h, x_, z_, c_, g_ = ring(); cv2.imwrite(OUT + "/ring_day.png", shade(c_, x_, z_, g_)); cv2.imwrite(OUT + "/ring_lit.png", shade(c_ * .25, x_, z_, g_, 1.)); np.savez(OUT + "/ring.npz", H=h, gx=x_.astype(np.float32), gz=z_.astype(np.float32), c=c_, glow=g_.astype(np.float32)); print("ring", round(time.time() - t, 1))
     np.savez(OUT + "/seal.npz", H=H, gx=gx.astype(np.float32), gz=gz.astype(np.float32), c=c, glow=glow.astype(np.float32), flow=flow.astype(np.float32)); cv2.imwrite(OUT + "/seal_day.png", shade(c, gx, gz, glow)); cv2.imwrite(OUT + "/seal_lit.png", shade(c * .25, gx, gz, glow, 1.))
   if 1:
