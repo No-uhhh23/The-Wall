@@ -11,7 +11,7 @@ from sculpt import *
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE = range(10)
+SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET = range(11)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V3 = lambda *a: A(a)
 unit = lambda v: A(v) / (np.linalg.norm(v) + 1e-9)
@@ -265,9 +265,22 @@ class Beast(Animal):
 
     def eye(s, at, r, out, bone="head", pupil="slit", mirror=True):
         """A glowing eye with a dark pupil, sunk in its socket."""
+        if s.rich and "eye" in s.c: return s.wet_eye(at, r, out, s.c["eye"], pupil, bone, mirror)
         at, o = A(at), unit(out); s.ball(at, r, bone, (1, 1, 1), surf="eye", seg=10, rings=6, mirror=mirror)
         x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); shp = dict(slit=(.26, .74, .26), bar=(.7, .26, .26), round=(.42, .42, .26)).get(pupil)
         if pupil: s.ball(at + o * r * .8, A(shp) * r, bone, (.015, .012, .02), HORN, seg=8, rings=5, basis=A([x, u, o]), mirror=mirror)
+
+    def wet_eye(s, at, r, out, iris, pupil="round", bone="head", mirror=True):
+        """An eye to look into: fibres in the iris, a dark rim round it, a wet pupil with the sky in it."""
+        at, o = A(at), unit(out); x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); iris = A(iris)[:3]; g = np.random.default_rng(5); na = 30; th = np.radians([0, 16, 24, 33, 42, 50, 55, 62, 78, 105]); K = [1.9, 1.75, 1.35, 1.05, .85, .55, .16, .30, .22, .15]; fib = g.uniform(.66, 1.30, na); P, N, C, I = [], [], [], []
+        for i, (a, k) in enumerate(zip(th, K)):
+            for j in range(na):
+                b = 2 * np.pi * (j + .5 * (i % 2)) / na; n = o * np.cos(a) + (x * np.cos(b) + u * np.sin(b)) * np.sin(a); P.append(at + n * r * (1.05 if i < 6 else 1.0)); N.append(n); white = mix(iris, (.42, .30, .22), .8) if i > 6 else iris; C.append(mix(white, (1., .72, .30), .22 if i < 3 else 0) * k * (fib[j] if 0 < i < 6 else 1.))
+        for i in range(len(th) - 1):
+            for j in range(na): a_, b_ = i * na + j, i * na + (j + 1) % na; I += [[a_, a_ + na, b_], [b_, a_ + na, b_ + na]]
+        s.mesh(P, N, I, bone, iris, WET, cols=np.clip(C, .004, 1), mirror=mirror); shp = dict(slit=(.17, .70, .16), bar=(.62, .25, .18), round=(.40, .40, .18)).get(pupil)
+        if pupil: s.ball(at + o * r * .935, A(shp) * r, bone, (0., 0., 0.), WET, seg=18, rings=8, basis=A([x, u, o]), mirror=mirror)
+        s.ball(at + unit(o + u * .42 + x * .24) * r * 1.02, r * .13, bone, (1., 1., .98), WET, seg=8, rings=5, mirror=mirror)
 
     # -- scatter over the finished skin ------------------------------------------
     def tufts(s, n, where, ln, r, col, tip=None, lift=.35, flow=None, sides=3, seg=3, jitter=.3, curl=.25, flat=.5, kind=FUR):

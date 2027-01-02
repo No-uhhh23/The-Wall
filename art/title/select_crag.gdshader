@@ -9,6 +9,8 @@ uniform vec4 top_color : source_color = vec4(0.3, 0.32, 0.2, 1.0);
 
 // How many times larger than on the select screen the crag stands: the stone's grain stays its own size.
 uniform float grain = 1.0;
+// Grass, snow or sand lying over the top of it, 0..1.
+uniform float cover : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 at;
 varying vec3 facing;
@@ -55,6 +57,9 @@ void fragment() {
 	float lichen = smoothstep(0.55, 0.9, normalize(facing).y + (noise(at * 6.0 * grain) - 0.5) * 0.7) * smoothstep(0.35, 0.6, noise(at * 3.0 * grain + 40.0));
 	vec3 c = base_color.rgb * mix(0.45, 1.35, smoothstep(0.1, 0.8, h));
 	c = mix(c, top_color.rgb * (0.7 + h * 0.6), lichen * 0.75);
+	float lies = cover * smoothstep(-0.34, -0.06, at.y + (h - 0.5) * 0.45 + (noise(at * 2.2 * grain + 60.0) - 0.5) * 0.35);
+	float blade = noise(vec3(at.x * 70.0, at.y * 20.0, at.z * 24.0) * grain);
+	c = mix(c, top_color.rgb * (0.72 + 0.42 * noise(at * 5.0 * grain + 9.0) + 0.34 * (blade - 0.5)), lies);
 	ALBEDO = c * smoothstep(-1.5, -0.1, at.y);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;

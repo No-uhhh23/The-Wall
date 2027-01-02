@@ -201,8 +201,7 @@ class Steed(Beast):
     def eyes_in(s, iris, pupil="bar", lid=None, white=.12):
         """Wet eyes under heavy lids."""
         for at, r in s.eyes:
-            at = A(at); o = unit([.90, .15, .36]); x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); s.ball(at, r, "head", iris, SKIN, seg=14, rings=9, mirror=True); shp = {"bar": (.62, .30, .20), "round": (.44, .44, .2), "slit": (.20, .72, .2)}[pupil]
-            s.ball(at + o * r * .88, A(shp) * r, "head", (.0, .0, .0), SKIN, seg=10, rings=6, basis=A([x, u, o]), mirror=True); s.ball(at + unit(o + u * .55 + x * .3) * r * .97, r * .15, "head", (1., 1., .98), SKIN, seg=6, rings=4, mirror=True)
+            at = A(at); o = unit([.90, .15, .36]); x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); s.wet_eye(at, r, o, iris, pupil)
             c = s.c["skin"] * .55 if lid is None else A(lid)
             for a0, a1, th, open_ in ((-.35, np.pi + .30, .26, .70), (np.pi + .1, 2 * np.pi - .1, .13, -.62)):
                 rows = [];

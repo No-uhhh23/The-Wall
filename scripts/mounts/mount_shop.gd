@@ -140,6 +140,8 @@ func select(id: String) -> void:
 	selected = id
 	for b: Button in _list.get_children():
 		b.set_pressed_no_signal(b.get_meta("id") == id)
+		if b.get_meta("id") == id and b.is_inside_tree():
+			(_list.get_parent() as ScrollContainer).ensure_control_visible.call_deferred(b)
 	_name.text = m.name
 	_tag.text = m.get("tag", "")
 	_blurb.text = m.blurb
@@ -239,17 +241,17 @@ func _build() -> void:
 
 	var x := UiTheme.button("", "GhostButton")
 	Controls.say_on(x, "Close  ({close})")
-	x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
-	x.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	x.pressed.connect(close)
-	_root.add_child(x)
+	var corner := _plate(x)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 	var card := UiTheme.panel("Glass")
 	card.anchor_left = 1.0
 	card.anchor_right = 1.0
 	card.anchor_top = 1.0
 	card.anchor_bottom = 1.0
-	card.offset_left = -790
+	card.offset_left = -752
 	card.offset_right = -20
 	card.offset_top = -20
 	card.offset_bottom = -20
@@ -265,7 +267,7 @@ func _build() -> void:
 	_tag = UiTheme.label("", "Subheading", true)
 	words.add_child(_tag)
 	_blurb = UiTheme.label("", "", true)
-	_blurb.custom_minimum_size = Vector2(300, 0)
+	_blurb.custom_minimum_size = Vector2(262, 0)
 	words.add_child(_blurb)
 	_stats = GridContainer.new()
 	_stats.columns = 3
@@ -285,9 +287,21 @@ func _build() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	act.add_child(_note)
 	var hint := UiTheme.label(HINT, "Muted")
-	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	hint.position = Vector2(398, 28)
-	_root.add_child(hint)
+	_plate(hint, 10).position = Vector2(400, 20)
+
+
+## A dark ground under what stands on the painting, so it can be read over any sky.
+func _plate(c: Control, pad := 0) -> PanelContainer:
+	var p := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.03, 0.03, 0.06, 0.62)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(pad)
+	p.add_theme_stylebox_override("panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(c)
+	_root.add_child(p)
+	return p
 
 
 func _refill() -> void:

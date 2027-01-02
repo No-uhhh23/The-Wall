@@ -536,24 +536,9 @@ def drake(d):
     ht_ = ((P - s.P0) @ s.fd); hu_ = ((P - s.P0) @ s.up); on = s.isin("head") & (P[:, 0] > -.25 * hx)                    # three claws went across its nose once
     for k in range(3): s.shade(V3(.50, .36, .30), on * ss(.0075, .003, np.abs(ht_ - (a + (.10 + .21 * k) * sn) + P[:, 0] * .45 - .01 * np.sin(hu_ * 60))) * ss(-.35 * hy, -.1 * hy, hu_))
     wing.skin(.062, V3(.105, .075, .066), V3(.155, .030, .020), V3(.82, .300, .045), V3(.95, .50, .12), ragged=.07)
-    # scales in their rows, great ones on the back, smaller to the tip of the tail, the jaw and the knee
-    tiles = []; coal = V3(.098, .078, .074)
-    def lay(ln, wd_, warm=0.):
-        def fn(p, n, fl, bone, t, a_, row):
-            q = ln(t) if callable(ln) else ln; h = .5 + .5 * np.sin(p[2] * 5.3 + 2.1 * np.sin(p[1] * 6 + p[0] * 4)); c = mix(coal, wine, np.clip(.02 + .55 * (abs(a_) / 2) ** 2 * (.5 + .5 * h) + warm + r.normal() * .04, 0, .85)) * r.uniform(.88, 1.12)
-            tiles.append((p, n, fl + V3(p[0] * .30, -.35 * abs(a_) / 2, 0), q * r.uniform(.95, 1.06), q * wd_, bone, c, mix(c * 1.8, copper, r.uniform(.45, .85) * (1 - .35 * abs(a_) / 2.1))))
-        return fn
-    dock = s.T[0]; NB, P0 = s.NB, s.P0
-    rows_of(s, ("body",), [dock + V3(0, -.02, .02), V3(0, y, -.4 * bz), V3(0, y, .3 * bz), NB + V3(0, -.04, .02)], 19, 17, 1.80, lay(.170, .46)); rows_of(s, ("neck",), [NB + V3(0, -.05, -.02), lerp(NB, P0, .5), P0 + V3(0, 0, -.02)], 13, 15, 1.95, lay(lambda t: .140 - .050 * t, .47, .06), taper=lambda t: 1 - .18 * t)
-    rows_of(s, ("tail",), s.T[::-1], 31, 12, 2.15, lay(lambda t: .060 + .085 * t, .48, .08), taper=lambda t: .5 + .5 * t)
-    for q, J in (("fl_u", F0), ("fr_u", F0), ("hl_u", K0), ("hr_u", K0)):
-        sg = 1 if q[1] == "r" else -1; m = np.where(s.isin(q, "body") & (P[:, 0] * sg > J[0][0] * .80) & (N[:, 0] * sg > -.1))[0]; nr = 11
-        for row in range(nr):
-            tt = row / (nr - 1); c = lerp(J[0] + V3(0, .02, 0), J[1], tt); wide = .20 - .09 * tt
-            for k in range(7):
-                zz = c[2] + ((k - 3) + .5 * (row % 2)) / 3. * wide; e = np.abs(P[m, 1] - c[1]) + np.abs(P[m, 2] - zz) - .6 * np.abs(P[m, 0]); o = m[np.argmin(e)]
-                if np.hypot(P[o][1] - c[1], P[o][2] - zz) < .022: l = .125 - .050 * tt; w = np.clip(.22 - .10 * tt + r.normal() * .05, 0, .8); cc = mix(coal, wine, w) * r.uniform(.8, 1.15); tiles.append((P[o], N[o], unit(J[1] - J[0]) + V3(0, 0, -.25), l, l * .46, s.dom[o], cc, mix(cc * 1.8, copper, r.uniform(.4, .8))))
-    snug(s, tiles)
+    # its scales are the skin's own (mob_hide.gdshader): coal along the back, wine down the flanks, here and there one gone to copper
+    dock = s.T[0]; NB, P0 = s.NB, s.P0; coal = V3(.082, .070, .070); hid = (1 - np.clip(under * 1.4, 0, 1)) * ~s.isin("jaw")
+    s.shade(coal, hid * ss(-.25, .75, N[:, 1] + (s.noise(5., 7) - .5) * .8) * .85); s.shade(wine * 1.15, hid * ss(.35, -.35, N[:, 1] + (s.noise(7., 3) - .5)) * .55 * s.isin("body", "neck", "tail", "fl_u", "fr_u", "hl_u", "hr_u")); s.shade(copper * .75, hid * ss(.60, .78, s.noise(16., 9)) * .5)
     # throat, breast and belly: broad plates one behind the other, with the fire showing where they part
     arc = spline([tuple(P0 + V3(0, -hy * .9, .0)), tuple(lerp(P0, NB, .55) + V3(0, -by * .42, .10)), tuple(NB + V3(0, -by * .62, .14)), (0, y - by * .55, bz * .96), (0, y - by * 1.02, bz * .52), (0, y - by * .82, -.10 * bz), (0, y - by * .58, -.60 * bz)], 120); ln_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(arc, axis=0), axis=1))]); front = np.where(s.isin("neck", "body") & (np.abs(P[:, 0]) < .02) & (N[:, 1] < .3))[0]; belly = []; np_ = 23
     for k in range(np_):

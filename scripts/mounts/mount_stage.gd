@@ -13,38 +13,38 @@ extends Node3D
 
 const DIR := "res://art/mounts/"
 const FADE := 0.8
-## sun = colour of the key light, from = where it stands (degrees: height, round
+## cover = how much of the rock lies under grass, snow or sand, sun = colour of the key light, from = where it stands (degrees: height, round
 ## from the camera's right), fill = light of the sky, back = the light behind the
 ## animal that draws its outline, rock and top = the outcrop and what grows on
 ## it, air = the haze at its foot, mote = what drifts by (colour, way, size, how many).
 const SETS := {
-	"pony": {"sun": Color(1.0, 0.90, 0.70), "from": Vector2(34, 30), "fill": Color(0.55, 0.64, 0.72), "back": Color(1.0, 0.86, 0.55),
+	"pony": {"cover": 0.95, "sun": Color(1.0, 0.90, 0.70), "from": Vector2(34, 30), "fill": Color(0.55, 0.64, 0.72), "back": Color(1.0, 0.86, 0.55),
 		"rock": Color(0.34, 0.33, 0.28), "top": Color(0.20, 0.33, 0.08), "air": Color(0.62, 0.66, 0.45), "mote": [Color(1.0, 0.95, 0.7), Vector3(0.25, 0.05, 0), 0.030, 50]},
-	"courser": {"sun": Color(1.0, 0.80, 0.62), "from": Vector2(28, 40), "fill": Color(0.60, 0.50, 0.66), "back": Color(1.0, 0.70, 0.52),
+	"courser": {"cover": 0.60, "sun": Color(1.0, 0.80, 0.62), "from": Vector2(28, 40), "fill": Color(0.60, 0.50, 0.66), "back": Color(1.0, 0.70, 0.52),
 		"rock": Color(0.36, 0.28, 0.25), "top": Color(0.30, 0.30, 0.16), "air": Color(0.72, 0.52, 0.50), "mote": [Color(1.0, 0.82, 0.6), Vector3(0.3, 0.1, 0), 0.022, 50]},
-	"ram": {"sun": Color(1.0, 0.95, 0.84), "from": Vector2(44, 35), "fill": Color(0.55, 0.62, 0.74), "back": Color(0.90, 0.95, 1.0),
+	"ram": {"cover": 0.55, "sun": Color(1.0, 0.95, 0.84), "from": Vector2(44, 35), "fill": Color(0.55, 0.62, 0.74), "back": Color(0.90, 0.95, 1.0),
 		"rock": Color(0.35, 0.35, 0.36), "top": Color(0.29, 0.32, 0.14), "air": Color(0.66, 0.70, 0.76), "mote": [Color(1, 1, 1), Vector3(0.5, 0.02, 0), 0.020, 40]},
-	"destrier": {"sun": Color(1.0, 0.62, 0.36), "from": Vector2(30, 30), "fill": Color(0.44, 0.34, 0.34), "back": Color(1.0, 0.36, 0.14),
+	"destrier": {"cover": 0.25, "sun": Color(1.0, 0.62, 0.36), "from": Vector2(30, 30), "fill": Color(0.44, 0.34, 0.34), "back": Color(1.0, 0.36, 0.14),
 		"rock": Color(0.18, 0.15, 0.14), "top": Color(0.24, 0.16, 0.12), "air": Color(0.34, 0.15, 0.09), "mote": [Color(1.0, 0.42, 0.12), Vector3(0.3, 0.5, 0), 0.022, 110]},
-	"swiftfang": {"sun": Color(0.72, 0.84, 1.0), "from": Vector2(46, 35), "fill": Color(0.30, 0.42, 0.54), "back": Color(0.50, 1.0, 0.82),
+	"swiftfang": {"cover": 0.95, "sun": Color(0.72, 0.84, 1.0), "from": Vector2(46, 35), "fill": Color(0.30, 0.42, 0.54), "back": Color(0.50, 1.0, 0.82),
 		"rock": Color(0.26, 0.30, 0.35), "top": Color(0.72, 0.80, 0.90), "air": Color(0.20, 0.34, 0.40), "mote": [Color(0.9, 0.97, 1.0), Vector3(0.15, -0.35, 0), 0.022, 120]},
-	"cragback": {"sun": Color(0.94, 0.98, 1.0), "from": Vector2(42, 35), "fill": Color(0.42, 0.60, 0.72), "back": Color(0.55, 0.90, 1.0),
+	"cragback": {"cover": 0.85, "sun": Color(0.94, 0.98, 1.0), "from": Vector2(42, 35), "fill": Color(0.42, 0.60, 0.72), "back": Color(0.55, 0.90, 1.0),
 		"rock": Color(0.34, 0.42, 0.48), "top": Color(0.78, 0.88, 0.95), "air": Color(0.55, 0.74, 0.84), "mote": [Color(1, 1, 1), Vector3(0.4, -0.15, 0), 0.018, 90]},
-	"starfire": {"sun": Color(0.80, 0.84, 1.0), "from": Vector2(44, 35), "fill": Color(0.36, 0.36, 0.62), "back": Color(0.66, 0.58, 1.0),
+	"starfire": {"cover": 0.70, "sun": Color(0.80, 0.84, 1.0), "from": Vector2(44, 35), "fill": Color(0.36, 0.36, 0.62), "back": Color(0.66, 0.58, 1.0),
 		"rock": Color(0.20, 0.20, 0.30), "top": Color(0.24, 0.26, 0.42), "air": Color(0.16, 0.15, 0.34), "mote": [Color(0.8, 0.88, 1.0), Vector3(0.05, 0.14, 0), 0.030, 90]},
-	"griffin": {"sun": Color(1.0, 0.95, 0.82), "from": Vector2(44, 32), "fill": Color(0.58, 0.68, 0.84), "back": Color(1.0, 0.96, 0.84),
+	"griffin": {"cover": 0.80, "sun": Color(1.0, 0.95, 0.82), "from": Vector2(44, 32), "fill": Color(0.58, 0.68, 0.84), "back": Color(1.0, 0.96, 0.84),
 		"rock": Color(0.46, 0.43, 0.38), "top": Color(0.28, 0.38, 0.13), "air": Color(0.76, 0.82, 0.90), "mote": [Color(1, 1, 1), Vector3(0.6, 0.05, 0), 0.022, 40]},
-	"drake": {"sun": Color(1.0, 0.78, 0.58), "from": Vector2(38, 32), "fill": Color(0.42, 0.31, 0.32), "back": Color(1.0, 0.40, 0.10),
+	"drake": {"cover": 0.15, "sun": Color(1.0, 0.78, 0.58), "from": Vector2(38, 32), "fill": Color(0.42, 0.31, 0.32), "back": Color(1.0, 0.40, 0.10),
 		"rock": Color(0.27, 0.22, 0.21), "top": Color(0.34, 0.22, 0.17), "air": Color(0.30, 0.10, 0.05), "mote": [Color(1.0, 0.42, 0.10), Vector3(0.2, 0.7, 0), 0.024, 140]},
-	"tideray": {"sun": Color(0.72, 1.0, 0.96), "from": Vector2(56, 30), "fill": Color(0.24, 0.52, 0.56), "back": Color(0.45, 1.0, 0.95),
+	"tideray": {"cover": 0.60, "sun": Color(0.72, 1.0, 0.96), "from": Vector2(56, 30), "fill": Color(0.24, 0.52, 0.56), "back": Color(0.45, 1.0, 0.95),
 		"rock": Color(0.20, 0.32, 0.34), "top": Color(0.22, 0.46, 0.42), "air": Color(0.07, 0.30, 0.34), "mote": [Color(0.5, 1.0, 0.95), Vector3(0.08, 0.16, 0), 0.030, 110]},
-	"umbrel": {"sun": Color(0.84, 0.80, 1.0), "from": Vector2(46, 35), "fill": Color(0.34, 0.29, 0.52), "back": Color(0.74, 0.55, 1.0),
+	"umbrel": {"cover": 0.35, "sun": Color(0.84, 0.80, 1.0), "from": Vector2(46, 35), "fill": Color(0.34, 0.29, 0.52), "back": Color(0.74, 0.55, 1.0),
 		"rock": Color(0.17, 0.15, 0.23), "top": Color(0.24, 0.19, 0.34), "air": Color(0.17, 0.11, 0.30), "mote": [Color(0.78, 0.6, 1.0), Vector3(0.05, 0.14, 0), 0.026, 80]},
-	"hoarking": {"sun": Color(1.0, 0.90, 0.88), "from": Vector2(36, 32), "fill": Color(0.52, 0.58, 0.76), "back": Color(1.0, 0.82, 0.84),
+	"hoarking": {"cover": 1.00, "sun": Color(1.0, 0.90, 0.88), "from": Vector2(36, 32), "fill": Color(0.52, 0.58, 0.76), "back": Color(1.0, 0.82, 0.84),
 		"rock": Color(0.42, 0.45, 0.52), "top": Color(0.84, 0.88, 0.95), "air": Color(0.80, 0.76, 0.84), "mote": [Color(1, 1, 1), Vector3(0.35, -0.25, 0), 0.020, 120]},
-	"azkar": {"sun": Color(1.0, 0.72, 0.48), "from": Vector2(28, 32), "fill": Color(0.54, 0.38, 0.38), "back": Color(1.0, 0.45, 0.20),
+	"azkar": {"cover": 0.90, "sun": Color(1.0, 0.72, 0.48), "from": Vector2(28, 32), "fill": Color(0.54, 0.38, 0.38), "back": Color(1.0, 0.45, 0.20),
 		"rock": Color(0.42, 0.22, 0.14), "top": Color(0.52, 0.30, 0.18), "air": Color(0.60, 0.26, 0.13), "mote": [Color(1.0, 0.72, 0.45), Vector3(0.9, 0.05, 0), 0.018, 110]},
-	"aldervane": {"sun": Color(1.0, 0.88, 0.62), "from": Vector2(40, 32), "fill": Color(0.58, 0.50, 0.42), "back": Color(1.0, 0.72, 0.30),
+	"aldervane": {"cover": 0.95, "sun": Color(1.0, 0.88, 0.62), "from": Vector2(40, 32), "fill": Color(0.58, 0.50, 0.42), "back": Color(1.0, 0.72, 0.30),
 		"rock": Color(0.32, 0.27, 0.21), "top": Color(0.40, 0.28, 0.08), "air": Color(0.62, 0.44, 0.20), "mote": [Color(1.0, 0.55, 0.15), Vector3(0.35, -0.3, 0), 0.040, 80]},
 }
 
@@ -91,7 +91,7 @@ func _ready() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.02, 0.02, 0.03)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_energy = 0.55
+	_env.ambient_light_energy = 0.7
 	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.35
@@ -110,7 +110,7 @@ func _ready() -> void:
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(quad)
 	_sun = DirectionalLight3D.new()
-	_sun.light_energy = 1.45
+	_sun.light_energy = 1.9
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 24.0
@@ -124,7 +124,7 @@ func _ready() -> void:
 	add_child(_back)
 	_fill = OmniLight3D.new()
 	_fill.omni_range = 16.0
-	_fill.light_energy = 0.35
+	_fill.light_energy = 0.9
 	add_child(_fill)
 	_rock = ShaderMaterial.new()
 	_rock.shader = load("res://art/title/select_crag.gdshader")
@@ -362,15 +362,17 @@ func _blend(k: float) -> Dictionary:
 	var out := {}
 	for c in ["sun", "fill", "back", "rock", "top", "air"]:
 		out[c] = (_from[c] as Color).lerp(_to[c], k)
+	out["cover"] = lerpf(_from.cover, _to.cover, k)
 	out["from"] = (_from.from as Vector2).lerp(_to.from, k)
 	return out
 
 
 func _light(k: float) -> void:
 	var c := _blend(k)
-	_sun.light_color = c.sun
+	# the country tints the light, but a mount keeps its own colours
+	_sun.light_color = c.sun.lerp(Color.WHITE, 0.45)
 	_sun.rotation_degrees = Vector3(-c.from.x, c.from.y, 0)
-	_env.ambient_light_color = c.fill
+	_env.ambient_light_color = c.fill.lerp(Color(c.fill.get_luminance(), c.fill.get_luminance(), c.fill.get_luminance()), 0.35)
 	_back.light_color = c.back
 	_back.position = Vector3(-_long * 0.9, _tall * 1.7, -_long * 1.5)
 	_back.look_at(Vector3(0, _tall * 0.5, 0))
@@ -378,8 +380,9 @@ func _light(k: float) -> void:
 	_fill.light_color = c.fill
 	_fill.position = Vector3(-_long * 1.1, _tall * 0.6, _long * 1.3)
 	_fill.omni_range = _long * 4.0
-	_rock.set_shader_parameter("base_color", c.rock)
-	_rock.set_shader_parameter("top_color", c.top)
+	_rock.set_shader_parameter("base_color", c.rock * 1.5)
+	_rock.set_shader_parameter("top_color", c.top * 1.25)
+	_rock.set_shader_parameter("cover", c.cover)
 	_mat.set_shader_parameter("haze", c.air)
 
 
