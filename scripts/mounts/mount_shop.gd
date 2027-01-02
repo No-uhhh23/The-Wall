@@ -1,14 +1,18 @@
 class_name MountShop
 extends CanvasLayer
-## The Stables screen: every mount on the left, the chosen one turning slowly
-## on a lit stage on the right with its speeds, ability and price, and Buy /
-## Take this one. MountStable opens it when you talk to the stablemaster.
+## The Stables screen: the chosen mount over the whole screen, in its own
+## country (MountStage), every mount in a list on the left, and its speeds,
+## ability and price with Buy / Take this one at the lower right. Drag or the
+## right stick turns it, the wheel or the stick comes closer. MountStable opens
+## it when you talk to the stablemaster.
 ##
 ##     var shop := MountShop.new(); add_child(shop); await shop.open()
 
 signal closed
 
-const STAGE_SIZE := Vector2i(620, 420)
+const MountStage := preload("res://scripts/mounts/mount_stage.gd")
+
+const HINT := "Drag to turn it. Roll the wheel to come closer."
 
 var is_open := false
 var selected := ""
@@ -22,9 +26,13 @@ var _stats: GridContainer
 var _gold: Label
 var _note: Label
 var _buy: Button
+var _view: SubViewportContainer
+var _hint: Control             # goes once the player has had a hand on the animal
 var _stage: SubViewport
-var _turntable: Node3D
-var _preview: MountRig
+var _scene: MountStage
+var _preview: MountRig:
+	get: return _scene.rig
+var _dragging := false
 var _saved_mouse := Input.MOUSE_MODE_CAPTURED
 var _controller: Node
 
@@ -50,8 +58,15 @@ func open() -> void:
 		first = String(MountCatalog.MOUNTS[0].id)
 	select(first)
 	_root.visible = true
-	_root.modulate.a = 0.0
-	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
+	_view.visible = true
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for c: Control in [_root, _view]:
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, 0.25)
+	_rest_the_town.call_deferred()
+	for b: Button in _list.get_children():
+		if b.get_meta("id") == first:
+			b.grab_focus.call_deferred()
 	await closed
 
 
@@ -60,6 +75,10 @@ func close() -> void:
 		return
 	is_open = false
 	_root.visible = false
+	_view.visible = false
+	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_dragging = false
+	_town_rests(false)
 	_hold_player(false)
 	Input.mouse_mode = _saved_mouse
 	ShopMenu.closed_frame = Engine.get_process_frames()   # GameMenu stays shut this frame
@@ -73,11 +92,56 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if is_open and _turntable:
-		_turntable.rotation.y += delta * 0.45
+	if not is_open:
+		return
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if absf(stick.x) > 0.2:
+		_scene.turn(stick.x * 2.4 * delta * 60.0)
+	if absf(stick.y) > 0.2:
+		_scene.zoom(-stick.y * delta * 0.9)
+
+
+## The player's hand on the animal: drag to turn it (and, close by, to look higher or lower), wheel to come nearer.
+func _on_view_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _hint.modulate.a == 1.0:
+		create_tween().tween_property(_hint, "modulate:a", 0.0, 0.8)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = event.pressed
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_scene.zoom(0.14)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_scene.zoom(-0.14)
+	elif event is InputEventMouseMotion and _dragging:
+		_scene.turn(event.relative.x * 0.45)
+		_scene.lift(event.relative.y * 0.0035)
+
+
+## Nothing of the town can be seen behind this screen, so it need not be drawn: all the
+## graphics card has goes into the animal.
+func _rest_the_town() -> void:
+	await get_tree().create_timer(0.3).timeout
+	if is_open:
+		_town_rests(true)
+
+
+func _town_rests(rest: bool) -> void:
+	if is_inside_tree():
+		get_viewport().disable_3d = rest
+
+
+func _exit_tree() -> void:
+	if is_open:
+		get_viewport().disable_3d = false
 
 
 ## Shows one mount on the stage.
+func _to_view(b: Control) -> void:
+	var scroll := _list.get_parent() as ScrollContainer
+	if is_instance_valid(b) and scroll.is_ancestor_of(b):
+		scroll.ensure_control_visible(b)
+
+
 func select(id: String) -> void:
 	var m := MountCatalog.get_mount(id)
 	if m.is_empty():
@@ -85,6 +149,8 @@ func select(id: String) -> void:
 	selected = id
 	for b: Button in _list.get_children():
 		b.set_pressed_no_signal(b.get_meta("id") == id)
+		if b.get_meta("id") == id and b.is_inside_tree():
+			_to_view.call_deferred(b)
 	_name.text = m.name
 	_tag.text = m.get("tag", "")
 	_blurb.text = m.blurb
@@ -98,7 +164,7 @@ func select(id: String) -> void:
 			var f: Dictionary = m.get("fly", {})
 			_stat("Flight", "%d m/s" % int(f.get("boost", 28)), float(f.get("boost", 28)) / 42.0)
 		"climb":
-			_stat("Climbs", "cliffs and walls", 1.0)
+			_stat("Climbs", "cliffs, walls", 1.0)
 		"surefoot":
 			_stat("Slopes", "very steep", 0.85)
 	_gold.text = "You have %d gold" % PlayerData.gold
@@ -111,7 +177,10 @@ func select(id: String) -> void:
 		_buy.disabled = PlayerData.gold < int(m.price)
 		if _buy.disabled:
 			_note.text = "You need %d more gold." % (int(m.price) - PlayerData.gold)
-	_show_preview(m)
+	_scene.show_mount(m)
+	var all := MountCatalog.on_show()
+	var at := all.find(m)
+	_scene.ahead = [all[(at + 1) % all.size()], all[at - 1]]
 
 
 func _on_buy() -> void:
@@ -125,102 +194,124 @@ func _on_buy() -> void:
 			return
 	_refill()
 	select(selected)
-	_note.text = "Yours. It'll be waiting by the arch when you come out beyond the Wall."
+	_note.text = "Yours. It waits by the arch beyond the Wall, and comes in town when you whistle."
 
 
 # ------------------------------------------------------------------ building
 
 func _build() -> void:
+	_view = SubViewportContainer.new()
+	_view.stretch = true
+	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_view.gui_input.connect(_on_view_input)
+	_view.visible = false
+	add_child(_view)
+	_stage = SubViewport.new()
+	_stage.own_world_3d = true
+	_stage.msaa_3d = Viewport.MSAA_4X
+	_stage.scaling_3d_scale = 1.5      # drawn finer than the screen: one animal and a painting cost little
+	_stage.positional_shadow_atlas_size = 0
+	_stage.handle_input_locally = false
+	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_view.add_child(_stage)
+	_scene = MountStage.new()
+	_scene.aside = 0.14
+	_scene.above = 0.14
+	_stage.add_child(_scene)
+
 	_root = Control.new()
 	_root.theme = UiTheme.get_theme()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	UiTheme.keep_fit(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.03, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(dim)
 
-	var sheet := UiTheme.panel("Glass")
-	sheet.set_anchors_preset(Control.PRESET_CENTER)
-	sheet.custom_minimum_size = Vector2(1080, 640)
-	sheet.position = -sheet.custom_minimum_size * 0.5
-	sheet.anchor_left = 0.5
-	sheet.anchor_top = 0.5
-	sheet.anchor_right = 0.5
-	sheet.anchor_bottom = 0.5
-	sheet.offset_left = -540
-	sheet.offset_top = -320
-	sheet.offset_right = 540
-	sheet.offset_bottom = 320
-	_root.add_child(sheet)
-	var outer := UiTheme.vbox(10)
-	sheet.add_child(outer)
-	var head := UiTheme.hbox(12)
-	outer.add_child(head)
-	head.add_child(UiTheme.label("The Stables", "HeadingLarge"))
-	head.add_child(UiTheme.spacer())
+	var left := UiTheme.panel("Glass")
+	left.anchor_bottom = 1.0
+	left.offset_left = 20
+	left.offset_top = 20
+	left.offset_right = 320
+	left.offset_bottom = -20
+	_root.add_child(left)
+	var col := UiTheme.vbox(8)
+	left.add_child(col)
+	col.add_child(UiTheme.label("The Stables", "HeadingLarge"))
 	_gold = UiTheme.label("", "StatValue")
-	head.add_child(_gold)
-	var x := UiTheme.button("", "GhostButton")
-	Controls.say_on(x, "Close  ({close})")
-	x.pressed.connect(close)
-	head.add_child(x)
-	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take. In town, whistle and it comes.", "Italic", true))
-	outer.add_child(UiTheme.divider())
-
-	var row := UiTheme.hbox(16)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(row)
+	col.add_child(_gold)
+	col.add_child(UiTheme.divider())
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(330, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	row.add_child(scroll)
+	scroll.follow_focus = true
+	col.add_child(scroll)
 	_list = UiTheme.vbox(6)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
-	var right := UiTheme.vbox(8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
-	var frame := SubViewportContainer.new()
-	frame.stretch = true
-	frame.custom_minimum_size = Vector2(STAGE_SIZE.x, 300)
-	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(frame)
-	_stage = SubViewport.new()
-	_stage.size = STAGE_SIZE
-	_stage.own_world_3d = true
-	_stage.transparent_bg = false
-	_stage.msaa_3d = Viewport.MSAA_4X
-	_stage.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	frame.add_child(_stage)
-	_build_stage()
+	var x := UiTheme.button("", "GhostButton")
+	Controls.say_on(x, "Close  ({close})")
+	x.pressed.connect(close)
+	var corner := _plate(x)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
-	var info := UiTheme.hbox(18)
-	right.add_child(info)
-	var words := UiTheme.vbox(4)
+	var card := UiTheme.panel("Glass")
+	card.anchor_left = 1.0
+	card.anchor_right = 1.0
+	card.anchor_top = 1.0
+	card.anchor_bottom = 1.0
+	card.offset_left = -752
+	card.offset_right = -20
+	card.offset_top = -20
+	card.offset_bottom = -20
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_root.add_child(card)
+	var info := UiTheme.hbox(20)
+	card.add_child(info)
+	var words := UiTheme.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(words)
 	_name = UiTheme.label("", "Heading")
 	words.add_child(_name)
-	_tag = UiTheme.label("", "Subheading")
+	_tag = UiTheme.label("", "Subheading", true)
 	words.add_child(_tag)
 	_blurb = UiTheme.label("", "", true)
-	_blurb.custom_minimum_size = Vector2(320, 0)
+	_blurb.custom_minimum_size = Vector2(262, 0)
 	words.add_child(_blurb)
 	_stats = GridContainer.new()
 	_stats.columns = 3
-	_stats.add_theme_constant_override("h_separation", 10)
+	_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stats.add_theme_constant_override("h_separation", 8)
+	_stats.add_theme_constant_override("v_separation", 2)
 	info.add_child(_stats)
-	var act := UiTheme.hbox(12)
-	right.add_child(act)
-	_note = UiTheme.label("", "Muted", true)
-	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	act.add_child(_note)
+	var act := UiTheme.vbox(6)
+	act.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_child(act)
 	_buy = UiTheme.button("Buy", "PrimaryButton")
-	_buy.custom_minimum_size = Vector2(300, 44)
+	_buy.custom_minimum_size = Vector2(176, 42)
 	_buy.pressed.connect(_on_buy)
 	act.add_child(_buy)
+	_note = UiTheme.label("", "Muted", true)
+	_note.custom_minimum_size = Vector2(176, 0)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	act.add_child(_note)
+	var hint := UiTheme.label(HINT, "Muted")
+	_hint = _plate(hint, 10)
+	_hint.position = Vector2(400, 20)
+
+
+## A dark ground under what stands on the painting, so it can be read over any sky.
+func _plate(c: Control, pad := 0) -> PanelContainer:
+	var p := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.03, 0.03, 0.06, 0.62)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(pad)
+	p.add_theme_stylebox_override("panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(c)
+	_root.add_child(p)
+	return p
 
 
 func _refill() -> void:
@@ -233,10 +324,13 @@ func _refill() -> void:
 		var b := UiTheme.button("%s\n%s  ·  %s" % [m.name, m.get("tag", ""), right], "ListButton")
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(300, 52)
+		b.custom_minimum_size = Vector2(250, 46)
 		b.set_meta("id", m.id)
 		var id: String = m.id
 		b.pressed.connect(func() -> void: select(id))
+		b.focus_entered.connect(func() -> void:
+			if id != selected:
+				select(id))
 		_list.add_child(b)
 
 
@@ -247,69 +341,10 @@ func _stat(label: String, value: String, fill: float) -> void:
 	bar.max_value = 1.0
 	bar.value = clampf(fill, 0.04, 1.0)
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(110, 10)
+	bar.custom_minimum_size = Vector2(56, 8)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats.add_child(bar)
 	_stats.add_child(UiTheme.label(value, "StatValue"))
-
-
-func _build_stage() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.1, 0.09, 0.08)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.55, 0.52, 0.5)
-	e.ambient_light_energy = 0.6
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.glow_enabled = true
-	env.environment = e
-	_stage.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -35, 0)
-	sun.light_energy = 1.3
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.shadow_enabled = true
-	_stage.add_child(sun)
-	var rim := OmniLight3D.new()
-	rim.position = Vector3(-3, 3, -4)
-	rim.light_color = Color(0.55, 0.7, 1.0)
-	rim.light_energy = 1.6
-	rim.omni_range = 12.0
-	_stage.add_child(rim)
-	var floor_mi := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 3.2
-	disc.bottom_radius = 3.4
-	disc.height = 0.15
-	floor_mi.mesh = disc
-	floor_mi.position.y = -0.075
-	floor_mi.material_override = ArtStyle.toon(Color(0.33, 0.27, 0.2), {"paint_strength": 0.3})
-	_stage.add_child(floor_mi)
-	_turntable = Node3D.new()
-	_turntable.rotation.y = 0.9
-	_stage.add_child(_turntable)
-	var cam := Camera3D.new()
-	cam.position = Vector3(0, 2.0, 6.2)
-	cam.fov = 40.0
-	cam.current = true
-	_stage.add_child(cam)
-	cam.look_at(Vector3(0, 1.0, 0))
-
-
-func _show_preview(m: Dictionary) -> void:
-	if _preview:
-		_preview.queue_free()
-	_preview = MountRig.new()
-	_turntable.add_child(_preview)
-	_preview.setup(m.look)
-	# Frame big animals (and wings) smaller so they fit the stage.
-	var reach := _preview.half_size.z * 2.0
-	var fit := clampf(3.4 / maxf(reach, 0.1), 0.6, 1.3)
-	_preview.scale = Vector3.ONE * _preview.size * fit
-	_preview.set("size", _preview.size * fit)
-	if String(m.get("ability", "")) == "fly":
-		_preview.fly = 0.0
 
 
 func _hold_player(hold: bool) -> void:

@@ -9,6 +9,7 @@ from sculpt import *
 
 L = Loft
 rng = np.random.default_rng(11)
+CLAW = (.085, .075, .068)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 mix = lambda a, b, t: A(a) * (1 - t) + A(b) * t
 row = lambda p, w, u, d: tuple(p) + (w, u, d)
@@ -58,26 +59,13 @@ def foot(a, t, J, kind, r, horn):
         for x in (-1, 1):
             add(hf, L([row(F + [x * .020 * r, -.008, 0], .022 * r, .041 * r, .039 * r), row(F + [x * .025 * r, -.05, .014], .027 * r, .053 * r, .047 * r), row(F + [x * .028 * r, -F[1] - .012, .028], .030 * r, .066 * r, .053 * r)]), .006, floor=True)
         return
-    n, spread, ln, tr = {"paw": (4, .030, .085, .031), "talon": (3, .34, .20, .024), "claw": (4, .26, .15, .029)}[kind]
-    add(ft, L([row(K, .038 * r, .040 * r, .042 * r), row(mix(K, F, .6), .046 * r, .036 * r, .040 * r), row(F, .055 * r, .036 * r, .034 * r)]), .03)
-    if kind == "paw": add(ft, Ball((F[0], .035 * r, F[2] - .01), (.05 * r, .036 * r, .045 * r)), .03, floor=True)
-    for i in range(n):
-        c = i - (n - 1) / 2
-        if kind == "paw": d = A([c * .10, 0, 1]); base = F + [c * spread * r, 0, .0]; l_ = ln * r * (1.1 if abs(c) < 1 else .9)
-        else: d = A([np.sin(c * spread * 1.35), 0, np.cos(c * spread * 1.35)]); base = F + d * .02; l_ = ln * r
-        d = d / np.linalg.norm(d); q = lambda k, y: tuple(base * [1, 0, 1] + d * l_ * k + [0, y, 0])
-        R = tr * r
-        add(hf, L([q(0, F[1] * .9) + (R * .9, R, R), q(.5, max(F[1] * .72, R * 1.15)) + (R, R * 1.02, R), q(1., R * .72) + (R * .85, R * .82, R * .75)]), .014, floor=True)
-        for sd in "lr":
-            k0 = {"paw": (.95, 1.22, 1.45), "talon": (.95, 1.28, 1.5), "claw": (.95, 1.2, 1.42)}[kind]
-            cw = [q(k0[0], R * 1.0) + (R * .42,), q(k0[1], R * 1.05) + (R * .33,), q(k0[2], .004) + (.0015,)]
-            horn.append((cw if sd == "r" else flipx(cw), {hf.replace("*", sd): 1}, .32, dict(sides=6, n=7)))
-    if kind != "paw":                                          # a toe behind
-        q = lambda k, y: (F[0] - .01, y, F[2] - .02 - k * .10 * r)
-        add(hf, L([q(0, F[1] * .8) + (.022 * r,) * 3, q(1, .02 * r) + (.018 * r,) * 3]), .015, floor=True)
-        for sd in "lr":
-            cw = [q(.95, .02 * r) + (.010 * r,), q(1.35, .024 * r) + (.008 * r,), q(1.7, .003) + (.0012,)]
-            horn.append((cw if sd == "r" else flipx(cw), {hf.replace("*", sd): 1}, .32, dict(sides=6, n=6)))
+    style = "paw" if kind == "paw" else "claw"; q = (.058 if kind == "paw" else .050) * r; c = a.c["skin"]; g = A([F[0], 0, F[2] + .01]); n = 4; kind_ = a.kind
+    add(ft, L([row(K, .038 * r, .040 * r, .042 * r), row(mix(K, F, .6), .046 * r, .036 * r, .040 * r), row(F, .056 * r, .038 * r, .036 * r)]), .03)
+    add(hf, L([tuple(mix(K, F, .8)) + (.9 * q, .8 * q, .8 * q), tuple(g + [0, .55 * q, .55 * q]) + (1.12 * q, .50 * q, .55 * q)]), .02, floor=True)
+    for k in range(n):
+        u = k - 1.5; an = u * (.30 if style == "claw" else .13); a.toe(hf, g + A([u * (.54 if style == "claw" else .56) * q, 0, (.42 - .07 * u * u) * q]), A([np.sin(an), 0, np.cos(an)]), q, (1.72 if style == "claw" else 1.22) * (1 - .05 * u * u), style, .285 if style == "claw" else .335, c, CLAW, 1.05 if style == "claw" else .80)
+    a.toe(hf, g + A([-.78 * q, 0, -.1 * q]), A([-.80, 0, .55]) if style == "claw" else A([-.35, 0, 1.]), q * .72, .95, style, .30, c, CLAW, .8, back=True)
+    a.use(c, kind_, None, 0); a.patch((max(g[0] - 2.9 * q, .004), -.012, g[2] - 1.9 * q), (g[0] + 2.9 * q, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), q * .042, 2200, 1.0 * q)
 
 
 def surface(a, P, D):

@@ -124,6 +124,22 @@ class Animal:
         cav = np.clip(samp(F, V + N * (.035 / h)) / .035, 0, 1) * .6 + np.clip(samp(F, V + N * (.09 / h)) / .09, 0, 1) * .4
         return P, N, I, cav
 
+    def cut_finer(s, h, lo, hi, tris, top):
+        """The same field again in a small box away from the middle, h fine, thinned to tris: feet."""
+        import fast_simplification as fs
+        ax, F = s.field(h, lo, hi); F = nd.gaussian_filter(F, .6); V, I = nets(F); G = [nd.sobel(F, i) / (8 * 4 * h) for i in range(3)]
+        samp = lambda X, v: nd.map_coordinates(X, v.T, order=1, mode='nearest'); grad = lambda v: np.stack([samp(g, v) for g in G], 1)
+        def settle(V, n, nb=None):
+            for it in range(n):
+                if nb: V = V * .5 + .5 * nb(V)
+                g = grad(V); V = V - np.clip(samp(F, V) / h / (np.einsum('ij,ij->i', g, g) + 1e-6), -2, 2)[:, None] * g
+            return V
+        V = settle(V, 4, adjacency(I, len(V))); y = lo[1] + V[:, 1] * h; I = I[(y[I] < top + .012).all(1)]
+        V, I = fs.simplify(V.astype('f4'), I.astype('i4'), target_reduction=float(np.clip(1 - tris / max(len(I), 1), 0, .97)), agg=7); I = I.astype(int); u, J = np.unique(I, return_inverse=True); V, I = V[u].astype(float), J.reshape(-1, 3)
+        V = settle(V, 2); g = grad(V); N = g / (np.linalg.norm(g, axis=1)[:, None] + 1e-9)
+        cav = np.clip(samp(F, V + N * (.014 / h)) / .014, 0, 1) * .6 + np.clip(samp(F, V + N * (.035 / h)) / .035, 0, 1) * .4
+        return A(lo) + V * h, N, I, cav
+
     # -- weights --------------------------------------------------------------
     def weights(s, P, soft=.03):
         names = []; D = []
