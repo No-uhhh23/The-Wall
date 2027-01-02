@@ -6,7 +6,15 @@ render_mode blend_mix, cull_disabled, depth_draw_always, specular_schlick_ggx;
 uniform vec3 shallow_color : source_color = vec3(0.18, 0.48, 0.55);
 uniform vec3 deep_color : source_color = vec3(0.04, 0.16, 0.26);
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// In whole numbers: with fract() and sin() of large ones a graphics card may round the same corner differently for the
+// two cells that share it, and the water fell apart into square tiles.
+float hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(p));
+	uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h = (h ^ (h >> 13u)) * 3266489917u;
+	return float((h ^ (h >> 16u)) >> 8u) / 16777216.0;
+}
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
