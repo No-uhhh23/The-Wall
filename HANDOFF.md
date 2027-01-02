@@ -6211,7 +6211,7 @@ The broken sphere on the pale flats is shut by a living skin until its two keepe
 - Shaders `hatch_skin`, `hatch_heart`, `moon_caul` (the seal, with the sleeper's shadow on it).
 - New for everybody: `BossFight.force_stage`, catalog `"breaks"` (a slam tips the ground up and cracks it), shape `"lies"` (how high a plated body lies when dead), `MobFx.dust_ring/shells/shell_drop`, `PlayerCombatInput.giant_until` (the camera stands 45 % further back while a giant fights you).
 - Test: `tests/moonfall_test.gd` headless `--fixed-fps 60` (20 s). Film as for the Leafmother: `--moves=keepers | orrun,quake | vael,reap | palm,clap | stage3,cry,die`, 640 wide (the `--wide` ones take minutes).
-- Blind critics: 4.9, 5.7, 5.1, 5.3. They like the creature inside; weakest: light in the shell by day, Vael's body hard to read from the front, blows that lack weight in stills. Not timed on a real graphics card.
+- Blind critics: 4.9, 5.7, 5.1, 5.3, 5.4. They like the creature inside; weakest: limbs still smooth, wind-up and hit look alike in stills, Orrun's face muddled, the weapon toy-like. Not timed on a real graphics card.
 
 ## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
 

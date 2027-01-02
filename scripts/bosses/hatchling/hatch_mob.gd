@@ -404,7 +404,8 @@ func _palm(a: Dictionary, t: float, was: float, w: float, s: float, delta: float
 		body.hand(i, c + side * 4.6 + Vector3(0, 6.0 + 1.5 * k, 0) + _dir * (1.5 - 3.0 * k), Body.held(Vector3(_dir.x, -0.55, _dir.z), Vector3(_dir.x * 0.3, 1, _dir.z * 0.3) + side * 0.3), 0.75 - 0.6 * k, 6.0)
 		body.aim("jaw", 0.55 * k, 5.0)
 	elif t < w + s + float(a.hold):
-		_carry(base + _dir * 1.6, (HANG if not crawls() else CRAWL) - 1.8, 12.0, -0.25)
+		_carry(base + _dir * 0.6 - side * 2.4, (HANG if not crawls() else CRAWL) - 1.2, 12.0, -0.20)      # the head beside the blow, looking at you over the hand
+		body.aim("nod", 0.30, 8.0)
 		var at := _aim_at
 		at.y = _height(at) + 0.40
 		body.hand(i, at - _dir * 1.3, Body.held(Vector3.DOWN, _dir), 0.10 if t < w + s + 0.25 else 0.5, 32.0)
@@ -412,6 +413,8 @@ func _palm(a: Dictionary, t: float, was: float, w: float, s: float, delta: float
 		body.aim("jaw", 0.2, 6.0)
 	else:
 		_guard(delta, 2.5)
+	if t >= w + s + float(a.hold) or t < w:
+		body.aim("nod", 0.0, 4.0)
 	_walk(delta, 1 - i)
 	if was < w + s and t >= w + s:
 		_boom(_aim_at, r, 0.3)
@@ -433,7 +436,7 @@ func _clap(a: Dictionary, t: float, was: float, w: float, s: float, delta: float
 	if t < w:
 		_carry(base - _dir * 1.5 * k, (HANG if not crawls() else CRAWL + 1.0) + 2.0 * k, 3.5, 0.75 * k)
 	else:
-		_carry(base + _dir * 1.8, (HANG if not crawls() else CRAWL) - 2.2, 12.0, -0.25)
+		_carry(base - _dir * 0.4, (HANG if not crawls() else CRAWL) - 1.0, 12.0, -0.15)
 	var c: Vector3 = body.chest_at()
 	for i in 2:
 		var sd := 1.0 if i == 0 else -1.0
@@ -446,6 +449,7 @@ func _clap(a: Dictionary, t: float, was: float, w: float, s: float, delta: float
 			_plant(i, at - _dir * 0.8)
 	if t >= w + s + float(a.hold):
 		_guard(delta, 2.5)
+	body.aim("nod", 0.35 if t >= w and t < w + s + float(a.hold) else 0.0, 7.0)
 	body.aim("jaw", 0.7 * k if t < w else 0.15, 6.0)
 	if was < w + s and t >= w + s:
 		_boom(_aim_at, r, 0.5)

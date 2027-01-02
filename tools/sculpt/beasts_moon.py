@@ -128,6 +128,7 @@ def vael(d):
     for j in range(8): t = j / 7; b = p + [0, .55 * t * t + .05 * np.sin(t * 5), -.95 * t]; w = X * (.62 - .36 * t); s.use(mix(c, k, .35 * (j % 2))); s.add("abdomen", L([q(b + [0, -.05 * t, .07], w * .8), q(b, w), q(b + [0, .07 * t, -.10], w * .62)]), .008)
     b = p + [0, .51, -.90]; s.spike(b, V3(0, .55, -.6), .050, .56, "abdomen", dark(sh, .1), light(sh, .3), bend=(0, .22, .10), sides=5, n=9, kind=STONE)
     for j in range(5): t = .12 + .17 * j; b = p + [0, .55 * t * t + .05 * np.sin(t * 5) + X * .5, -.95 * t]; shard(s, b, V3(0, 1, -.25), X * (1.02 - .55 * t), "abdomen", bulge=.55, thick=.02, pits=2, sides=18, rings=5)
+    shard(s, O + [0, .50, .375], V3(0, .12, 1), .185, "body", bulge=.55, thick=.03, squash=.72, spin=1.57, pits=3, rings=7, sides=26); shard(s, O + [0, .20, .245], V3(0, -.05, 1), .120, "body", bulge=.5, thick=.025, squash=.8, spin=1.57, pits=2, rings=5, sides=20)      # a breastplate, so there is a middle to it
     # arms: thin to the elbow, and then a sickle of shell as long as the rest of it
     a = O + [.11, .60, .20]; el = a + [.26, -.10, -.10]; w = el + [.10, -.18, .42]; tip = w + [-.10, -.34, .98]
     for sd, sg in (("l", -1), ("r", 1)): M = V3(sg, 1, 1); s.pivot("claw_" + sd, "body", a * M); s.pivot("finger_" + sd, "claw_" + sd, el * M); s.pivot("pincer_" + sd, "finger_" + sd, w * M)
@@ -135,7 +136,7 @@ def vael(d):
     shard(s, a + V3(.06, .07, 0), V3(.9, .8, -.1), .115, "claw_*", bulge=.5, thick=.02, mirror=True, pits=3, sides=24, rings=7); shard(s, lerp(el, w, .4) + V3(.045, .02, 0), V3(1, .35, .1), .085, "finger_*", bulge=.5, thick=.016, mirror=True, pits=2, sides=18, rings=5, squash=1.)
     D = tip - w; sd_ = unit(np.cross(D, V3(0, 1, 0))); bk = unit(np.cross(sd_, D)); bk = bk if bk[1] > 0 else -bk; P, N, I, C = [], [], [], []; n0 = 19; rows = []
     for j in range(n0):
-        t = j / (n0 - 1); m = w - D * .10 + D * 1.10 * t + bk * .30 * np.sin(np.pi * min(t * 1.02, 1)) ** .9; wd = .112 * (1 - t ** 1.8) * (.35 + .65 * min(t * 4, 1)) + .002; rows.append((m + bk * wd * .7, m - bk * wd, .017 * (1 - t * .8) + .001))
+        t = j / (n0 - 1); m = w - D * .10 + D * 1.10 * t + bk * .30 * np.sin(np.pi * min(t * 1.02, 1)) ** .9; wd = .165 * (1 - t ** 1.8) * (.35 + .65 * min(t * 4, 1)) + .002; rows.append((m + bk * wd * .7, m - bk * wd, .017 * (1 - t * .8) + .001))
     for sg in (1, -1):
         for j in range(n0 - 1):
             for lo, hi in ((0, 1), (1, 2)):
