@@ -26,12 +26,14 @@ def fore(a, J, m, trunk, slim=1.0):
     S, E, C, K = [A(j) for j in J[:4]]; g = np.linalg.norm(S - E) / .26
     y, w, u, d = trunk_at(trunk, S[2] - .2 * g); top = y + u
     B0 = A([S[0] * .62, top - .06 * m, S[2] - .24 * g]); add = a.add
-    add("body", L([row(B0, .04 * m, .07 * m, .07 * m), row(mix(B0, S, .5) + [.012, 0, 0], .055 * m, .11 * m, .105 * m), row(S, .06 * m, .085 * m, .085 * m)]), .08 * m)
+    add("body", L([row(B0, .04 * m, .07 * m, .07 * m), row(mix(B0, S, .5) + [.012, 0, 0], .055 * m, .11 * m, .105 * m), row(S, .06 * m, .085 * m, .085 * m)]), .030 * m)
     T0 = mix(B0, E, .42) + [S[0] * .1, 0, -.03 * g]
-    add("f*0", L([row(T0, .05 * m, .09 * m, .09 * m), row(mix(T0, E, .5) + [.004, 0, -.02], .06 * m, .10 * m, .09 * m), row(E, .05 * m, .062 * m, .062 * m)]), .07 * m)
-    add("f*0", L([row(S, .066 * m, .075 * m, .08 * m), row(mix(S, E, .55), .064 * m, .078 * m, .078 * m), row(E, .055 * m, .07 * m, .066 * m)]), .07 * m)
+    add("f*0", L([row(T0, .05 * m, .09 * m, .09 * m), row(mix(T0, E, .5) + [.004, 0, -.02], .06 * m, .10 * m, .09 * m), row(E, .05 * m, .062 * m, .062 * m)]), .028 * m)
+    add("f*0", L([row(S, .066 * m, .075 * m, .08 * m), row(mix(S, E, .55), .064 * m, .078 * m, .078 * m), row(E, .055 * m, .07 * m, .066 * m)]), .028 * m)
+    add("f*0", L([row(B0 + [S[0] * .18, -.05, .06 * g], .030 * m, .05 * m, .06 * m), row(mix(B0, S, .55) + [S[0] * .16, .01, .05 * g], .040 * m, .075 * m, .075 * m), row(mix(S, E, .55) + [.022 * m, 0, .035], .036 * m, .05 * m, .05 * m)]), .016 * m)      # deltoid
     s = m * slim
-    add("f*1", L([row(mix(E, C, -.07), .054 * m, .072 * m, .078 * m), row(mix(E, C, .25), .062 * m, .076 * m, .08 * m), row(mix(E, C, .62), .046 * s, .054 * s, .056 * s), row(mix(E, C, .9), .037 * s, .039 * s, .041 * s), row(C, .041 * s, .044 * s, .044 * s)]), .04 * m)
+    add("f*1", L([row(E + [.016, .01, .035], .024 * m, .03 * m, .03 * m), row(mix(E, C, .25) + [.018, 0, .030], .032 * m, .046 * m, .046 * m), row(mix(E, C, .70) + [.004, 0, .012], .016 * s, .018 * s, .018 * s)]), .012 * m)
+    add("f*1", L([row(mix(E, C, -.07), .054 * m, .072 * m, .078 * m), row(mix(E, C, .25), .062 * m, .076 * m, .08 * m), row(mix(E, C, .62), .046 * s, .054 * s, .056 * s), row(mix(E, C, .9), .037 * s, .039 * s, .041 * s), row(C, .041 * s, .044 * s, .044 * s)]), .022 * m)
     add("f*1", Ball(C + [0, .005, .022 * s], (.034 * s, .045 * s, .026 * s)), .02)
     add("f*2", L([row(C, .038 * s, .040 * s, .043 * s), row(mix(C, K, .35), .032 * s, .031 * s, .037 * s), row(mix(C, K, .8), .034 * s, .034 * s, .037 * s), row(K, .037 * s, .038 * s, .04 * s)]), .025)
 
@@ -39,14 +41,15 @@ def fore(a, J, m, trunk, slim=1.0):
 def hind(a, J, m, rump, slim=1.0):
     """Haunch: gluteal, thigh, hamstrings from the seat bone `rump` to the shank, calf, tendon, cannon."""
     H, S, C, K = [A(j) for j in J[:4]]; add = a.add; g = np.linalg.norm(H - S) / .40; rump = A(rump)
-    add("body", Ball(H * [.85, 1, 1] + [0, .06 * g, .02], (.115 * m, .16 * g, .23 * g), .15), .09 * m)
-    add("h*0", L([row(H + [-.005, .02 * g, 0], .088 * m, .165 * m, .165 * m), row(mix(H, S, .5) + [.02 * m, 0, -.03 * g], .092 * m, .165 * m, .15 * m), row(S + [0, .02, -.01], .068 * m, .095 * m, .095 * m)]), .09 * m)
+    add("body", Ball(H * [.85, 1, 1] + [0, .06 * g, .02], (.115 * m, .16 * g, .23 * g), .15), .036 * m)
+    add("h*0", L([row(H + [-.005, .02 * g, 0], .088 * m, .165 * m, .165 * m), row(mix(H, S, .5) + [.02 * m, 0, -.03 * g], .092 * m, .165 * m, .15 * m), row(S + [0, .02, -.01], .068 * m, .095 * m, .095 * m)]), .036 * m)
     q = mix(S, C, .42)                                      # where the hamstrings tie in, behind the shank
-    add("h*0", L([row(rump, .068 * m, .10 * m, .085 * m), row(mix(rump, q, .42) + [.02 * m, 0, -.012 * g], .068 * m, .092 * m, .082 * m), row(mix(rump, q, .78) + [.006, 0, 0], .05 * m, .072 * m, .06 * m), row(q, .032 * m, .042 * m, .038 * m)]), .08 * m)
-    add("h*0", Ball(mix(S, rump, .42) + [.006, -.03, 0], (.056 * m, .12 * g, .12 * g)), .07 * m)
+    add("h*0", L([row(rump, .068 * m, .10 * m, .085 * m), row(mix(rump, q, .42) + [.02 * m, 0, -.012 * g], .068 * m, .092 * m, .082 * m), row(mix(rump, q, .78) + [.006, 0, 0], .05 * m, .072 * m, .06 * m), row(q, .032 * m, .042 * m, .038 * m)]), .030 * m)
+    add("h*0", Ball(mix(S, rump, .42) + [.006, -.03, 0], (.056 * m, .12 * g, .12 * g)), .028 * m)
+    add("h*0", L([row(H + [.030 * m, .02, .10 * g], .05 * m, .07 * m, .08 * m), row(mix(H, S, .5) + [.040 * m, 0, .055 * g], .062 * m, .10 * m, .095 * m), row(S + [.014, .03, .01], .034 * m, .04 * m, .04 * m)]), .016 * m)      # the big one in front of the thigh
     add("h*0", Ball(S + [.003, .012, .025], (.042 * m, .052 * m, .042 * m)), .04)
     s = m * slim
-    add("h*1", L([row(mix(S, C, -.04), .06 * m, .088 * m, .092 * m), row(mix(S, C, .32), .057 * m, .072 * m, .08 * m), row(mix(S, C, .68), .04 * s, .046 * s, .052 * s), row(mix(S, C, .92), .035 * s, .04 * s, .041 * s), row(C, .037 * s, .043 * s, .044 * s)]), .045 * m)
+    add("h*1", L([row(mix(S, C, -.04), .06 * m, .088 * m, .092 * m), row(mix(S, C, .32), .057 * m, .072 * m, .08 * m), row(mix(S, C, .68), .04 * s, .046 * s, .052 * s), row(mix(S, C, .92), .035 * s, .04 * s, .041 * s), row(C, .037 * s, .043 * s, .044 * s)]), .024 * m)
     back = A([0, .012, -.052 * s])
     add("h*1", L([row(mix(S, C, .45) + back * .9, .018 * s, .03 * s, .03 * s), row(mix(S, C, .75) + back * 1.05, .013 * s, .017 * s, .017 * s), row(C + back, .021 * s, .024 * s, .024 * s)]), .03)
     add("h*2", L([row(C + back * .9 + [0, .02, 0], .026 * s, .028 * s, .032 * s), row(C + [0, 0, -.015], .037 * s, .044 * s, .044 * s), row(mix(C, K, .3), .033 * s, .035 * s, .037 * s), row(mix(C, K, .8), .033 * s, .034 * s, .037 * s), row(K, .036 * s, .038 * s, .041 * s)]), .025)
@@ -164,11 +167,12 @@ def build(a, kind):
         add("body", L(rows), .06)
         y, w, u, d = trunk_at(trunk, FL[0][2]); add("body", Ball((w * .32, y - d * .35, FL[0][2] + .02), (w * .5, d * .6, .11), -.4), .09)
     else:
-        for t, J, m in (("f", FL, .95), ("h", HL, 1.12)):
+        for t, J, m in (("f", FL, 1.25), ("h", HL, 1.42)):
             S, E, C, K = [A(j) for j in J[:4]]
             add("body", Ball(S * [.9, 1.03, 1], (.15 * m, .13 * m, .19 * m)), .12)
             add(t + "*0", L([row(S * [.8, 1, 1], .13 * m, .12 * m, .12 * m), row(mix(S, E, .5), .105 * m, .098 * m, .10 * m), row(E, .072 * m, .072 * m, .072 * m)]), .10)
-            add(t + "*1", L([row(E, .07 * m, .07 * m, .07 * m), row(mix(E, C, .35), .074 * m, .078 * m, .078 * m), row(C, .046 * m, .048 * m, .048 * m)]), .05)
+            add(t + "*1", L([row(E, .066 * m, .068 * m, .07 * m), row(mix(E, C, .32), .072 * m, .076 * m, .082 * m), row(C, .044 * m, .046 * m, .046 * m)]), .03)
+            add(t + "*0", L([row(S * [1.0, 1.10, 1], .06 * m, .06 * m, .09 * m), row(mix(S, E, .5) + [0, .045 * m, .01], .055 * m, .05 * m, .075 * m), row(E + [0, .02, 0], .04 * m, .035 * m, .045 * m)]), .02)
             add(t + "*2", L([row(C, .047 * m, .048 * m, .048 * m), row(K, .043 * m, .045 * m, .045 * m)]), .03)
     foot(a, "f", FL, ft[0], ft[2], horn); foot(a, "h", HL, ft[1], ft[2] * (.98 if ft[0] == ft[1] else .9), horn)
 

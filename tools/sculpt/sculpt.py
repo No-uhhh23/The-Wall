@@ -140,6 +140,22 @@ class Animal:
         cav = np.clip(samp(F, V + N * (.014 / h)) / .014, 0, 1) * .6 + np.clip(samp(F, V + N * (.035 / h)) / .035, 0, 1) * .4
         return A(lo) + V * h, N, I, cav
 
+    def cut_face(s, h, lo, hi, tris, keep):
+        """The same field again across the middle, h fine, kept where keep(points) holds and thinned to tris: a head."""
+        import fast_simplification as fs
+        ax, F = s.field(h, (-6 * h, lo[1], lo[2]), hi); half = F[6:]; F = nd.gaussian_filter(np.concatenate([half[:0:-1], half], 0), .7); o = A([-(half.shape[0] - 1) * h, lo[1], lo[2]])
+        V, I = nets(F); G = [nd.sobel(F, i) / (8 * 4 * h) for i in range(3)]; samp = lambda X, v: nd.map_coordinates(X, v.T, order=1, mode='nearest'); grad = lambda v: np.stack([samp(g, v) for g in G], 1)
+        def settle(V, n, nb=None):
+            for it in range(n):
+                if nb: V = V * .5 + .5 * nb(V)
+                g = grad(V); V = V - np.clip(samp(F, V) / h / (np.einsum('ij,ij->i', g, g) + 1e-6), -2, 2)[:, None] * g
+            return V
+        V = settle(V, 4, adjacency(I, len(V))); I = I[keep(o + V * h)[I].all(1)]
+        V, I = fs.simplify(V.astype('f4'), I.astype('i4'), target_reduction=float(np.clip(1 - tris / max(len(I), 1), 0, .97)), agg=5); I = I.astype(int); u, J = np.unique(I, return_inverse=True); V, I = V[u].astype(float), J.reshape(-1, 3)
+        V = settle(V, 2); g = grad(V); N = g / (np.linalg.norm(g, axis=1)[:, None] + 1e-9)
+        cav = np.clip(samp(F, V + N * (.018 / h)) / .018, 0, 1) * .55 + np.clip(samp(F, V + N * (.05 / h)) / .05, 0, 1) * .45
+        return o + V * h, N, I, cav
+
     # -- weights --------------------------------------------------------------
     def weights(s, P, soft=.03):
         names = []; D = []

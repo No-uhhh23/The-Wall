@@ -49,8 +49,8 @@ class Quad(Beast):
 
     # ------------------------------------------------------------------- legs
     def limbs(s, bulk=1., feather=0, toes=4, claw=None, low=None, paw=1.):
-        r = s.lr; c = s.c["skin"]; low = c if low is None else low; claw = s.c["detail"] if claw is None else claw; F, K = s.F, s.K; M = lambda a, b, t: a * (1 - t) + b * t; b_ = bulk
-        T = lambda p, w, u, d: tuple(p) + (w * r, u * r, d * r)
+        r = s.lr; c = s.c["skin"]; low = c if low is None else low; claw = s.c["detail"] if claw is None else claw; F, K = s.F, s.K; M = lambda a, b, t: a * (1 - t) + b * t; b_ = bulk; fl = s.rich and not s.o.get("squat"); slim = .80 if fl else 1.      # the muscles make the shape, the core under them is lean
+        T = lambda p, w, u, d: tuple(p) + (w * r * slim, u * r * slim, d * r * slim)
         s.use(c, s.surf, s.cr, 1)
         s.add("f*_u", L([T(F[0] + V3(0, .3 * r, 0), 1.35 * b_, 2.0 * b_, 2.0 * b_), T(M(F[0], F[1], .5), 1.30 * b_, 1.75 * b_, 1.7 * b_), T(F[1], 1.0, 1.2, 1.15)]), .04)
         s.add("f*_u", L([T(M(F[0], F[1], .1) + V3(0, 0, -1.9 * r), .8, 1.2, 1.2), T(F[1] + V3(0, .3 * r, -.5 * r), .75, .85, .85)]), .04)          # triceps to the elbow
@@ -63,9 +63,11 @@ class Quad(Beast):
         if not squat:
             s.add("h*_l", Ball(K[2] + V3(0, .45 * r, -.65 * r), (.42 * r, .7 * r, .45 * r)), .025)                      # point of the hock
             s.add("h*_f", L([T(K[2], .72, .82, .84), T(M(K[2], K[3], .5), .62, .68, .72), T(M(K[2], K[3], .86), .74, .8, .8)]), .02)
+        if s.rich and not squat: s.muscles(b_)
         for t, J in (("f", F), ("h", K)):
             if t in s.o.get("own_feet", ""): continue
             foot = t + "*_f"; g = V3(J[3][0], 0, J[3][2]); s.use(low, s.surf, s.cr * .4, 1)
+            slim = 1.
             if s.hoof:
                 s.add(foot, L([T(J[2], .82, .86, .9), T(g + V3(0, 1.0 * r, .30 * r), .92, .95, 1.0)]), .02)
                 s.use(claw, HORN, 0)
@@ -76,6 +78,25 @@ class Quad(Beast):
                 s.add(foot, L([T(J[2], .82, .86, .86), tuple(g + V3(0, .85 * q, .35 * q)) + (1.15 * q, .8 * q, .8 * q), tuple(g + V3(0, .55 * q, .95 * q)) + (1.12 * q, .50 * q, .55 * q)]), .02, floor=True)
                 s.paw(foot, g, q, toes, low, claw)
         return s
+
+    def muscles(s, b=1.):
+        """What lies under a short coat: each muscle its own belly, from bone to bone, with the furrow between two of them left open."""
+        r = s.lr; F, K = s.F, s.K; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; M = lambda a, c, t: a * (1 - t) + c * t; o = lambda p, x, u, f: p + V3(x * r, u * r, f * r); W = lambda p, w, u, d=None: tuple(p) + (w * r, u * r, (u if d is None else d) * r)
+        s.use(s.c["skin"], s.surf, s.cr, 1); k = .085 * r
+        def belly(bone, a, c, w, fat, e=.45, k=k, cut=False):      # thin at both ends, fullest a little above the middle
+            s.add(bone, L([W(a, w * .45, fat * .42), W(M(a, c, .22), w * .86, fat * .88), W(M(a, c, e), w, fat), W(M(a, c, .76), w * .72, fat * .66), W(c, w * .34, fat * .32)]), k, **({'cut': True} if cut else {}))
+        top = V3(s.x * .62, y + .74 * by, .34 * bz)                                                                                  # fore: blade, deltoid, triceps, forearm
+        belly("body", top, o(F[0], .55 * b, .9, .9), .62, 1.15); belly("f*_u", o(F[0], .70 * b, 1.7, .55), o(M(F[0], F[1], .80), .52 * b, 0, .55), .80 * b, 1.0)
+        belly("f*_u", o(F[0], .62 * b, 1.4, -1.5), o(F[1], .42, .35, -.75), .82 * b, 1.10 * b, .40); belly("f*_u", o(F[0], .1, .2, 1.25), o(F[1], .1, .5, .55), .80, .80)
+        belly("f*_l", o(F[1], .42, .1, .45), o(M(F[1], F[2], .72), .20, 0, .30), .62 * b, .66); belly("f*_l", o(F[1], .28, -.1, -.55), o(M(F[1], F[2], .66), .1, 0, -.30), .62 * b, .62); belly("f*_l", o(F[1], -.45, 0, .1), o(M(F[1], F[2], .6), -.3, 0, 0), .5, .7)
+        hip = V3(s.x * .66, y + .66 * by, -.40 * bz); s.add("body", Ball(hip, (.55 * r, .42 * r, .75 * r)), .035)                         # hind: point of the hip, gluteus, thigh in front, the long one behind, calf
+        belly("body", o(hip, .1, .1, -.3), o(K[0], .55 * b, .9, -1.2), .85, 1.35); belly("h*_u", o(K[0], .72 * b, 1.7, 1.25), o(K[1], .40, .55, .85), .95 * b, 1.35 * b, .48)
+        belly("h*_u", o(K[0], .78 * b, 1.2, -1.15), o(K[1], .45, -.45, -.55), .88 * b, 1.35 * b, .46); belly("h*_u", o(K[0], .25, .3, -2.35), o(M(K[1], K[2], .30), .1, 0, -.70), .78 * b, .95 * b, .5)
+        belly("h*_l", o(K[1], .34, .0, -.35), o(M(K[1], K[2], .74), .12, 0, -.35), .66 * b, .86 * b, .34); belly("h*_l", o(K[1], .36, -.1, .55), o(M(K[1], K[2], .70), .16, 0, .35), .48, .55, .34)
+        s.add("h*_l", L([W(M(K[1], K[2], .55) + V3(0, .1 * r, -.55 * r), .26, .30), W(K[2] + V3(0, .55 * r, -.72 * r), .30, .36)]), .12 * r)           # the tendon to the hock
+        s.add("body", L([(bx * .20, y - .02 * by, .96 * bz, .5 * r, .9 * r, .9 * r), (bx * .30, y - .30 * by, .84 * bz, .8 * r, 1.2 * r, 1.1 * r), (bx * .34, y - .62 * by, .62 * bz, .6 * r, .8 * r, .7 * r)]), .022)                  # two halves of the breast
+        if s.surf == FUR or s.surf == SCALE:
+            for i in range(5): s.add("body", L([(bx * .80, y + .40 * by, (.20 - i * .135) * bz, .010, .014, .014), (bx * .955, y - .02 * by, (.14 - i * .135) * bz, .011, .017, .017), (bx * .80, y - .44 * by, (.15 - i * .135) * bz, .010, .013, .013)]), .020)
 
     def paw(s, foot, g, q, toes, low, claw):
         """Toes one can count: each jointed and padded, its claw grown from it, and a small one on the inner side."""
@@ -155,6 +176,7 @@ class Quad(Beast):
             else: s.ball(e + v * r * .36 - o * r * .22, (r * 1.22, r * .95, r * 1.22), "head", s.lid_col if hasattr(s, 'lid_col') else dark(s.c["skin"], .30), s.surf if s.surf != FUR else SKIN, seg=9, rings=6, basis=A([np.cross(v, o), v, o]), mirror=True)
             s.shade((.05, .04, .04), ss(r * 1.45, r * 1.05, np.linalg.norm(np.abs(s.P * [1, 0, 0]) + s.P * [0, 1, 1] - at, axis=1)))
         # paler underneath, darker on the spine: how real coats go
+        if s.rich: fl = np.where(s.code // 16 == s.surf, 1., 0.) * s.isin("body", "neck", "hl_", "hr_", "fl_", "fr_"); s.C = s.C * (1 - .62 * (fl * ss(.97, .62, s.open)))[:, None]      # the furrows between muscles hold shade
         N, P = s.N, s.P; body = s.isin("body", "neck"); s.shade(s.c["belly"], ss(-.05, -.75, N[:, 1]) * np.where(body, .85, .0) * ss(s.y0 + s.by * .1, s.y0 - s.by * .5, P[:, 1]))
         s.shade(dark(s.c["skin"], .4), ss(.6, .98, N[:, 1]) * body * .55 * (s.code // 16 == s.surf)); return s
 

@@ -452,7 +452,11 @@ func _dress(n: Node) -> void:
 				var own_c: Variant = mat.get_shader_parameter("base_color")
 				var k: float = _to.deep
 				own.set_shader_parameter("base_color", (own_c if own_c else Color.WHITE) * Color(k, k, k))
-				own.set_shader_parameter("sheen", Color(_to.back.r * 0.10, _to.back.g * 0.10, _to.back.b * 0.16, 1.0))
+				own.set_shader_parameter("sheen", Color(_to.back.r * 0.10, _to.back.g * 0.10, _to.back.b * 0.16, 1.3))
+			elif mi.name in ["Mesh", "Skin"]:      # blacks are black here, and markings stand out
+				var s: Variant = mat.get_shader_parameter("sheen")
+				if s == null or (s as Color).a < 0.8:
+					own.set_shader_parameter("sheen", Color(_to.back.r * 0.05, _to.back.g * 0.05, _to.back.b * 0.06, 0.85))
 			if mi.material_override == mat:
 				mi.material_override = own
 			else:
