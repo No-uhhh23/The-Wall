@@ -49,7 +49,7 @@ void vertex() {
 		float droop = mix(0.95, 0.35, clamp(g * 1.4, 0.0, 1.0));
 		VERTEX += w * d * (1.0 - 0.18 * droop) - vec3(0.0, d * d * droop, 0.0);
 		VERTEX += across * sin(beat) * 0.13 * d + vec3(0.0, sin(beat * 0.7 + 1.3) * 0.11 * d, 0.0);
-		v_nrm = normalize(across * 0.55 + w * cos(beat) * -0.42 + vec3(0.0, 0.95, 0.0));      // (mostly its plant's light: each leaf with its own made stripes)
+		v_nrm = normalize(across * 0.7 + w * cos(beat) * -0.62 + vec3(0.0, 0.80, 0.0));      // (mostly its plant's light: each leaf with its own made stripes)
 	}
 	// the whole plant leans and comes back, each on its own beat
 	VERTEX += (w * (0.30 + 0.75 * g + 0.25 * sin(t * 0.9 + own)) + across * 0.34 * sin(t * 0.63 + own * 1.7)) * UV2.x

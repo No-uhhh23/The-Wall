@@ -23,6 +23,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `weathered_wood.gdshader` (shared with shipyard and beacon): rain runs follow the nearer axis; before, boards far from the middle of the map wore a barcode of stripes.
 - `_edges` in `farms_east.gd` strews tufts, small stones and `wisp` (blown straw) over bare earth after the painted ground, seen to 66 m. `open_land` also draws boot prints and cracked mud; the rim of `ploughed_soil` paints the same earth as `town_ground`, so change both together.
 - `Farm.weather(tm)` is `tm.weather()` with old rope (`rope_old`). `Kit.limb(..., jag)` breaks off an old pole's top raggedly. New materials: `split_wood`, `log_end_split`, `reed_mauve`, `reed_grey`, `hand_reed`. `Farm.rick` gives back the top of its pole; `_tie_down` ties a rope from there to an `anchor` or a `stake`.
+- `firewood.gdshader` (`log_bark`, `log_cleft`): bark split into long scales, and the pale face the axe opened. Inside hearths: `hearth*_cut`, laid in `mud_joint` with a second skin of stones behind the joints.
+- The sun stands over the cliff now, so what faces the Wall lies in shade: old wood, straw, rope and logs out here get a warm shade from the `LIFTED` list in `reach.gd`. Add a new material there or it turns grey-blue. `straw.gdshader` cuts away everything past UV.y's end: give a part that must stay whole negative UV.y.
+- Both sides' farms begin with `farm_`; `ReachPlaces.east_farm(n)` tells them apart. The map draws the east's from `FIELDS` and `HOMES` (`ReachChart._place`).
+- Flags of the pennon take one light on both sides (`sheer`); with their own each they made the field look striped like bunting.
 - `ReachPlaces.at_cart(p)`: keep grass and folk out of the loaded carts.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.

@@ -200,7 +200,6 @@ const SURFACES := {
 	"sackcloth": [P.PLAIN, Color(0.66, 0.56, 0.41), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rope_old": [P.PLAIN, Color(0.345, 0.30, 0.23), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rope": [P.PLAIN, Color(0.62, 0.52, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"rope_old": [P.PLAIN, Color(0.40, 0.335, 0.245), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],      # years of rain and hands
 	"wax": [P.PLAIN, Color(0.87, 0.79, 0.62), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"ink": [P.PLAIN, Color(0.07, 0.07, 0.09), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"glue": [P.PLAIN, Color(0.7, 0.55, 0.3), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],

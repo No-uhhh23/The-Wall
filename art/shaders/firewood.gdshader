@@ -8,22 +8,22 @@ render_mode cull_back;
 uniform float bark = 1.0;
 uniform vec3 pale : source_color = vec3(0.66, 0.53, 0.375);
 uniform vec3 deep : source_color = vec3(0.47, 0.335, 0.215);
-uniform vec3 plate : source_color = vec3(0.40, 0.345, 0.29);
-uniform vec3 furrow : source_color = vec3(0.155, 0.115, 0.085);
+uniform vec3 plate : source_color = vec3(0.385, 0.325, 0.265);
+uniform vec3 furrow : source_color = vec3(0.215, 0.165, 0.125);
 
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 // how high the bark stands: long scales, split from one another and broken across
 float scales(vec2 p, out float own) {
-	p.x += 0.020 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5);
-	float col = p.x / 0.034;
+	p.x += 0.034 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5) + 0.010 * (sn_noise(p * vec2(40.0, 26.0)) - 0.5);
+	float col = p.x / 0.027;
 	float i = floor(col);
-	float y = p.y / 0.105 + 7.0 * sn_hash(vec2(i, 3.0));
-	y += 0.35 * (sn_noise(p * 31.0) - 0.5);
+	float y = p.y / (0.11 + 0.10 * sn_hash(vec2(i, 8.0))) + 7.0 * sn_hash(vec2(i, 3.0));
+	y += 0.9 * (sn_noise(p * vec2(46.0, 19.0)) - 0.5);
 	float j = floor(y);
 	own = sn_hash(vec2(i, j));
-	float gx = min(fract(col), 1.0 - fract(col)) * 0.034;
-	float gy = min(fract(y), 1.0 - fract(y)) * 0.105;
-	float gap = min(gx, gy * (own > 0.35 ? 1.0 : 3.0) + 0.001);
+	float gx = min(fract(col), 1.0 - fract(col)) * 0.027;
+	float gy = min(fract(y), 1.0 - fract(y)) * 0.15;
+	float gap = min(gx, gy * (own > 0.5 ? 1.2 : 4.0) + 0.0035);      // split lengthwise, only cracked across
 	return smoothstep(0.0006, 0.0085, gap + 0.004 * (sn_noise(p * vec2(90.0, 34.0)) - 0.5)) * (0.72 + 0.28 * own);
 }
 

@@ -29,7 +29,7 @@ const SOWN := [
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12}, "rib", 1.6, [0, 0.55, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
-	["sailleaf", {"row": 2.5, "step": 2.7, "turn": 7.0, "bald": 0.08, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
+	["sailleaf", {"row": 2.5, "step": 2.3, "turn": 7.0, "bald": 0.04, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.15}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
