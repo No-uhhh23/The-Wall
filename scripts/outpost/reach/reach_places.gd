@@ -159,6 +159,14 @@ static func in_home(p: Vector2) -> bool:
 	return false
 
 
+## The carts that stand at the farms: nothing grows through their wheels.
+static func at_cart(p: Vector2) -> bool:
+	for e: Array in [["farm_e0", Vector2(-15.8, -14.4)], ["farm_e1", Vector2(5.6, -7.4)], ["farm_e2", Vector2(3.0, -9.8)]]:
+		if p.distance_to(at(e[0]) + e[1]) < 2.6:
+			return true
+	return false
+
+
 ## Is this where a farm is worked: in or beside its fields, round its home, on its ways? No rocks or bushes there.
 static func worked(p: Vector2) -> bool:
 	if in_field(p, 3.4):
@@ -166,6 +174,8 @@ static func worked(p: Vector2) -> bool:
 	for e: Array in HOMES:
 		if p.distance_to(at(e[0]) + e[1]) < 7.5:
 			return true
+	if at_cart(p):
+		return true
 	for e: Array in TRODDEN:
 		if absf(p.x - float(SPOTS[e[0]][0])) < 40.0:
 			for q: Vector2 in e[1]:

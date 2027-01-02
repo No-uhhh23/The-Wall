@@ -26,7 +26,7 @@ static func curve(pts: Array, n := 4) -> PackedVector3Array:
 
 ## A limb with twisted ridges and knots: rings that are not round, turning as they go.
 ## r0, r1: thickness at both ends. gnarl: how deep the furrows are, as a share of the radius.
-static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, seed_value: int, sides := 12, gnarl := 0.2, twist := 2.2, flare := 0.0) -> PackedVector3Array:
+static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, seed_value: int, sides := 12, gnarl := 0.2, twist := 2.2, flare := 0.0, jag := 1.0) -> PackedVector3Array:      # jag: how raggedly an old one has broken off at the top
 	var r := J.dice(seed_value)
 	var path := curve(pts, 5)
 	var n := path.size()
@@ -75,7 +75,7 @@ static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, se
 		var lean := r.randf() * TAU
 		for i in sides + 1:
 			var a := TAU * (i % sides) / sides
-			rings[n - 1][i] += dir * r1 * (0.7 * sin(a + lean) + 0.35 * sin(a * 3.0 + lean * 2.0) + (0.5 if i % sides % 3 == 0 else -0.1))
+			rings[n - 1][i] += dir * r1 * jag * (0.7 * sin(a + lean) + 0.35 * sin(a * 3.0 + lean * 2.0) + (0.5 if i % sides % 3 == 0 else -0.1))
 			rings[n - 1][i] = (rings[n - 1][i] as Vector3).lerp(path[n - 1], 0.12)
 	var g := TownMesh.SOLID_WOOD if TownMats.is_grain(mat) else 0.0
 	if old:
@@ -97,11 +97,19 @@ static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, se
 			var uv := [Vector2(sw + along[k], v0), Vector2(sw + along[k], v1), Vector2(sw + along[k + 1], v1), Vector2(sw + along[k + 1], v0)] if g > 0.0 \
 				else [Vector2(v0, along[k]), Vector2(v1, along[k]), Vector2(v1, along[k + 1]), Vector2(v0, along[k + 1])]
 			tm.quad(rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i], mat, uv, [nrm[k][i], nrm[k][i + 1], nrm[k + 1][i + 1], nrm[k + 1][i]])
-	var tip := path[n - 1] + (path[n - 1] - path[n - 2]).normalized() * r1 * (1.6 if not old else -0.5)
+	var tip := path[n - 1] + (path[n - 1] - path[n - 2]).normalized() * r1 * (1.6 if not old else -0.5 if jag == 1.0 else 0.12)
 	var butt := (path[0] - path[1]).normalized()
 	for i in sides:
 		var out: Vector3 = nrm[n - 1][i] + nrm[n - 1][i + 1]
-		tm.tri(rings[n - 1][i], rings[n - 1][i + 1], tip, mat, [], [out, out, out])      # a splintered tip
+		if jag != 1.0 and old:      # its end grain
+			var end := (path[n - 1] - path[n - 2]).normalized()
+			var e1 := end.cross(ref).normalized()
+			var e2 := e1.cross(end)
+			var page := Vector2(16.0 * (1 + absi(seed_value) % 60), 0.0)
+			var uv := [rings[n - 1][i], rings[n - 1][i + 1], tip].map(func(p: Vector3) -> Vector2: return page + Vector2((p - path[n - 1]).dot(e1), (p - path[n - 1]).dot(e2)))
+			tm.tri(rings[n - 1][i], rings[n - 1][i + 1], tip, "log_end", uv, [end, end, end])
+		else:
+			tm.tri(rings[n - 1][i], rings[n - 1][i + 1], tip, mat, [], [out, out, out])      # a splintered tip
 		if r0 > 0.03:
 			tm.tri(rings[0][i], rings[0][i + 1], path[0], mat, [], [butt, butt, butt])      # and a foot one can't look into
 	return path

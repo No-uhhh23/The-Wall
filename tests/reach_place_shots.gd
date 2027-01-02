@@ -54,6 +54,7 @@ func _run() -> void:
 	var paint: Image = load(S.LAND + side + "_paint.res")
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scenes/outpost/materials/town_ground.gdshader")
+	mat.set_shader_parameter("open_land", 1.0)      # as Reach has it
 	mat.set_shader_parameter("mask_tex", ImageTexture.create_from_image(paint))
 	mat.set_shader_parameter("lane_tex", ImageTexture.create_from_image(load(S.LAND + side + "_lane.res")))
 	mat.set_shader_parameter("mask_rect", Vector4(S.FROM - 0.5, S.BACK - 0.5, paint.get_width(), paint.get_height()) if mid.x > 0.0

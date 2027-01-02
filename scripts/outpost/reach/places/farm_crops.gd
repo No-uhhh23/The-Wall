@@ -11,15 +11,17 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const SHADER := preload("res://art/shaders/farm_crops.gdshader")
 const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
-	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
+	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
-	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)]}
+	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
+	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
-	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}}
+	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
+	"shingle": {"mottle": 0.7, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
 
@@ -413,6 +415,49 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 		swing_by = Callable()
 
 	## The butts of cut reeds, a torn flag or two trodden in beside them.
+	## Turf gone wild at the edge of bare earth: a handful of blades, some of them dry.
+	func wild_tuft(kind: int) -> void:
+		for k: int in ([13, 9, 17, 7][kind] if not far else 5):
+			var a := k * 2.4 + rng.randf()
+			var out := Vector3(cos(a), 0, sin(a))
+			var foot := out * rng.randf_range(0.0, 0.10)
+			var tall := rng.randf_range(0.10, 0.30)
+			var fall := rng.randf_range(0.25, 0.95)
+			var side := Vector3(-out.z, 0, out.x) * rng.randf_range(0.005, 0.009) * (2.2 if far else 1.0)
+			var col := Color(0.36, 0.43, 0.19, 1.0).lerp(Color(0.62, 0.53, 0.30, 1.0), 1.0 if rng.randf() < 0.22 else rng.randf() * 0.35)
+			var was := foot - Vector3(0, 0.02, 0)
+			var parts := 1 if far else 3
+			for q in parts:
+				var w0 := float(q) / parts
+				var w1 := (q + 1.0) / parts
+				var next := foot + Vector3(0, tall * (w1 - 0.42 * fall * w1 * w1), 0) + out * tall * fall * w1 * w1
+				var s0 := side * (1.0 - 0.75 * w0)
+				var s1 := side * (1.0 - 0.75 * w1) if q < parts - 1 else Vector3.ZERO
+				var up := (Vector3.UP + out * 0.35).normalized()
+				var lo := shade(col, 0.55 + 0.5 * w0)
+				var hi := shade(col, 0.55 + 0.5 * w1)
+				for e: Array in [[was - s0, lo, w0], [was + s0, lo, w0], [next + s1, hi, w1]] + ([[was - s0, lo, w0], [next + s1, hi, w1], [next - s1, hi, w1]] if q < parts - 1 else []):
+					put(e[0], up, e[1], 0.0, e[2])
+				was = next
+
+	## Small stones that rain has washed together and feet have trodden in.
+	func shingle(kind: int) -> void:
+		for k: int in ([11, 7, 15, 4][kind] if not far else 4):
+			var a := k * 2.4 + rng.randf()
+			var p := Vector3(cos(a), 0, sin(a)) * (0.07 * sqrt(float(k)) + rng.randf() * 0.10)
+			var s := rng.randf_range(0.016, 0.040) * (1.5 if k == 0 else 1.0)
+			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.2), rng.randf() * TAU, rng.randfn(0, 0.2)))
+			var long := rng.randf_range(1.0, 1.7)
+			var flat := rng.randf_range(0.45, 0.75)
+			var ph := rng.randf() * TAU
+			var tone := Color(0.46, 0.41, 0.34, 1.0).lerp([Color(0.34, 0.33, 0.33, 1.0), Color(0.55, 0.48, 0.38, 1.0), Color(0.42, 0.33, 0.26, 1.0)][rng.randi() % 3], rng.randf())
+			skin(6 if not far else 4, 3 if not far else 2, func(u: float, w: float) -> Vector3:
+				var b := u * TAU
+				var h := w * PI * 0.5
+				var lump := 1.0 + 0.16 * sin(b * 2.0 + ph) + 0.10 * sin(b * 3.0 + ph * 2.0)
+				return p + turn * (Vector3(cos(b) * cos(h) * long * lump, (sin(h) - 0.15) * flat, sin(b) * cos(h) * lump) * s),
+				func(_u: float, w: float) -> Color: return shade(tone, 1.0 + 0.45 * w), 0.0, p - Vector3(0, s, 0))
+
 	func butt_reed(_kind: int) -> void:
 		for k in (3 if far else 5):
 			var a := k * 2.4 + rng.randf()

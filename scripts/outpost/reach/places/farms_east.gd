@@ -89,6 +89,9 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 		else:
 			Farm.wattle_fence(tm, h, round_[0], 5200 + e[2] * 1000)
 		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
+	_edges(k, h)
+	Crops.meshes("wild_tuft")
+	Crops.meshes("shingle")
 	for e: Array in _homes(k):
 		if e[3] == "hull":
 			HullHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"porch": k == 3})
@@ -109,7 +112,8 @@ static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
 		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
-		Farm.set_out(root, e[1], Crops.meshes(e[0]), 160.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0])}, 77 + k)
+		var small: bool = e[0] in ["wild_tuft", "shingle"]
+		Farm.set_out(root, e[1], Crops.meshes(e[0]), 48.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
 	_later.erase(k)
 	for e: Array in _homes(k):
 		if e[3] == "hull":
@@ -140,21 +144,26 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 	var rim := []
 	for q in 5:
 		var a := (q / 4.0 - 0.5) * wide
-		rim.append(Vector3(0, cos(a) * rad - rad * 0.55, sin(a) * rad))
+		var own := rad * r.randf_range(0.90, 1.08)
+		rim.append(Vector3(0, cos(a) * own - rad * 0.55, sin(a) * own))
 	var heart := Vector3(0, -rad * 0.55, 0)
+	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
+	var old := tm.aged
+	tm.aged = {}      # split this week: the wood is still pale
 	var x := Vector3(half, 0, 0)
 	for q in 4:
 		var n0 := ((rim[q] as Vector3) - heart).normalized()
 		var n1 := ((rim[q + 1] as Vector3) - heart).normalized()
-		tm.quad(rim[q] - x, rim[q + 1] - x, rim[q + 1] + x, rim[q] + x, "bark", [], [n0, n1, n1, n0])
+		tm.quad(rim[q] - x, rim[q + 1] - x, rim[q + 1] + x, rim[q] + x, "bark_felled", [], [n0, n1, n1, n0])      # bark
 		for s: float in [-1.0, 1.0]:
-			tm.tri(heart + x * s, rim[q] + x * s, rim[q + 1] + x * s, "log_end", [], [x.normalized() * s, x.normalized() * s, x.normalized() * s])
+			tm.tri(heart + x * s, rim[q] + x * s, rim[q + 1] + x * s, "log_end", [page, page + Vector2(rim[q].z, rim[q].y - heart.y), page + Vector2(rim[q + 1].z, rim[q + 1].y - heart.y)], [x.normalized() * s, x.normalized() * s, x.normalized() * s])
 	for e: Array in [[rim[0], -1.0], [rim[4], 1.0]]:
 		var away := ((e[0] as Vector3) - heart).cross(Vector3.RIGHT).normalized()
 		if away.z * float(e[1]) < 0.0:
 			away = -away
-		J.sheet(tm, 6, 3, "timber_fresh", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
+		J.sheet(tm, 8, 3, "split_wood", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
 			return heart.lerp(e[0], v) + x * (u * 2.0 - 1.0) + away * 0.010 * sin(u * 9.0 + v * 5.0 + roll) * sin(v * PI))
+	tm.aged = old
 	tm.pop()
 
 
@@ -165,19 +174,25 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var c: Vector2 = YARD[k][0]
 	var at := _at(h, k, c.x, c.y)
 	tm.push_at(at, r.randf() * 360.0)
-	for q in 13:      # its rind, upright
-		var a := TAU * q / 13.0
-		var d := Vector3(cos(a), 0, sin(a))
-		J.beam(tm, d * 0.262 - Vector3(0, 0.08, 0), d * 0.215 + Vector3(0, 0.435 + r.randfn(0, 0.006), 0), 0.135, 0.05, "wood_dark" if q % 3 else "timber_old", 4915 + k * 20 + q, {"arris": 0.016, "up": d})
-	J.turned(tm, Vector3(0, 0.435, 0), [Vector2(0.232, 0.0), Vector2(0.222, 0.012), Vector2(0.12, 0.014), Vector2(0.0, 0.010)], 17, "log_end")
+	Kit.trunk(tm, Vector3(0, -0.12, 0), Vector3(0.015, 0.46, 0.01), 0.275, 0.235, "bark_felled", 4915 + k)
+	for q in 9:      # the axe has gone in here before
+		var a := r.randfn(0.4, 0.5)
+		var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))
+		var d := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.03, 0.07)
+		J.beam(tm, p - d, p + d, r.randf_range(0.006, 0.014), 0.008, "wood_dark", 4700 + q, {"arris": 0.001})
 	W.axe(tm, Vector3(-0.66, 0.80, 0.02), 0.0, Vector3(0, 0, -110.0))      # left standing in it
-	for q in 13:      # split and left where it fell
+	var lain := []
+	for q in 40:      # split and left where it fell, none of it inside another
 		var a := r.randf() * TAU
-		var d := r.randf_range(0.4, 1.25)
-		var p := Vector3(cos(a) * d, 0.05 + 0.06 * float(q % 3 == 0), sin(a) * d)
+		var d := r.randf_range(0.48, 1.45)
+		var free := Vector2(cos(a), sin(a)) * d
+		if lain.size() > 11 or lain.any(func(o: Vector2) -> bool: return o.distance_to(free) < 0.36):
+			continue
+		lain.append(free)
+		var p := Vector3(cos(a) * d, 0.04, sin(a) * d)
 		var b := r.randf() * TAU
 		var l := r.randf_range(0.17, 0.26)
-		_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.075, 0.12), r.randf() * TAU, r)
+		_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
 	tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
 	tm.pop()
 	Things.chips(tm, at, 0.55, 46, 4930 + k)
@@ -199,6 +214,36 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	for q in 9:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
 		Kit.limb(tm, [p, p + Vector3(r.randfn(0, 0.2), 0.03, r.randfn(0, 0.2)), p + Vector3(r.randfn(0, 0.45), 0.01, r.randfn(0, 0.45))], 0.016, 0.008, "timber_old", 4950 + k * 10 + q, 5, 0.1)
+
+
+## Where the turf stops and bare earth begins (the painted land says where): tussocks across the edge, small stones in the earth.
+static var _land: Image
+const TURF := [[Color(0.80, 1.02, 0.68), Color(1.10, 1.05, 0.72)], [Color(0.95, 1.06, 0.66), Color(1.16, 1.05, 0.72)], [Color(1.05, 1.06, 0.70), Color(1.28, 1.08, 0.78)], [Color(1.20, 1.04, 0.66), Color(1.42, 1.14, 0.80)]]
+static func _edges(k: int, h: Callable) -> void:
+	if _land == null:
+		_land = load(ReachShape.LAND + "east_paint.res")
+	var r := J.dice(5050 + k)
+	var c := ReachPlaces.at("farm_e%d" % k)
+	var drift := FastNoiseLite.new()
+	drift.seed = 77 + k
+	drift.frequency = 0.16
+	var n := [0, 0]
+	for q in 15000:
+		var p := c + Vector2(r.randf_range(-24.0, 26.0), r.randf_range(-27.0, 16.0))
+		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
+		var j := clampi(roundi(p.y - ReachShape.BACK), 1, _land.get_height() - 2)
+		var bare := _land.get_pixel(i, j).r
+		if bare < 0.04 or ReachPlaces.in_field(p, 0.6) or ReachPlaces.in_home(p):
+			continue
+		var thick := drift.get_noise_2d(p.x, p.y)
+		var at := Vector3(p.x, h.call(p.x, p.y), p.y)
+		var tilt := Basis.from_euler(Vector3(r.randfn(0, 0.06), r.randf() * TAU, r.randfn(0, 0.06)))
+		if bare < 0.62 and n[0] < 1500 and r.randf() < 0.62 + 1.4 * thick:
+			n[0] += 1
+			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
+		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
+			n[1] += 1
+			_note(k, "shingle", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at - Vector3(0, 0.004, 0)))
 
 
 ## Stones off the field, thrown on a heap at its corner year after year.

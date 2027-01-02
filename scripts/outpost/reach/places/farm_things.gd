@@ -202,9 +202,10 @@ static func set_out(root: Node3D, at: Array, meshes: Array, see: float, o: Dicti
 	var dyes: Array = o.get("dyes", [Color.WHITE, Color.WHITE])
 	var swap: float = o.get("from", 34.0)
 	var cells := {}
+	var cell: float = o.get("cell", CELL)
 	for t: Transform3D in at:
 		var v := r.randi() % meshes.size()
-		cells.get_or_add(Vector3i(floori(t.origin.x / CELL), floori(t.origin.z / CELL), v), []).append([t, (dyes[0] as Color).lerp(dyes[1], pow(r.randf(), 1.3))])
+		cells.get_or_add(Vector3i(floori(t.origin.x / cell), floori(t.origin.z / cell), v), []).append([t, (dyes[0] as Color).lerp(dyes[1], pow(r.randf(), 1.3))])
 	var holder := Node3D.new()
 	holder.name = "Crop"
 	root.add_child(holder)
@@ -359,7 +360,7 @@ static func rib_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int, co
 		var bow := r.randf_range(0.14, 0.30)
 		# a rib grows away from the keel and comes back in at the rail
 		var rib := [at - Vector3(0, 0.38, 0), at + out * bow * 0.75 + Vector3(0, tall * 0.35, 0), at + out * bow + along * r.randfn(0, 0.05) + Vector3(0, tall * 0.7, 0), at + out * bow * 0.55 + along * r.randfn(0, 0.08) + Vector3(0, tall, 0)]
-		J.sweep(tm, Kit.curve(rib, 3), r.randf_range(0.13, 0.17), r.randf_range(0.085, 0.11), "timber_old", seed_value + k * 5, {"arris": 0.02, "taper": 0.72, "up": along})
+		Kit.limb(tm, rib, r.randf_range(0.080, 0.100), r.randf_range(0.050, 0.064), "timber_old", seed_value + k * 5, 11, r.randf_range(0.10, 0.17), 0.5, 0.25, 0.30)
 		feet.append([at, out * bow])
 	for k in posts.size() - 1:
 		var a: Vector3 = feet[k][0]
@@ -629,6 +630,11 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 		var high: float = [0.40, 0.44, 0.31, 0.37, 0.50][(k + seed_value) % 5] * r.randf_range(0.94, 1.06)
 		tm.push(Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.05), r.randfn(0, 0.5), r.randfn(0, 0.07))), Vector3((k - (n - 1) * 0.5) * 0.62 + r.randfn(0, 0.07), 0.425, r.randfn(0, 0.05))))
 		var c := Vector3.ZERO
+		var dent_at := r.randf() * TAU
+		var lining := [Vector2(wide * 0.93, 0.0)]      # behind the coils, or one sees through between them
+		for q in range(1, 9):
+			lining.append(Vector2(maxf(wide * pow(maxf(1.0 - pow(q / 8.0, 2.6), 0.0), 0.55) * 0.87 - 0.008, 0.0), high * q / 8.0))
+		J.turned(tm, c, lining, 14, "hand_straw")
 		var y := 0.0
 		while y < high:
 			var t := y / high
@@ -636,12 +642,39 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 			if rad < 0.035:
 				break
 			var ring := []
-			for q in 15:
-				var a := TAU * q / 14.0
-				ring.append(c + Vector3(cos(a) * rad, y + 0.020 + 0.005 * sin(a * 2.0 + y * 40.0), sin(a) * rad))
-			tm.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.0215), "straw_old" if int(y * 90.0) % 5 else "straw", 5)
+			var thick := []
+			var slip := Vector3(r.randfn(0, 0.004), 0, r.randfn(0, 0.004))      # no row sits quite on the last
+			for q in 19:
+				var a := TAU * q / 18.0
+				var dent := 1.0 - 0.13 * exp(-pow(wrapf(a - dent_at, -PI, PI) / 0.5, 2.0)) * sin(PI * t) + 0.025 * sin(a * 3.0 + y * 9.0 + dent_at)
+				ring.append(c + slip + Vector3(cos(a) * rad * dent, y + 0.020 + 0.010 * sin(a + dent_at) * t + 0.004 * sin(a * 2.0 + y * 40.0), sin(a) * rad * dent))
+				thick.append(0.0205 + (0.0045 * sin(a * 7.0 + y * 130.0) if q % 18 else 0.0))
+			thick[-1] = thick[0]
+			tm.tube(ring, thick, "hand_straw_new" if r.randf() < 0.4 else "hand_straw", 6)
+			for q in 9:      # ends of straw that have worked loose
+				var a := r.randf() * TAU
+				var out := Vector3(cos(a), 0, sin(a))
+				var dent := 1.0 - 0.13 * exp(-pow(wrapf(a - dent_at, -PI, PI) / 0.5, 2.0)) * sin(PI * t) + 0.025 * sin(a * 3.0 + y * 9.0 + dent_at)
+				var p := c + slip + out * (rad * dent + 0.012) + Vector3(0, y + 0.022 + 0.010 * sin(a + dent_at) * t, 0)
+				var tip := p + (out * r.randf_range(0.3, 1.0) + Vector3(-out.z, 0, out.x) * r.randfn(0, 1.0) + Vector3(0, r.randfn(-0.3, 0.5), 0)).normalized() * r.randf_range(0.02, 0.06)
+				tm.tube([p, p.lerp(tip, 0.5) + out * 0.006, tip], [0.0022, 0.0018, 0.0008], "hand_straw", 3)
 			y += 0.036
-		tm.blob(c + Vector3(0, high, 0), Vector3(0.05, 0.045, 0.05), "straw_old", 8, 5)
+		tm.blob(c + Vector3(0, high, 0), Vector3(0.05, 0.045, 0.05), "hand_straw", 8, 5)
+		if k % 4 != 1:      # daubed with clay where it leaked, most of it on this one
+			for q in 3 if k % 4 == 0 else 1:
+				var a := r.randf() * TAU
+				var up_ := r.randf_range(0.35, 0.7)
+				var rad := wide * pow(1.0 - pow(up_, 2.6), 0.55)
+				var s0 := r.randf_range(0.5, 1.0)
+				J.sheet(tm, 7, 7, "clay_daub", Vector3(cos(a), 0.2, sin(a)), Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
+					var g := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)
+					var d2 := g.length()
+					var w := atan2(g.y, g.x)
+					g *= (0.8 + 0.2 * sin(w * 3.0 + s0 * 9.0)) / maxf(1.0, d2 / maxf(absf(g.x), absf(g.y)) if d2 > 0.01 else 1.0)
+					var b := a + g.x * 0.55 * s0
+					var hh := up_ + g.y * 0.22 * s0
+					var here := wide * pow(maxf(1.0 - pow(clampf(hh, 0.0, 0.97), 2.6), 0.0), 0.55) + 0.022 - 0.035 * pow(minf(d2, 1.0), 4.0)
+					return c + Vector3(cos(b) * here, hh * high, sin(b) * here))
 		tm.blob(c + Vector3(0, 0.045, wide - 0.004), Vector3(0.042, 0.032, 0.02), "coal", 8, 4)      # the way in
 		if k % 3 == 1:      # a rag against the rain, a stone to hold it
 			J.sheet(tm, 8, 8, "hessian", Vector3.UP, Vector2(0.5, 0.5), func(u: float, v: float) -> Vector3:

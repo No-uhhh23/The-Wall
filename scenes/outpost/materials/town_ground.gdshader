@@ -206,18 +206,26 @@ void fragment() {
 		dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
 		dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
 		float stones = 0.25 + dents * 0.25 + crumb * 0.22 * near_d;
+		if (open_land > 0.0 && close > 0.01) {      // a yard: trodden flat, scuffed by feet, dried and cracked where nobody walks
+			vec3 foot_ = voronoi(xz * 2.1 + sn_noise(xz * 1.3) * 0.8);
+			float print_ = (1.0 - smoothstep(0.16, 0.30, foot_.x)) * step(0.52, fract(foot_.z * 5.3));
+			float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.55 + sn_noise(xz * 61.0) * 0.45;
+			dc *= mix(1.0, (0.72 + 0.56 * scuff) * (1.0 - 0.20 * print_), close * open_land);
+			stones += (scuff * 0.30 - print_ * 0.35) * close * open_land;
+		}
 		if (dirt > 0.01) {
 			// chips of stone, washed out of the wheel tracks and thrown to the sides
 			if (close > 0.01) {
 				float where_k = smoothstep(0.46, 0.68, sn_fbm(xz * 0.8 + 11.0)) * (0.35 + 0.35 * crown + 0.6 * side);      // in drifts, bare earth between them
+				where_k = mix(where_k, smoothstep(0.56, 0.70, sn_fbm(xz * 0.9 + 11.0)) * 0.62, open_land);      // swept together by rain, whole yards without one
 				if (where_k > 0.0) {
 					vec3 k1 = voronoi(xz / 0.062 + sn_noise(xz * 3.0));
 					vec3 k2 = voronoi(xz / 0.19 + 5.0);
 					float s1 = (1.0 - smoothstep(0.24, 0.42, k1.x)) * step(1.0 - 0.75 * where_k, fract(k1.z * 7.7));
 					float s2 = (1.0 - smoothstep(0.20, 0.36 , k2.x + 0.12 * fract(k2.z * 5.0))) * step(1.0 - 0.28 * where_k, fract(k2.z * 13.1));
 					vec3 kc = mix(dirt_color.rgb * 0.62, vec3(0.33, 0.30, 0.255), 0.35 + 0.5 * fract(k1.z * 3.3));
-					dc = mix(dc, kc * (1.05 - k1.x * 0.8), s1 * close * 0.75);
-					dc = mix(dc, mix(vec3(0.20, 0.175, 0.145), vec3(0.335, 0.30, 0.25), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7), s2 * close * 0.85);
+					dc = mix(dc, kc * (1.05 - k1.x * 0.8) * (1.0 - 0.30 * open_land), s1 * close * 0.75);
+					dc = mix(dc, mix(vec3(0.20, 0.175, 0.145), vec3(0.335, 0.30, 0.25), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7) * (1.0 - 0.28 * open_land), s2 * close * 0.85);
 					stones = mix(stones, 0.55, s1 * close);
 					stones = mix(stones, 0.95, s2 * close);
 				}

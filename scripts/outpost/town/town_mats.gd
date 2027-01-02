@@ -112,6 +112,7 @@ const SURFACES := {
 	# timber, floors, furniture
 	"timber": [P.PLANKS, Color(0.33, 0.245, 0.18), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
 	"timber_fresh": [P.PLANKS, Color(0.52, 0.42, 0.30), Color(0.31, 0.23, 0.15), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # sawn this month, not yet greyed
+	"split_wood": [P.PLANKS, Color(0.74, 0.60, 0.42), Color(0.48, 0.36, 0.23), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # firewood, where the axe has opened it
 	"timber_old": [P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # beams greyed by rain
 	"pole_grey": [P.PLANKS, Color(0.50, 0.45, 0.38), Color(0.2, 0.17, 0.14), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # peeled poles left out in the weather
 	"wood": [P.PLANKS, Color(0.53, 0.41, 0.285), Color(0.25, 0.17, 0.1), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
