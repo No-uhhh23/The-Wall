@@ -139,13 +139,26 @@ void fragment() {
 	c = mix(c, iron, metal_);
 	float shine = metal_ * (1.0 - rust) * 0.85;
 	float rough = mix(0.9, mix(0.50, 0.90, rust), metal_);
-	if (knoll > 0.0) {      // the knight's harness: worn gilding on every raised border of the plates, tarnish in the joints
-		float keeps = smoothstep(0.66, 0.40, rust + 0.3 * (mid - 0.5)) * metal_;
-		float gilt = smoothstep(0.55, 0.85, edge) * smoothstep(0.50, 0.62, sn_noise(v_m.xy * 9.0 + v_m.z * 7.0) * 0.6 + fine * 0.4) * keeps;
-		c = mix(c, vec3(0.62, 0.43, 0.15), gilt * 0.7);
-		shine = mix(shine, 0.8, gilt);
-		rough = mix(rough, 0.42, gilt);
-		c *= mix(1.0, smoothstep(0.10, 0.80, cav) * 0.85 + 0.15, metal_);
+	float wrought = 0.0;
+	if (knoll > 0.0) {      // the sleeper's harness: plate laps over plate, each with a worn gilt border and a row of rivets
+		float foot = smoothstep(0.74, 0.80, v_m.x);
+		float skirt = smoothstep(-0.16, -0.10, v_m.x) * smoothstep(0.36, 0.30, v_m.x);      // (its hoops are in the sculpt)
+		float on_ = metal_ * (1.0 - skirt);
+		float along = mix(v_m.x + 0.10 * v_m.y, v_m.y * 2.5 - 0.05 * v_m.x, step(0.5, foot));
+		float round_ = mix(v_m.y * 0.8 + v_m.z, v_m.z + v_m.x * 0.6, step(0.5, foot));
+		float q = fract(along / 0.094 + 0.006 * (mid - 0.5)) * 0.094;
+		float lap = smoothstep(0.0, 0.0035, q) * smoothstep(0.094, 0.088, q);
+		float gilt = smoothstep(0.004, 0.006, q) * smoothstep(0.021, 0.019, q);
+		float chased = smoothstep(0.35, 0.65, abs(fract(round_ / 0.021 + q * 22.0) - 0.5) * 2.0);      // a twisted cord along the border
+		float stud = 1.0 - smoothstep(0.0034, 0.0052, length(vec2(q - 0.029, (fract(round_ / 0.030) - 0.5) * 0.030)));
+		float keeps = smoothstep(0.62, 0.40, rust + 0.25 * (fine - 0.5));
+		c *= mix(1.0, 0.16, (1.0 - lap) * on_);
+		c = mix(c, vec3(0.62, 0.43, 0.15) * (0.45 + 0.75 * chased), gilt * on_ * (0.35 + 0.65 * keeps));
+		c = mix(c, base * 2.1 + 0.05, stud * on_ * 0.85);
+		shine = mix(shine, 0.8, max(gilt, stud) * on_ * keeps);
+		rough = mix(rough, 0.42, max(gilt, stud) * on_ * keeps);
+		c *= mix(1.0, 0.72, smoothstep(0.070, 0.090, q) * on_);      // in the shadow of the plate above
+		wrought = (lap * 0.9 + q * 6.0 + gilt * (0.35 + 0.35 * chased) + stud * 0.7) * on_;
 	}
 
 	if (crown) {
@@ -456,7 +469,7 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
+	float h = ledge * 1.6 - joint_ * 1.1 + wrought * 1.4 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * (0.9 + 1.5 * bark);
 	vec3 dpdx = dFdx(VERTEX);

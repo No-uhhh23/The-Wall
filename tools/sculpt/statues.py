@@ -273,7 +273,6 @@ def masonry():
         if closed: face(r[::-1], c * .8)
     Y = np.array([0, 1., 0]); H = .035; BAY = .300
     for t, (top, w, d) in enumerate(TIERS):
-        beds = np.concatenate([[0], np.cumsum(rng.permutation([.47, .31, .22]))]) * 3 * H      # no two courses are as high
         back = .86 + .10 * t; mid = (d - back) / 2; deep = (d + back) / 2
         for out, right, half, far in (((0, 0, 1), (1, 0, 0), w, deep), ((1, 0, 0), (0, 0, -1), deep, w), ((0, 0, -1), (-1, 0, 0), w, deep), ((-1, 0, 0), (0, 0, 1), deep, w)):
             out, right = np.array(out, float), np.array(right, float); o = np.array([0, top - 3 * H, mid]) + out * far
@@ -281,7 +280,7 @@ def masonry():
             for row in range(3):
                 x = -half
                 while x < half - 1e-6:
-                    e = min(x + rng.uniform(.9, 2.6) * (beds[row + 1] - beds[row]) + .028, half); e = half if half - e < .045 else e
+                    e = min(x + rng.uniform(.062, .135), half); e = half if half - e < .045 else e
                     hole = [b for b in bays if x < b + .078 and e > b - .078]
                     if hole:
                         b = hole[0]
@@ -289,12 +288,10 @@ def masonry():
                         else: x = b + .078; continue
                     edge = min(abs(x + half), abs(half - e)); gone = (.16 if row == 2 else .03) + (.30 if edge < .16 and row == 2 else 0) + .25 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
                     if rng.random() > gone:
-                        y0, y1 = beds[row], beds[row + 1]; drop = rng.uniform(0, .012) if row == 2 else 0; g = .0011; wry = lambda: rng.uniform(0, .0042)
-                        poly = [(x + g + wry(), y0 + g), (e - g - wry(), y0 + g), (e - g - wry(), y1 - g - wry() - drop * rng.random()), (x + g + wry(), y1 - g - wry() - drop)]
-                        bite = rng.uniform(.005, .5 * (y1 - y0)) if rng.random() < (.7 if row == 2 else .4) else 0      # corners struck off
-                        if bite: poly[2:3] = [(e - g - wry(), y1 - bite), (e - g - bite * rng.uniform(.3, .6), y1 - bite * .28 - g), (e - g - bite * rng.uniform(.9, 1.5), y1 - g - drop)]
-                        if rng.random() < .35: k = rng.uniform(.005, .018); poly[0:1] = [(x + g, y0 + k), (x + k * 1.4, y0 + g)]
-                        prism(poly, o + out * rng.normal(0, .0062), right, Y, out, .26 if row == 2 else .085, rng.uniform(.42, 1.), .0075)
+                        y0, y1 = row * H, (row + 1) * H; drop = rng.uniform(0, .006) if row == 2 else 0; g = .0011
+                        poly = [(x + g, y0 + g), (e - g, y0 + g), (e - g, y1 - g - drop * rng.random()), (x + g, y1 - g - drop)]
+                        if row == 2 and rng.random() < .25: poly[2:3] = [(e - g, y1 - H * .45), (e - g - .022, y1 - g)]      # a corner struck off
+                        prism(poly, o + out * rng.normal(0, .0022), right, Y, out, .26 if row == 2 else .085, rng.uniform(.50, 1.))
                     x = e
             for b in bays:      # an arch of seven stones on two posts
                 a = np.linspace(0, np.pi, 8); q = np.stack([np.cos(a) * .048, .040 + np.sin(a) * .042], -1); r = np.stack([np.clip(np.cos(a) * 1.55, -1, 1) * .077, np.clip(.040 + np.sin(a) * .10, .040, 3 * H - .001)], -1)
@@ -358,28 +355,10 @@ def frost_mammoth():
     return done(*join((P, I), icicles(P, I, 420, 4, .05, .30, .055, lambda m: m[:, 1] > .42)))
 
 
-def old_head(V, J):
-    """The head and the beard alone, the middle of the skull at the origin."""
-    mid = np.array([-.088, 1.78, -.190]); a = V[J].mean(1) - mid
-    t = np.clip((-.12 - a[:, 1]) / .36, 0, 1); mids = .035 - .01 * t
-    skull = (a[:, 1] > -.16) & (np.hypot(a[:, 0], a[:, 2]) < .24) | (a[:, 1] > -.27) & (np.hypot(a[:, 0], a[:, 2]) < .165)
-    locks = (a[:, 1] > -.48) & (a[:, 1] < -.10) & (np.abs(a[:, 0] - mids) < .145 * (1 - .75 * t ** 1.6)) & (a[:, 2] > .055)
-    V = V - mid; A, K = tidy(V, J[skull | locks]); B, L = tidy(V, J[locks]); B[:, 2] = .055 - .45 * (B[:, 2] - .055)      # (the beard was never seen from behind)
-    return join((A, K), (B, L[:, ::-1]))
-
-
 def moss_troll():
     """Deepwood: a troll as tall as the oaks, stooped, feeling its way toward the light. Moss and roots hang from it like a torn coat.
     (Trold der vejrer kristenblod, N. H. Jacobsen 1896, scanned by Rigsters.)"""
     P, I = stand("beadbdd81d454c02b8876230f6665f06", .372); P = crisp(P, I, 1.1)
-    # His own head was a goblin's out of a picture book: he has an old god's instead. (Moses after Michelangelo at Augustana, scanned by Jerry Fisher.)
-    import fast_simplification
-    V, J = stand("4e82f1a4501f4ccd8f3d50d040548771", .078); V, J = old_head(V, J); V, J = V * [-1, 1, 1], J[:, ::-1]
-    V = crisp(V, J, .5)
-    a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 0] < -.14) & (a[:, 0] > -.82) & (a[:, 1] > 1.36))])
-    a = -.38; c, s_ = np.cos(a), np.sin(a); V = np.stack([V[:, 0] * c + V[:, 2] * s_, V[:, 1], V[:, 2] * c - V[:, 0] * s_], -1) * 1.75      # turned the way he walks, and a little to whoever comes
-    a = .20; c, s_ = np.cos(a), np.sin(a); V = np.stack([V[:, 0] * c - V[:, 1] * s_, V[:, 1] * c + V[:, 0] * s_, V[:, 2]], -1) + [-.37, 1.67, .10]      # bowed
-    P, I = join((P, I), (V, J))
     hips = lambda m: ss(.80, .86, m[:, 1]) * ss(1.12, 1.02, m[:, 1]) * (np.abs(m[:, 0] - np.median(m[(m[:, 1] > .85) & (m[:, 1] < 1.05), 0])) < .30)
     all_over = lambda m: ss(.55, .8, m[:, 1]) * ss(1.80, 1.70, m[:, 1]) * ~((m[:, 1] > 1.40) & (m[:, 0] > -.66) & (m[:, 0] < -.18))      # its face stays bare
     return done(*join((P, I), icicles(P, I, 340, 7, .10, .42, .045, hips, face=-.05), icicles(P, I, 420, 8, .06, .36, .035, all_over)))
@@ -402,52 +381,62 @@ def harness(reach=((-.285, .045, .190), (-.275, -.050, .225)), twist=(1.35, 1.15
     return join(*parts)
 
 
-def kneel():
-    """The same suit on one knee, as in a vigil: the other leg set before him, his back bent, his visor sunk on his breast, both hands at the height of a sword's hilt. In metres, front at +x."""
-    P, I = harness(reach=((-.215, .115, .290), (-.205, .045, .300))); y, z = P[:, 1].copy(), P[:, 2].copy()
-    def rot(P, at, a):
-        c, n = np.cos(a), np.sin(a); u, v = P[:, 0] - at[0], P[:, 1] - at[1]; return np.stack([at[0] + u * c - v * n, at[1] + v * c + u * n, P[:, 2]], -1)
-    for side, hip, knee in ((-1, .12, -1.75), (1, 1.50, -1.42)):      # each leg bends at its knee, then at the hip, a little more with every hoop
-        leg = (np.sign(z) == side) & (y < 1.0); P = rot(P, (.20, .52), knee * ss(.60, .44, y) * leg); P = rot(P, (.17, .93), hip * ss(1.0, .74, y) * leg)
-    lean = -.30; P = rot(P, (.15, .98), lean * ss(.95, 1.10, y))
-    return rot(P, (.15 + .005 * np.cos(lean) - .44 * np.sin(lean), .98 + .44 * np.cos(lean) + .005 * np.sin(lean)), -.42 * ss(1.40, 1.46, y)), I
-
-
 def sleeper():
-    """Verdant vale: a knight who knelt down on a hill to keep watch, in all his plate, over his sword, and has been grown over. He is still there."""
+    """Verdant vale: a knight who lay down on a hill, in all his plate, and has been grown over. The hill is his now."""
+    P, I = harness(); x, y, z = P.T.copy(); k = 10.4
+    # Flat on his back as on a tomb, head at -x, his visor to the sky and a little to whoever comes.
+    m = ss(1.400, 1.475, y); a = .62 * m; at = np.array([.155, 1.42, 0.]); g = (1 + .10 * m)[:, None]; Q = (P - at) * g; c, s_ = np.cos(a), np.sin(a)
+    P = np.stack([Q[:, 0] * c - Q[:, 2] * s_, Q[:, 1], Q[:, 2] * c + Q[:, 0] * s_], -1) + at + np.array([.012, -.062, 0]) * m[:, None]
+    Q = P - at; r = .34 * m; P = np.stack([Q[:, 0] * np.cos(r) + Q[:, 1] * np.sin(r), Q[:, 1] * np.cos(r) - Q[:, 0] * np.sin(r), Q[:, 2]], -1) + at      # and lifted off the ground: he is not dead
+    P = np.stack([-(P[:, 1] - .86), (P[:, 0] - .055) * 1.12, P[:, 2]], -1) * k; P = crisp(P / 9.6, I, .25) * 9.6
     import fast_simplification      # (pip install fast-simplification: Godot's own thinning gives up on so many plates with open edges)
-    P, I = kneel(); k = 7.0; at = np.array([-3.6, 0., .2]); a = .66      # his face a little to whoever comes (at -z)
-    full, deep = P, hollows(P, I, normals(P, I), 520)
-    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=170000); P = P.astype(float); I = I.astype(int)
+    full, deep = P, hollows(P / 9.6, I, normals(P, I), 520)                                                     # every groove of the chasing still darkens, though the faces grow larger
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=120000); P = P.astype(float); I = I.astype(int)
     deep = deep[cKDTree(full).query(P)[1]]; man = len(P)
-    c, s_ = np.cos(a), np.sin(a); x, y, z = P[:, 0] - .25, P[:, 1] - .43, P[:, 2]; P = np.stack([x * c + z * s_, y, z * c - x * s_], -1) * k
-    h = .13; lo = np.array([-18., -11.]); n = (np.array([36., 21.]) / h).astype(int); rng = np.random.default_rng(3)
-    lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .35), (8, .8), (18, 1.3)))
+    # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
+    h = .13; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
+    here = np.zeros(n, bool); here[k[:, 0], k[:, 1]] = True; here = nd.binary_fill_holes(nd.binary_closing(here, iterations=5)); out = nd.distance_transform_edt(~here) * h
+    rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((3, .4), (8, .8), (18, 1.3)))
+    # He has sunk into it: the turf stands at his sides, higher at his far side, and has crept between his legs and round his helmet.
     X = (lo[0] + np.arange(n[0]) * h)[:, None]; Z = (lo[1] + np.arange(n[1]) * h)[None]
-    H = 1.15 - 8.6 * (1 - np.exp(-.9 * ((X / 16) ** 2 + (Z / np.where(Z < 0, 8.5, 9.5)) ** 2))) + .9 * np.exp(-((X - 6.5) / 3.) ** 2 - ((Z - 1.5) / 3.) ** 2) + .5 * np.exp(-((X + 10.) / 2.5) ** 2 - ((Z - 1.) / 3.) ** 2)
-    near = np.exp(-((X - at[0]) / 4.5) ** 2 - ((Z - at[2]) / 3.5) ** 2); H = H + lump * (.34 - .22 * near); g = float(H[int((at[0] - lo[0]) / h), int((at[2] - lo[1]) / h)])
-    H = H + (g - H) * np.exp(-((X - at[0]) / 4.) ** 4 - ((Z - at[2]) / 2.6) ** 4)      # level where he kneels
-    P = P + at + [0, g, 0]
-    low = P[P[:, 1] < g + .55]; q = ((low[:, [0, 2]] - lo) / h).astype(int); here = np.zeros(n, bool); here[q[:, 0], q[:, 1]] = True; out = nd.distance_transform_edt(~nd.binary_closing(here, iterations=2)) * h
-    H = H + np.exp(-(out / .7) ** 2) * np.clip(.20 + .35 * lump, .03, .45)      # the soil has banked up against him
+    H = .95 + .55 * ss(.5, -2.5, Z) + .35 * ss(-4.6, -6.2, X) + 1.0 * np.exp(-((X + 6.9) / 1.1) ** 2 - ((Z + .7) / 1.7) ** 2) + .22 * lump - .16 * nd.gaussian_filter(out, 3.) ** 1.7 + lump * .3 * ss(0, 2., out) + .25 * ss(1.0, 4.6, X) * ss(13., 9., X) + .95 * np.exp(-((X - 9.3) / .9) ** 2 - ((Z + .2) / 3.) ** 2) + .55 * ss(-.5, -1.8, Z) * ss(-3.5, -1., X) + np.exp(-(out / 1.0) ** 2) * np.clip(.42 + .5 * lump, .05, .9) * ss(-5.4, -4.4, X)      # the soil has banked up against his sides
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
-    Q, J = tidy(Q, J[(Q[J][:, :, 1] > -5.).any(1)])
-    P, I = join((P, I), (Q, J)); P = P / 9.6
+    Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
+    P, I = join((P, I), (Q, J)); a = .42; c, s_ = np.cos(a), np.sin(a)      # the hill leans toward whoever comes: one sees his face and his hands
+    P = np.stack([P[:, 0], P[:, 1] * c - P[:, 2] * s_, P[:, 2] * c + P[:, 1] * s_], -1) / 9.6
     P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:man] = np.minimum(cav[:man], deep); cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
-    return P * [1, 1, -1], N * [1, 1, -1], I[:, ::-1], cav      # (the bake turns z about: what was made toward -z is seen from the gate)
+    return P, N, I, cav
 
 
-def sand_lion(turn=1.2):
-    """Sunscar: a lion as tall as a mountain keep, set there to watch the road before there was a desert, sunk to its paws in the dunes that climb it.
-    (Lion of the Palace of Justice, Vienna, by Emanuel Pendl, about 1880, scanned by www.noe-3d.at.)"""
+def sand_lion(turn=1.05, swing=.55):
+    """Sunscar: a lion as long as a fleet of ships, brought down by a spear in its side an age ago. It lies in the dunes that climb it, and lifts its head at whoever comes.
+    (Lion of Aspern by Anton Dominik Fernkorn, 1858, scanned by www.noe-3d.at; the face from the Thames embankment by Timothy Butler, about 1868, scanned by Jack M. Glauser.)"""
     import fast_simplification
-    P, I = weld(*read(fetch("3396c1f61742469ea956b1320d22eb95"))); P = P - (P.min(0) + P.max(0)) / 2; a = P[I].mean(1)
-    P, I = tidy(P, I[a[:, 1] > -.628])                                                                      # without its plinth
-    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=230000); P = crisp(P.astype(float), I.astype(int), .5)
-    c, s_ = np.cos(turn), np.sin(turn); P = np.stack([P[:, 0] * c + P[:, 2] * s_, P[:, 1], P[:, 2] * c - P[:, 0] * s_], -1)
-    P = P * [-1.12, 1.12, -1.12] + [0., .42, -.15]                                                            # it looks into the setting sun
-    return done(P, I)
+    P, I = stand("57a57a99ce1f4e45adee5ae37a91f51b", .515, turn=turn, tall=1.); P = crisp(P, I, .5)
+    P, I = P * [-1, 1, 1], I[:, ::-1]                                                                       # turned over: its body lies back along the valley, not into the mountain
+    a = P[I].mean(1); P, I = tidy(P, I[~((a[:, 2] > .66) & (a[:, 1] > .36) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .80) & (a[:, 1] > .25) & (abs(a[:, 0] - .33) < .42)) & ~((a[:, 2] > .42) & (a[:, 1] > .40) & (a[:, 1] < .74) & (abs(a[:, 0] - .33) < .20))])      # the head that lay on its paws
+    c, s_ = np.cos(swing), np.sin(swing); x, z = P[:, 0] - .33, P[:, 2] - .62; P = np.stack([.33 + x * c + z * s_, P[:, 1], .62 + z * c - x * s_], -1)      # its flank to whoever comes
+    P, I = fast_simplification.simplify(P.astype(np.float32), I.astype(np.int32), target_count=80000)
+    V, J = weld(*read(fetch("6cd6d09cc2d447cfa76b7329265a71bd"))); V = V - [.405, -33.95, -3.725]
+    r = np.hypot(V[:, 0] / .50, (V[:, 1] - .01) / .56)
+    V, J = tidy(V, J[((V[:, 2] > .012) & (r < 1.) & ~((V[:, 1] < -.36) & (V[:, 2] < .17)))[J].all(1)])      # without the wall and the basin it drinks into
+    V, J = fast_simplification.simplify(V.astype(np.float32), J.astype(np.int32), target_count=90000); V = V.astype(float)
+    maw = ss(.115, .095, abs(V[:, 0])) * ss(-.235, -.205, V[:, 1]) * ss(-.085, -.11, V[:, 1]) * ss(.19, .15, V[:, 2])      # a throat behind the teeth
+    dark = ss(.125, .105, abs(V[:, 0])) * ss(-.24, -.215, V[:, 1]) * ss(-.03, -.06, V[:, 1]) * ss(.20, .16, V[:, 2])
+    V[:, 2] -= .12 * maw
+    spout = ss(.074, .064, abs(V[:, 0])) * ss(-.232, -.222, V[:, 1]) * ss(-.150, -.162, V[:, 1]); V[:, 2] += (.0 - V[:, 2]) * spout; maw = np.maximum(maw, spout)   # where the water ran out
+    V[:, 2] = V[:, 2] * 1.25 - .55 * ss(.30, .52, np.hypot(V[:, 0], V[:, 1] * .9)) * .4                       # deeper than a mask, its mane laid back over its neck
+    c, s_ = np.cos(.10), np.sin(.10); V = np.stack([V[:, 0], V[:, 1] * c - V[:, 2] * s_, V[:, 2] * c + V[:, 1] * s_], -1) * .88
+    c, s_ = np.cos(.50), np.sin(.50); V = np.stack([V[:, 0] * c - V[:, 2] * s_, V[:, 1], V[:, 2] * c + V[:, 0] * s_], -1)    # turned to whoever stands at the gate
+    V = V + [.33, .68, .66]; V = crisp(V, J.astype(int), .5)
+    # the ruff on its breast, in hanging locks: what the chin rests on
+    u, v = np.meshgrid(np.linspace(-np.pi, np.pi, 161), np.linspace(-1.35, 1.35, 61)); w = u * 17 + 1.3 * np.sin(v * 5 + u * 3) + .8 * np.sin(u * 7 - v * 3)
+    r = 1 + .13 * (1 - abs(np.sin(w))) ** 1.5 * np.cos(v) + .05 * np.sin(v * 13 + 2 * np.sin(w * .5)) * np.cos(v)
+    R = np.stack([.33 + .33 * r * np.cos(v) * np.sin(u), .17 + .34 * r * np.sin(v), .47 + .30 * r * np.cos(v) * np.cos(u)], -1).reshape(-1, 3)
+    k = (np.arange(60)[:, None] * 161 + np.arange(160)).ravel(); K = np.concatenate([np.stack([k, k + 1, k + 162], -1), np.stack([k, k + 162, k + 161], -1)])
+    out = done(*join((P.astype(float), I.astype(int)), (V, J.astype(int)), (R, K))); out[3][len(P):len(P) + len(V)] *= 1 - np.maximum(maw, dark)
+    return out
 
 
 def fire_horse():
@@ -472,40 +461,15 @@ def fire_horse():
             for e in range(4): i, j = r * 4 + e, r * 4 + (e + 1) % 4; J += [[i, i + 4, j], [j, i + 4, j + 4]]
         J += [[0, 1, 2], [0, 2, 3]]; m = (n - 1) * 4; J += [[m, m + 2, m + 1], [m, m + 3, m + 2]]
         return np.array(V), np.array(J)
-    parts += [bar(hand + up * .45, hand + up * 4.5, .52, .12, .15, .06, side, flat), bar(hand - up * .55, hand + up * .5, .13, .13, .13, .13, side, flat, 4),
+    parts += [bar(hand + up * .45, hand + up * 6.4, .52, .12, .15, .06, side, flat), bar(hand - up * .55, hand + up * .5, .13, .13, .13, .13, side, flat, 4),
               bar(hand + up * .45 - side * 1.15, hand + up * .45 + side * 1.15, .15, .15, .15, .15, up, flat, 4), ball(hand - up * .62, np.full(3, .20), 16)]
-    P, I = join(*parts); P = np.concatenate([P, [hand + up * 6.4]]) - mid      # (the last point only for its measure)
+    P, I = join(*parts); RAW = P; P = P - mid
     a = .40; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 1] * s_, P[:, 1] * c + P[:, 0] * s_, P[:, 2]], -1)      # it climbs
     a = .62; c, s_ = np.cos(a), np.sin(a); P = np.stack([P[:, 0] * c - P[:, 2] * s_, P[:, 1], P[:, 2] * c + P[:, 0] * s_], -1)      # and comes at whoever stands at the gate
-    P[:, 1] -= P[:, 1].min(); P = (P * (1.93 / P[:, 1].max()))[:-1]
+    P[:, 1] -= P[:, 1].min(); P = P * (1.93 / P[:, 1].max())
     leg = (P[:, 0] > .40) & (P[:, 1] < .90) & (P[:, 2] > .05); k = 1.35 * ss(.47, .60, P[:, 0]) * leg; x, y = P[:, 0] - .545, P[:, 1] - .755      # its far foreleg, stretched out like a trunk, bent at the knee
     P[:, 0], P[:, 1] = .545 + x * np.cos(k) + y * np.sin(k), .755 + y * np.cos(k) - x * np.sin(k); P = crisp(P, I, .5)
-    # The rider himself half as large again, so that he stands over his horse's head
-    seat = np.array([-.19, .74, .03]); w = ss(.74, .98, P[:, 1]) * ss(.02, -.10, P[:, 0] + .18 * ss(1.02, .80, P[:, 1])); P = P + (P - seat) * (.42 * w)[:, None]
-    top = np.array([-.172, 1.305, -.112]); a = P[I].mean(1)
-    P, I = tidy(P, I[~((a[:, 1] > 1.305) & (np.abs(a[:, 0] + .172) < .15) & (np.abs(a[:, 2] + .112) < .19) & ~((a[:, 0] < -.27) & (a[:, 2] > -.07)))]); P, I = join((P, I), ball(top - [0, .035, 0], np.array([.098, .095, .120])))      # (without the wings on his helmet)
-    return rider_dress(P, I, top)
-
-
-def rider_dress(P, I, top):
-    """An iron crown on his brow, and a torn cloak that the gallop blows out behind him."""
-    rng = np.random.default_rng(5); parts = [(P, I)]; at = top + [0, -.030, 0]
-    for i in range(11):      # the crown: a ring of bent spikes
-        a = i * 2 * np.pi / 11; out = np.array([np.cos(a), 0, np.sin(a)]); side = np.array([-np.sin(a), 0, np.cos(a)]); tall = .21 if i % 2 else .12; V = []
-        for t in np.linspace(0, 1, 6):
-            for e in ((1, 0), (0, 1), (-1, 0), (0, -1)): V.append(at + out * [1, 1, 1.2] * (.094 + .040 * t * t) + np.array([0, t * tall, 0]) + (side * e[0] * .019 + out * e[1] * .009) * (1 - t) ** .8)
-        J = [q for r in range(5) for e in range(4) for q in ((r * 4 + e, r * 4 + e + 4, r * 4 + (e + 1) % 4), (r * 4 + (e + 1) % 4, r * 4 + e + 4, r * 4 + (e + 1) % 4 + 4))]
-        parts.append((np.array(V), np.array(J)))
-    U, T = np.meshgrid(np.linspace(-1, 1, 70), np.linspace(0, 1, 90)); u, t = U.ravel(), T.ravel()      # the cloak
-    root = top + [-.06, -.15, .02]; wide = .10 + .24 * t ** .8
-    fold = np.sin(u * 9 + t * 3.5) * .030 * t ** .5 + np.sin(u * 17 - t * 5 + 1) * .011 * t ** .5
-    X = root[0] - t * .72 - .05 * np.sin(t * 7); Y = root[1] + .05 * np.sin(t * 6.5) - .16 * t + u * wide * .78 + fold * .3; Z = root[2] + .04 + t * .22 + fold + u * wide * .35
-    long = 1 - .34 * np.abs(np.sin(u * 7.3 + 1.1)) * (.5 + .5 * np.sin(u * 23)) - .22 * np.abs(u) ** 3
-    hole = ss(.55, .9, t) * (np.sin(u * 13 + t * 9) * np.sin(t * 21 - u * 4) > .55)
-    V = np.stack([X, Y, Z], -1); n = 70; q = (np.arange(89)[:, None] * n + np.arange(69)).ravel(); q = q[(t[q] < long[q]) & ~(hole[q] > .5)]
-    J = np.concatenate([np.stack([q, q + n, q + 1], -1), np.stack([q + 1, q + n, q + n + 1], -1)]); m = len(V)
-    parts.append(tidy(np.concatenate([V, V + [.004, .004, -.010]]), np.concatenate([J, J[:, ::-1] + m])))
-    return done(*join(*parts))
+    return done(P, I)
 
 
 def fen_toad():
