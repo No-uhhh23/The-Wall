@@ -32,6 +32,10 @@ static func draw(tm: TownMesh, h: Callable, at: Vector2, yaw: float, kind: Strin
 	tm.push_at(Kit.on(h, at.x, at.y, UP), yaw)
 	match kind:
 		"croft": _croft(tm, seed_value)
+		"mound": load("res://scripts/outpost/reach/places/mound_home.gd").draw(tm, seed_value)
+		"tree": load("res://scripts/outpost/reach/places/tree_home.gd").draw(tm, seed_value)
+		"barn": load("res://scripts/outpost/reach/places/farm_houses.gd").barn(tm, seed_value)
+		"byre": load("res://scripts/outpost/reach/places/farm_houses.gd").byre(tm, seed_value)
 	tm.weather(false)
 	tm.pop()
 
@@ -47,25 +51,35 @@ static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, kind: Str
 			_door(home, Vector3(c.door, 0, c.hz), seed_value, Rect2(-c.hx + T, -c.hz + T, (c.hx - T) * 2.0, (c.hz - T) * 2.0))
 			_fire(home, Vector3(-c.hx + T + 0.75, 0.75, 0))
 			TownFx.light(home, Vector3(0.9, 1.75, -0.7), Color(1.0, 0.76, 0.48), 0.45, 4.5)
-			var smoke := TownFx.smoke(Vector3(-c.hx + 0.42, 5.8, 0))
-			if _haze == null:      # damp wood in a small hearth: thinner than the town's
-				_haze = smoke.mesh.surface_get_material(0).duplicate()
-				_haze.set_shader_parameter("thick", 0.34)
-				_haze.set_shader_parameter("by_day", 1.0)
-				_haze.set_shader_parameter("full", 0.06)
-				_haze.set_shader_parameter("color", Color(0.66, 0.65, 0.64))
-			smoke.material_override = _haze
-			smoke.scale = Vector3(1.0, 0.62, 1.0)
-			home.add_child(smoke)
+			_smoke(home, Vector3(-c.hx + 0.42, 5.8, 0))
+		"mound": load("res://scripts/outpost/reach/places/mound_home.gd").finish(home, seed_value)
+		"tree": load("res://scripts/outpost/reach/places/tree_home.gd").finish(home, seed_value)
+		"barn": load("res://scripts/outpost/reach/places/farm_houses.gd").barn_finish(home, seed_value)
+		"byre": load("res://scripts/outpost/reach/places/farm_houses.gd").byre_finish(home, seed_value)
 	return home
 
 
 static var _haze: ShaderMaterial
 
+## Damp wood in a small hearth: thinner than the town's.
+static func _smoke(home: Node3D, at: Vector3) -> void:
+	var smoke := TownFx.smoke(at)
+	if _haze == null:
+		_haze = smoke.mesh.surface_get_material(0).duplicate()
+		_haze.set_shader_parameter("thick", 0.34)
+		_haze.set_shader_parameter("by_day", 1.0)
+		_haze.set_shader_parameter("full", 0.06)
+		_haze.set_shader_parameter("color", Color(0.66, 0.65, 0.64))
+	smoke.material_override = _haze
+	smoke.scale = Vector3(1.0, 0.62, 1.0)
+	home.add_child(smoke)
+
+
 static func _fire(home: Node3D, at: Vector3) -> void:
 	var l := TownFx.light(home, at, Color(1.0, 0.58, 0.28), 1.3, 5.5)
 	l.shadow_enabled = true      # or it shines through the wall onto the grass behind the chimney
-	l.distance_fade_shadow = 16.0
+	l.distance_fade_shadow = 6.0      # each of its six sides draws the whole farm again
+	l.distance_fade_length = 4.0
 
 
 static func _door(home: Node3D, at: Vector3, seed_value: int, room: Rect2, swing := 100.0) -> void:
@@ -100,7 +114,7 @@ static func _stone(tm: TownMesh, c: Vector3, size: Vector3, turn := Vector3.ZERO
 
 ## Metres over the plaster, the mud and the floor of the house drawn since `was`, whatever they were drawn with: the
 ## shader lets damp, soot and cracks run on from one to the next. The wall with the hearth lies about x = 100.
-static func _settle(tm: TownMesh, was: Dictionary, hearth: float) -> void:
+static func _settle(tm: TownMesh, was: Dictionary, hearth: float, round_ := 0.0, flat_front := true) -> void:
 	var back := tm.xf.affine_inverse()
 	for key: String in was:
 		var s := tm._surf(key)
@@ -114,6 +128,13 @@ static func _settle(tm: TownMesh, was: Dictionary, hearth: float) -> void:
 				var q: Vector3 = p[k]
 				if key == "earth_floor":
 					uv[i + k] = Vector2(q.x, q.z)
+				elif round_ > 0.0 and flat_front and mid.z >= round_ * 0.9:
+					uv[i + k] = Vector2(q.x - 200.0, q.y)
+				elif round_ > 0.0:      # a round room: metres round it, from the back
+					var turn := atan2(-q.x, -q.z)
+					if absf(turn - atan2(-mid.x, -mid.z)) > PI:
+						turn -= signf(turn) * TAU
+					uv[i + k] = Vector2(turn * round_ - 200.0, q.y)
 				elif n.y > maxf(n.x, n.z) * 1.5:
 					uv[i + k] = Vector2(q.x + 60.0, q.y + q.z * 0.2)
 				elif absf(mid.z) > 1.5 and n.z > n.x:      # the long walls
@@ -357,7 +378,7 @@ static func _window(tm: TownMesh, q: Array, seed_value: int, keep := "") -> void
 
 ## Where the lime has come off: a ragged hole in it with the stones and the daub of the wall looking out. In a wall's own
 ## frame seen from inside (+Z into the room), its middle at p.
-static func _scar(tm: TownMesh, p: Vector3, big: float, seed_value: int) -> void:
+static func _scar(tm: TownMesh, p: Vector3, big: float, seed_value: int, wash := "croft_wash") -> void:
 	var r := J.dice(seed_value)
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
@@ -367,7 +388,7 @@ static func _scar(tm: TownMesh, p: Vector3, big: float, seed_value: int) -> void
 	J.sheet(tm, 72, 3, "clay_daub", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:
 		var q: float = (float(rim.call(u * TAU)) + 0.01) * v
 		return Vector3(cos(u * TAU) * q * 1.25, sin(u * TAU) * q, 0.026 + 0.008 * noise.get_noise_2d(q * 20.0, u * 30.0)))
-	J.sheet(tm, 72, 6, "croft_wash", Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:      # it has come away from the wall here, and broken
+	J.sheet(tm, 72, 6, wash, Vector3.BACK, Vector2.ONE, func(u: float, v: float) -> Vector3:      # it has come away from the wall here, and broken
 		var q: float = float(rim.call(u * TAU)) + [-0.004, 0.0, 0.008, 0.04, 0.09, 0.15, 0.22][roundi(v * 6.0)]
 		return Vector3(cos(u * TAU) * q * 1.25, sin(u * TAU) * q, [0.020, 0.050, 0.055, 0.048, 0.031, 0.012, -0.03][roundi(v * 6.0)]))
 	var y := -big * 1.2
@@ -408,13 +429,16 @@ static func _chimney(tm: TownMesh, at: Vector3, top: float, seed_value: int) -> 
 
 
 ## A floor of trodden earth, flat stones where the most feet go. open: where the stones lie, [x, z, radius].
-static func _floor(tm: TownMesh, hx: float, hz: float, seed_value: int, flags: Array) -> void:
+static func _floor(tm: TownMesh, hx: float, hz: float, seed_value: int, flags: Array, round_ := false) -> void:
 	var r := J.dice(seed_value)
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	J.sheet(tm, 48, 34, "earth_floor", Vector3.UP, Vector2(hx * 2.0, hz * 2.0), func(u: float, v: float) -> Vector3:
 		var x := lerpf(-hx, hx, u)
 		var z := lerpf(-hz, hz, v)
+		if round_:
+			var s := maxf(absf(x), absf(z)) / maxf(Vector2(x, z).length(), 0.001)
+			return Vector3(x * s, 0.004 + 0.045 * noise.get_noise_2d(x * 70.0, z * 70.0) + 0.012 * noise.get_noise_2d(x * 300.0, z * 300.0), z * s)
 		return Vector3(x, 0.004 + 0.045 * noise.get_noise_2d(x * 70.0, z * 70.0) + 0.012 * noise.get_noise_2d(x * 300.0, z * 300.0) + 0.05 * smoothstep(0.35, 0.0, minf(hx - absf(x), hz - absf(z))), z))
 	tm.add_shape(TownMesh.box_shape(Vector3(hx * 2.0 + 0.3, 0.5, hz * 2.0 + 0.3)), Transform3D(Basis(), Vector3(0, -0.245, 0)), "earth")
 	for f: Array in flags:
@@ -430,10 +454,10 @@ static func _floor(tm: TownMesh, hx: float, hz: float, seed_value: int, flags: A
 	for k in 70:      # grit trodden into it, thickest by the walls
 		var q := Vector2(r.randf_range(-hx, hx), (hz - absf(r.randfn(0, 0.35))) * (1.0 if r.randf() < 0.5 else -1.0) if k % 3 else r.randf_range(-hz, hz))
 		var s := r.randf_range(0.015, 0.05)
-		if absf(q.y) < hz - 0.03:
+		if absf(q.y) < hz - 0.03 and not (round_ and q.length() > hx - 0.3):
 			tm.blob(Vector3(q.x, 0.004 + 0.05 * smoothstep(0.35, 0.0, hz - absf(q.y)), q.y), Vector3(s, s * 0.4, s * 0.8), "river_stone", 6, 4)
 	for k in 9:      # straw that came in on boots, and lies where it was dropped
-		var c := Vector2(r.randf_range(-hx, hx), r.randf_range(-hz, hz)) * 0.9
+		var c := Vector2(r.randf_range(-hx, hx), r.randf_range(-hz, hz)) * (0.6 if round_ else 0.9)
 		for q in r.randi_range(3, 16):
 			var a := Vector3(clampf(c.x + r.randfn(0, 0.16), -hx, hx), 0.022 + r.randf() * 0.012, clampf(c.y + r.randfn(0, 0.13), -hz, hz))
 			var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.02, 0.10)

@@ -203,7 +203,7 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 		var hair := mesh.surface_get_name(i) == "hair"
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://art/shaders/steed_hair.gdshader") if hair else MobBody.HIDE
-		m.set_shader_parameter("base_color", MobBody.BRIGHT)
+		m.set_shader_parameter("base_color", MobBody.BRIGHT * (Color.WHITE if hair else look.get("tint", Color.WHITE) as Color))
 		m.set_shader_parameter("rim_strength", 0.3)
 		m.set_shader_parameter("shadow_fill", 0.34)
 		m.set_shader_parameter("specular_strength", 0.5)
@@ -213,6 +213,8 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 			m.set_shader_parameter("glow", float(look.get("mane_glow", 0.0)))
 			_hair_mat = m
 		else:
+			if look.has("sheen"):      # a black coat stays black
+				m.set_shader_parameter("sheen", look.sheen)
 			m.set_shader_parameter("fineness", 1.35)      # seen from the saddle, closer than any monster
 			m.next_pass = ArtStyle.outline(1.2)
 		mi.set_surface_override_material(i, m)

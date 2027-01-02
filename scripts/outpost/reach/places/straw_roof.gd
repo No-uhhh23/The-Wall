@@ -150,7 +150,7 @@ static func lay(tm: TownMesh, hx: float, hz: float, eave: float, ridge: float, s
 		tm.herb(["tussock", "tussock", "meadow", "tussock", "plume"][r.randi() % 5], p, r.randf_range(0.35, 0.8), r.randf() * TAU, OAT)
 	Kit.limb(tm, [spot.call(-ox + 0.05, 0.0, 1.0, -0.12), spot.call(0.0, 0.0, 1.0, -0.13), spot.call(ox - 0.05, 0.0, 1.0, -0.12)], 0.085, 0.07, o.get("poles", "timber"), seed_value + 77, 9, 0.1, 0.4)
 	if o.get("stones", true):
-		_ropes(tm, r, ox, spot, skin)
+		_ropes(tm, r, ox, spot, skin, o.get("gap", Vector2(0.55, 1.45)))
 	for side: float in [-1.0, 1.0]:
 		tm.add_shape(TownMesh.hull_shape(PackedVector3Array([spot.call(-ox, 0.0, side, 0.3), spot.call(ox, 0.0, side, 0.3), spot.call(-ox, 1.0, side, 0.3), spot.call(ox, 1.0, side, 0.3),
 			spot.call(-ox, 0.0, side, 0.0), spot.call(ox, 0.0, side, 0.0), spot.call(-ox, 1.0, side, 0.0), spot.call(ox, 1.0, side, 0.0)])), Transform3D.IDENTITY, "straw")
@@ -180,7 +180,7 @@ static func _handful(tm: TownMesh, r: RandomNumberGenerator, wide: float, at: Ca
 
 ## Straw rope over the ridge, a stone from the field at each end; two runs along to hold them. Some have been moved,
 ## some hang lower, one has lost its stone.
-static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Callable, skin: Callable) -> void:
+static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Callable, skin: Callable, gap: Vector2) -> void:
 	var x := -ox + r.randf_range(0.22, 0.4)
 	while x < ox - 0.2:
 		for side: float in [-1.0, 1.0]:
@@ -189,7 +189,7 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			var pts := []
 			for q in 29:
 				var s := q / 28.0
-				var px := clampf(x + (shift + 0.03 * sin(s * 7.0 + ph)) * minf(1.0, s * 4.0), -ox, ox)
+				var px := clampf(x + (shift + 0.055 * sin(s * 5.0 + ph) + 0.02 * sin(s * 13.0 + ph * 2.0)) * minf(1.0, s * 4.0), -ox, ox)
 				pts.append(spot.call(px, s, side, float(skin.call(px, s, side)) + (0.05 if s < 0.13 else 0.055) + (0.02 if s < 0.01 else 0.0)))
 			# over the edge it bends under its own weight
 			var way := ((pts[-1] as Vector3) - (pts[-3] as Vector3)).normalized()
@@ -205,7 +205,7 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			var rad := []
 			rad.resize(pts.size())
 			rad.fill(0.015)
-			tm.tube(pts, rad, "rope", 5)
+			tm.tube(pts, rad, "rope_old", 5)
 			var big := r.randf_range(0.13, 0.30)
 			var c := end - Vector3(0, down + big * 0.38, 0)
 			Stones.block(tm, c, Vector3(big * r.randf_range(0.8, 1.25), big, big * r.randf_range(0.7, 0.9)), "boulder", Vector3(r.randfn(0, 14), r.randf() * 360.0, r.randfn(0, 14)), 5, 0.2)
@@ -216,8 +216,8 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 					var f := TAU * q / 10.0
 					loop.append(c + Basis(Vector3.UP, a) * Vector3(cos(f) * big * 0.55, sin(f) * big * 0.53, 0))
 					thin.append(0.012)
-				tm.tube(loop, thin, "rope", 4)
-		x += r.randf_range(0.55, 1.45)
+				tm.tube(loop, thin, "rope_old", 4)
+		x += r.randf_range(gap.x, gap.y)
 	for side: float in [-1.0, 1.0]:
 		for s0: float in [r.randf_range(0.34, 0.44), r.randf_range(0.72, 0.82)]:
 			var pts := []
@@ -225,12 +225,12 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 			var ph := r.randf() * 6.0
 			for q in 47:
 				var px := lerpf(-ox, ox, q / 46.0)
-				var s := s0 + 0.018 * sin(q * 0.31 + ph)
+				var s := s0 + 0.030 * sin(q * 0.31 + ph) + 0.022 * absf(sin(q * 0.22 + ph))
 				pts.append(spot.call(px, s, side, float(skin.call(px, s, side)) + 0.055))
 				rad.append(0.013)
 			for e: float in [-1.0, 1.0]:      # round the verge and made fast to the last rafter
 				var at := pts[0 if e < 0.0 else pts.size() - 1] as Vector3
-				var s := s0 + 0.018 * sin((0.0 if e < 0.0 else 46.0) * 0.31 + ph)
+				var s := s0 + 0.030 * sin((0.0 if e < 0.0 else 46.0) * 0.31 + ph) + 0.022 * absf(sin((0.0 if e < 0.0 else 46.0) * 0.22 + ph))
 				var more := [at + Vector3(e * 0.085, -0.012, 0), at + Vector3(e * 0.122, -0.06, 0), at + Vector3(e * 0.115, -0.19, 0), at + Vector3(e * 0.01, -0.29, 0), spot.call(e * (ox - 0.12), s, side, -0.16)]
 				if e < 0.0:
 					more.reverse()
@@ -238,4 +238,4 @@ static func _ropes(tm: TownMesh, r: RandomNumberGenerator, ox: float, spot: Call
 				else:
 					pts.append_array(more)
 				rad.append_array([0.013, 0.013, 0.013, 0.013, 0.013])
-			tm.tube(pts, rad, "rope", 4)
+			tm.tube(pts, rad, "rope_old", 4)
