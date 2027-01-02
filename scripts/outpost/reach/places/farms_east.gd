@@ -322,8 +322,8 @@ static func _edges(k: int, h: Callable) -> void:
 	drift.seed = 77 + k
 	drift.frequency = 0.16
 	var n := [0, 0, 0, 0]
-	for q in 21000:
-		var p := c + Vector2(r.randf_range(-24.0, 26.0), r.randf_range(-27.0, 16.0))
+	for q in 34000:
+		var p := c + Vector2(r.randf_range(-29.0, 29.0), r.randf_range(-27.0, 27.0))
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
 		var j := clampi(roundi(p.y - ReachShape.BACK), 1, _land.get_height() - 2)
 		var bare := _land.get_pixel(i, j).r
