@@ -517,7 +517,7 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
 		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
-		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * (1.0 - 0.75 * fevered * smoothstep(0.62, 0.45, v_m.y)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {
@@ -526,7 +526,7 @@ void fragment() {
 		float back_ = dot(v_w - NODE_POSITION_WORLD, normalize(vec3(to_.x, 0.0, to_.z))) / size_;
 		float foot_ = (v_w.y - NODE_POSITION_WORLD.y) / size_;
 		float drift_ = sn_noise(vec2((v_w.x + v_w.z) / size_ * 2.2 + TIME * 0.02, foot_ * 5.0));
-		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0);
+		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0 - 0.45 * step(0.001, embers) * (1.0 - step(0.001, molten)));      // (the burning horse is black in front of its fire: in full haze its far leg was glass)
 		ALBEDO *= 1.0 - veil_;
 		SPECULAR *= 1.0 - veil_;
 		EMISSION = EMISSION * (1.0 - veil_) + haze.rgb * veil_ * hour;

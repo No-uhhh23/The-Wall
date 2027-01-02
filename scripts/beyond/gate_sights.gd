@@ -952,7 +952,7 @@ const VEILS := {
 ## the light on it from the right, from the left, from above, in its shade, the haze at its foot, how far up that reaches, slow fire inside: how much, colour, where].
 const CLOUDS := {
 	&"verdant_gate": [["tower", 440.0, 130.0, -80.0, 590.0, false, Color(0.95, 0.52, 0.24), Color(0.02, 0.03, 0.07), Color(0.055, 0.065, 0.12), Color(0.012, 0.018, 0.042), Color(0.22, 0.25, 0.34), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
-		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(0.62, 0.36, 0.20), Color(0.02, 0.03, 0.07), Color(0.06, 0.07, 0.125), Color(0.030, 0.042, 0.085), Color(0.20, 0.20, 0.27), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
+		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(0.62, 0.36, 0.20), Color(0.02, 0.03, 0.07), Color(0.06, 0.07, 0.125), Color(0.030, 0.042, 0.085), Color(0.20, 0.20, 0.27), 0.85, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"stonehorn_rise": [["tower", 430.0, 175.0, -30.0, 400.0, true, Color(0.10, 0.15, 0.26), Color(0.46, 0.60, 0.92), Color(0.13, 0.18, 0.32), Color(0.024, 0.034, 0.068), Color(0.13, 0.16, 0.25), 0.4, 0.40, Color(0.42, 0.48, 1.0), Vector2(0.52, 0.45)]],
 	&"sunscar_mesa": [["wall", 163.0, -95.0, -26.0, 175.0, false, Color(1.05, 0.38, 0.13), Color(0.04, 0.015, 0.015), Color(0.20, 0.065, 0.035), Color(0.045, 0.015, 0.013), Color(0.50, 0.20, 0.08), 0.35, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"mirefen_shallows": [["tower", 470.0, 60.0, -60.0, 560.0, false, Color(1.25, 0.98, 0.36), Color(0.02, 0.04, 0.03), Color(0.15, 0.22, 0.13), Color(0.022, 0.045, 0.036), Color(0.26, 0.32, 0.17), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
@@ -1507,7 +1507,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		var tall := 11.0 + 8.0 * f
 		var lean := Basis.from_euler(Vector3(0.22 * (f - 0.5), 0, 0.30 * (fposmod(f * 5.7, 1.0) - 0.5)))
 		poles.append(Transform3D(lean.scaled_local(Vector3(0.14, tall, 0.14)), at + lean.y * (tall * 0.5 - 0.6)))
-		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.135, 0.009, 0.010) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
+		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.135, 0.009, 0.010) if poles.size() % 4 else Color(0.30, 0.22, 0.10), true)
 	var ribs: Array[Transform3D] = []      # the hill's own rock breaks out of the turf, and the blades of giants stand by it
 	for i in range(5, turf.size(), 17):
 		var at := turf[i].origin
@@ -1847,7 +1847,7 @@ func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				var tall := 0.25 + 0.45 * fposmod(f * 3.7 + s * 0.4, 1.0)
 				var tilt := Basis.from_euler(Vector3(0.10 * sin(k + s * 2.0), 0, 0.12 * sin(k * 1.7 + s)))
 				poles.append(Transform3D(tilt.scaled_local(Vector3(0.17, tall + 1.6, 0.17)), Vector3(at.x + o.x, was + (tall - 1.6) * 0.5, at.y + o.y)))
-				if (s == 1 if k < 80 else (k / 9 + s) % 2 == 0):      # the first ones all on the right: on the left one stood in front of whoever walks there
+				if s == 1:      # all on the right: on the left one stood in front of whoever walks there
 					lit.append(Transform3D(tilt * Basis(Vector3.UP, f * TAU), Vector3(at.x + o.x * 1.25, was - 0.1, at.y + o.y * 1.25)))
 		d += 0.46
 	var old := ShaderMaterial.new()
@@ -2522,8 +2522,8 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	# There was another like her once. Its head lies in the reeds beside the way, looking up at whoever passes.
 	var gate: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var out := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
-	var lies := gate + out * Vector3(14.4, 0, -54.5)
-	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.1
+	var lies := gate + out * Vector3(17.0, 0, -53.0)
+	lies.y = gen.drawn_height_at(lies.x, lies.z) - 0.6
 	var looks := (out * Vector3(-10.0, 1.8, 10.0)).normalized()
 	var fell := MeshInstance3D.new()
 	fell.name = "FallenHead"
