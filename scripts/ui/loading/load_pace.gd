@@ -508,10 +508,11 @@ static func cached(what: String, fingerprint: Variant, job: Callable, name: Stri
 		for f in DirAccess.get_files_at(CACHE_DIR):
 			if f.begins_with(what + "_") and f != file:
 				DirAccess.remove_absolute(CACHE_DIR + "/" + f)
-		var fa := FileAccess.open(path, FileAccess.WRITE)
+		var fa := FileAccess.open(path + ".part", FileAccess.WRITE)
 		if fa:
 			fa.store_buffer(var_to_bytes(out[0]))
-			fa.close(), name, false, job.get_object_id())
+			fa.close()
+			DirAccess.rename_absolute(path + ".part", path), name, false, job.get_object_id())   # whole, or not there
 	return out[0]
 
 

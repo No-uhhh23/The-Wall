@@ -1128,7 +1128,10 @@ func _notification(what: int) -> void:
 
 
 static var _quitting := false
-const WAIT_JOBS := 20000     # the most the hidden game waits for builders' jobs, in milliseconds
+# The most the hidden game waits for builders' jobs, in milliseconds. Short, as the process ends
+# itself after: every file a job writes is whole or not there (.part, then a rename; the town's
+# cache counts only with its "done" mark), so a job cut off costs its work, never a broken file.
+const WAIT_JOBS := 2500
 const WAIT_SHADERS := 5.0    # and for the engine's slow lane, in seconds
 
 
