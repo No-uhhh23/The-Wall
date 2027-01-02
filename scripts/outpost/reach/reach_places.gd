@@ -55,9 +55,9 @@ const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], 
 ## turned]. Nothing wild grows there (Reach.bare), the tool paints bare earth round it, FarmThings ploughs it (plot()).
 const FIELDS := [
 	["farm_e0", Vector2(-13.0, 5.0), Vector2(11.5, 13.0), 7.0], ["farm_e0", Vector2(14.5, 13.0), Vector2(8.0, 8.5), -16.0],
-	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(14.5, 12.0), Vector2(6.5, 7.0), 12.0],
+	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(15.0, 13.5), Vector2(6.5, 7.0), -16.0],
 	["farm_e2", Vector2(-8.0, 4.5), Vector2(10.0, 9.5), 5.0],
-	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(12.5, 9.5), Vector2(7.5, 8.5), -8.0],
+	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(13.0, 10.0), Vector2(7.5, 8.5), 16.0],
 ]
 
 ## The homes at the eastern farms: [place, where from its middle, degrees, seed, what it was: an upturned ship (HullHome), a deck cabin (DeckHome), afloat or not]

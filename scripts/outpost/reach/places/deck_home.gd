@@ -936,6 +936,17 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 
 static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, o := {}) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y, lift(o)))
-	TownFx.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.56, 0.26), 1.1, 3.6)
-	TownFx.light(root, xf * (LAMP + Vector3(0, -0.12, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
+	Bits.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.56, 0.26), 1.1, 3.6)
+	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
+	if o.get("afloat", false):      # what is indoors casts no shadow, and there is no ground under this floor to hide the lamplight
+		var dark := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(HX * 2.0, 0.05, HZ * 2.0)
+		box.subdivide_width = 22      # (the shadow of such a light is drawn bent, corner by corner)
+		box.subdivide_depth = 15
+		dark.mesh = box
+		dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		dark.transform = xf.translated_local(Vector3(0, -0.07, 0))
+		dark.visibility_range_end = 120.0
+		root.add_child(dark)
 	Bits.smoke(root, xf * Vector3(STOVE.x, _roof(STOVE.z) + 1.5, STOVE.z))

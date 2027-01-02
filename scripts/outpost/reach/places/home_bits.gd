@@ -27,6 +27,18 @@ static func _become(tm: TownMesh, what: Dictionary) -> void:
 		tm._surfaces.erase(key)
 
 
+## A light indoors. It casts shadows, or it shines through the floor onto the grass outside; and it is gone before they are.
+static func light(root: Node3D, at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
+	var l := TownFx.light(root, at, color, energy, reach)
+	l.shadow_enabled = true
+	l.shadow_bias = 0.05
+	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	l.distance_fade_begin = 17.0      # (each of the two redraws what stands near it when somebody moves there)
+	l.distance_fade_length = 8.0
+	l.distance_fade_shadow = 26.0
+	return l
+
+
 ## The lamp of the house: a ship's lantern gone dull and brown.
 static func lamp(tm: TownMesh, at: Vector3, s: float) -> void:
 	var was := tm.aged
@@ -134,7 +146,7 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	# black behind the fire, and up into the flue
 	J.sheet(tm, 6, 5, SOOT, Vector3.BACK, Vector2(1, 1), func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.98, v * 1.25, 0.17 + 0.12 * v * v))
 	for s: float in [-1.0, 1.0]:
-		tm.box(Vector3(s * 0.462, 0.5, 0.24), Vector3(0.012, 1.0, 0.46), SOOT, Vector3.ZERO, false)
+		tm.box(Vector3(s * 0.446, 0.5, 0.24), Vector3(0.020, 1.0, 0.46), SOOT, Vector3.ZERO, false)
 	# one great stone over the opening, hung with a cloth against the smoke
 	Stones.block(tm, Vector3(0.0, 1.11, deep * 0.5 + 0.03), Vector3(1.60, 0.25, deep + 0.06), "fieldstone_sooty", Vector3(0.6, 0, 0.5), 6, 0.06)
 	y = 1.23

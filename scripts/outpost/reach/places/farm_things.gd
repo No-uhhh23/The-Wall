@@ -58,6 +58,8 @@ static func _inside(plot: Dictionary, p: Vector2) -> float:
 	var round_ := 3.4      # the beast is turned in a bow: no corners
 	var c := Vector2(maxf(round_ - bx, 0.0), maxf(round_ - bz, 0.0))
 	var edge := minf(bx, bz) if c.x <= 0.0 or c.y <= 0.0 else round_ - c.length()
+	for e: Vector3 in plot.get("rocks", []):      # too big to shift: the plough goes round, and leaves a brim of weeds
+		edge = minf(edge, Vector2(p.x - e.x, p.y - e.y).length() - e.z + 0.25 * sin(p.x * 2.3 + p.y * 1.7))
 	return clampf((edge - 0.5 * absf(sin(p.x * 0.31 + s) * sin(p.y * 0.27 + s * 2.0))) / 1.1, 0.0, 1.0)
 
 
@@ -291,6 +293,8 @@ static func round_field(plot: Dictionary, margin: float, gap: Array) -> Array:
 	var hz: float = plot.half.y + margin
 	var cut := 1.3
 	var corner := [Vector2(-hx, -hz), Vector2(hx, -hz), Vector2(hx, hz), Vector2(-hx, hz)]
+	var lean: float = plot.get("lean", 0.0)      # and the fence keeps to what was broken
+	corner[2 if lean > 0.0 else 3].x -= lean * plot.half.x * 0.9
 	var s: int = gap[0]
 	var a: Vector2 = corner[s]
 	var b: Vector2 = corner[(s + 1) % 4]
@@ -571,13 +575,13 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(-tip)), Vector3(0, 0.56, 0)))
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
-		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 40)
+		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72)
 		for k in 6:      # its rim: six bent pieces, butted together under the tyre
 			var felloe := PackedVector3Array()
-			for q in 8:
-				var a := TAU * (k + 0.008 + 0.984 * q / 7.0) / 6.0 + 0.2 * s
-				felloe.append(Vector3(cos(a) * 0.532, 0.56 + sin(a) * 0.532, s * 0.76))
-			J.sweep(tm, felloe, 0.070, 0.066, "timber_old", seed_value + 60 + k + int(s) * 7, {"arris": 0.007, "up": Vector3.BACK})
+			for q in 13:
+				var a := TAU * (k + 0.004 + 0.992 * q / 12.0) / 6.0 + 0.2 * s
+				felloe.append(Vector3(cos(a) * 0.536, 0.56 + sin(a) * 0.536, s * 0.76))
+			J.sweep(tm, felloe, 0.072, 0.066, "timber_old", seed_value + 60 + k + int(s) * 7, {"arris": 0.007, "up": Vector3.BACK})
 		J.beam(tm, Vector3(-1.05, 0.66, s * 0.42), Vector3(2.35, 0.70, s * 0.36), 0.085, 0.10, "timber_old", seed_value + int(s), {"arris": 0.016, "taper": 0.7})
 		for k in 2:
 			if k == 1 and s > 0.0 and seed_value % 3 == 0:

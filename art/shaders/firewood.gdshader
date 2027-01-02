@@ -45,7 +45,7 @@ void fragment() {
 		float own;
 		h = scales(UV, own);
 		float fibre = sn_noise(UV * vec2(260.0, 30.0));
-		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.72, h, near));
+		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.74, 0.34 + 0.66 * h, near));
 		c *= 0.84 + 0.32 * mix(0.5, fibre, near);
 		c = mix(c, c * vec3(1.16, 1.00, 0.78), smoothstep(0.45, 0.7, sn_noise(UV * 7.0)));
 		c = mix(c, vec3(0.30, 0.33, 0.25) * (0.6 + 0.5 * own), 0.55 * h * smoothstep(0.60, 0.74, sn_fbm(UV * 9.0 + 30.0)));      // grey-green where it lay north
@@ -72,7 +72,7 @@ void fragment() {
 	vec3 r1 = cross(vy, NORMAL);
 	vec3 r2 = cross(NORMAL, vx);
 	float det = dot(vx, r1);
-	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * (bark > 0.5 ? 0.006 : 0.0016) * near;
+	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * (bark > 0.5 ? 0.0042 : 0.0016) * near;
 	NORMAL = normalize(max(abs(det), 1e-9) * NORMAL - clamp(grad, vec3(-abs(det)), vec3(abs(det))));
 	v_paint = h;
 	ALBEDO = c;

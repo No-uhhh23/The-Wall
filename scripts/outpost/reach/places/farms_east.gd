@@ -27,10 +27,10 @@ const Sway := preload("res://scripts/outpost/reach/places/farm_sway.gd")
 const SOWN := [
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.07, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [-1, -1, 7.5], "lean": 0.16}, "rib", 1.5, [1, -0.62, 2.9]],
 	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [1, 1, 5.0], "lean": -0.15}, "wattle", 1.1, [0, 0.30, 2.4]],
-	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12}, "rib", 1.6, [0, 0.55, 2.9]],
-	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": 0.18}, "wattle", 1.1, [0, -0.35, 2.3]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.10, "reaped": [1, -1, 5.5], "lean": -0.12, "rocks": [Vector3(4.2, 3.4, 2.5), Vector3(-6.0, -4.5, 1.5)]}, "rib", 1.6, [0, 0.55, 2.9]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.92, "turn": 9.0, "reaped": [-1, -1, 4.5], "lean": -0.34}, "wattle", 1.1, [0, -0.35, 2.3]],
 	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
-	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.15}, "rib", 1.5, [0, 0.45, 2.8]],
+	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.38}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
@@ -312,11 +312,11 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 				if float(row) > 7.6 - 3.4 * smoothstep(6.5, 2.0, q + r.randfn(0, 0.5)):
 					continue
 				var p := Vector3((q - 4.0 + 0.5 * (row % 2) - 0.25) * 0.212 + r.randfn(0, 0.012), 0.05 + row * 0.100 + r.randfn(0, 0.006), r.randfn(0, 0.055))
-				if r.randf() < 0.46:
+				if r.randf() < 0.34:
 					for two: float in [-1.0, 1.0] if r.randf() < 0.4 else [0.0]:
 						_round(tm, p + Vector3(two * 0.052, 0, 0), PI * 0.5 + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.31), 0.050 if two else r.randf_range(0.062, 0.086), r, false)
 				else:
-					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.19, 0.30), r.randf_range(0.095, 0.14), r.randfn(0, 0.14) + (PI if r.randf() < 0.22 else 0.0), r, false)
+					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.19, 0.30), r.randf_range(0.095, 0.14), r.randfn(0, 0.14) + (PI if r.randf() < 0.42 else 0.0), r, false)
 		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
 		tm.pop()
 	c = YARD[k][1]
@@ -432,6 +432,24 @@ static func _clearing(tm: TownMesh, h: Callable, at: Vector3, seed_value: int) -
 		Stones.block(tm, at + Vector3(cos(a) * d, 0.16 + 0.34 * maxf(0.0, 1.0 - d / 0.8), sin(a) * d), Vector3(r.randf_range(0.26, 0.5), r.randf_range(0.2, 0.36), r.randf_range(0.26, 0.44)), "boulder", Vector3(r.randfn(0, 16), r.randf() * 180.0, r.randfn(0, 16)), 4, 0.2)
 
 
+## A stone nobody could shift, with what the plough turned up thrown against it.
+static func _great_stone(tm: TownMesh, h: Callable, at: Vector2, s: float, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	var p := Kit.on(h, at.x, at.y)
+	for e: Array in [[0.0, 0.0, 1.55, 1.30, 1.25, 0.52], [0.72, 0.30, 1.05, 0.72, 0.90, 0.24], [-0.58, 0.48, 0.80, 0.55, 0.85, 0.16]]:
+		Stones.block(tm, p + Vector3(e[0], e[5], e[1]) * s, Vector3(e[2], e[3], e[4]) * s, "boulder", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 11)), 7, 0.24)
+	tm.add_shape(TownMesh.cyl_shape(0.75 * s, 1.1 * s), Transform3D(Basis(), p + Vector3(0, 0.5 * s, 0)), "stone")
+	for q in 15:
+		var a := r.randf() * TAU
+		var d := s * r.randf_range(0.95, 1.30)
+		var on := Kit.on(h, at.x + cos(a) * d, at.y + sin(a) * d, 0.05)
+		Stones.block(tm, on, Vector3(r.randf_range(0.14, 0.42), r.randf_range(0.12, 0.28), r.randf_range(0.14, 0.34)), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 4, 0.2)
+	for q in 26:
+		var a := r.randf() * TAU
+		var d := s * r.randf_range(0.9, 1.5)
+		tm.herb(["tussock", "meadow", "nettle", "dock", "spikes"][r.randi() % 5], Kit.on(h, at.x + cos(a) * d, at.y + sin(a) * d, -0.03), r.randf_range(0.5, 1.05), r.randf() * TAU, Color(0.84, 0.86, 0.62))
+
+
 ## A rope from up there to an anchor in the ground beside it.
 static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: float, seed_value: int, staked := false) -> void:
 	var foot := Kit.on(h, x, z, 0.08)
@@ -536,6 +554,9 @@ static func _tether_farm(tm: TownMesh, h: Callable) -> void:
 	Farm.trough(tm, _at(h, 1, 2.9, -12.0), 12.0, 1.9, 4240)
 	Farm.figurehead(tm, _at(h, 1, -22.4, 3.0), 60.0, 4250)
 	_clearing(tm, h, _at(h, 1, 4.6, 20.0), 4260)
+	var plot := ReachPlaces.plot(2, SOWN[2][1])
+	for e: Vector3 in plot.rocks:
+		_great_stone(tm, h, Farm._in(plot, Vector2(e.x, e.y)), e.z * 0.62, 4265 + int(e.z * 10.0))
 	# under the hen-house: its anchor, and what falls out of it
 	var foot := _hen_foot(h)
 	var ring := Farm.anchor(tm, foot + Vector3(0, 0.05, 0), 30.0, 1.15, 4270)
@@ -588,8 +609,13 @@ static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
 				_note(2, "cutleaf", Transform3D(Basis(Vector3.UP, atan2(d.x, d.z) + r.randfn(0, 0.12)).scaled(Vector3.ONE * r.randf_range(0.36, 0.50)), line[w] - Vector3(0, 0.02, 0)))
 	W._bound(tm, at + Vector3(0.09, top - 0.5, 0.04), 0.10, 6, "rope", 0.016)
 	Farm.cart(tm, _at(h, 2, 3.0, -9.8), 196.0, 4321, func(t: TownMesh, q: RandomNumberGenerator) -> void:
-		for n in 9:      # leaves laid flat on each other, and rolled ones
-			_note(2, "cutleaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0 + q.randfn(0, 3.0))) * Basis(Vector3.UP, q.randfn(0, 0.06)).scaled(Vector3(0.9, 1.05, 0.72)), Vector3(-0.98 + q.randfn(0, 0.05), 0.80 + n * 0.035, q.randfn(0, 0.04)))), 7.0)
+		for n in 5:      # leaves laid flat on each other
+			_note(2, "cutleaf", t.xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0 + q.randfn(0, 3.0))) * Basis(Vector3.UP, q.randfn(0, 0.06)).scaled(Vector3(0.9, 1.05, 0.72)), Vector3(-0.98 + q.randfn(0, 0.05), 0.80 + n * 0.045, q.randfn(0, 0.04))))
+		for n in 8:      # and the last ones thrown over its sides and tail as they came, limp
+			var s := 1.0 if n % 2 else -1.0
+			var tip := Basis(Vector3.RIGHT, -s * q.randf_range(-0.02, 0.10)) if n < 6 else Basis(Vector3.BACK, -0.35)
+			var on := Vector3(-0.66 + 0.58 * (n / 2) + q.randfn(0, 0.07), 1.24 + 0.03 * (n % 3), s * q.randf_range(0.70, 0.74)) if n < 6 else Vector3(-1.02, 1.05, -0.24 + 0.5 * (n - 6))
+			_note(2, "cutleaf", t.xf * Transform3D(tip * Basis(Vector3.UP, PI * 0.5 * float(n < 6) + q.randfn(0, 0.22)).scaled(Vector3.ONE * q.randf_range(0.34, 0.50)), on)), 7.0)
 	Farm.figurehead(tm, _at(h, 2, 3.8, 6.0), 250.0, 4340)
 	Farm.plough(tm, _at(h, 2, -14.4, -8.8), 12.0, 4330)
 	_clearing(tm, h, _at(h, 2, 3.6, 15.6), 4350)
@@ -637,7 +663,7 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 	Farm.skeps(tm, _at(h, 3, -3.0, -11.6), 176.0, 4, 4440)
 	Farm.figurehead(tm, _at(h, 3, 2.0, 18.6), 190.0, 4450)
 	Farm.plough(tm, _at(h, 3, -12.0, -9.6), 170.0, 4460)
-	_clearing(tm, h, _at(h, 3, 2.6, 2.4), 4470)
+	_clearing(tm, h, _at(h, 3, 1.1, 6.4), 4470)
 	W.bucket(tm, _at(h, 3, 5.9, -4.3), true)
 
 

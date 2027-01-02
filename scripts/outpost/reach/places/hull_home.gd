@@ -414,6 +414,10 @@ static func _about(tm: TownMesh, seed_value: int) -> void:
 			var z := WIDE * _full(0.25) + 0.28
 			var q := Vector3(0.35 + k * 0.155 + 0.07 * (row % 2) + r.randfn(0, 0.012), 0.08 + row * 0.128, z + r.randfn(0, 0.02))
 			Kit.limb(tm, [q - Vector3(0, 0, 0.24), q + Vector3(0, r.randfn(0, 0.01), 0.24)], r.randf_range(0.062, 0.078), r.randf_range(0.055, 0.075), ["log", "timber_old", "timber_fresh"][r.randi() % 3], seed_value + 320 + row * 10 + k, 7, 0.14, 0.2)
+	if seed_value % 2:
+		_lean_to(tm, seed_value, r)
+	else:
+		_sailcloth(tm, seed_value, r)
 	F.barrel(tm, Vector3(BACK + 0.55, 0.0, -WIDE - 0.42))      # rain off the hull
 	W.bucket(tm, Vector3(BACK - 0.35, 0.0, -1.25), false)
 	W.broom(tm, Vector3(BACK - 0.16, 0.0, -0.84), 90.0, 9.0)
@@ -428,6 +432,77 @@ static func _about(tm: TownMesh, seed_value: int) -> void:
 		var s := 1.0 if r.randf() < 0.5 else -1.0
 		var p := _hull(0.0, t)
 		tm.herb(["tussock", "meadow", "nettle", "dock", "spikes", "daisy"][r.randi() % 6], Vector3(p.x, -0.04, (p.z + 0.16 + absf(r.randfn(0, 0.14))) * s), r.randf_range(0.5, 1.0), r.randf() * TAU, Color(0.84, 0.82, 0.62))
+
+
+## Where her planks let the rain in she wears a sail, held down with ropes and stones, and patched itself.
+static func _sailcloth(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
+	var ropes := [-1.72, -0.86, 0.05, 0.94]
+	var on := func(x: float, v: float, off: float) -> Vector3:      # v: 0 on her far side .. 1 near the gunwale on this one
+		var t := (x - BACK) / (FRONT - BACK) * 2.0 - 1.0
+		var a := 0.62 + v * 1.24      # past the keel and down again
+		var p := _hull(a if a < 1.0 else 2.0 - a, t)
+		if a < 1.0:
+			p.z = -p.z
+		return p + Vector3(0, p.y - 1.1, p.z).normalized() * off
+	var belly := func(x: float, v: float) -> float:      # drawn tight under every rope, slack between them
+		var near := 9.0
+		for q: float in ropes:
+			near = minf(near, absf(x - q))
+		return 0.085 + 0.085 * smoothstep(0.02, 0.40, near) * (0.6 + 0.4 * sin(v * 9.0 + x * 2.0)) + 0.012 * sin(x * 23.0 + v * 5.0)
+	J.sheet(tm, 60, 34, "hessian", Vector3(0, 1, 0.6), Vector2(3.6, 4.6), func(u: float, v: float) -> Vector3:
+		var x := lerpf(-2.15, 1.42, u) + 0.05 * sin(v * 8.0) + 0.10 * (v - 0.5)
+		var w := v * (0.965 + 0.035 * sin(u * 13.0) + 0.018 * sin(u * 41.0))
+		return on.call(x, w, belly.call(x, w) - 0.03 * smoothstep(0.06, 0.0, minf(u, 1.0 - u))), true)
+	for e: Array in [[-1.32, 0.60, 0.62, 0.17, "cloth_rust"], [0.42, 0.79, 0.50, 0.13, "cloth_slate"], [-0.30, 0.48, 0.40, 0.10, "cloth_cream"], [-1.95, 0.84, 0.30, 0.12, "cloth_brown"]]:      # patches, sewn on
+		J.sheet(tm, 12, 10, e[4], Vector3(0, 1, 0.6), Vector2(e[2], 0.6), func(u: float, v: float) -> Vector3:
+			var x := float(e[0]) + (u - 0.5) * float(e[2]) + 0.03 * sin(v * 5.0)
+			var w := float(e[1]) + (v - 0.5) * float(e[3]) + 0.006 * sin(u * 7.0)
+			return on.call(x, w, belly.call(x, w) + 0.012), true)
+	for q in ropes.size():      # over her from side to side, and a stone at the end of each
+		var x: float = ropes[q]
+		var line := []
+		for k in 25:
+			line.append(on.call(x + 0.02 * sin(k * 0.7), k / 24.0, 0.105))
+		var end: Vector3 = line[-1]
+		line.append(end + Vector3(0.01, -0.22, 0.10))
+		line.append(end + Vector3(0.0, -0.46 - 0.08 * (q % 2), 0.11))
+		tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.013), "rope", 6)
+		var s: Vector3 = line[-1]
+		Stones.block(tm, s - Vector3(0, 0.11, 0), Vector3(0.24, 0.20, 0.19), "boulder", Vector3(r.randfn(0, 12), r.randf() * 90.0, r.randfn(0, 12)), 4, 0.2)
+		tm.tube([s + Vector3(0.13, -0.12, 0), s + Vector3(0.05, -0.005, 0.02), s, s + Vector3(-0.06, -0.01, 0.0), s + Vector3(-0.13, -0.12, 0), s + Vector3(0, -0.225, 0), s + Vector3(0.13, -0.12, 0)], [0.010, 0.010, 0.010, 0.010, 0.010, 0.010, 0.010], "rope", 5)
+
+
+## Boards off some other ship lean on her side and keep the rain off the split wood; what is used every day hangs under them.
+static func _lean_to(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> void:
+	var x0 := -0.25
+	var x1 := 2.35
+	var out := WIDE + 1.42
+	for x: float in [x0 + 0.12, x1 - 0.15]:
+		Kit.limb(tm, [Vector3(x, -0.4, out - 0.14), Vector3(x + r.randfn(0, 0.04), 0.7, out - 0.12), Vector3(x + r.randfn(0, 0.03), 1.44, out - 0.14)], 0.062, 0.050, "timber_old", seed_value + 360 + int(x * 3.0), 10, 0.14, 0.3)
+		tm.add_shape(TownMesh.cyl_shape(0.07, 1.4), Transform3D(Basis(), Vector3(x, 0.7, out - 0.13)), "timber")
+	Kit.limb(tm, [Vector3(x0 - 0.16, 1.47, out - 0.14), Vector3((x0 + x1) * 0.5, 1.43, out - 0.13), Vector3(x1 + 0.18, 1.49, out - 0.14)], 0.055, 0.050, "timber_old", seed_value + 366, 10, 0.10, 0.2)
+	var x := x0
+	var k := 0
+	while x < x1:
+		var wide := r.randf_range(0.17, 0.27)
+		var t := (x + wide * 0.5 - BACK) / (FRONT - BACK) * 2.0 - 1.0
+		var a := 0.0
+		while a < 0.9 and _hull(a, t).y < 2.16:
+			a += 0.01
+		var top := _hull(a, t)
+		if k != 6:      # one has blown off
+			J.beam(tm, Vector3(x + wide * 0.5, top.y + 0.05, top.z + 0.03), Vector3(x + wide * 0.5 + r.randfn(0, 0.03), 1.50, out + r.randf_range(-0.02, 0.16)), wide - 0.012, 0.026, ["timber_old", "paint_red", "timber_old", "wood_dark"][(k * 3 + k / 4) % 4], seed_value + 370 + k, {"arris": 0.006, "up": Vector3(0, 1, 0.4)})
+		x += wide
+		k += 1
+	Kit.limb(tm, [Vector3(x0 - 0.1, 1.80, out - 0.80), Vector3(1.0, 1.77, out - 0.79), Vector3(x1 + 0.1, 1.81, out - 0.80)], 0.035, 0.030, "timber_old", seed_value + 390, 8, 0.08, 0.2)      # a pole laid over them against the wind
+	for e: Array in [[0.35, 0.30], [1.05, 0.22], [1.70, 0.34]]:      # coils and a basket on the front beam
+		var c := Vector3(e[0], 1.40 - float(e[1]) * 0.5, out - 0.05)
+		for q in 3:
+			var ring := []
+			for i in 15:
+				var b := TAU * i / 14.0
+				ring.append(c + Vector3(cos(b) * float(e[1]) * 0.36 + 0.01 * q, sin(b) * float(e[1]) * 0.52, 0.016 * q + 0.01 * sin(b * 2.0)))
+			tm.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.011), "rope", 5)
 
 
 # ---------------------------------------------------------------- inside
@@ -768,7 +843,7 @@ const LAMP := Vector3(-1.62, 2.18, 0.0)
 
 static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y))
-	var fire := TownFx.light(root, xf * Vector3(HEARTH.x, FLOOR + 0.65, HEARTH.y + 1.15), Color(1.0, 0.56, 0.26), 1.7, 5.5)
+	var fire := Bits.light(root, xf * Vector3(HEARTH.x, FLOOR + 0.65, HEARTH.y + 1.15), Color(1.0, 0.56, 0.26), 1.7, 5.5)
 	fire.set_meta("seed", seed_value)
-	TownFx.light(root, xf * (LAMP + Vector3(0, -0.10, 0)), Color(1.0, 0.74, 0.44), 1.7, 5.0)
+	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.74, 0.44), 1.7, 5.0)
 	Bits.smoke(root, xf * Vector3(HEARTH.x, 4.75, HEARTH.y + 0.2))
