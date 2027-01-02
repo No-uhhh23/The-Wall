@@ -1,0 +1,82 @@
+# The crash while closing. Read from Windows' Application log (Event 1000) on Jan 2, local time. No dumps.
+# "icon folder" = the game Noah plays from the desktop icon; "icon test" = throwaway copy with copies of the saves.
+# TheWall.exe is Godot 4.8 stable's editor engine under another name; TheWallFast.exe is the release template (SHA256 582330ed...).
+
+when                | started             | program                    | faulting module, version     | code     | offset   | where
+2026-12-29T22:45:51 | 2026-12-29T22:30:40 | Godot_v4.8-stable_win64.exe | itself 4.8.0.0              | c0000005 | 0x65787f | other folder
+2026-12-30T14:44:51 | 2026-12-30T12:01:38 | Godot_v4.8-stable_win64.exe | itself 4.8.0.0              | c0000005 | 0x65787f | other folder
+2026-12-30T19:13:37 | 2026-12-30T18:00:23 | Godot_v4.8-stable_win64.exe | nvoglv64.dll 32.0.16.2101   | c0000005 | 0xeaaf01 | other folder
+2026-12-30T19:48:45 | 2026-12-30T19:13:40 | Godot_v4.8-stable_win64.exe | itself 4.8.0.0              | c0000005 | 0x65787f | other folder
+2026-12-30T21:13:14 | 2026-12-30T19:51:59 | Godot_v4.8-stable_win64.exe | itself 4.8.0.0              | c0000005 | 0x65787f | other folder
+2026-12-30T22:51:45 | 2026-12-30T21:19:04 | Godot_v4.8-stable_win64.exe | itself 4.8.0.0              | c0000005 | 0x65787f | other folder
+2027-01-01T15:52:21 | 2027-01-01T15:20:39 | TheWall.exe                 | itself 4.8.0.0              | c0000005 | 0x65787f | icon folder, session 1
+2027-01-01T19:43:39 | 2027-01-01T15:54:02 | TheWall.exe                 | itself 4.8.0.0              | c0000005 | 0x65787f | icon folder, session 2
+2027-01-01T20:50:10 | 2027-01-01T19:45:08 | TheWall.exe                 | itself 4.8.0.0              | c0000005 | 0x65787f | icon folder, session 3
+2027-01-01T23:16:12 | 2027-01-01T20:53:25 | TheWall.exe                 | itself 4.8.0.0              | c0000005 | 0x65787f | icon folder, session 4
+2027-01-02T00:57:59 | 2027-01-02T00:56:36 | TheWallFast.exe             | ntdll.dll 10.0.26100.10248  | c0000374 | 0x112f75 | icon test
+2027-01-02T01:00:01 | 2027-01-02T00:58:51 | TheWallFast.exe             | itself 4.8.0.0              | c0000005 | 0x446a483 | icon test
+2027-01-02T01:04:29 | 2027-01-02T01:01:48 | TheWallFast.exe             | itself 4.8.0.0              | c0000005 | 0x446a483 | icon test
+2027-01-02T01:09:56 | 2027-01-02T01:08:45 | TheWallFast.exe             | ntdll.dll 10.0.26100.10248  | c0000374 | 0x112f75 | icon test
+
+Editor engine: all four sessions of Jan 1 at 0x65787f, the same as Dec 30 19:48. Release engine: another file, so its offsets can't be
+compared with that one; it has two places, heap corruption noticed by ntdll (c0000374) and an access violation (c0000005).
+Not while closing the game Noah plays, so left out above: 2027-01-01T15:23:44 TheWall.exe, itself, c0000005, 0x2dd499b (started 15:21:11, while
+session 1 was open: probably the helper that builds the town ahead) and 2027-01-01T11:35:42 the helper in the engine test, c0000005, 0x39d166e.
+Whether the Dec 29 and 30 crashes came while closing is not checked here, only their time and place.
+
+## Pipeline store after crashed closes (release engine, test folder, read after the crash of 01:09:56; the file was last written 01:04)
+pipelines.forward_plus cache: file 141137536 bytes, 48 + data_size = 141137536: equal, whole.
+Noah's own store (after the crash of 23:16:12), read only: file 999619058 bytes, 48 + data_size = 999619058: equal, whole.
+
+Seen in all seven test logs read so far (release engine) and in none of the five kept logs of Noah's sessions (editor engine, Jan 1): at the
+start "ERROR: Could not create child process: powershell.exe ..." from pipeline_store.gd:39, the helper that trims this file after the game has
+closed. So it did not run in these tests. Why, and whether it is the engine or the test's surroundings, is not known yet. Noah's sessions may
+also have been versions without that helper.
+The game's own "[closing]" line is the last thing in the logs of Noah's sessions 3 and 4; it is in neither test log below (the probe calls
+quit() itself), nor in the logs of sessions 1 and 2.
+
+## godot.log, last 40 lines: release engine, start 00:58:51, START PROBE done, crash 01:00:01 (c0000005)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+ERROR: Could not create child process: powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "$p=5868; try { Wait-Process -Id $p -ErrorAction SilentlyContinue } catch {}; Get-ChildItem -LiteralPath '<user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall/vulkan' -Filter *.cache | Where-Object { $_.Name -notlike '*.editor.cache' } | ForEach-Object { try { $s=[IO.File]::Open($_.FullName,'Open','ReadWrite','None'); $b=New-Object byte[] 8; if ($s.Read($b,0,8) -eq 8 -and [BitConverter]::ToUInt32($b,0) -eq 869) { $n=[int64][BitConverter]::ToUInt32($b,4)+48; if ($s.Length -gt $n) { $s.SetLength($n) } }; $s.Close() } catch {} }"
+   at: create_process (platform/windows/os_windows.cpp:1616)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window 2880x1620 in a window, 3D at 89 % (2560x1440), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver WASAPI, device 'Default' of ["Default", "Headphones (WH-1000XM5)", "LU28R55 (NVIDIA High Definition Audio)"], 48000 Hz, mood 'calm', playing true | Master -80.0dB MUTED peak -200.0, Music -3.1dB peak -25.1, Voice -4.0dB peak -200.0, SFX -9.6dB peak -200.0, Warning -9.6dB peak -200.0, Ambience -1.9dB peak -200.0, Air 0.0dB peak -200.0
+[stall] 296 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 289.5, scripts 3.4, physics 0.0, late 1.3, rest (drawing, graphics card, OS) 1.9 ms, last piece "scene: add", objects 8880, memory 0 MB
+[stall] 279 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 276.3, scripts 1.5, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.3 ms, last piece "reach: land up", objects 9529, memory 0 MB
+[stall] 229 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 214.9, scripts 1.6, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 11.9 ms, last piece "town mesh: square", pipelines made: surface 6, objects 10187, memory 0 MB
+[stall] 326 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 125.3, scripts 1.7, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 198.2 ms, last piece "cavern: solid rock", pipelines made: surface 56, objects 10361, memory 0 MB
+[stall] 220 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 214.0, scripts 0.5, physics 0.1, late 0.6, rest (drawing, graphics card, OS) 4.6 ms, pipelines made: surface 9, objects 55480, memory 0 MB
+[stall] 250 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 236.4, scripts 2.9, physics 3.0, late 1.7, rest (drawing, graphics card, OS) 5.9 ms, last piece "manor: a plot nobody owns yet", objects 63560, memory 0 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+
+## godot.log, last 40 lines: release engine, start 01:08:45, START PROBE done, crash 01:09:56 (c0000374)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+ERROR: Could not create child process: powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "$p=25828; try { Wait-Process -Id $p -ErrorAction SilentlyContinue } catch {}; Get-ChildItem -LiteralPath '<user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall/vulkan' -Filter *.cache | Where-Object { $_.Name -notlike '*.editor.cache' } | ForEach-Object { try { $s=[IO.File]::Open($_.FullName,'Open','ReadWrite','None'); $b=New-Object byte[] 8; if ($s.Read($b,0,8) -eq 8 -and [BitConverter]::ToUInt32($b,0) -eq 869) { $n=[int64][BitConverter]::ToUInt32($b,4)+48; if ($s.Length -gt $n) { $s.SetLength($n) } }; $s.Close() } catch {} }"
+   at: create_process (platform/windows/os_windows.cpp:1616)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window 2880x1620 in a window, 3D at 89 % (2560x1440), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver WASAPI, device 'Default' of ["Default", "LU28R55 (NVIDIA High Definition Audio)"], 48000 Hz, mood 'calm', playing true | Master -80.0dB MUTED peak -200.0, Music -3.1dB peak -28.2, Voice -4.0dB peak -200.0, SFX -1.7dB peak -200.0, Warning -1.7dB peak -200.0, Ambience -21.9dB peak -200.0, Air 0.0dB peak -200.0
+[stall] 301 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 292.3, scripts 2.6, physics 0.0, late 2.7, rest (drawing, graphics card, OS) 3.6 ms, last piece "scene: add", pipelines made: surface 7, objects 8918, memory 0 MB
+[stall] 273 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 266.2, scripts 1.5, physics 0.0, late 4.3, rest (drawing, graphics card, OS) 1.4 ms, last piece "reach: land up", objects 9530, memory 0 MB
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 210.0, scripts 1.8, physics 0.0, late 3.9, rest (drawing, graphics card, OS) 1.8 ms, last piece "town mesh: square", objects 10180, memory 0 MB
+[stall] 322 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 122.4, scripts 1.6, physics 0.0, late 3.3, rest (drawing, graphics card, OS) 195.1 ms, last piece "cavern: solid rock", pipelines made: surface 56, objects 10351, memory 0 MB
+[stall] 215 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 208.1, scripts 0.5, physics 0.1, late 1.8, rest (drawing, graphics card, OS) 4.9 ms, pipelines made: surface 9, objects 55482, memory 0 MB
+[stall] 252 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 236.5, scripts 2.5, physics 2.2, late 2.5, rest (drawing, graphics card, OS) 8.2 ms, last piece "manor: a plot nobody owns yet", objects 63909, memory 0 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
