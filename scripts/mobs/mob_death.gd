@@ -405,7 +405,7 @@ static func side_roll(rig: MobRig) -> float:
 ## Height of the middle of a body lying there, turned by `roll`.
 static func lying_height(rig: MobRig, roll: float) -> float:
 	var B: Vector3 = rig.shape.get("body", rig.shape.get("torso", Vector3(0.4, 0.4, 0.7)))
-	return Vector2(B.x * 0.92 * sin(roll), B.y * 0.92 * cos(roll)).length()
+	return Vector2(B.x * 0.92 * sin(roll), B.y * 0.92 * cos(roll)).length() * float(rig.shape.get("lies", 1.0))      # plates on its back hold it up
 
 
 # --- Biped -----------------------------------------------------------------

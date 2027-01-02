@@ -526,6 +526,22 @@ func barkplate() -> void:
 		moss(B("fur"), [Vector3(-3.0, 5.6, 1.2), Vector3(-2.2, 6.6, 1.1), Vector3(3.0, -4.4, 1.2), Vector3(2.2, -5.6, 1.2), Vector3(3.4, 4.6, 1.0)], 0.9))
 
 
+## A broken piece of Moonfall: craters on a pale curve, one clean broken side.
+func moonshell_plate() -> void:
+	at(Vector3.ZERO, turnm(-0.25, 0.35, 0.15), func():
+		var pits := [Vector3(-2.6, 2.4, 2.1), Vector3(2.4, -1.2, 2.7), Vector3(-1.2, -4.0, 1.5), Vector3(3.6, 4.0, 1.3), Vector3(0.4, 5.6, 0.9), Vector3(-4.6, -1.0, 1.1)]
+		var dent := func(p: Vector2) -> float:
+			var h := 0.0
+			for q: Vector3 in pits:
+				var d := p.distance_to(Vector2(q.x, q.y)) / q.z
+				h += q.z * (-0.30 * maxf(0.0, 1.0 - d * d) + 0.13 * exp(-pow((d - 1.05) * 4.0, 2.0)))
+			return h
+		sheet(A(), shape([Vector3(7.4, 1.0, 1), Vector3(4.6, 6.8, 1), Vector3(-1.8, 8.0, 1), Vector3(-7.0, 4.2, 1), Vector3(-6.4, -3.4, 1), Vector3(-1.4, -7.8, 1), Vector3(5.2, -5.6, 1)]),
+			func(p: Vector2, u: float) -> float: return (1.0 - u * u) * 2.4 + 0.9 + dent.call(p),
+			func(p: Vector2, _u: float) -> float: return 0.86 + 0.32 * dent.call(p), Vector2.ZERO, 34)
+		plate(K(c1.darkened(0.25), ""), shape([Vector3(7.4, 1.0, 1), Vector3(4.6, 6.8, 1), Vector3(-1.8, 8.0, 1), Vector3(-7.0, 4.2, 1), Vector3(-6.4, -3.4, 1), Vector3(-1.4, -7.8, 1), Vector3(5.2, -5.6, 1)]), 0.9))
+
+
 func mossback_scute() -> void:
 	at(Vector3.ZERO, turnm(-0.3, 0.3, 0.1), func():
 		sheet(A("gloss"), shape([Vector3(8.2, 0, 1), Vector3(4.1, 7.1, 1), Vector3(-4.1, 7.1, 1), Vector3(-8.2, 0, 1), Vector3(-4.1, -7.1, 1), Vector3(4.1, -7.1, 1)]),

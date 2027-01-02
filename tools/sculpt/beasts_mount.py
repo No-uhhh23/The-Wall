@@ -236,17 +236,37 @@ def tail_of(s, r0, r1, n, angles, ring=None, par0="body", at=None):
     s.tn = n
 
 
-def feline(s, big=1., mane=False):
-    """A great cat's head: broad short muzzle, heavy cheeks, a long straight nose, round ears."""
+def feline(s, big=1.):
+    """A great cat's head: low flat crown, a straight nose, a deep square muzzle with full lips, a chin, and cheeks that hold the jaw."""
     hx, hy, hz, sn, R, H = s.hx, s.hy, s.hz, s.sn, s.R, s.H; c = s.c["skin"]; pale = mix(c, s.c["belly"], .75); a = .55 * hz; s.use(c, FUR, 0, 0)
-    s.add("head", L([R(-.80 * hz, .0, .70 * hx, .70 * hy, .70 * hy), R(-.20 * hz, .10 * hy, .95 * hx, .84 * hy, .74 * hy), R(.25 * hz, .08 * hy, .84 * hx, .72 * hy, .60 * hy), R(a + .1 * sn, .0, .54 * hx, .50 * hy, .46 * hy)]), .03)
-    s.add("head", L([R(.15 * hz, .52 * hy, .24 * hx, .16 * hy, .2 * hy), R(a + .3 * sn, .30 * hy, .19 * hx, .13 * hy, .2 * hy), R(a + .95 * sn, .10 * hy, .17 * hx, .11 * hy, .16 * hy)]), .02)                               # the bridge of the nose
-    s.add("head", Ball(H(.02 * hz, -.16 * hy, .66 * hx), (.36 * hx, .50 * hy, .46 * hz), s.ang), .03)                                                                                                    # cheek bones
-    s.use(pale); s.add("head", L([R(a + .10 * sn, -.16 * hy, .33 * hx, .30 * hy, .24 * hy, .22 * hx), R(a + .66 * sn, -.17 * hy, .34 * hx, .32 * hy, .25 * hy, .22 * hx), R(a + 1.0 * sn, -.20 * hy, .17 * hx, .18 * hy, .17 * hy, .15 * hx)]), .018)             # whisker pads
-    s.add("jaw", L([R(-.10 * hz, -.60 * hy, .56 * hx, .26 * hy, .24 * hy), R(.45 * hz, -.66 * hy, .44 * hx, .18 * hy, .20 * hy), R(a + .60 * sn, -.62 * hy, .31 * hx, .15 * hy, .19 * hy), R(a + .92 * sn, -.60 * hy, .22 * hx, .13 * hy, .18 * hy)]), .016)
-    s.mouth(.30 * hz, a + 1.5 * sn, -.46 * hy, 1.3 * hx, .010, .05 * hy); s.use(mix(NOSE, (.30, .14, .13), .5), SKIN)
-    s.add("head", L([R(a + .92 * sn, .13 * hy, .22 * hx, .07 * hy, .10 * hy), R(a + 1.14 * sn, .03 * hy, .23 * hx, .11 * hy, .14 * hy)]), .008); s.use(NOSE * .3); s.add("head", Ball(H(a + 1.17 * sn, .02 * hy, .10 * hx), (.05 * hx, .05 * hy, .05 * hx)), .004, cut=True)
-    s.eye_at(.40 * hz, .27 * hy, .55 * hx, .135 * hx, (.62, .16, .78), .95, "round"); s.fangs(a + .92 * sn, -.36 * hy, -.52 * hy, .24 * hx, .26 * hy, 6, 1.15 * big); s.tongue(.1 * hz, a + .8 * sn, -.52 * hy, .20 * hx); s.at_mouth = H(a + sn, -.4 * hy)
+    s.add("head", L([R(-.85 * hz, .02 * hy, .60 * hx, .56 * hy, .66 * hy), R(-.30 * hz, .08 * hy, .76 * hx, .56 * hy, .70 * hy), R(.14 * hz, .08 * hy, .62 * hx, .58 * hy, .56 * hy), R(a, .0, .46 * hx, .48 * hy, .46 * hy)]), .03)
+    for x in (-1, 1): s.add("head", L([R(-.42 * hz, .58 * hy, .14 * hx, .10 * hy, .2 * hy, x * .20 * hx), R(.10 * hz, .58 * hy, .15 * hx, .12 * hy, .2 * hy, x * .20 * hx), R(.36 * hz, .46 * hy, .14 * hx, .11 * hy, .2 * hy, x * .26 * hx)]), .012); s.add("head", L([R(.16 * hz, .50 * hy, .16 * hx, .09 * hy, .14 * hy, x * .44 * hx), R(.40 * hz, .44 * hy, .15 * hx, .10 * hy, .12 * hy, x * .42 * hx), R(.58 * hz, .30 * hy, .09 * hx, .06 * hy, .10 * hy, x * .28 * hx)]), .009)            # a shelf of brow; two swells of the forehead, a furrow between
+    s.add("head", L([R(.20 * hz, .46 * hy, .24 * hx, .12 * hy, .2 * hy), R(a + .10 * sn, .38 * hy, .20 * hx, .12 * hy, .2 * hy), R(a + .55 * sn, .32 * hy, .21 * hx, .11 * hy, .2 * hy), R(a + .98 * sn, .24 * hy, .24 * hx, .10 * hy, .18 * hy)]), .010)            # the long straight bridge of the nose
+    s.add("head", L([R(-.50 * hz, -.02 * hy, .22 * hx, .24 * hy, .30 * hy, .68 * hx), R(-.10 * hz, -.04 * hy, .20 * hx, .17 * hy, .22 * hy, .76 * hx), R(.24 * hz, -.06 * hy, .15 * hx, .12 * hy, .16 * hy, .60 * hx), R(.52 * hz, -.08 * hy, .10 * hx, .09 * hy, .12 * hy, .42 * hx)]), .016)        # the cheek bone, standing out under the eye
+    s.add("head", Ball(H(-.34 * hz, -.36 * hy, .58 * hx), (.34 * hx, .46 * hy, .38 * hz), s.ang), .025)                                                                                                    # the muscle of the jaw
+    s.add("head", L([R(a - .02 * sn, -.04 * hy, .42 * hx, .36 * hy, .34 * hy), R(a + .52 * sn, -.04 * hy, .37 * hx, .34 * hy, .34 * hy), R(a + .98 * sn, -.05 * hy, .30 * hx, .30 * hy, .32 * hy)]), .015)                   # a square muzzle
+    s.use(pale)
+    for x in (-1, 1): s.add("head", L([R(a + .26 * sn, -.20 * hy, .20 * hx, .24 * hy, .22 * hy, x * .25 * hx), R(a + .74 * sn, -.20 * hy, .245 * hx, .29 * hy, .28 * hy, x * .235 * hx), R(a + 1.14 * sn, -.21 * hy, .17 * hx, .21 * hy, .24 * hy, x * .165 * hx)]), .007)             # whisker pads, full and round
+    s.use(c); s.add("jaw", L([R(-.16 * hz, -.58 * hy, .56 * hx, .28 * hy, .26 * hy), R(.42 * hz, -.68 * hy, .43 * hx, .17 * hy, .22 * hy), R(a + .58 * sn, -.70 * hy, .32 * hx, .13 * hy, .20 * hy)]), .016)
+    s.use(pale); s.add("jaw", L([R(a + .46 * sn, -.70 * hy, .30 * hx, .13 * hy, .18 * hy), R(a + .88 * sn, -.70 * hy, .25 * hx, .14 * hy, .20 * hy)]), .010)                                                                                            # a chin
+    s.mouth(.34 * hz, a + 1.5 * sn, -.51 * hy, 1.3 * hx, .008, .03 * hy)
+    s.add("head", L([tuple(H(a + 1.36 * sn, .02 * hy)) + (.022 * hx, .05 * hy, .07 * hy), tuple(H(a + 1.36 * sn, -.50 * hy)) + (.022 * hx, .05 * hy, .07 * hy)]), .005, cut=True)                                                                         # the cleft under the nose
+    s.use(s.nose if hasattr(s, "nose") else V3(.16, .065, .060), SKIN); s.add("head", L([R(a + 1.00 * sn, .22 * hy, .27 * hx, .07 * hy, .10 * hy), R(a + 1.22 * sn, .15 * hy, .27 * hx, .10 * hy, .11 * hy), R(a + 1.27 * sn, .00 * hy, .15 * hx, .05 * hy, .10 * hy)]), .005)      # the leather of it
+    s.use(NOSE * .12, SKIN)
+    for x in (-1, 1): s.add("head", L([R(a + 1.38 * sn, .12 * hy, .060 * hx, .045 * hy, .045 * hy, x * .12 * hx), R(a + 1.28 * sn, .15 * hy, .050 * hx, .040 * hy, .040 * hy, x * .22 * hx)]), .003, cut=True)
+    s.use(c); s.eye_at(.36 * hz, .24 * hy, .45 * hx, .165 * hx, (.46, .10, .88), 1.0, "round"); s.fangs(a + .92 * sn, -.38 * hy, -.60 * hy, .25 * hx, .22 * hy, 6, 1.25 * big); s.tongue(.1 * hz, a + .8 * sn, -.58 * hy, .20 * hx); s.at_mouth = H(a + sn, -.45 * hy)
+    s.faces = [((0, s.P0[1] - 1.9 * hy, s.P0[2] - 1.1 * hz), (1.25 * hx, s.P0[1] + 1.5 * hy, s.P0[2] + a + 2.0 * sn), .0034 * hx / .15, 12000, lambda p: (p - s.P0) @ s.fd + .62 * hz)]
+
+
+def cat_face(s, dark_, light_, amt=1.):
+    """The paint that makes it a face: black lips, a tear line, pale over the eye, on the lip and the chin, and rows of whisker roots."""
+    P = s.P; hx, hy, hz, sn = s.hx, s.hy, s.hz, s.sn; a = .55 * hz; t, u, x = (P - s.P0) @ s.fd, (P - s.P0) @ s.up, np.abs(P[:, 0]); head = s.isin("head", "jaw") * amt
+    s.shade(light_, head * ss(a + .25 * sn, a + .60 * sn, t) * ss(.06 * hy, -.06 * hy, u) * .85); s.shade(light_, head * ss(.15 * hy, .07 * hy, np.hypot((t - .45 * hz) * .45, u - .52 * hy)) * (x > .25 * hx) * .7)
+    s.shade(light_, head * ss(.20 * hy, .08 * hy, np.hypot((t - .44 * hz) * .6, u - .02 * hy)) * (x > .3 * hx) * .55)
+    s.shade(dark_, head * ss(.030 * hy, .012 * hy, np.abs(u - .10 * hy + (t - .62 * hz) * .55)) * ss(.56 * hz, .62 * hz, t) * ss(a + .62 * sn, a + .40 * sn, t) * (x > .12 * hx) * .9)
+    s.shade(dark_, head * ss(.085 * hy, .035 * hy, np.abs(u + .46 * hy)) * ss(.20 * hz, .34 * hz, t) * .95)
+    for k in range(4):
+        for i in range(5): s.shade(dark_, head * ss(.030 * hy, .012 * hy, np.hypot(t - a - (.50 + .12 * i + .03 * k) * sn, u - (.02 - .085 * k) * hy)) * (x > .1 * hx) * .8)
 
 
 # ----------------------------------------------------------------- the manticore
@@ -256,7 +276,7 @@ def azkar(d):
     s = Quad("azkar", d, nod=-.18, neck_y=.40, neck_up=.62, neck_out=.74, stance=.66, claws=1.25, lean=True); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
     c, b = V3(.165, .052, .040), V3(.30, .14, .09); s.c.update(skin=c, belly=b); web, bone = V3(.125, .030, .030), V3(.115, .060, .050); mane, tip, ember = V3(.045, .026, .026), V3(.16, .040, .028), V3(.62, .165, .045); ch, bn = V3(.105, .055, .050), V3(.62, .54, .42); scar = V3(.56, .33, .27)
     s.trunk(hump=.12, tuck=.44, rump=.92, chest=1.12); s.neckline(1.10, 1.25, 1.2); s.limbs(1.18, low=dark(c, .45), claw=(.62, .54, .42), paw=1.22); feline(s, .95)
-    s.ears(-.30 * hz, .60 * hy, .64 * hx, hy * .55, hx * .34, .60, .15); s.use(c, FUR, 0, 0)
+    s.ears(-.30 * hz, .52 * hy, .62 * hx, hy * .55, hx * .34, .60, .15); s.use(c, FUR, 0, 0)
     s.add("body", L([(bx * .45, y + .62 * by, .56 * bz, .08, .09, .10), (bx * .74, y + .52 * by, .32 * bz, .09, .12, .12), (bx * .60, y + .52 * by, -.10 * bz, .05, .06, .06)]), .06)
     S = V3(bx * .66, y + by * .68, bz * .38); E = S + V3(.37, .11, -.24); W_ = E + V3(.56, .08, .36); wing = Wing(s, S, E, W_, (1.55, 1.50, 1.30, 1.02), (bx * .55, y + by * .45, -bz * .58)); wing.arm(.046)
     def ring(k, p, q, f0, f1, i):                                                       # a scorpion's tail: beads of shell, narrow between
@@ -270,19 +290,20 @@ def azkar(d):
     wing.skin(.046, bone, web, V3(.44, .095, .040), V3(.30, .10, .07), ragged=.42, scallop=.30)
     s.shade(V3(.055, .036, .036), s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.45, 1., N[:, 1]) * .85); s.shade(b * .9, s.isin("head", "jaw") * ss(.0, -.6, (P - s.P0) @ s.up / hy) * .7)
     ht_, hu_ = (P - s.P0) @ s.fd, (P - s.P0) @ s.up; s.shade(V3(.070, .035, .035), s.isin("head") * ss(.45, .10, np.hypot((ht_ - .40 * hz) / hz, (hu_ - .25 * hy) / hy)) * .85); s.shade(ember * .8, s.isin("head") * ss(.30, .10, np.abs(P[:, 0]) / hx) * ss(.3 * hy, .5 * hy, hu_) * .6)
+    cat_face(s, V3(.030, .016, .016), V3(.60, .40, .28)); s.shade(mix(mane, ember, .28), s.isin("head", "jaw", "neck") * ss(.085, -.02, ht_ + .07 * ss(-.2, .5, hu_ / hy) + .030 * (s.noise(26., 3) - .5)) * .85)
     def slash(where, coord, spots, w=.0055):                                                # scars: pale, and the fur never grew back
         for q in spots: s.shade(scar, where * ss(w, w * .35, np.abs(coord - q)))
     slash(s.isin("head") * (P[:, 0] > .1 * hx) * ss(-.45 * hy, -.2 * hy, hu_) * ss(.75 * hy, .5 * hy, hu_), ht_ + hu_ * .35 + .006 * np.sin(hu_ * 70), (.28 * hz, .50 * hz, .72 * hz), .0050)      # across the right eye
     fl_ = P[:, 2] * .8 + P[:, 1] * .55 + .010 * np.sin(P[:, 1] * 38); z0 = .8 * -.1 + y * .55; slash(s.isin("body", "hl_u") * (P[:, 0] < -.05) * ss(-.6 * by, -.3 * by, P[:, 1] - y) * ss(.65 * by, .4 * by, P[:, 1] - y), fl_, (z0, z0 + .045, z0 + .092, z0 + .135), .0075)
     slash(s.isin("hr_u", "fr_u", "body") * (P[:, 0] > .05), P[:, 1] - P[:, 2] * .25 + .008 * np.sin(P[:, 2] * 30), (y + .10, y - .05), .006)
     for k, (z, u, l) in enumerate(((-.18, .55, .30), (-.34, .75, .22), (.05, .30, .20))): i = near(s, V3(bx * u, y + by * .8, z * bz), "body"); p = P[i]; s.tube([tuple(p - N[i] * .03) + (.007,), tuple(p + unit(N[i] + V3(0, .3, -.9)) * l) + (.006,)], s.dom[i], V3(.24, .16, .09), None, BARK, sides=5, n=4); [s.leaf(p + unit(N[i] + V3(0, .3, -.9)) * l * q, unit(N[i] + V3(0, .3, -.9)), V3(np.cos(g), np.sin(g), 0), .055, .030, s.dom[i], V3(.30, .28, .25)) for q in (.80, .90) for g in (0, 2.1, 4.2)]           # and the arrows it stopped noticing
-    fl = lambda p, n: unit(V3(p[0] * 1.6, -.35 - .5 * ss(s.P0[1], s.NB[1], p[1]), -1.0)); ring_ = lambda P: ss(-.02, -.12, (P - s.P0) @ s.fd - .02)
-    m = np.where((s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.36 * bz, .66 * bz, P[:, 2]) + s.isin("head") * ring_(P)) > .5)[0]; got = []
+    fl = lambda p, n: unit(V3(p[0] * 1.6, -.35 - .5 * ss(s.P0[1], s.NB[1], p[1]), -1.0)); ring_ = lambda P: ss(.075, .0, (P - s.P0) @ s.fd + .065 * ss(-.2, .5, (P - s.P0) @ s.up / hy))
+    m = np.where((s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.36 * bz, .66 * bz, P[:, 2]) + s.isin("head", "jaw") * ring_(P)) > .5)[0]; got = []
     for i in r.permutation(m):                                                            # the mane: black at the root, and it ends like coals
-        if len(got) >= 330: break
-        if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < .036: continue
-        got.append(P[i]); p, n = P[i], N[i]; f = fl(p, n); f = unit(f + r.normal(size=3) * .14 + n * .35); lk = r.uniform(.24, .36) * (1.25 if p[1] < s.NB[1] else 1.); j = r.random()
-        s.tube([tuple(p - n * .012) + (.013,), tuple(p + f * lk * .32 + n * .040) + (.024,), tuple(p + f * lk * .70 + n * .035 - V3(0, .02, 0)) + (.017,), tuple(p + f * lk - V3(0, .06, 0)) + (.001,)], {s.dom[i]: 1}, mix(mane, tip, j * .5), mix(tip, ember, .25 + .75 * r.random()), FUR, sides=5, n=7, flat=.42, up=tuple(n), open_=.95)
+        if len(got) >= 1150: break
+        if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < .020: continue
+        got.append(P[i]); p, n = P[i], N[i]; f = fl(p, n); f = unit(f + r.normal(size=3) * .14 + n * .35); lk = r.uniform(.24, .36) * (1.25 if p[1] < s.NB[1] else 1.) * (.38 + .62 * ss(.06, -.10, (p - s.P0) @ s.fd)); w_ = r.uniform(.45, .85); j = r.random()
+        s.tube([tuple(p - n * .012) + (.011 * w_,), tuple(p + f * lk * .32 + n * .034) + (.021 * w_,), tuple(p + f * lk * .70 + n * .030 - V3(0, .02, 0)) + (.015 * w_,), tuple(p + f * lk - V3(0, .06, 0)) + (.001,)], {s.dom[i]: 1}, mix(mane, tip, j * .5), mix(tip, ember, .25 + .75 * r.random()), FUR, sides=5, n=7, flat=.42, up=tuple(n), open_=.95)
     s.tufts(110, lambda P, N, b_: s.isin("fl_u", "fr_u", "fl_l", "fr_l") * ss(-.2, -.8, N[:, 2]), .13, .014, mane, tip, lift=.3); s.tufts(200, lambda P, N, b_: s.isin("body") * ss(.6, .95, N[:, 1]) * ss(.45 * bz, .1 * bz, P[:, 2]), .085, .010, mane, tip, lift=.35); return s
 
 
@@ -298,8 +319,8 @@ def hoarking(d):
     s.add("head", L([R(-.70 * hz, -.02 * hy, .74 * hx, .74 * hy, .80 * hy), R(-.10 * hz, .06 * hy, .98 * hx, .84 * hy, .86 * hy), R(.38 * hz, .04 * hy, .84 * hx, .72 * hy, .74 * hy), R(a + .20 * sn, .02 * hy, .60 * hx, .58 * hy, .54 * hy), R(a + .55 * sn, .02 * hy, .54 * hx, .56 * hy, .46 * hy), R(a + .88 * sn, -.06 * hy, .64 * hx, .50 * hy, .44 * hy), R(a + 1.12 * sn, -.16 * hy, .54 * hx, .36 * hy, .34 * hy)]), .025)
     s.add("head", Ball(H(.10 * hz, -.26 * hy, .60 * hx), (.32 * hx, .52 * hy, .46 * hz), s.ang), .03); s.add("head", L([R(.0, .58 * hy, .16 * hx, .16 * hy, .2 * hy, .60 * hx), R(.34 * hz, .52 * hy, .19 * hx, .15 * hy, .2 * hy, .68 * hx), R(.66 * hz, .34 * hy, .11 * hx, .10 * hy, .14 * hy, .50 * hx)]), .016)
     s.add("head", L([R(.30 * hz, .64 * hy, .17 * hx, .10 * hy, .15 * hy), R(a + .4 * sn, .56 * hy, .19 * hx, .10 * hy, .15 * hy), R(a + .75 * sn, .42 * hy, .17 * hx, .08 * hy, .12 * hy)]), .02)
-    s.add("jaw", L([R(-.05 * hz, -.70 * hy, .52 * hx, .24 * hy, .24 * hy), R(.5 * hz, -.72 * hy, .40 * hx, .18 * hy, .18 * hy), R(a + .60 * sn, -.60 * hy, .36 * hx, .15 * hy, .16 * hy), R(a + .95 * sn, -.56 * hy, .40 * hx, .15 * hy, .17 * hy)]), .02)
-    s.mouth(.70 * hz, a + 1.6 * sn, -.46 * hy, 1.3 * hx, .0028, -.03 * hy); s.use(V3(.085, .080, .090), SKIN); s.add("head", Ball(H(a + 1.06 * sn, -.04 * hy), (.46 * hx, .30 * hy, .13 * hz), s.ang), .015); s.use(NOSE * .3, SKIN); s.add("head", Ball(H(a + 1.10 * sn, .02 * hy, .36 * hx), (.11 * hx, .11 * hy, .17 * hx), s.ang), .006, cut=True); s.use(c, FUR)
+    s.add("jaw", L([R(-.05 * hz, -.66 * hy, .54 * hx, .28 * hy, .24 * hy), R(.5 * hz, -.66 * hy, .46 * hx, .22 * hy, .20 * hy), R(a + .60 * sn, -.60 * hy, .44 * hx, .18 * hy, .18 * hy), R(a + .98 * sn, -.60 * hy, .44 * hx, .17 * hy, .17 * hy)]), .02)
+    s.add("head", L([R(a + .5 * sn, -.34 * hy, .18 * hx, .16 * hy, .16 * hy, .40 * hx), R(a + .98 * sn, -.32 * hy, .20 * hx, .18 * hy, .14 * hy, .32 * hx)]), .012); s.mouth(.62 * hz, a + 1.6 * sn, -.50 * hy, 1.3 * hx, .0016, -.03 * hy); s.use(V3(.085, .080, .090), SKIN); s.add("head", Ball(H(a + 1.06 * sn, -.04 * hy), (.46 * hx, .30 * hy, .13 * hz), s.ang), .015); s.use(NOSE * .3, SKIN); s.add("head", Ball(H(a + 1.10 * sn, .02 * hy, .36 * hx), (.11 * hx, .11 * hy, .17 * hx), s.ang), .006, cut=True); s.use(c, FUR)
     s.eye_at(.34 * hz, .20 * hy, .78 * hx, .215 * hx, (.88, .12, .46), .8, "bar"); s.at_mouth = H(a + sn, -.4 * hy)
     s.ears(-.34 * hz, .42 * hy, .78 * hx, hy * 1.15, hx * .36, 1.0, .25, .25); s.tail(3, s.lr * .7, .6, .8); s.go(.0112, 13500); P, N = s.P, s.N; ht_, hu_ = (P - s.P0) @ s.fd, (P - s.P0) @ s.up
     s.shade(V3(.40, .385, .385), s.isin("body", "neck") * ss(.1, .9, N[:, 1]) * .8); s.shade(b, s.isin("body", "tail") * ss(-.85, -1.02, P[:, 2] / bz) * .9); s.shade(V3(.105, .092, .095), s.isin("head", "jaw") * ss(-.2, .7, ht_ / hz) * .85)
@@ -329,11 +350,11 @@ def hoarking(d):
     def layer(where, count, gap, ln, w, out, **k):
         got = []
         for i in r.permutation(np.where(where > .4)[0]):
-            if len(got) >= count: break
-            if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < gap: continue
-            got.append(P[i]); lock(i, ln * r.uniform(.8, 1.2), w * r.uniform(.8, 1.2), out, **k)
+            if len(got) >= count * 2.1: break
+            if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < gap * .68: continue
+            got.append(P[i]); lock(i, ln * r.uniform(.7, 1.25), w * r.uniform(.5, .85), out, **k)
     side = np.abs(N[:, 0]) > .35; saddle = np.abs(P[:, 2]) < .42 * bz
-    layer(s.isin("neck") * ruff(s)(P) * 1., 210, .040, .30, .024, .030); layer(s.isin("body") * (P[:, 2] > .46 * bz), 130, .050, .40, .028, .030); layer(ruff(s)(P) * s.isin("neck", "body") * (N[:, 1] - N[:, 2] * .5 < -.1) * (P[:, 2] > .45 * bz), 70, .050, .52, .028, .014, cc=dark(c, .1))
+    layer(s.isin("neck") * ruff(s)(P) * ((P - s.P0) @ s.fd < -.50 * hz), 210, .040, .30, .024, .030); layer(s.isin("body") * (P[:, 2] > .46 * bz), 130, .050, .40, .028, .030); layer(ruff(s)(P) * s.isin("neck", "body") * (N[:, 1] - N[:, 2] * .5 < -.1) * (P[:, 2] > .45 * bz), 70, .050, .52, .028, .014, cc=dark(c, .1))
     layer(s.isin("body", "hl_u", "hr_u") * side * (P[:, 1] < y + .05 * by) * (P[:, 1] > y - .75 * by) * (P[:, 2] < .46 * bz), 120, .055, .34, .026, .012); layer(s.isin("body") * ~saddle * (N[:, 1] > .3) * (P[:, 2] < 0), 70, .055, .20, .022, .016, droop=.35, back=-1.); layer(s.isin("hl_u", "hr_u") * (N[:, 2] < .2), 46, .055, .24, .022, .010)
     s.tufts(150, lambda P, N, bb: s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(.2, -.8, N[:, 2]), .13, .013, dark(c, .3), frost, lift=.25, flow=lambda p, n: (0, -1, -.3)); s.tufts(40, lambda P, N, bb: s.isin("tail"), .16, .018, frost, None, flow=lambda p, n: (0, -.8, -1))
     for k in range(26):                                                        # a beard, and what has frozen in it
@@ -350,13 +371,13 @@ def umbrel(d):
     the end of its tail is not quite there."""
     s = Quad("umbrel", d, nod=-.14, neck_y=.30, neck_up=.36, neck_out=.93, stance=.60, claws=.9, lean=True); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
     c, b, star, haze = V3(.056, .054, .070), V3(.075, .070, .100), V3(.70, .76, .92), V3(.23, .17, .40); s.c.update(skin=c, belly=b)
-    s.trunk(hump=.06, tuck=.52, rump=.98, chest=1.02); s.neckline(1.0, 1.12, 1.05); s.limbs(1.16, low=c, claw=(.55, .57, .66), paw=1.22); feline(s, .62); s.ears(-.30 * hz, .62 * hy, .60 * hx, hy * .62, hx * .42, .55, .10); s.use(c, FUR, 0, 0)
+    s.trunk(hump=.06, tuck=.52, rump=.98, chest=1.02); s.neckline(1.0, 1.12, 1.05); s.limbs(1.16, low=c, claw=(.55, .57, .66), paw=1.22); feline(s, .62); s.ears(-.30 * hz, .54 * hy, .58 * hx, hy * .62, hx * .42, .55, .10); s.use(c, FUR, 0, 0)
     s.add("body", L([(bx * .50, y + .72 * by, .52 * bz, .05, .10, .12), (bx * .55, y + .86 * by, .40 * bz, .042, .075, .10), (bx * .50, y + .70 * by, .22 * bz, .04, .05, .07)]), .035)                        # shoulder blades that stand above the spine, as a stalking cat's do
     tail_of(s, .046, .020, 8, (-.62, -.72, -.62, -.36, -.02, .34, .66, .90)); s.go(.0105, 15000)
-    P, N = s.P, s.N; s.shade(V3(.070, .058, .115), s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.3, 1., N[:, 1]) * .7)
+    cat_face(s, V3(.022, .020, .030), V3(.27, .26, .33)); P, N = s.P, s.N; s.shade(V3(.070, .058, .115), s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.3, 1., N[:, 1]) * .7)
     band = np.exp(-((P[:, 1] - (y + .20 * by + .30 * by * np.sin(P[:, 2] * 3.4 + .6))) / (.30 * by)) ** 2) * s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.0, .06, np.abs(P[:, 0]))      # the river of light that crosses every clear night
     s.shade(V3(.16, .12, .30), band * ss(.42, .66, s.noise(7., 4)) * .85); s.shade(V3(.24, .24, .42), band * ss(.58, .74, s.noise(13., 9)) * .7)
-    side = np.where(s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u", "neck") & (N[:, 1] > -.35) & (P[:, 0] > .03))[0]; got = []; w = .25 + band[side]
+    side = np.where(s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u", "neck") & (N[:, 1] > -.35) & (P[:, 0] > .03) & ((P - s.P0) @ s.fd < -.75 * hz))[0]; got = []; w = .25 + band[side]
     def spark(i, k, big):
         n = N[i]; x = unit(np.cross(n, [.2, 1, .3])); M = A([x, n, np.cross(x, n)])
         for sg in (1, -1):
@@ -469,7 +490,7 @@ def griffin(d):
     s.add("head", L([R(-.85 * hz, -.04 * hy, .74 * hx, .74 * hy, .80 * hy), R(-.15 * hz, .06 * hy, 1.00 * hx, .92 * hy, .86 * hy), R(.38 * hz, .02 * hy, .80 * hx, .72 * hy, .66 * hy), R(a + .10 * sn, -.04 * hy, .50 * hx, .50 * hy, .46 * hy)]), .03)
     s.add("head", L([R(-.10 * hz, .52 * hy, .16 * hx, .14 * hy, .2 * hy, .66 * hx), R(.36 * hz, .50 * hy, .17 * hx, .13 * hy, .2 * hy, .60 * hx), R(.74 * hz, .30 * hy, .11 * hx, .09 * hy, .14 * hy, .36 * hx)]), .014)
     s.use(foot_ * 1.1, SKIN); s.add("head", L([R(a - .02 * sn, .06 * hy, .44 * hx, .38 * hy, .36 * hy), R(a + .26 * sn, .06 * hy, .38 * hx, .36 * hy, .32 * hy)]), .008)                       # the cere
-    s.use(horn, HORN); s.add("head", L([R(a + .24 * sn, .05 * hy, .36 * hx, .37 * hy, .34 * hy), R(a + .62 * sn, .02 * hy, .30 * hx, .34 * hy, .34 * hy), R(a + .95 * sn, -.18 * hy, .21 * hx, .26 * hy, .34 * hy), R(a + 1.12 * sn, -.52 * hy, .12 * hx, .18 * hy, .24 * hy), R(a + 1.13 * sn, -.86 * hy, .045 * hx, .10 * hy, .16 * hy)]), .006)
+    s.use(horn, HORN); s.add("head", L([R(a + .24 * sn, .05 * hy, .36 * hx, .37 * hy, .34 * hy), R(a + .58 * sn, .03 * hy, .29 * hx, .34 * hy, .36 * hy), R(a + .82 * sn, -.12 * hy, .20 * hx, .27 * hy, .34 * hy), R(a + .96 * sn, -.38 * hy, .11 * hx, .20 * hy, .22 * hy), R(a + .99 * sn, -.66 * hy, .030 * hx, .08 * hy, .12 * hy)]), .006)
     s.use(mix(horn, foot_, .3), HORN); s.add("jaw", L([R(.12 * hz, -.60 * hy, .52 * hx, .20 * hy, .20 * hy), R(a + .15 * sn, -.56 * hy, .34 * hx, .14 * hy, .18 * hy), R(a + .72 * sn, -.56 * hy, .20 * hx, .10 * hy, .14 * hy)]), .012)
     s.mouth(.22 * hz, a + .92 * sn, -.40 * hy, 1.2 * hx, .006, -.10 * hy); s.use(dark(horn, .6), SKIN); s.add("head", Ball(H(a + .16 * sn, .14 * hy, .40 * hx), (.09 * hx, .06 * hy, .12 * hx), s.ang), .004, cut=True)
     s.lid_col = ash * .55; s.eye_at(.34 * hz, .20 * hy, .64 * hx, .165 * hx, (.70, .12, .70), 1.5, "round"); s.at_mouth = H(a + sn, -.4 * hy); s.use(c, FUR, 0, 0)

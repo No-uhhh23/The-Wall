@@ -29,8 +29,6 @@ uniform float knoll : hint_range(0.0, 1.0) = 0.0;            // the sleeper: whe
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
-uniform float swallowed : hint_range(0.0, 1.0) = 1.0;        // 0: the hide alone (its lids)
-uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 // Real rock (photo scans, the cave's own: tools/cave/textures.py) over it at two sizes: great fractures to be seen from afar, grain for close by.
@@ -39,13 +37,13 @@ uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 rim_light = vec3(0.0);       // what shines round its edge from the air behind it (gate_sights.gd RIM)
 uniform float sound : hint_range(0.0, 1.0) = 0.0;          // 1: its stone has hardly split
+uniform vec4 face_at = vec4(0.0);           // where his face is (his own units), and its radius
 uniform vec3 shade_tint = vec3(0.20, 0.24, 0.34);      // its dark side and its bright one
 uniform vec3 light_tint = vec3(1.42, 1.30, 1.14);
 uniform vec4 haze = vec4(0.0);             // the land's air, lying over its far parts and about its feet
 uniform vec3 key = vec3(0.0);              // a giant before a gate: the one great light it stands in comes from here; its other side falls dark
 uniform vec3 drifted = vec3(-9000.0, 1.0, 0.0);    // the land has blown up against its foot: to this height in the world, this many metres of it, and how the ground climbs along its own z
 uniform float hour = 1.0;                 // how much of that there is
-uniform float wet_hide : hint_range(0.0, 1.0) = 0.0;      // the toad: slime in every fold
 uniform float tint : hint_range(0.0, 1.0) = 1.0;            // how much of the rock's blotches show; its relief always does
 uniform float eroded : hint_range(0.0, 1.0) = 0.0;          // sandstone the wind has cut: hard beds stand out, a shadow under each
 uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
@@ -139,26 +137,33 @@ void fragment() {
 	c = mix(c, iron, metal_);
 	float shine = metal_ * (1.0 - rust) * 0.85;
 	float rough = mix(0.9, mix(0.50, 0.90, rust), metal_);
-	float wrought = 0.0;
-	if (knoll > 0.0) {      // the sleeper's harness: plate laps over plate, each with a worn gilt border and a row of rivets
-		float foot = smoothstep(0.74, 0.80, v_m.x);
-		float skirt = smoothstep(-0.16, -0.10, v_m.x) * smoothstep(0.36, 0.30, v_m.x);      // (its hoops are in the sculpt)
-		float on_ = metal_ * (1.0 - skirt);
-		float along = mix(v_m.x + 0.10 * v_m.y, v_m.y * 2.5 - 0.05 * v_m.x, step(0.5, foot));
-		float round_ = mix(v_m.y * 0.8 + v_m.z, v_m.z + v_m.x * 0.6, step(0.5, foot));
-		float q = fract(along / 0.094 + 0.006 * (mid - 0.5)) * 0.094;
-		float lap = smoothstep(0.0, 0.0035, q) * smoothstep(0.094, 0.088, q);
-		float gilt = smoothstep(0.004, 0.006, q) * smoothstep(0.021, 0.019, q);
-		float chased = smoothstep(0.35, 0.65, abs(fract(round_ / 0.021 + q * 22.0) - 0.5) * 2.0);      // a twisted cord along the border
-		float stud = 1.0 - smoothstep(0.0034, 0.0052, length(vec2(q - 0.029, (fract(round_ / 0.030) - 0.5) * 0.030)));
-		float keeps = smoothstep(0.62, 0.40, rust + 0.25 * (fine - 0.5));
-		c *= mix(1.0, 0.16, (1.0 - lap) * on_);
-		c = mix(c, vec3(0.62, 0.43, 0.15) * (0.45 + 0.75 * chased), gilt * on_ * (0.35 + 0.65 * keeps));
-		c = mix(c, base * 2.1 + 0.05, stud * on_ * 0.85);
-		shine = mix(shine, 0.8, max(gilt, stud) * on_ * keeps);
-		rough = mix(rough, 0.42, max(gilt, stud) * on_ * keeps);
-		c *= mix(1.0, 0.72, smoothstep(0.070, 0.090, q) * on_);      // in the shadow of the plate above
-		wrought = (lap * 0.9 + q * 6.0 + gilt * (0.35 + 0.35 * chased) + stud * 0.7) * on_;
+	if (knoll > 0.0) {      // the knight's harness: worn gilding on every raised border of the plates, tarnish in the joints
+		// Blue-grey steel, and the rust has run down it in streaks from the joints, not in spots.
+		float round_ = atan(v_m.x + 0.37, v_m.z) * 0.30 + (v_m.x + v_m.z) * 0.55;
+		float ran = sn_noise(vec2(round_ * 62.0, v_m.y * 3.4)) * 0.55 + sn_noise(vec2(round_ * 150.0 + 7.0, v_m.y * 8.0)) * 0.25 + broad * 0.20;
+		float streak = smoothstep(0.44, 0.58, ran + (0.55 - cav) * 0.45) * smoothstep(1.0, 0.55, w.y);
+		rust = streak;
+		edge = smoothstep(0.62, 0.90, cav);
+		vec3 steel = mix(vec3(0.022, 0.030, 0.046), vec3(0.105, 0.148, 0.230), smoothstep(0.20, 0.95, cav)) * (0.84 + 0.20 * mid + 0.12 * fine);
+		c = mix(c, mix(steel, mix(vec3(0.115, 0.045, 0.020), vec3(0.235, 0.100, 0.040), fine * 0.5 + mid * 0.5), streak * 0.78), metal_);
+		shine = metal_ * (0.75 - 0.6 * streak);
+		rough = mix(rough, mix(0.42, 0.88, streak), metal_);
+		float keeps = smoothstep(0.66, 0.40, rust + 0.3 * (mid - 0.5)) * metal_;
+		float gilt = smoothstep(0.55, 0.85, edge) * smoothstep(0.50, 0.62, sn_noise(v_m.xy * 9.0 + v_m.z * 7.0) * 0.6 + fine * 0.4) * keeps;
+		c = mix(c, vec3(0.62, 0.43, 0.15), gilt * 0.7);
+		shine = mix(shine, 0.8, gilt);
+		rough = mix(rough, 0.42, gilt);
+		// Across each plate runs an engraved border: two cords wound round each other between two raised lines, gilt where it lasted.
+		float along_ = mix(v_m.x, v_m.z, step(w.z, w.x));
+		float at_b = (fract(v_m.y * 6.3 + 0.10 * sin(along_ * 9.0) + 0.2) - 0.5) * 11.0;      // -1..1 across the border
+		float in_b = smoothstep(1.25, 1.10, abs(at_b)) * see_mid * metal_ * (1.0 - smoothstep(0.55, 0.9, w.y));
+		float wave_ = 0.62 * sin(along_ * 165.0);
+		float cords = smoothstep(0.34, 0.14, min(abs(at_b - wave_), abs(at_b + wave_)));
+		float lines_ = smoothstep(0.16, 0.06, abs(abs(at_b) - 1.02));
+		float worn_ = smoothstep(0.62, 0.35, rust * 0.7 + 0.3 * mid);
+		c = mix(c, mix(c * 0.28, mix(c * 1.7 + 0.03, vec3(0.62, 0.42, 0.14), 0.85 * worn_), max(cords, lines_)), in_b * 0.9);
+		rough = mix(rough, mix(0.75, 0.38, max(cords, lines_)), in_b);
+		c *= mix(1.0, smoothstep(0.10, 0.80, cav) * 0.85 + 0.15, metal_);
 	}
 
 	if (crown) {
@@ -283,36 +288,11 @@ void fragment() {
 		c = mix(c, c * vec3(1.35, 1.38, 1.36), bark * smoothstep(0.40, 0.90, worn_) * 0.6);
 		c = mix(c, c * vec3(0.50, 0.52, 0.50), bark * smoothstep(0.52, 0.20, worn_));
 	}
-	if (throat > 0.0) {      // its hide: warts great and small, pale at the tip and wet and dark between, and broad dark blotches
-		float wart = 0.0;
-		for (int k = 0; k < 2; k++) {
-			vec3 g = v_m * (k == 0 ? 15.0 : 34.0);
-			vec3 cell = floor(g - 0.5);
-			for (int i = 0; i < 8; i++) {
-				vec3 o = cell + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
-				vec3 h = fract(sin(vec3(dot(o, vec3(12.99, 78.23, 37.72)), dot(o, vec3(39.35, 11.14, 83.16)), dot(o, vec3(73.16, 52.24, 9.15)))) * 4375.5);
-				float big = 0.16 + 0.34 * h.x * h.y;
-				wart = max(wart, (1.0 - smoothstep(0.0, big, length(g - o - 0.3 - 0.4 * h))) * step(0.35, h.z) * (k == 0 ? 1.0 : 0.7));
-			}
-		}
-		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
-		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
-		c = mix(c, vec3(0.30, 0.29, 0.15), smoothstep(0.40, 0.85, wart) * 0.45 * throat);
-		ridge = smoothstep(0.0, 0.6, wart) * 1.6 * throat;
-		// Under its mouth the hide hangs in folds, each with a wet crease above the next.
-		float hangs = throat * smoothstep(0.25, -0.15, v_mn.y) * smoothstep(-0.10, -0.40, v_m.z) * smoothstep(0.62, 0.45, v_m.y);
-		float fold = fract(v_m.y * 11.0 + 1.5 * abs(v_m.x) + 1.1 * sn_noise(vec2(v_m.x * 4.0, v_m.y * 6.0)) + 0.35 * sn_noise(vec2(v_m.x * 13.0, v_m.y * 9.0)));
-		float crease = smoothstep(0.0, 0.10, fold) * smoothstep(1.0, 0.55, fold);
-		c *= mix(1.0, 0.42 + 0.80 * crease, hangs * 0.85);
-		ridge += crease * 2.2 * hangs;
-		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
-	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal_));
-	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
+	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0 + (sn_noise(vec2(v_w.x + v_w.z * 0.7, v_w.y * 0.5) * 0.16) - 0.5) * max(buried - 1.5, 0.0) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
-	d *= 1.0 - throat * smoothstep(0.0, -0.35, v_mn.y);
 	float sanded = 0.0;
 	if (drifted.x > -8000.0) {
 		float over = v_w.y - drifted.x - drifted.z * v_m.z;
@@ -379,6 +359,20 @@ void fragment() {
 		float fire_ = 0.78 + 0.22 * sin(TIME * 2.1 + up_ * 9.0) * sin(TIME * 0.83);
 		hot = mix(hot, (smoothstep(0.004, -0.004, row) * 1.2 + 0.26 * exp(-max(row, 0.0) * 42.0)) * fire_ * bars, in_helm * molten);
 		ALBEDO *= 1.0 - hot;
+		if (up_ > 0.014 && v_m.z > -0.79) {      // he himself is old bronze: bright where the wind has rubbed it, green where the rain runs, black in the folds
+			float rubbed = smoothstep(0.48, 0.86, cav + 0.16 * (fine - 0.5));
+			vec3 bronze = mix(vec3(0.014, 0.010, 0.009), mix(vec3(0.075, 0.046, 0.027), vec3(0.24, 0.150, 0.070), pow(rubbed, 3.0)), smoothstep(0.22, 0.80, cav));
+			float drip = smoothstep(0.50, 0.68, sn_noise(vec2((v_m.x + v_m.z * 0.8) * 46.0, up_ * 5.5)) * 0.62 + sn_noise(vec2((v_m.x - v_m.z) * 14.0, up_ * 11.0)) * 0.38) * (1.0 - 0.75 * rubbed);
+			bronze = mix(bronze, vec3(0.040, 0.100, 0.088) * (0.6 + 0.8 * fine), drip * 0.72);
+			bronze = mix(bronze, mix(vec3(0.020, 0.018, 0.020), vec3(0.17, 0.155, 0.150), smoothstep(0.50, 0.90, cav)), in_helm * 0.85);      // his helmet is bare steel
+			ALBEDO = mix(ALBEDO, bronze * (0.82 + 0.36 * mid), 0.88) * (1.0 - hot);
+			ROUGHNESS = mix(0.68, 0.40, max(rubbed, in_helm * 0.8));
+			// what runs from his beard lights him from the front
+			vec3 hot_at = vec3(-0.05, clamp(up_, 0.10, 1.45), -mix(0.56, 0.10, smoothstep(0.55, 1.05, up_)) - 0.14) - v_m;
+			float falls = length(hot_at);
+			vec3 to_hot = normalize(mat3(MODEL_MATRIX) * hot_at);
+			EMISSION += ALBEDO * vec3(1.0, 0.34, 0.075) * 13.0 * exp(-falls * 7.5) * smoothstep(-0.25, 0.9, dot(n, to_hot)) * molten;
+		}
 		if (up_ < 0.014 || (v_m.z < -0.79 && up_ < 0.10)) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
 			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.76, -0.73, up_);
 			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
@@ -405,18 +399,6 @@ void fragment() {
 			hot = max(hot, deep_in * pow(1.0 - in_tier, 1.6) * (0.16 + 0.75 * coals * coals) * (0.45 + 0.75 * smoothstep(0.30, 0.70, sn_noise(vec2(along * 5.0 + 3.0, floor((up_ + 0.095) / 0.105) * 2.7)))));      // there is still fire under his throne
 		}
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
-	}
-	if (throat > 0.0) {
-		vec3 q = (v_m - vec3(0.12, -0.08, -0.42)) / vec3(0.46, 0.36, 0.44);      // deep in its open mouth, whatever it swallowed still shines
-		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
-		float bend = sn_noise(q.xy * vec2(2.1, 1.3) + 5.0) - 0.5;
-		float hang = q.x + bend * 0.55 + 0.10 * sin(q.y * 5.0 + q.x * 3.0);      // cords of vein hang down its throat, and finer ones leave them
-		float veins = 1.0 - smoothstep(0.0, 0.16, abs(fract(hang * 2.6) - 0.5) + 0.05 * sn_noise(q.xy * 9.0));
-		veins = max(veins, 0.7 * (1.0 - smoothstep(0.0, 0.13, abs(fract(hang * 5.2 + q.y * 1.1 + 0.3) - 0.5) + 0.06 * sn_noise(q.xy * 13.0))));
-		float beat = 0.35 + 0.40 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * sac * (0.75 + 0.5 * cav) * (1.0 - 0.72 * veins) * (0.55 + 0.9 * sn_noise(q.xy * vec2(3.0, 1.4) + TIME * 0.05)) * throat * swallowed * beat;
-		ALBEDO *= 1.0 - 0.5 * through;
-		EMISSION += mix(vec3(0.14, 0.42, 0.03), vec3(0.72, 0.95, 0.24), smoothstep(0.2, 0.8, through)) * through * 0.55;
 	}
 	float seam = 0.0;
 	if (embers > 0.0) {
@@ -469,7 +451,7 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 - joint_ * 1.1 + wrought * 1.4 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
+	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * (0.9 + 1.5 * bark);
 	vec3 dpdx = dFdx(VERTEX);
@@ -499,21 +481,16 @@ void fragment() {
 		float s1 = abs(tri(v_o * vec3(0.16, 0.085, 0.16) + 51.0 + (mid - 0.5) * 0.25, w) - 0.5);
 		float s2 = abs(tri(v_o * vec3(0.42, 0.25, 0.42) + 77.0 + (mid - 0.5) * 0.3, w) - 0.5);
 		float open_ = max(1.0 - smoothstep(0.0, 0.016 + px * 0.05, s1), (1.0 - smoothstep(0.0, 0.020 + px * 0.10, s2)) * 0.6 * see_mid) * smoothstep(0.38, 0.60, broad * 0.6 + cav * 0.4);
-		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - wet_hide * 0.7) * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
+		ALBEDO *= 1.0 - mix(0.40, 0.72, tint) * open_ * (1.0 - 0.85 * sound) * (1.0 - step(0.95, COLOR.r) * knoll) * (1.0 - molten * step(v_m.y, 0.01));
 		float broadly = smoothstep(-0.22, 0.58, dot(n, k_));
 		float closely = smoothstep(-0.35, 0.80, dot(turned, k_));
 		closely = mix(closely, 0.6, sanded * 0.5);
 		float lit_ = broadly * 0.55 + closely * 0.45;
 		ALBEDO *= mix(shade_tint, light_tint * (1.0 - 0.42 * step(0.95, COLOR.r) * knoll), lit_) * (1.0 - 0.35 * (1.0 - cav));
+		if (face_at.w > 0.0) ALBEDO *= mix(mix(0.62, 1.0, smoothstep(0.45, 0.10, v_m.y)), 1.22, smoothstep(face_at.w * 1.15, face_at.w * 0.75, distance(v_m, face_at.xyz)));      // the mane a shade darker than the face in it
 		ALBEDO *= mix(0.18, 1.0, smoothstep(0.03, 0.30, cav));      // mouths, eye sockets and the clefts between locks go down into the dark
 		AO *= mix(0.55, 1.0, lit_);
 		SPECULAR *= mix(0.3, 1.0, lit_);
-	}
-	if (wet_hide > 0.0) {
-		float slime = wet_hide * smoothstep(0.35, 0.62, mid * 0.55 + broad * 0.45);
-		ROUGHNESS = mix(ROUGHNESS, 0.42, slime);
-		SPECULAR = mix(SPECULAR, 0.34, slime);
-		ALBEDO *= 1.0 - 0.30 * slime;
 	}
 	if (rim_light.r + rim_light.g > 0.0) {
 		float edge_ = 1.0 - clamp(dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), VIEW), 0.0, 1.0);      // the great shape's edge, not every wart's

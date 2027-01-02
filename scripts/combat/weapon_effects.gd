@@ -65,6 +65,8 @@ static func after_hit(attacker: Node, target: Node, weapon: WeaponData, dealt: f
 			_dot(attacker, target, kind, dealt * float(fx[kind]))
 	if fx.has("rootburst") and info.get("heavy", false):
 		_roots(attacker, target, dealt * float(fx.rootburst))
+	if fx.has("moonfall") and info.get("heavy", false):
+		_moon(attacker, target, dealt * float(fx.moonfall))
 	if fx.has("chill"):
 		var c := Combat.combatant_of(target)
 		if c:
@@ -88,6 +90,29 @@ static func _roots(attacker: Node, target: Node, amount: float) -> void:
 			continue
 		if Combat.gap_to(n, at) < ROOTS_REACH and absf((n as Node3D).global_position.y - at.y) < 3.0:
 			Combat.deal_damage(attacker, n, amount, {"type": &"pierce", "dot": true, "poise": 12.0})
+
+
+## Where a heavy blow struck, on the ground: a giant has no one middle.
+static func _spot(attacker: Node3D, target: Node3D) -> Vector3:
+	if not target.has_method("nearest_part"):
+		return target.global_position
+	var n: Vector2 = target.call("nearest_part", attacker.global_position)
+	return attacker.global_position + Vector3(sin(n.y), 0, cos(n.y)) * maxf(n.x, 0.0)
+
+
+## The First Crescent: a small moon hangs over whoever a heavy blow struck, draws in those who stand near, and comes down.
+const MOON_REACH := 6.5
+const MOON_SEC := 1.1
+static var _moon_busy := 0      # until when one hangs: one at a time
+static func _moon(attacker: Node, target: Node, amount: float) -> void:
+	if not attacker is Node3D or not target is Node3D or not (attacker as Node3D).is_inside_tree() or Combat.now_msec() < _moon_busy and Combat.now_msec() > _moon_busy - 5000:
+		return
+	_moon_busy = Combat.now_msec() + int(MOON_SEC * 1000.0)
+	var at := _spot(attacker, target)
+	var moon: Node3D = load("res://scripts/combat/small_moon.gd").new()
+	(attacker as Node3D).get_parent_node_3d().add_child(moon)
+	moon.global_position = at + Vector3(0, 3.1, 0)
+	moon.call("hang", attacker, at, amount, MOON_SEC, MOON_REACH)
 
 
 static func _dot(attacker: Node, target: Node, kind: String, total: float) -> void:
