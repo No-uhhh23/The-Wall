@@ -24,7 +24,8 @@ var _posts: Array[MeshInstance3D] = []
 var _fires: Array[MeshInstance3D] = []
 var _breaths: Array[MeshInstance3D] = []
 var _lights: Array[OmniLight3D] = []
-var _heart: OmniLight3D
+var _heart: OmniLight3D        # over the pale dragon's half
+var _frost: OmniLight3D        # over the black one's
 var _sparks: GPUParticles3D
 var _duel := {}
 var _t := -1.0                 # since the word was given; below 0: quiet
@@ -104,6 +105,7 @@ func _ready() -> void:
 			f.transform = Transform3D(b * aside * Basis(Vector3.BACK, -0.26 if kind else 0.0), mouth + b.x * (0.12 if kind else 0.04))
 			if hurt == 2:      # out of the open neck, straight up
 				f.transform = Transform3D(b * Basis(Vector3.BACK, 1.35 if kind else 0.9), at * Vector3(-0.36, 2.80, 0.0))
+			f.set_instance_shader_parameter("cold", 1.0 if sin(a) < 0.0 else 0.0)
 			add_child(f)
 			if kind == 1:
 				f.visible = false
@@ -111,7 +113,7 @@ func _ready() -> void:
 			else:
 				_fires.append(f)
 		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.55, 0.24)
+		l.light_color = Color(0.36, 0.62, 1.0) if sin(a) < 0.0 else Color(1.0, 0.55, 0.24)      # the black dragon's fire is cold
 		l.light_energy = 1.7
 		l.omni_range = 10.5
 		l.shadow_enabled = false
@@ -121,13 +123,18 @@ func _ready() -> void:
 		l.position = at * (JAWS + Vector3(0.85, 0.0, 0.0))
 		add_child(l)
 		_lights.append(l)
-	_heart = OmniLight3D.new()
-	_heart.light_color = Color(1.0, 0.45, 0.16)
-	_heart.omni_range = 11.0
-	_heart.light_energy = 0.0
-	_heart.visible = false
-	_heart.position = Vector3(0, 0.9, 0)
-	add_child(_heart)
+	for side in 2:
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.25, 0.52, 1.0) if side else Color(1.0, 0.45, 0.16)
+		l.omni_range = 8.5
+		l.light_energy = 0.0
+		l.visible = false
+		l.position = Vector3(0, 1.1, -3.6 if side else 3.6)
+		add_child(l)
+		if side:
+			_frost = l
+		else:
+			_heart = l
 	_hang_banners()
 	_make_sparks()
 	set_process(false)
@@ -263,6 +270,7 @@ func _on_started(d: Dictionary) -> void:
 	_over = -1.0
 	_lit = 0
 	_heart.visible = true
+	_frost.visible = true
 	_sparks.visible = true
 	set_process(true)
 	_sound("res://audio/wonders/drum_rumble.ogg", Vector3(0, 0.5, 0), -5.0, 0.85)
@@ -305,7 +313,9 @@ func set_state(t: float, left := 1.0) -> void:
 		m.set_shader_parameter("wave", wave)
 		m.set_shader_parameter("power", power)
 	_heart.visible = true
-	_heart.light_energy = 1.1 * smoothstep(0.2, 0.9, wave) * power
+	_frost.visible = true
+	_heart.light_energy = 0.8 * smoothstep(0.2, 0.9, wave) * power
+	_frost.light_energy = _heart.light_energy
 	_sparks.visible = true
 	_sparks.emitting = wave > 1.9 and left > 0.7
 	for k in 8:
@@ -332,6 +342,7 @@ func _quiet() -> void:
 	_t = -1.0
 	_over = -1.0
 	_heart.visible = false
+	_frost.visible = false
 	_sparks.visible = false
 	set_process(false)
 

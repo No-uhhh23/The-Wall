@@ -81,7 +81,7 @@ func _run() -> void:
 			env.fog_enabled = false
 	RenderingServer.global_shader_parameter_set(&"night_amount", night)
 	for l: Light3D in arena.find_children("*", "OmniLight3D", true, false):
-		if l != arena._heart:
+		if l != arena._heart and l != arena._frost:
 			l.light_energy *= lerpf(0.55, 1.3, night)
 	var cam := Camera3D.new()
 	world.add_child(cam)

@@ -142,7 +142,7 @@ def seal():
     J, I, T = joints(3, [.82, 2.15, 3.55, 5.0, 6.65, 8.36], .01); wid = np.clip(1 + 1.1 * field((N, N), M(.7), 9, 2), .45, 2.3); Jw = 1 - sm(.004 * wid, .024 * wid, J); H_chip = .020 * sm(.085, .0, J) * sm(.22, .42, field((N, N), M(.16), 10, 3))
     bed = -.034 + T + .004 * field((N, N), M(.9), 4, 4) + .0022 * field((N, N), M(.10), 5, 3); bed = bed - H_chip; H = np.where(on, bed * .35 + dr * .92, bed)
     out = nd.distance_transform_edt(~on) * px; H -= .012 * np.exp(-((out - .03) / .022) ** 2) * (~on)                         # a cut all along its edge
-    glow = np.exp(-((out - .030) / .016) ** 2) * (~on) * 1.; flow = F.copy(); idx = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); flow = F[idx[0], idx[1]]
+    glow = np.exp(-((out - .030) / .016) ** 2) * (~on) * 1.; flow = F.copy(); idx = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); flow = F[idx[0], idx[1]]; own = who[idx[0], idx[1]] == 2; q = np.hypot(X, Z - STAND) < 1.74; own[q] = False; own[q[::-1, ::-1]] = True; q = (np.abs(X) < .31) & (np.abs(Z) < 3.75); own[q] = Z[q] < 0; np.save(OUT + "/who.npy", own)
     fine = lambda A, a, b: sm(a, b, A)
     groove = cv2.GaussianBlur(dr, (0, 0), M(.018)) - dr; glow = np.maximum(glow, .55 * sm(.0045, .013, groove) * on * ((K == 1) | (K == 3)))      # thin light between the scales
     glow = np.maximum(glow, (K == 5) * 1.6 * 1.); glow = np.maximum(glow, .5 * (K == 6) * sm(.03, .0, dr))
@@ -299,7 +299,9 @@ if __name__ == "__main__":
     enc = lambda a, b: np.clip(.5 + .5 * np.vstack([a, b]) / 1.6, 0, 1)      # the lean along x over the lean along z: as two colours of one picture, webp would blur them
     for name, a, b, col, gl in (("seal", gx, gz, c, glow), ("ring", x_, z_, c_, g_)):
         pic(name + "_lean", (enc(a, b) * 255 + .5).astype(np.uint8), 88); pic(name + "_look", (np.dstack([col, gl]) * 255 + .5).astype(np.uint8), 88)
-    Image.fromarray((np.clip(cv2.resize(cv2.GaussianBlur(flow, (0, 0), 2.), (512, 512), interpolation=cv2.INTER_AREA), 0, 1) * 255).astype(np.uint8)).save(OUT + "/seal_flow.png")
+    small = lambda a, s: (np.clip(cv2.resize(cv2.GaussianBlur(a.astype(np.float32), (0, 0), s), (512, 512), interpolation=cv2.INTER_AREA), 0, 1) * 255).astype(np.uint8)
+    dark = np.load(OUT + "/who.npy")                                       # whose fire it is: red when it comes, green 1 for the black dragon's
+    Image.fromarray(np.dstack([small(flow, 2.), small(dark, 5.), small(flow * 0, 2.)])).save(OUT + "/seal_flow.png")
     def mesh(name, P, N, U, rows, cols, loop):
         i = np.arange(rows - 1)[:, None] * cols + np.arange(cols - 1)[None]; q = np.stack([i, i + cols, i + 1, i + 1, i + cols, i + cols + 1], -1).reshape(-1).astype(np.int32)
         with open(OUT + "/" + name + ".bin", "wb") as o: np.array([len(P), q.size], np.int32).tofile(o); P.astype(np.float32).tofile(o); N.astype(np.float32).tofile(o); U.astype(np.float32).tofile(o); q.tofile(o)

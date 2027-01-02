@@ -1690,7 +1690,7 @@ func _build_districts() -> void:
 	# (its floor, its dragons and its fires: duel_arena.gd; its steps and its banners: places/duel_ring.gd)
 	_duel_seats(tm, dr)
 	await Pace.rest("town: district piece")
-	_name_stone(dr, 18.5, "Duel Ring\nblood only\nby mutual accord", "Duel Ring", 5.0)      # aside: the way in shows the seal
+	_name_stone(dr, 21.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring", 6.5)      # aside: the way in shows the seal
 	await Pace.rest("town: district piece")
 	marker_nodes["TourDuelRing"] = dr + Vector3(15.8, 0, 0)      # by the way in: the Ring behind him, no fire between
 	await Pace.rest("town: district piece")

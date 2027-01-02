@@ -15,10 +15,12 @@ uniform vec2 size = vec2(17.3, 4.85);      // metres to the whole picture, along
 uniform float wave = 0.0;       // how far the fire has come, 0 .. 1 over the seal, 1 .. 2 over the ring and up the steps
 uniform float power = 0.0;      // how hard it burns
 varying vec3 v_p;
+varying vec3 v_w;      // the same, as the town lies
 #include "res://art/shaders/include/duel_light.gdshaderinc"
 
 void vertex() {
 	v_p = VERTEX;
+	v_w = mat3(MODEL_MATRIX) * VERTEX;
 	v_shape = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -65,6 +67,8 @@ void fragment() {
 		float turn = abs(atan(v_p.x, abs(v_p.z))) / 1.5708;      // from the ends where the two stand, round to the gaps
 		when += r < 9.5 ? 0.06 + 0.50 * turn : 0.55 + min(0.42 * (r - 9.5) / 3.0, 0.43);
 	}
+	float cold = steps ? smoothstep(0.35, -0.35, v_w.z / max(length(v_w.xz), 0.1) * 2.0) : texture(flow, uv).g;      // the pale dragon burns gold, the black one cold
+	cold = mix(0.5, cold, smoothstep(0.3, 1.1, r));
 	float here = smoothstep(0.0, 0.05, wave - when);
 	float front = exp(-pow((wave - when) / 0.05, 2.0)) * step(0.001, wave) * step(wave, 1.999);
 	float t = mod(TIME, 1000.0);
@@ -77,10 +81,13 @@ void fragment() {
 	float core = smoothstep(0.35, 0.95, cut);
 	vec3 heat = mix(vec3(0.85, 0.10, 0.012), vec3(1.0, 0.36, 0.055), smoothstep(0.15, 0.6, cut * (0.5 + burn)));
 	heat = mix(heat, vec3(1.0, 0.72, 0.30), core * smoothstep(0.5, 1.4, burn * (0.6 + 0.6 * coal)));
+	vec3 ice = mix(vec3(0.012, 0.09, 0.75), vec3(0.05, 0.36, 1.0), smoothstep(0.15, 0.6, cut * (0.5 + burn)));
+	ice = mix(ice, vec3(0.42, 0.82, 1.0), core * smoothstep(0.5, 1.4, burn * (0.6 + 0.6 * coal)));
+	heat = mix(heat, ice, cold);
 	float hot = cut * cut * (3.0 - 2.0 * cut);
 	// its light on the stone beside it: the same picture, blurred
 	float halo = textureLod(look, vec2(uv.x, v), 4.5).a * 0.55 + textureLod(look, vec2(uv.x, v), 6.0).a * 0.6;
-	EMISSION = heat * hot * burn * 4.4 + vec3(1.0, 0.30, 0.05) * halo * burn * (0.35 + 0.9 * torn) * (0.25 + col * 2.6) * 1.35;
+	EMISSION = heat * hot * burn * 4.4 + mix(vec3(1.0, 0.30, 0.05), vec3(0.06, 0.34, 1.0), cold) * halo * burn * (0.35 + 0.9 * torn) * (0.25 + col * 2.6) * 1.35;
 	ALBEDO = col * (1.0 - 0.55 * hot);
 	ROUGHNESS = mix(0.92, 0.45, wet);
 	SPECULAR = mix(0.12, 0.5, wet);

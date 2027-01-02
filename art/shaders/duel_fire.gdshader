@@ -10,6 +10,7 @@ instance uniform float grow = 1.0;
 instance uniform float breath = 0.0;      // 0 a fire between the teeth, 1 a breath of it along the mesh's own x, `reach` metres
 instance uniform float reach = 3.0;
 instance uniform float thick = 1.0;
+instance uniform float cold = 0.0;      // the black dragon's fire
 
 varying vec2 v_q;
 varying flat vec4 v_own;      // age 0..1, its number, heat, how much there is of it
@@ -57,6 +58,11 @@ void fragment() {
 	c = mix(c, vec3(1.0, 0.36, 0.05), smoothstep(0.18, 0.42, heat));
 	c = mix(c, vec3(1.0, 0.70, 0.22), smoothstep(0.40, 0.70, heat));
 	c = mix(c, vec3(1.0, 0.94, 0.72), smoothstep(0.70, 1.0, heat));
+	vec3 ice = mix(vec3(0.015, 0.025, 0.09), vec3(0.015, 0.13, 0.85), smoothstep(0.02, 0.22, heat));
+	ice = mix(ice, vec3(0.06, 0.42, 1.0), smoothstep(0.18, 0.42, heat));
+	ice = mix(ice, vec3(0.34, 0.78, 1.0), smoothstep(0.40, 0.70, heat));
+	ice = mix(ice, vec3(0.86, 0.97, 1.0), smoothstep(0.70, 1.0, heat));
+	c = mix(c, ice, cold);
 	ALBEDO = c * energy * mix(0.75, 1.35, heat);
 	ALPHA = clamp(body * v_own.w * mix(0.50, 0.88, heat), 0.0, 1.0);
 }
