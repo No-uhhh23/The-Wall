@@ -210,6 +210,34 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 		print("    waited %d ms for shaders to compile" % (Time.get_ticks_msec() - since))
 
 
+## Behind a loading screen no physics step is taken while the workers are full. Jolt
+## puts its jobs on the same workers; when all of them compile drawing programs (the
+## first trip after an update), main waited in Jolt's CreateJob until one was free:
+## the loading screen stood still for 3.5 to 5 s at a time (PC, Jan 2). A small job sent
+## each frame tells: not through by the next frame, the workers are full.
+static var _physics_probe := -1
+static var physics_rested := 0     # frames without a physics step, since the start
+static func guard_physics() -> void:
+	if _physics_probe != -1 and not task_done(_physics_probe):
+		if not _physics_off:
+			_physics_off = true
+			PhysicsServer3D.set_active(false)
+		physics_rested += 1
+		return
+	if _physics_probe != -1:
+		task_wait(_physics_probe)
+	_physics_probe = add_task(func() -> void: pass, true, "physics guard probe")
+	physics_back()
+
+
+static var _physics_off := false
+## Physics as always: called whenever no loading screen is up.
+static func physics_back() -> void:
+	if _physics_off:
+		_physics_off = false
+		PhysicsServer3D.set_active(true)
+
+
 ## WorkerThreadPool.add_task with a "done" of its own: the pool's is_task_completed()
 ## can say "no" for ever (see on_worker), and a loading screen waiting on that never
 ## lifts (Noah, Dec 30: 20 minutes on the way beyond). Use with task_done/task_wait.
