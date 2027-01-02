@@ -575,7 +575,7 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(-tip)), Vector3(0, 0.56, 0)))
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
-		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72, "iron_rust")
+		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72, "tyre_rust")
 		for k in 6:      # its rim: six bent pieces, butted together under the tyre
 			var felloe := PackedVector3Array()
 			for q in 13:

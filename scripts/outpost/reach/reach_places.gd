@@ -58,6 +58,7 @@ const FIELDS := [
 	["farm_e1", Vector2(-9.0, 7.0), Vector2(12.0, 11.0), -9.0], ["farm_e1", Vector2(15.0, 13.5), Vector2(6.5, 7.0), -16.0],
 	["farm_e2", Vector2(-8.0, 4.5), Vector2(10.0, 9.5), 5.0],
 	["farm_e3", Vector2(-11.0, 5.0), Vector2(10.0, 11.0), 12.0], ["farm_e3", Vector2(13.0, 10.0), Vector2(7.5, 8.5), 16.0],
+	["farm_e2", Vector2(18.5, 7.2), Vector2(4.6, 3.8), 17.0],      # behind the house, for the pot
 ]
 
 ## The homes at the eastern farms: [place, where from its middle, degrees, seed, what it was: an upturned ship (HullHome), a deck cabin (DeckHome), afloat or not]
@@ -154,6 +155,7 @@ const TRODDEN := [
 	# to where wood is cut and things are mended, close by each home
 	["farm_e0", [Vector2(4.6, -18.0), Vector2(7.0, -16.6), Vector2(9.3, -10.3)]], ["farm_e1", [Vector2(5.0, -16.8), Vector2(7.6, -15.4), Vector2(11.9, -11.6)]],
 	["farm_e2", [Vector2(7.4, -13.2), Vector2(10.0, -11.0), Vector2(14.6, -7.2)]], ["farm_e3", [Vector2(2.8, -19.0), Vector2(5.4, -17.6), Vector2(7.6, -14.1)]],
+	["farm_e2", [Vector2(14.6, -7.2), Vector2(12.4, -3.0), Vector2(13.6, 1.0), Vector2(17.4, 2.2)]], ["farm_e2", [Vector2(13.6, 1.0), Vector2(17.4, 1.6), Vector2(22.0, 1.4)]],
 ]
 
 ## Is this under a roof of HOMES?

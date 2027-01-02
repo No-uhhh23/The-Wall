@@ -395,6 +395,7 @@ const HEARTHS := {
 	"clay_joint": {"kind": 1, "tone": Color(0.300, 0.258, 0.205)},
 	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
 	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},
+	"tyre_rust": {"kind": 3, "tone": Color(0.42, 0.30, 0.22), "other": Color(0.52, 0.33, 0.20)},      # out of doors, where its dark side faces you
 }
 
 static var _cache := {}

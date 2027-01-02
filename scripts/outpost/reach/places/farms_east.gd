@@ -32,6 +32,7 @@ const SOWN := [
 	["sailleaf", {"row": 2.15, "step": 1.80, "turn": 7.0, "bald": 0.03, "reaped": [-1, 1, 5.0], "lean": 0.14}, "rib", 1.7, [0, 0.50, 3.0]],
 	["liftgourd", {"row": 1.75, "step": 1.30, "bald": 0.12, "reaped": [-1, -1, 5.0], "lean": 0.38}, "rib", 1.5, [0, 0.45, 2.8]],
 	["pennon", {"row": 0.80, "step": 0.62, "bald": 0.09, "size": Vector2(0.74, 1.14), "laid": 0.34, "reaped": [1, -1, 6.0], "lean": -0.16}, "wattle", 1.2, [0, -0.30, 2.4]],
+	["keelroot", {"rim": 0.98, "row": 1.0, "step": 0.86, "turn": 9.0, "lean": 0.10}, "wattle", 0.8, [0, 0.10, 1.9]],
 ]
 const DYES := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
@@ -104,7 +105,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 			Farm.rib_fence(tm, h, round_[0], 5200 + e[2] * 1000)
 		else:
 			Farm.wattle_fence(tm, h, round_[0], 5200 + e[2] * 1000)
-		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0][e[2]])
+		Farm.gate(tm, h, round_[1], round_[2], 5900 + e[2] * 1000, float(how[4][2]) - 0.35, [62.0, 8.0, 70.0, 0.0, 48.0, 12.0, 74.0, 66.0][e[2]])
 	_edges(k, h)
 	Crops.meshes("wild_tuft")
 	Crops.meshes("shingle")
@@ -317,6 +318,17 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 						_round(tm, p + Vector3(two * 0.052, 0, 0), PI * 0.5 + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.31), 0.050 if two else r.randf_range(0.062, 0.086), r, false)
 				else:
 					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.19, 0.30), r.randf_range(0.095, 0.14), r.randfn(0, 0.14) + (PI if r.randf() < 0.42 else 0.0), r, false)
+		for row in 5:      # a second rank behind it, slumped at the end nobody propped
+			for q in 8:
+				if float(row) > 4.6 - 0.75 * maxf(q - 3.0, 0.0) + r.randfn(0, 0.3):
+					continue
+				var p := Vector3((q - 3.6 + 0.5 * (row % 2)) * 0.216 + 0.05 * row + r.randfn(0, 0.02), 0.05 + row * 0.098, 0.60 + r.randfn(0, 0.07))
+				if r.randf() < 0.4:
+					_round(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.20, 0.34), r.randf_range(0.062, 0.092), r, false)
+				else:
+					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.11), r.randfn(0, 0.05), r.randf_range(0.19, 0.32), r.randf_range(0.095, 0.14), r.randfn(0, 0.2) + (PI if r.randf() < 0.4 else 0.0), r, false)
+		for e: Array in [[1.50, 0.62, 0.5], [1.72, 0.20, 2.3], [1.38, 1.05, 1.2], [-1.30, 0.50, 1.9], [0.45, -0.66, 0.3], [-0.55, -0.72, 2.7]]:      # rolled off
+			_billet(tm, Vector3(e[0], 0.04, e[1]), float(e[2]) + r.randfn(0, 0.2), r.randfn(0, 0.05), r.randf_range(0.18, 0.27), r.randf_range(0.09, 0.13), r.randfn(0, 0.2) + (PI if e[0] > 1.4 else 0.0), r)
 		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
 		tm.pop()
 	c = YARD[k][1]
@@ -621,6 +633,12 @@ static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
 	_clearing(tm, h, _at(h, 2, 3.6, 15.6), 4350)
 	var coil := _at(h, 2, 7.4, -8.2)
 	W.rope_coil(tm, coil, 0.25, 5)
+	# behind the house: bees, rain off the roof, and whatever was being done when the light went
+	Farm.skeps(tm, _at(h, 2, 23.4, 1.6), 196.0, 3, 4360)
+	F.barrel(tm, _at(h, 2, 14.6, 0.9))
+	W.basket(tm, _at(h, 2, 16.3, 1.5), "herbs", r, 1.3)
+	W.bucket(tm, _at(h, 2, 19.9, 1.9), true)
+	F.bench(tm, _at(h, 2, 12.2, 1.9), 70.0, 1.3)
 
 
 static func _farthing_farm(tm: TownMesh, h: Callable) -> void:

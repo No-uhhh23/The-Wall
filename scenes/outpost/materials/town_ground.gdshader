@@ -211,7 +211,7 @@ void fragment() {
 			vec2 lie = xz * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 			vec3 sole = voronoi(lie * vec2(3.9, 1.9) + sn_noise(xz * 1.1) * 0.5);      // where boots have gone, longer than they are wide
 			float print_ = (1.0 - smoothstep(0.16, 0.30, sole.x)) * step(0.70, fract(sole.z * 9.7)) * smoothstep(0.42, 0.62, sn_noise(xz * 0.7 + 61.0)) * near_d;      // in comings and goings, not all over
-			float baked = smoothstep(0.54, 0.64, sn_fbm(xz * 0.33 + 47.0)) * (1.0 - smoothstep(0.5, 0.7, sn_noise(xz * 0.9 + 70.0)));      // dried mud, cracked into plates
+			float baked = smoothstep(0.60, 0.68, sn_fbm(xz * 0.33 + 47.0)) * (1.0 - smoothstep(0.5, 0.7, sn_noise(xz * 0.9 + 70.0)));      // dried mud, cracked into plates
 			vec2 wry = xz * 3.1 + (vec2(sn_noise(xz * 5.0), sn_noise(xz * 5.0 + 31.0)) - 0.5) * 0.55;
 			vec3 plate = voronoi(wry);
 			float gape = plate.y - plate.x + (crumb - 0.5) * 0.05;
@@ -224,18 +224,22 @@ void fragment() {
 			dc *= mix(1.0, (0.66 + 0.68 * scuff) * (1.0 - 0.30 * print_), close * open_land);
 			stones += (scuff * 0.30 - print_ * 0.50) * close * open_land;
 			// under one's feet: crumbs and grit with an edge and a shadow to them, thick here and thin there
-			float foot_px = max(length(ddx), length(ddy));
-			float keen = (1.0 - smoothstep(0.004, 0.013, foot_px)) * open_land;
+			float foot_px = sqrt(length(ddx) * length(ddy));
+			float keen = (1.0 - smoothstep(0.006, 0.016, foot_px)) * open_land;
 			if (keen > 0.0) {
 				float strewn = 0.30 + 0.55 * smoothstep(0.35, 0.65, sn_noise(xz * 1.3 + 27.0));
 				vec3 g1 = voronoi(xz / 0.034 + (vec2(sn_noise(xz * 74.0), sn_noise(xz * 74.0 + 19.0)) - 0.5) * 1.1);
 				vec3 g2 = voronoi(xz / 0.013 + 9.0);
 				float b1 = (1.0 - smoothstep(0.20, 0.34, g1.x + 0.14 * fract(g1.z * 5.3))) * step(1.0 - strewn * 0.62, fract(g1.z * 11.7));
-				float b2 = (1.0 - smoothstep(0.22, 0.40, g2.x)) * step(1.0 - strewn * 0.8, fract(g2.z * 7.9)) * (1.0 - smoothstep(0.002, 0.006, foot_px));
+				float b2 = (1.0 - smoothstep(0.22, 0.40, g2.x)) * step(1.0 - strewn * 0.8, fract(g2.z * 7.9)) * (1.0 - smoothstep(0.003, 0.008, foot_px));
 				float under = (1.0 - smoothstep(0.34, 0.56, g1.x + 0.14 * fract(g1.z * 5.3))) * step(1.0 - strewn * 0.62, fract(g1.z * 11.7)) * (1.0 - b1);
 				dc *= 1.0 - 0.13 * under * keen;
 				dc = mix(dc, dc * (0.74 + 0.56 * fract(g1.z * 3.1)) * (1.16 - 0.9 * g1.x), b1 * keen);
 				dc = mix(dc, dc * (0.70 + 0.66 * fract(g2.z * 3.7)), b2 * keen * 0.8);
+				vec3 g0 = voronoi(xz / 0.085 + (vec2(sn_noise(xz * 31.0), sn_noise(xz * 31.0 + 13.0)) - 0.5) * 1.0 + 3.0);      // clods, trodden flat
+				float b0 = (1.0 - smoothstep(0.26, 0.38, g0.x + 0.12 * fract(g0.z * 7.1))) * step(1.0 - strewn * 0.42, fract(g0.z * 9.3));
+				dc *= mix(1.0, (0.80 + 0.44 * fract(g0.z * 4.7)) * (1.14 - 0.7 * g0.x), b0 * keen);
+				stones += b0 * 0.40 * keen;
 				stones += (b1 * 0.55 + b2 * 0.22 - under * 0.05) * keen;
 			}
 		}

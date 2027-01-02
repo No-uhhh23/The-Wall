@@ -450,7 +450,7 @@ static func _sailcloth(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) 
 			near = minf(near, absf(x - q))
 		return 0.085 + 0.085 * smoothstep(0.02, 0.40, near) * (0.6 + 0.4 * sin(v * 9.0 + x * 2.0)) + 0.012 * sin(x * 23.0 + v * 5.0)
 	J.sheet(tm, 60, 34, "hessian", Vector3(0, 1, 0.6), Vector2(3.6, 4.6), func(u: float, v: float) -> Vector3:
-		var x := lerpf(-2.15, 1.42, u) + 0.05 * sin(v * 8.0) + 0.10 * (v - 0.5)
+		var x := lerpf(-2.15, 1.42, u) + 0.05 * sin(v * 8.0) + 0.10 * (v - 0.5) + smoothstep(0.75, 1.0, u) * (0.13 * sin(v * 11.0 + 1.0) + 0.06 * sin(v * 31.0))
 		var w := v * (0.965 + 0.035 * sin(u * 13.0) + 0.018 * sin(u * 41.0))
 		return on.call(x, w, belly.call(x, w) - 0.03 * smoothstep(0.06, 0.0, minf(u, 1.0 - u))), true)
 	for e: Array in [[-1.32, 0.60, 0.62, 0.17, "cloth_rust"], [0.42, 0.79, 0.50, 0.13, "cloth_slate"], [-0.30, 0.48, 0.40, 0.10, "cloth_cream"], [-1.95, 0.84, 0.30, 0.12, "cloth_brown"]]:      # patches, sewn on
