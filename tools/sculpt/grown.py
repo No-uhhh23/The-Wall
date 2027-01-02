@@ -64,7 +64,7 @@ class Head:
         """Points of the grown head in our space; grown larger about one of them."""
         p = A(p); p = p if about is None else A(about) + (p - A(about)) * grow; e = p[:, :2] - s.a; return s.H.P + np.outer(e @ s.f * s.k, s.H.fd) + np.outer(e @ s.u * s.k, s.H.up) + np.outer(p[:, 2] * s.k, [1, 0, 0])
 
-    at, slope, top, wide, holes, slit = 0., 1.5, .11, .212, (), None      # where the necks meet (in t), how fast that runs forward under the jaw; no skin above top or outside wide; balls taken out for the eyes (x, y, z, r); slit(p): < 0 in the mouth
+    at, slope, top, wide, holes, swell, slit = 0., 1.5, .11, .212, (), (), None      # where the necks meet (in t), how fast that runs forward under the jaw; no skin above top or outside wide; balls taken out for the eyes (x, y, z, r); swell: flesh added there (x, y, z, r, how much); slit(p): < 0 in the mouth
 
     def __call__(s, q, d):
         """Our field with this head on it: the two necks melt into each other behind the jaw."""
@@ -72,6 +72,7 @@ class Head:
         if m.any():
             p = s.into(q[m]); e = s.skin(p) * s.k
             if s.top is not None: e = np.maximum(e, np.maximum(p[:, 1] - s.top, p[:, 2] - s.wide - .5 * ss(.0, -.25, p[:, 1] + .10)) * s.k)
+            for x, y, z, r, b in s.swell: e = e - b * s.k * np.exp(-((p - A([x, y, z])) ** 2).sum(1) / (r * r))
             for x, y, z, r in s.holes: e = np.maximum(e, (r - np.linalg.norm(p - A([x, y, z]), axis=1)) * s.k)
             if s.slit: e = np.maximum(e, -s.slit(p) * s.k)
             d = d.copy(); d[m] = d[m] * (1 - w[m]) + e * w[m]

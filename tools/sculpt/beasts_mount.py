@@ -258,32 +258,42 @@ def feline(s, big=1.):
     s.faces = [((0, s.P0[1] - 1.9 * hy, s.P0[2] - 1.1 * hz), (1.25 * hx, s.P0[1] + 1.5 * hy, s.P0[2] + a + 2.0 * sn), .0034 * hx / .15, 12000, lambda p: (p - s.P0) @ s.fd + .62 * hz)]
 
 
-def grown_cat(s, k=1.15, limb=1.05, paw=1.08, head=None, tail=.50):
+def grown_cat(s, k=1.15, limb=1.12, paw=1.24, neck=1.24, head=None, size=.255):
     """A real cat's body, grown from a picture (grown.py), on the joints of this Quad; its paws and toes too. Call after limbs() with own_feet and before go()."""
     from grown import Skin, Bones, dress
     F, K, y = s.F, s.K, s.y0 - .087; B = lambda f: (0, y, f); g0 = V3(0, 0, 0); m = .09; fz, hz = F[0][2], K[0][2]; G = lambda x, y, z: (x, y, z)
     b = Bones([(B(hz - .40), B(hz), G(-.75, m, 0), G(-.40, m, 0), .30, k), (B(hz), B(fz), G(-.40, m, 0), G(.40, m, 0), .30, k), (B(fz), B(fz + .20), G(.40, m, 0), G(.57, m, 0), .24, k),
         (K[0], K[1], G(-.41, .15, .09), G(-.27, -.13, .11), .17, 1.12), (K[1], K[2], G(-.27, -.13, .11), G(-.485, -.47, .095), .11, limb), (K[2], K[3], G(-.485, -.47, .095), G(-.405, -.698, .115), .07, paw),
         (F[0], F[1], G(.42, .08, .10), G(.33, -.15, .125), .13, 1.10), (F[1], F[2], G(.33, -.15, .125), G(.43, -.59, .095), .09, limb), (F[2], F[3], G(.43, -.59, .095), G(.478, -.698, .095), .07, paw),
-        (s.NB, s.P0, G(.42, .24, 0), G(.745, .50, 0), .16, k), (s.P0, s.H(.225, 0), G(.745, .50, 0), G(.938, .46, 0), .16, k)]); b.low = (.46, .34)
+        (s.NB, s.P0, G(.42, .24, 0), G(.745, .50, 0), .17, neck), (s.P0, s.H(size, 0), G(.745, .50, 0), G(.938, .46, 0), .17, size / .195)]); b.low = (.46, .34)
     def keep(q): return np.interp(q[:, 1], [.24, .30, .38, .80, .90, 1.0], [-9., -.62, -.515, -.515, -.50, -.47]) - q[:, 2]          # its tail is ours
+    s.use(s.c["skin"], s.surf, 0, 0); q = s.y0 - .087; s.add("body", L([(0, q + .10, hz - .12, .10, .14, .16), (0, q, hz, .155, .24, .31), (0, q, (hz + fz) / 2, .17, .25, .33), (0, q, fz, .155, .26, .35), (0, q + .06, fz + .20, .10, .18, .24)]), .03)      # not seen: it tells the big trunk that it is trunk, not leg
     dress(s, Skin("cat"), b, None, own=("tail",), keep=keep, head=head)
 
 
-def grown_cat_head(s, size=.225):
+def supple(s, r=.05):
+    """Weights that run into each other over a hand's breadth, so that a deep body bends without tearing. Lips and tail keep their own."""
+    from scipy.spatial import cKDTree; n, m = len(s.P), len(s.pivots); D = np.zeros((n, m)); np.add.at(D, (np.arange(n)[:, None], s.B), s.W); on = np.where(~s.isin("head", "jaw", "tail"))[0]; T = cKDTree(s.P)
+    for it in range(2):
+        E = D.copy()
+        for i, k in zip(on, T.query_ball_point(s.P[on], r, workers=-1)):
+            k = np.array(k); w = np.maximum(s.N[k] @ s.N[i], 0) * (1 - (np.linalg.norm(s.P[k] - s.P[i], axis=1) / r) ** 2 * .9); w *= (s.P[k, 0] * s.P[i, 0] > 0) | (np.abs(s.P[i, 0]) < .03); E[i] = (D[k] * w[:, None]).sum(0) / (w.sum() + 1e-9) if w.sum() > 1e-6 else D[i]
+        D = E
+    s.B = np.argsort(-D, 1)[:, :4]; W = np.take_along_axis(D, s.B, 1); W[W < .02] = 0; s.W = W / W.sum(1)[:, None]; s.dom = np.array(list(s.pivots))[s.B[:, 0]]
+
+
+def grown_cat_head(s, size=.255):
     """The head of the same cat, grown on its own (grown/cat_head.npz: x ahead, y up, z out; the eye at .60, .42, .22, the nose tip at .95, .20). In place of feline().
     What is added here only tells the skin its bones and paint; the shape is the grown one."""
     from types import SimpleNamespace; from grown import Head
     H = SimpleNamespace(P=s.P0, fd=s.fd, up=s.up, k=size / .56); h = Head("cat_head", H, (.42, .366), (.924, .262)); v = h.skin.V; h.skin.calm(v[:, 0] < .55, .030); k = h.k; c = s.c["skin"]
-    h.at, h.slope, h.top, h.holes = -.44, .30, None, ((.612, .415, .232, .052),); lip = lambda x: -.030 - .020 * ss(.80, .50, x); h.slit = lambda p: np.maximum(np.abs(p[:, 1] - lip(p[:, 0])) - .007, np.maximum(.47 - p[:, 0], p[:, 0] - .90))
+    h.at, h.slope, h.top, h.holes = -.44, .30, None, ((.612, .415, .232, .060),); h.swell = ((.70, -.13, 0, .20, .050), (.50, -.07, .12, .16, .030), (.80, .05, .13, .12, .012), (.685, .480, .165, .055, .020), (.60, .515, .245, .050, .012)); lip = lambda x: -.030 - .020 * ss(.80, .50, x); h.slit = lambda p: np.maximum(np.abs(p[:, 1] - lip(p[:, 0])) - .0045, np.maximum(.47 - p[:, 0], p[:, 0] - .90))
     o = lambda x, y, z=0.: h.out([(x, y, z)])[0]; row = lambda x, y, w, u, d: tuple(o(x, y)) + (w * k, u * k, d * k); s.use(c, FUR, 0, 0); s.pivots["jaw"] = ("head", o(.12, .08))
     s.add("head", L([row(-.05, .33, .33, .36, .34), row(.30, .33, .36, .34, .30), row(.60, .26, .27, .22, .24), row(.92, .14, .16, .12, .15)]), .02)
     s.add("jaw", L([row(.14, -.01, .22, .02, .05), row(.45, -.085, .21, .025, .05), row(.66, -.10, .15, .045, .06), row(.84, -.095, .10, .040, .06)]), .01)
     s.use(MOUTH, SKIN, 0, 0); s.add("head", L([row(x, lip(x), .30, .008, .008) for x in (.47, .6, .75, .90)]), .005, cut=True); s.use(c, FUR, 0, 0)
     for x, z, l, b in ((.745, .090, .070, "head"), (.720, .066, .055, "jaw")): up = s.up * (-1 if b == "head" else 1); s.spike(o(x, lip(x) - .01 * (-1 if b == "head" else 1), z) - up * .006, up + V3(.05, 0, 0), .0095, l * k * 1.6, b, TOOTH, mirror=True, sides=7)
-    for i in range(5):
-        for b, sg in (("head", -1), ("jaw", 1)): s.spike(o(.69 - .045 * i, lip(.65) - sg * .004, .095 + .008 * i), s.up * sg, .0055, .016, b, TOOTH, mirror=True)
-    s.tongue((.50 - .42) * k, (.80 - .42) * k, (-.055 - .366) * k, .055 * k); s.at_mouth = o(.92, -.03); s.lids = [(o(.590, .415, .215), .0240, unit(V3(.56, 0, 0) + s.up * .10 + s.fd * .80), "round")]
+    s.tongue((.50 - .42) * k, (.80 - .42) * k, (-.055 - .366) * k, .055 * k); s.at_mouth = o(.92, -.03); s.sunk, s.slant, s.almond = .96, .34, ((-.30, np.pi + .25, .27, .60), (np.pi + .1, 2 * np.pi - .1, .20, .40)); s.lids = [(o(.590, .415, .215), .0315, unit(V3(.56, 0, 0) + s.up * .10 + s.fd * .80 - s.up * .12), "round")]
     a, b = o(.2, .9), o(.97, -.30); s.faces = [((0, b[1], s.P0[2] - .46 * k), (.52 * k, a[1], b[2] + .03), .0030, 20000, lambda p: (p - s.P0) @ s.fd + .34 * k)]; s.hd = h; return h
 
 
@@ -411,16 +421,16 @@ def hoarking(d):
 def umbrel(d):
     """A black panther the size of a horse. The marks on its coat are stars, and they hold still when it moves fast;
     the end of its tail is not quite there."""
-    s = Quad("umbrel", d, nod=-.14, neck_y=.35, neck_z=.63, neck_up=.69, neck_out=.80, stance=.60, claws=.9, lean=True, own_feet="fh"); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
+    s = Quad("umbrel", d, nod=-.14, neck_y=.35, neck_z=.63, neck_up=.52, neck_out=.90, stance=.60, claws=.9, lean=True, own_feet="fh"); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
     c, b, star, haze = V3(.034, .034, .060), V3(.060, .056, .095), V3(.70, .76, .92), V3(.27, .20, .50); s.c.update(skin=c, belly=b)
     s.trunk(hump=.06, tuck=.52, rump=.98, chest=1.02); s.neckline(1.0, 1.12, 1.05); s.limbs(1.16, low=c, claw=(.55, .57, .66), paw=1.22); hd = grown_cat_head(s); s.use(c, FUR, 0, 0)
     s.add("body", L([(bx * .50, y + .72 * by, .52 * bz, .05, .10, .12), (bx * .55, y + .86 * by, .40 * bz, .042, .075, .10), (bx * .50, y + .70 * by, .22 * bz, .04, .05, .07)]), .035)                        # shoulder blades that stand above the spine, as a stalking cat's do
     for f_, J in (("f*_f", s.F), ("h*_f", s.K)): r_ = s.lr; g_ = V3(J[3][0], 0, J[3][2]); s.use(c, FUR, 0, 0); s.add(f_, L([T(J[2], .8 * r_), T(g_ + V3(0, .05, .05), 1.2 * r_, .8 * r_, .8 * r_), T(g_ + V3(0, .03, .12), 1.2 * r_, .5 * r_, .5 * r_)]), .02, floor=True); s.patch((.004, -.012, g_[2] - .12), (g_[0] + .16, .12, g_[2] + .24), .0030, 2600, .075)
-    s.use(c, FUR, 0, 0); tail_of(s, .046, .020, 8, (-1.05, -.95, -.62, -.36, -.02, .34, .66, .90), at=(0, .865, -.47)); grown_cat(s, head=hd); s.go(.0105, 15000)
+    s.use(c, FUR, 0, 0); tail_of(s, .056, .026, 8, (-1.05, -.95, -.62, -.36, -.02, .34, .66, .90), at=(0, .865, -.47)); grown_cat(s, head=hd); s.go(.0105, 15000); supple(s)
     for bone, J in (("f*_f", s.F), ("h*_f", s.K)):                                         # claws out of the toes that grew
         m = np.where(s.isin(bone[0] + "r_f") & (s.P[:, 1] > .018) & (s.P[:, 1] < .060))[0]; X = s.P[m]; lo_, hi_ = X[X[:, 2] > X[:, 2].max() - .05][:, 0].min(), X[X[:, 2] > X[:, 2].max() - .05][:, 0].max()
         for q in (.10, .37, .64, .90): at = lo_ + (hi_ - lo_) * q; k = m[np.argmax(X[:, 2] - 6. * np.abs(X[:, 0] - at))]; o = s.P[k]; s.spike(o + V3(0, .004, -.014), V3((q - .5) * .25, -.10, 1), .0080, .044, bone, (.30, .31, .38), (.70, .72, .80), bend=(0, -.016, 0), sides=7, n=7, mirror=True)
-    grown_cat_paint(s, V3(.055, .040, .060), V3(.20, .19, .29), V3(.010, .010, .016), V3(.20, .15, .26)); P, N = s.P, s.N; s.shade(V3(.070, .058, .115), s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.3, 1., N[:, 1]) * .7)
+    grown_cat_paint(s, V3(.17, .11, .16), V3(.17, .16, .25), V3(.010, .010, .016), V3(.20, .15, .26)); P, N = s.P, s.N; s.shade(V3(.070, .058, .115), s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.3, 1., N[:, 1]) * .7)
     band = np.exp(-((P[:, 1] - (y - .04 * by + .34 * by * np.sin(P[:, 2] * 3.4 + .9))) / (.30 * by)) ** 2) * s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.0, .06, np.abs(P[:, 0]))      # the river of light that crosses every clear night
     s.shade(V3(.20, .14, .42), band * ss(.36, .64, s.noise(7., 4)) * .9); s.shade(V3(.34, .36, .66), band * ss(.52, .74, s.noise(13., 9)) * .75)
     side = np.where(s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u", "neck") & (N[:, 1] > -.35) & (P[:, 0] > .03) & ((P - s.P0) @ s.fd < -.75 * hz))[0]; got = []; w = .25 + band[side]
@@ -430,11 +440,11 @@ def umbrel(d):
             f = V3(sg, 1, 1); bn = s.dom[i] if sg > 0 else s.dom[i].replace("r_", "l_"); s.ball(P[i] * f + n * f * .002, (k, k * .35, k), bn, (1, 1, 1) if big else star, HORN, seg=6, rings=3, basis=M * f, surf="glow" if big else "extra")
             if big:                                                                    # four thin rays
                 for q in range(4): a = 1.5708 * q + .4; e = x * np.cos(a) + np.cross(x, n) * np.sin(a); s.tube([tuple((P[i] + n * .003 + e * k * .6) * f) + (k * .30,), tuple((P[i] + n * .003 + e * k * (3.6 if q % 2 else 2.4)) * f) + (.0004,)], bn, (1, 1, 1), None, HORN, sides=3, n=2, surf="glow")
-    pick = r.permutation(np.where(~s.isin("tail", "fl_f", "fr_f", "hl_f", "hr_f") & (N[:, 1] > -.5))[0]); far = []                                # and dust of stars over all of it, the face too
-    for i in pick:
-        if len(far) > 520: break
-        if far and np.linalg.norm(P[far] - P[i], axis=1).min() < .024: continue
-        far.append(i); s.shade(star, ss(1., .35, np.linalg.norm(P - P[i], axis=1) / r.choice([.0045, .0065, .0095], p=[.6, .3, .1])) * r.uniform(.35, .9))
+    dust = np.where((P[:, 0] > .012) & ~s.isin("tail", "fr_f", "hr_f", "jaw") & (N[:, 1] > -.35) & (s.hd.into(P)[:, 0] < .80) & (np.linalg.norm(s.hd.into(P) - A([.61, .415, .23]), axis=1) > .14))[0]; far = []                # and dust of stars over all of it, the face too
+    for i in r.permutation(dust):
+        if len(far) > 150: break
+        if far and np.linalg.norm(P[far] - P[i], axis=1).min() < .045: continue
+        far.append(i); spark(i, r.choice([.0014, .0020, .0030], p=[.5, .35, .15]), False)
     for i in r.choice(side, 700, replace=False, p=w / w.sum()):                              # stars: a few bright, many faint, thickest in the river
         if len(got) >= 120: break
         if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < (.17 if len(got) < 11 else .026): continue
@@ -452,7 +462,10 @@ def umbrel(d):
         if len(got) >= 120: break
         if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < .016: continue
         got.append(P[i]); p, n = P[i], N[i]; f = V3(p[0] * 2.5, -.12, -1); f = unit(f - n * (f @ n)) + r.normal(size=3) * .09; ln = r.uniform(.13, .24); k = r.uniform(.8, 1.15)
-        s.lock([tuple(p - n * .010) + (.008 * k,), tuple(p + n * .020 + f * ln * .30) + (.012 * k,), tuple(p + n * .034 + f * ln * .68) + (.010 * k,), tuple(p + n * .040 + f * ln + V3(0, .02, 0)) + (.001,)], {s.dom[i]: 1}, c * 1.1, haze * r.uniform(.5, 1.05), n=6, soft=n)
+        s.lock([tuple(p - n * .010) + (.008 * k,), tuple(p + n * .020 + f * ln * .30) + (.012 * k,), tuple(p + n * .034 + f * ln * .68) + (.010 * k,), tuple(p + n * .040 + f * ln + V3(0, .02, 0)) + (.001,)], {s.dom[i]: 1}, c * 1.1, haze * r.uniform(.30, .70), n=6, soft=n)
+    for k in range(300):                                                                    # the tail is furred from its root, longer toward the end
+        t = 7.4 * r.random() ** .8; q = min(int(t), 7); a = lerp(s.T[q], s.T[q + 1], t - q); dr = unit(s.T[q + 1] - s.T[q]); o = unit(r.normal(size=3)); o = unit(o - dr * (o @ dr)); R_ = .056 - .030 * t / 8; ln = .060 + .012 * t
+        s.lock([tuple(a + o * R_ * .8) + (.008,), tuple(a + o * (R_ + .010) + dr * ln * .35) + (.012,), tuple(a + o * (R_ + .014) + dr * ln * .7) + (.009,), tuple(a + o * (R_ + .010) + dr * ln) + (.001,)], "tail%d" % q, c * 1.15, mix(c * 1.6, haze, .08 * t * r.random()), n=4, soft=o)
     for k in range(95):                                                                     # and the end of the tail comes apart in it
         t = 8 - 3.2 * r.random() ** 1.2; q = min(int(t), 7); a = lerp(s.T[q], s.T[q + 1], t - q); dr = unit(s.T[q + 1] - s.T[q]); o = unit(r.normal(size=3)); o = unit(o - dr * (o @ dr)); ln = r.uniform(.20, .38) * (.55 + .11 * (t - 4)); w_ = r.uniform(.8, 1.3)
         s.lock([tuple(a) + (.010 * w_,), tuple(a + o * .022 + dr * ln * .30) + (.016 * w_,), tuple(a + o * (.030 + .10 * ln) + dr * ln * .68 + V3(0, .02, 0)) + (.014 * w_,), tuple(a + o * (.03 + .18 * ln) + dr * ln + V3(0, .06, 0)) + (.001,)], "tail%d" % q, c * 1.2, mix(haze, V3(.46, .40, .72), r.random()), n=7, soft=o)
