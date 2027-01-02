@@ -262,8 +262,23 @@ WAY = np.linspace(-DEEP - 1, 0, 1600); LONG = np.r_[0, np.cumsum(np.hypot(np.dif
 paced = lambda w: np.where(w < 0, np.interp(w, WAY, LONG), w)      # w along the way as one walks it, round the bend: so the stone isn't drawn out there
 
 
+def cliff(u, v, k):
+    """Broken rock for a gate that stands free of the cave (far_gates.py): beds of unlike hardness, split into blocks, leaning and bulging. How far out it stands."""
+    from scipy.spatial import cKDTree
+    lay = v + .10 * u * math.sin(k) + .55 * vn(u * .16 + k, v * .10, 71.); rock = .62 * fbm(u * .17 + k, v * .17, 70., 11, 3)
+    bed = vn(np.zeros_like(u) + k, lay * .62, 72.) * .8 + vn(u * .07 + k, lay * 1.5, 73.) * .5; rock = rock + .46 * ss(-.16, .12, bed) - .12 * np.abs(vn(u * .05, lay * 3.1, 74. + k))
+    r_ = np.random.default_rng(int(k * 10) + 3)
+    for wide, high, much, deep in ((2.1, 1.25, .30, .30), (.85, .50, .13, .13), (.36, .25, .05, .05)):      # blocks, and smaller blocks in them, each a little further out or in and tilted its own way
+        a, b = np.meshgrid(np.arange(-14, 14, wide), np.arange(-5, 18, high)); a = a + np.where(np.arange(a.shape[0]) % 2, .5, 0)[:, None] * wide; C = np.c_[a.ravel(), b.ravel()] / [wide, high]; C = C + r_.uniform(-.38, .38, C.shape); off, tilt = r_.normal(0, 1, len(C)), r_.normal(0, .8, (len(C), 2))
+        q = np.c_[(u + .22 * wide * vn(u * 2. / wide, v * 2. / wide, 75.)).ravel(), (lay + .2 * high * vn(u * 2.3 / wide, v * 2.3 / wide, 76.)).ravel()] / [wide, high]; d, at = cKDTree(C).query(q, k=2); rel = q - C[at[:, 0]]
+        rock = rock + (much * (.62 * np.clip(off[at[:, 0]], -1.6, 1.3) + .5 * (rel * tilt[at[:, 0]]).sum(1)) - deep * .8 * ss(.16, .0, d[:, 1] - d[:, 0])).reshape(u.shape)
+    return rock
+
+
 def sheet(i, door, A, loose=False):
-    """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into."""
+    """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into.
+    Without A it stands free of the cave, in a cliff of its own that bends back at its rim; then how open to the sky each point lies comes back too, and where the keepers stand."""
+    free = A is None
     o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
     own = np.random.default_rng(900 + i); tall, lean, hood, sunk = own.uniform(-.55, 1.0), own.uniform(-.05, .05), own.uniform(.38, .58), own.uniform(.30, .42)      # no two alike: one head pointed, one flat, one that leans, a heavy hood or a slight one
     def world(u, v, w): t = ss(SPRING - .9, SPRING + HW, v) * tall * np.clip(1 - np.abs(u - bent(i, w)) / 3.4, 0, 1); return at + (u + lean * np.maximum(v, 0))[..., None] * side + (v + t)[..., None] * [0, 1, 0] + w[..., None] * o
@@ -273,6 +288,7 @@ def sheet(i, door, A, loose=False):
     # outward: up the passage, round the edge, over the face
     deep = -np.r_[np.linspace(DEEP, 5.6, 10), 5.3, 5.18, 5.05, 4.7, 4.35, 4.27, 4.19, 4.1, 3.8, 3.3, 2.9, 2.62, 2.50, 2.30, 2.0, 1.76, 1.64, 1.61, 1.58, 1.55, 1.52, 1.49, 1.46, 1.42, 1.30, np.linspace(1.1, .3, 5)]; face = np.r_[.30, .36, .405, .45, np.arange(.52, 1.50, .07), np.arange(1.52, 1.74, .035), np.arange(1.77, 2.13, .06), np.arange(2.2, 2.65, .12), np.linspace(2.78, 4.6, 9)]; arc = np.linspace(0, math.pi / 2, 7)
     if loose: deep = -np.array([DEEP, 9., 7., 5.4, 4., 2.9, 2.55, 1.9, 1.62, 1.44, .9, .3]); face = face[::4]; arc = arc[::3]
+    if free: face = np.r_[face, [5.6, 7.4] if loose else np.arange(4.75, 8.5, .17)]
     e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
     E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
     chip = np.clip(vn(U * 1.7 + k, V * 1.7, k + 5) * 2.6 - .35, 0, 1) * np.where(V < SPRING - .3, ss(.2, .8, V), .38)      # pieces knocked off the edge, fist to head size
@@ -286,6 +302,7 @@ def sheet(i, door, A, loose=False):
     out = E + wob - hew * 1.1 + .06 * dug - .75 * ss(-4.5, -9., W); bend = bent(i, W)
     out = out - STEP * ss(-1.44, -1.60, W) * ss(-2.62, -2.48, W) * (1 - .16 * np.abs(vn(U * 3.3 + k, V * 3.3, 47. + W)) - .10 * np.abs(vn(U * 3.9 + k, V * 3.9, 49. + W * 3)) - .22 * np.clip(vn(U * 1.9 + k, V * 1.9, 41.) + .1, 0, 1) - .55 * np.clip(vn(U * .8 + k, V * .8, 43.) - .42, 0, 1)) - .34 * ss(-4.1, -4.35, W) * ss(-5.3, -5.05, W) * (1 - .6 * np.clip(vn(U * 1.1 + k, V * 1.1, 45.) + .2, 0, 1))      # an inner arch left standing in the way: on its front burn the runes of the ward
     u, v = U + NX * out + bend, V + NY * out
+    if free: v = v - 2.2 * ss(2.2, 7., E) * ss(.3, -1., V)      # (its foot goes down after the land)
     # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
     r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = ss(.16, .42, vn(U * .7 + NX * r * .7 + k, V * .7 + NY * r * .7, 3. + k)); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
     ragged = .06 * vn(U * 2.6 + NX * r * 2.6 + k, V * 2.6 + NY * r * 2.6, 21.) + .03 * vn(U * 7 + NX * r * 7, V * 7 + NY * r * 7 + k, 22.); up_ = V + NY * r; rr = r + ragged
@@ -305,7 +322,7 @@ def sheet(i, door, A, loose=False):
         d_ = np.hypot(np.where(V < SPRING, np.sign(U) * (math.pi / 2 + (SPRING - V) / 4.), at_) - ang, (r - far_) / 1.5) / wide_
         H = H - lost.uniform(.16, .30) * ss(1.08, .86, d_ + .30 * fbm(u * 1.5 + k, v * 1.5, 13., 7, 3)) * ss(1.38, 1.52, r)
     H = H - sunk * ss(brim + .68, brim + .23, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
-    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(brim + .23, brim + 1.23, r), H)
+    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = cliff(u[far], v[far], k) + .55 * ss(2.6, 4.6, r[far]) - 3.4 * ss(5.2, 8.6, r[far]) ** 1.4 + .3 if free else fronts(P0[far], o, *A); q = q if free else nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - (0. if free else .7) * ss(3.0, 3.9, r) - H) * ss(brim + .23, brim + 1.23, r), H)
     W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.9; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
     deep_ = []      # the niches, half a metre into the jamb, each with a keeper in the round
     side_ = [-1, 1][(i * 7 // 3) % 2]
@@ -327,7 +344,7 @@ def sheet(i, door, A, loose=False):
     if loose: return P, T
     # the passage's own floor, trodden hollow, soil banked against the walls; it runs out under the ground before the gate
     from scipy.spatial import cKDTree
-    ground = np.vectorize(lambda x, z: F.ground(x, z, -5., A[0], A[8], A[7], A[3]), otypes=[float]); steps = -5.5 - .40 * np.arange(9); fw = np.sort(np.r_[np.linspace(-DEEP, -9.3, 5), steps, steps - .05, steps - .09, steps - .27, np.linspace(-5.2, -4, 5), np.linspace(-3.75, 1.1, 27)]); fu = np.linspace(-1, 1, 47); fu = np.sign(fu) * np.abs(fu) ** .8; FU, FW = np.meshgrid(fu * (HW + 1.1), fw); FU = FU + bent(i, FW)
+    ground = (lambda x, z: np.zeros(np.shape(x))) if free else np.vectorize(lambda x, z: F.ground(x, z, -5., A[0], A[8], A[7], A[3]), otypes=[float]); steps = -5.5 - .40 * np.arange(9); fw = np.sort(np.r_[np.linspace(-DEEP, -9.3, 5), steps, steps - .05, steps - .09, steps - .27, np.linspace(-5.2, -4, 5), np.linspace(-3.75, 1.1, 27)]); fu = np.linspace(-1, 1, 47); fu = np.sign(fu) * np.abs(fu) ** .8; FU, FW = np.meshgrid(fu * (HW + 1.1), fw); FU = FU + bent(i, FW)
     q = world(FU, np.zeros_like(FU), FW); y = ground(q[..., 0], q[..., 2]); q[..., 1] = y; flat = q.reshape(-1, 3); near = np.flatnonzero((v.ravel() < 1.6) & (np.arange(n * m) >= m)); tree = cKDTree(P[near])
     far_, hit = tree.query(flat + [0, .15, 0]); far_ = np.hypot(*(flat - P[near][hit])[:, [0, 2]].T); wall_ = P[near][hit] - at; clear = np.abs(wall_ @ side - bent(i, wall_ @ o)) > np.abs(FU - bent(i, FW)).ravel()
     gap = np.clip(far_ * (clear | (FW.ravel() > 0)), 0, 3).reshape(FU.shape); lie = vn(FU * 1.1 + k, FW * .8, 11.); bank = (.34 + .26 * lie) * np.clip(1 - gap / (.75 + .35 * vn(FU + k, FW * 1.3, 12.)), 0, 1) ** 1.7 * ss(.55, -.5, FW) * np.where(FW > -.6, ss(1., .74, np.abs(fu)), 1.)
@@ -338,6 +355,7 @@ def sheet(i, door, A, loose=False):
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
     uv2 = np.stack([paced(FW) / 4., FU / 3.5, len(SIGNS) + np.clip(gap / 2.5, 0, 1) * .4, ss(-8.9, -10.8, FW)], -1).reshape(-1, 4)
+    if free: return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)], dict(u=u, v=v, w=W, k=K, keepers=[(sx, w0) for sx, w0, _ in deep_], side=side_)
     for sx, w0, _ in deep_:
         Pf, Nf, Tf = keepers.body(i, sx, side_, .62 if (i, sx) in ROBBED else None); u_, v_ = Pf[:, 0] + sx * (HW + .98), Pf[:, 1] + .35; pf = world(u_, v_, w0 + Pf[:, 2]); nf = Nf[:, :1] * side + Nf[:, 1:2] * np.array([0, 1., 0]) + Nf[:, 2:] * o; m_ = len(P); P, N = np.vstack([P, pf]), np.vstack([N, nf / (np.linalg.norm(nf, axis=1, keepdims=True) + 1e-9)]); worked = np.r_[worked, np.ones(len(pf))]
         f = np.cross(pf[Tf[:, 1]] - pf[Tf[:, 0]], pf[Tf[:, 2]] - pf[Tf[:, 0]]); f0 = np.einsum('ij,ij->i', f, nf[Tf[:, 0]]).sum(); t0 = np.einsum('ij,ij->i', np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), N[T[:, 0]]).sum(); Tf = Tf[:, ::-1] if f0 * t0 < 0 else Tf      # (wound the way the rest is)
