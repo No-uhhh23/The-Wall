@@ -191,6 +191,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   and dropped: pillars that bend over into the spikes (read as ribs or tentacles), bundles of loose plates (`fans()`, glued on). The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
 - Rock that lies at its foot wears `OutpostRock.fallen()` (`loose()` in the face's dark colour; `Rockfall.strew` and `build` where `beside(x) > 0`): in the town's stone it lay there like chalk.
+- The heaps there are whole mounds (Jan 2; Noah walked round them and saw open shells): `Rockfall.heap` falls off behind as before, the sheet runs 16 m back where `beside(x) > 0`, `strew`/`cover` also
+  lie behind, and each strewn rock is told the true fall of the heap under it. Look at anything new at the foot from BEHIND as well (views from x +-13, z -286, back toward the town).
 - **No seams** (Noah, Jan 1, night: "it looks pasted on"): pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
   (wall_stone). Inside, small stones go on over the cave's edge (`seam()`, light .49 = black from afar).
 - The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
