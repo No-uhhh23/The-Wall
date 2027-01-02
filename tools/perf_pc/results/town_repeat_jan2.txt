@@ -1,0 +1,1685 @@
+Town speed repeated, two runs of each version in turns: 61078f91, dbf244fc (run 1), 61078f91, dbf244fc (run 2). The two cut-off runs between them do not count.
+Mean frame of 12 views: 61078f91 13.28 and 14.01 ms (mean 13.65, 73.3 fps); dbf244fc 13.40 and 12.97 ms (mean 13.19, 75.8 fps).
+Card: 9.92, 9.88 / 9.01, 8.96 ms; of that depth pre-pass 2.63, 2.63 / 1.79, 1.80 ms.
+During run 2 of 61078f91 small git and log work ran beside it, which may have slowed it.
+
+copy at 61078f91677ba773fa008ddd14140dacc88357e6
+== import: 24 s
+== warm: 265 s
+PART town 0 (26, -133) facing 0: frame 9.7, drawing on the processor 3.2, card 8.3
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 10.6, drawing on the processor 3.3, card 10.0
+PART town 0 (26, -133) facing 90: frame 11.8, drawing on the processor 4.4, card 10.1
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 12.3, drawing on the processor 4.3, card 11.7
+PART town 0 (26, -133) facing 180: frame 14.7, drawing on the processor 5.2, card 10.0
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 14.1, drawing on the processor 5.2, card 10.9
+PART town 0 (26, -133) facing 270: frame 11.2, drawing on the processor 4.1, card 9.6
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 11.8, drawing on the processor 4.0, card 11.1
+PART town 1 (-16, -67) facing 0: frame 13.4, drawing on the processor 4.5, card 10.0
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 13.3, drawing on the processor 4.4, card 10.7
+PART town 1 (-16, -67) facing 90: frame 12.2, drawing on the processor 4.4, card 10.8
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.5, drawing on the processor 4.3, card 11.7
+PART town 1 (-16, -67) facing 180: frame 14.0, drawing on the processor 5.0, card 10.6
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 14.5, drawing on the processor 5.1, card 11.2
+PART town 1 (-16, -67) facing 270: frame 15.8, drawing on the processor 5.5, card 10.8
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 16.5, drawing on the processor 5.5, card 11.3
+PART town 2 (3, -100) facing 0: frame 11.4, drawing on the processor 3.7, card 8.0
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 10.9, drawing on the processor 3.7, card 8.8
+PART town 2 (3, -100) facing 90: frame 12.2, drawing on the processor 4.5, card 9.5
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 11.9, drawing on the processor 4.4, card 9.9
+PART town 2 (3, -100) facing 180: frame 14.4, drawing on the processor 5.3, card 8.8
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 15.0, drawing on the processor 5.2, card 9.1
+PART town 2 (3, -100) facing 270: frame 13.4, drawing on the processor 4.6, card 8.5
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 13.1, drawing on the processor 4.6, card 8.8
+PART beyond 0 (-339, -159) facing 0: frame 12.2, drawing on the processor 4.6, card 11.4
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 18.5, drawing on the processor 4.6, card 18.3
+PART beyond 0 (-339, -159) facing 90: frame 11.5, drawing on the processor 4.2, card 11.3
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 17.1, drawing on the processor 4.9, card 16.9
+PART beyond 0 (-339, -159) facing 180: frame 11.0, drawing on the processor 4.2, card 9.4
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 15.8, drawing on the processor 4.2, card 15.7
+PART beyond 0 (-339, -159) facing 270: frame 11.1, drawing on the processor 4.4, card 8.1
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 14.7, drawing on the processor 4.1, card 14.5
+PART beyond 1 (-431, -1065) facing 0: frame 10.5, drawing on the processor 3.6, card 6.9
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 11.6, drawing on the processor 3.6, card 11.1
+PART beyond 1 (-431, -1065) facing 90: frame 11.7, drawing on the processor 3.9, card 5.5
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 12.0, drawing on the processor 3.9, card 8.3
+PART beyond 1 (-431, -1065) facing 180: frame 12.5, drawing on the processor 4.4, card 7.2
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 12.7, drawing on the processor 4.3, card 10.6
+PART beyond 1 (-431, -1065) facing 270: frame 11.9, drawing on the processor 4.4, card 7.5
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 12.0, drawing on the processor 4.2, card 11.1
+PART beyond 2 (-395, -1651) facing 0: frame 13.9, drawing on the processor 3.5, card 7.9
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 13.7, drawing on the processor 3.6, card 12.6
+PART beyond 2 (-395, -1651) facing 90: frame 13.4, drawing on the processor 3.7, card 7.1
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 13.7, drawing on the processor 3.8, card 10.3
+PART beyond 2 (-395, -1651) facing 180: frame 14.0, drawing on the processor 5.2, card 6.8
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 13.9, drawing on the processor 5.1, card 9.0
+PART beyond 2 (-395, -1651) facing 270: frame 13.0, drawing on the processor 4.4, card 7.1
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 12.3, drawing on the processor 4.3, card 10.5
+PART beyond 3 (-558, 99) facing 0: frame 10.4, drawing on the processor 3.9, card 7.4
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 10.9, drawing on the processor 3.9, card 10.8
+PART beyond 3 (-558, 99) facing 90: frame 9.9, drawing on the processor 3.6, card 7.4
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 11.3, drawing on the processor 3.7, card 10.6
+PART beyond 3 (-558, 99) facing 180: frame 9.8, drawing on the processor 3.8, card 7.4
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 10.6, drawing on the processor 3.7, card 10.4
+PART beyond 3 (-558, 99) facing 270: frame 11.2, drawing on the processor 4.2, card 7.6
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 11.3, drawing on the processor 4.2, card 11.2
+PART done
+passes_town STOPPED: someone is using the PC
+== passes_town: 140 s
+ENDED EARLY: someone is using the PC
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
+copy at 61078f91677ba773fa008ddd14140dacc88357e6
+== import: 24 s
+== warm: 269 s
+PART town 0 (26, -133) facing 0: frame 10.2, drawing on the processor 3.4, card 8.2
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 10.3, drawing on the processor 3.4, card 10.0
+PART town 0 (26, -133) facing 90: frame 12.8, drawing on the processor 5.2, card 10.1
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 12.6, drawing on the processor 5.0, card 11.5
+PART town 0 (26, -133) facing 180: frame 16.0, drawing on the processor 6.1, card 10.1
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 16.2, drawing on the processor 6.2, card 10.9
+PART town 0 (26, -133) facing 270: frame 13.2, drawing on the processor 4.8, card 9.5
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 13.1, drawing on the processor 4.8, card 10.9
+PART town 1 (-16, -67) facing 0: frame 13.7, drawing on the processor 5.0, card 9.8
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 13.4, drawing on the processor 4.9, card 10.7
+PART town 1 (-16, -67) facing 90: frame 11.9, drawing on the processor 4.3, card 10.9
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.7, drawing on the processor 4.8, card 11.7
+PART town 1 (-16, -67) facing 180: frame 16.6, drawing on the processor 6.1, card 10.6
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 15.1, drawing on the processor 5.6, card 11.1
+PART town 1 (-16, -67) facing 270: frame 17.1, drawing on the processor 6.4, card 10.8
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 17.1, drawing on the processor 6.5, card 11.3
+PART town 2 (3, -100) facing 0: frame 11.5, drawing on the processor 4.1, card 8.0
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 11.7, drawing on the processor 4.2, card 8.6
+PART town 2 (3, -100) facing 90: frame 11.7, drawing on the processor 4.4, card 9.4
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 12.5, drawing on the processor 4.9, card 10.0
+PART town 2 (3, -100) facing 180: frame 16.4, drawing on the processor 6.0, card 8.6
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 14.8, drawing on the processor 5.8, card 9.0
+PART town 2 (3, -100) facing 270: frame 14.5, drawing on the processor 5.4, card 8.3
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 14.5, drawing on the processor 5.4, card 8.8
+PART beyond 0 (-339, -159) facing 0: frame 12.5, drawing on the processor 5.3, card 11.1
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 18.0, drawing on the processor 5.1, card 17.9
+PART beyond 0 (-339, -159) facing 90: frame 12.8, drawing on the processor 5.3, card 10.8
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 16.7, drawing on the processor 5.3, card 16.6
+PART beyond 0 (-339, -159) facing 180: frame 12.4, drawing on the processor 5.2, card 9.2
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 15.9, drawing on the processor 5.0, card 15.7
+PART beyond 0 (-339, -159) facing 270: frame 11.8, drawing on the processor 4.9, card 8.1
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 14.2, drawing on the processor 4.6, card 14.0
+PART beyond 1 (-431, -1065) facing 0: frame 11.0, drawing on the processor 4.2, card 6.9
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 11.2, drawing on the processor 4.2, card 10.0
+PART beyond 1 (-431, -1065) facing 90: frame 10.8, drawing on the processor 4.1, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 10.7, drawing on the processor 4.2, card 7.6
+PART beyond 1 (-431, -1065) facing 180: frame 12.1, drawing on the processor 4.9, card 7.3
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 12.4, drawing on the processor 5.0, card 9.8
+PART beyond 1 (-431, -1065) facing 270: frame 11.4, drawing on the processor 4.5, card 7.5
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 12.0, drawing on the processor 4.9, card 10.2
+PART beyond 2 (-395, -1651) facing 0: frame 15.3, drawing on the processor 4.1, card 7.8
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 14.5, drawing on the processor 4.1, card 12.1
+PART beyond 2 (-395, -1651) facing 90: frame 21.3, drawing on the processor 4.2, card 6.8
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 14.6, drawing on the processor 4.2, card 9.7
+PART beyond 2 (-395, -1651) facing 180: frame 15.8, drawing on the processor 6.4, card 6.8
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 15.2, drawing on the processor 6.0, card 8.5
+PART beyond 2 (-395, -1651) facing 270: frame 12.7, drawing on the processor 4.5, card 7.1
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 14.1, drawing on the processor 5.2, card 10.1
+PART beyond 3 (-558, 99) facing 0: frame 11.5, drawing on the processor 4.7, card 7.3
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 11.1, drawing on the processor 4.5, card 10.1
+PART beyond 3 (-558, 99) facing 90: frame 10.2, drawing on the processor 3.8, card 7.3
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 10.9, drawing on the processor 3.9, card 9.9
+PART beyond 3 (-558, 99) facing 180: frame 10.5, drawing on the processor 4.0, card 7.3
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 11.0, drawing on the processor 4.1, card 10.1
+PART beyond 3 (-558, 99) facing 270: frame 11.7, drawing on the processor 4.7, card 7.5
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 12.5, drawing on the processor 5.0, card 10.7
+PART done
+== passes_town: 164 s
+PART town 0 (26, -133) facing 0: frame 10.0, drawing on the processor 3.4, card 8.3
+PART town 0 (26, -133) split: builders 0.4, scripts 2.4, physics 1.1, late 1.1, rest 5.8
+PASS town 0 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.33  processor  0.44
+PASS town 0 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.73  processor  0.67
+PASS town 0 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  0.99  processor  0.62
+PASS town 0 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.45
+PASS town 0 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 0 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.28
+PASS town 0 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.26
+PASS town 0 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 0 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.08
+PASS town 0 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 0 | : Update GPUParticles                                            card  0.04  processor  0.03
+PASS town 0 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Render Sky                                      card  0.01  processor  0.01
+PASS town 0 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 0 (26, -133) facing 90: frame 13.0, drawing on the processor 4.6, card 10.2
+PART town 0 (26, -133) split: builders 0.4, scripts 2.9, physics 1.6, late 1.4, rest 7.3
+PASS town 0 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.20  processor  0.57
+PASS town 0 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.70  processor  1.18
+PASS town 0 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.14  processor  0.66
+PASS town 0 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.54
+PASS town 0 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.50
+PASS town 0 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 0 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.09
+PASS town 0 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 90 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.02
+PASS town 0 facing 90 | Bake 3D Cluster: (start)                                         card  0.05  processor  0.00
+PASS town 0 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.02  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 90 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.02  processor  0.00
+PART town 0 (26, -133) facing 180: frame 15.5, drawing on the processor 5.6, card 9.9
+PART town 0 (26, -133) split: builders 0.4, scripts 3.6, physics 1.6, late 1.5, rest 8.6
+PASS town 0 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.40  processor  0.62
+PASS town 0 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  2.75  processor  1.08
+PASS town 0 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.63  processor  1.45
+PASS town 0 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.78
+PASS town 0 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 0 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.40
+PASS town 0 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.12
+PASS town 0 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 180 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 180 | : Update GPUParticles                                            card  0.04  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Render Sky                                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 0 (26, -133) facing 270: frame 12.2, drawing on the processor 4.3, card 9.6
+PART town 0 (26, -133) split: builders 0.4, scripts 2.7, physics 1.4, late 1.4, rest 7.1
+PASS town 0 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.75  processor  0.52
+PASS town 0 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  2.71  processor  1.09
+PASS town 0 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  0.99  processor  0.59
+PASS town 0 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.52
+PASS town 0 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 0 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.30
+PASS town 0 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.10
+PASS town 0 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 270 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 0: Render CanvasItems                              card  0.03  processor  0.00
+PASS town 0 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 270 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.02  processor  0.00
+PART town 1 (-16, -67) facing 0: frame 12.6, drawing on the processor 4.4, card 9.9
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.1, physics 1.4, late 1.1, rest 7.2
+PASS town 1 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.70  processor  0.47
+PASS town 1 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  2.21  processor  1.02
+PASS town 1 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.77  processor  0.64
+PASS town 1 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.66
+PASS town 1 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 1 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.22  processor  0.14
+PASS town 1 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.33
+PASS town 1 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 0 | : Update GPUParticles                                            card  0.07  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.05  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 1 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process Post Transparent Compositor Effects     card  0.01  processor  0.01
+PASS town 1 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 90: frame 12.4, drawing on the processor 4.4, card 11.2
+PART town 1 (-16, -67) split: builders 0.6, scripts 2.6, physics 1.3, late 1.0, rest 7.3
+PASS town 1 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.18  processor  0.52
+PASS town 1 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.95  processor  1.12
+PASS town 1 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.92  processor  0.62
+PASS town 1 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.59
+PASS town 1 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.48
+PASS town 1 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 1 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.09
+PASS town 1 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 90 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 90 | Render 3D Scene: Render Sky                                      card  0.06  processor  0.01
+PASS town 1 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.01
+PASS town 1 facing 90 | Bake 3D Cluster: (start)                                         card  0.05  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 180: frame 14.7, drawing on the processor 5.1, card 10.9
+PART town 1 (-16, -67) split: builders 0.6, scripts 4.0, physics 1.7, late 1.1, rest 8.0
+PASS town 1 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.23  processor  0.50
+PASS town 1 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  2.94  processor  1.00
+PASS town 1 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  2.45  processor  1.25
+PASS town 1 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.82
+PASS town 1 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.41
+PASS town 1 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.40
+PASS town 1 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.19  processor  0.09
+PASS town 1 facing 180 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Render Sky                                      card  0.10  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 270: frame 16.7, drawing on the processor 5.7, card 11.3
+PART town 1 (-16, -67) split: builders 0.4, scripts 4.3, physics 1.9, late 1.6, rest 9.0
+PASS town 1 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.85  processor  0.78
+PASS town 1 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  3.35  processor  1.46
+PASS town 1 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.74  processor  0.68
+PASS town 1 facing 270 | : Prepare Render Frame                                           card  0.02  processor  0.92
+PASS town 1 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.63
+PASS town 1 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.05  processor  0.40
+PASS town 1 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.18  processor  0.16
+PASS town 1 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.11  processor  0.02
+PASS town 1 facing 270 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 270 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 1 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 2 (3, -100) facing 0: frame 12.0, drawing on the processor 4.0, card 8.9
+PART town 2 (3, -100) split: builders 0.4, scripts 3.0, physics 1.4, late 1.3, rest 6.7
+PASS town 2 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.08  processor  0.40
+PASS town 2 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.98  processor  0.92
+PASS town 2 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.33  processor  0.58
+PASS town 2 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.63
+PASS town 2 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.39
+PASS town 2 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.33
+PASS town 2 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.20  processor  0.13
+PASS town 2 facing 0 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.02
+PASS town 2 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 0 | : Update GPUParticles                                            card  0.09  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 2 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 2 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.01
+PASS town 2 facing 0 | Render Canvas 0: Render CanvasItems                              card  0.01  processor  0.00
+PART town 2 (3, -100) facing 90: frame 12.4, drawing on the processor 4.6, card 10.0
+PART town 2 (3, -100) split: builders 0.4, scripts 2.7, physics 1.3, late 1.0, rest 7.3
+PASS town 2 facing 90 | Render 3D Scene: Render Opaque Pass                              card  4.56  processor  0.58
+PASS town 2 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.87  processor  1.19
+PASS town 2 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.52  processor  0.63
+PASS town 2 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.59
+PASS town 2 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.51
+PASS town 2 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.31
+PASS town 2 facing 90 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.12  processor  0.09
+PASS town 2 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 90 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 90 | : Update GPUParticles                                            card  0.06  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 90 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PART town 2 (3, -100) facing 180: frame 13.9, drawing on the processor 5.1, card 9.6
+PART town 2 (3, -100) split: builders 0.4, scripts 3.5, physics 1.5, late 1.0, rest 8.1
+PASS town 2 facing 180 | Render 3D Scene: Render Opaque Pass                              card  3.64  processor  0.58
+PASS town 2 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  2.73  processor  1.08
+PASS town 2 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.78  processor  1.13
+PASS town 2 facing 180 | : Prepare Render Frame                                           card  0.01  processor  0.73
+PASS town 2 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 2 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.37
+PASS town 2 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 2 facing 180 | Render 3D Scene: Glow                                            card  0.21  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 180 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 180 | : Update GPUParticles                                            card  0.08  processor  0.02
+PASS town 2 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 180 | Render 3D Scene: Render Sky                                      card  0.07  processor  0.01
+PASS town 2 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 2 (3, -100) facing 270: frame 13.9, drawing on the processor 4.9, card 9.2
+PART town 2 (3, -100) split: builders 0.4, scripts 3.2, physics 1.5, late 1.1, rest 7.8
+PASS town 2 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.15  processor  0.63
+PASS town 2 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  2.69  processor  1.27
+PASS town 2 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.09  processor  0.64
+PASS town 2 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.73
+PASS town 2 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.53
+PASS town 2 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.36
+PASS town 2 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.26  processor  0.12
+PASS town 2 facing 270 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Process SSAO                                    card  0.17  processor  0.04
+PASS town 2 facing 270 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 270 | : Update GPUParticles                                            card  0.08  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 270 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 2 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 270 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PART done
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
+copy at dbf244fc0dda0816abb4d711b3be382a8df5d79c
+== import: 24 s
+== warm: 267 s
+PART town 0 (26, -133) facing 0: frame 11.9, drawing on the processor 3.8, card 8.1
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 11.2, drawing on the processor 3.3, card 9.9
+PART town 0 (26, -133) facing 90: frame 13.0, drawing on the processor 4.3, card 9.5
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 12.2, drawing on the processor 4.4, card 11.5
+PART town 0 (26, -133) facing 180: frame 14.6, drawing on the processor 5.4, card 8.8
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 14.7, drawing on the processor 5.4, card 10.4
+PART town 0 (26, -133) facing 270: frame 11.2, drawing on the processor 4.1, card 8.5
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 11.7, drawing on the processor 4.0, card 10.7
+PART town 1 (-16, -67) facing 0: frame 12.3, drawing on the processor 4.3, card 9.3
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 12.2, drawing on the processor 4.3, card 10.6
+PART town 1 (-16, -67) facing 90: frame 11.8, drawing on the processor 4.3, card 9.8
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.4, drawing on the processor 4.3, card 11.3
+PART town 1 (-16, -67) facing 180: frame 13.9, drawing on the processor 5.1, card 9.3
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 14.2, drawing on the processor 5.0, card 10.7
+PART town 1 (-16, -67) facing 270: frame 15.2, drawing on the processor 5.4, card 9.7
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 15.0, drawing on the processor 5.2, card 11.2
+PART town 2 (3, -100) facing 0: frame 10.7, drawing on the processor 3.8, card 7.7
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 10.4, drawing on the processor 3.7, card 8.7
+PART town 2 (3, -100) facing 90: frame 11.4, drawing on the processor 4.3, card 8.7
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 11.4, drawing on the processor 4.3, card 9.7
+PART town 2 (3, -100) facing 180: frame 15.1, drawing on the processor 5.2, card 8.0
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 14.7, drawing on the processor 5.2, card 8.7
+PART town 2 (3, -100) facing 270: frame 12.9, drawing on the processor 4.7, card 7.7
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 12.5, drawing on the processor 4.6, card 8.5
+PART beyond 0 (-339, -159) facing 0: frame 13.2, drawing on the processor 4.6, card 11.3
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 18.4, drawing on the processor 4.6, card 18.3
+PART beyond 0 (-339, -159) facing 90: frame 12.4, drawing on the processor 4.4, card 10.9
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 17.5, drawing on the processor 4.3, card 17.4
+PART beyond 0 (-339, -159) facing 180: frame 11.6, drawing on the processor 4.1, card 9.3
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 16.2, drawing on the processor 4.2, card 15.9
+PART beyond 0 (-339, -159) facing 270: frame 11.6, drawing on the processor 4.4, card 8.2
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 14.6, drawing on the processor 4.4, card 14.5
+PART beyond 1 (-431, -1065) facing 0: frame 11.9, drawing on the processor 4.1, card 6.9
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 12.2, drawing on the processor 4.1, card 11.1
+PART beyond 1 (-431, -1065) facing 90: frame 11.1, drawing on the processor 4.0, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 10.8, drawing on the processor 3.8, card 8.5
+PART beyond 1 (-431, -1065) facing 180: frame 12.0, drawing on the processor 4.4, card 7.3
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 12.4, drawing on the processor 4.3, card 11.8
+PART beyond 1 (-431, -1065) facing 270: frame 11.6, drawing on the processor 4.2, card 7.5
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 13.2, drawing on the processor 4.3, card 12.2
+PART beyond 2 (-395, -1651) facing 0: frame 13.7, drawing on the processor 3.8, card 7.9
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 14.3, drawing on the processor 3.6, card 12.8
+PART beyond 2 (-395, -1651) facing 90: frame 15.3, drawing on the processor 3.9, card 7.0
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 13.7, drawing on the processor 3.8, card 10.9
+PART beyond 2 (-395, -1651) facing 180: frame 13.5, drawing on the processor 5.1, card 6.9
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 14.2, drawing on the processor 5.2, card 9.4
+PART beyond 2 (-395, -1651) facing 270: frame 13.0, drawing on the processor 4.6, card 7.0
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 13.0, drawing on the processor 4.5, card 10.7
+PART beyond 3 (-558, 99) facing 0: frame 10.5, drawing on the processor 4.0, card 7.3
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 11.3, drawing on the processor 3.8, card 10.7
+PART beyond 3 (-558, 99) facing 90: frame 9.5, drawing on the processor 3.4, card 7.4
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 10.9, drawing on the processor 3.5, card 10.6
+PART beyond 3 (-558, 99) facing 180: frame 10.1, drawing on the processor 3.8, card 7.3
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 10.8, drawing on the processor 3.7, card 10.2
+PART beyond 3 (-558, 99) facing 270: frame 11.4, drawing on the processor 4.3, card 7.6
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 11.8, drawing on the processor 4.2, card 11.0
+PART done
+== passes_town: 163 s
+PART town 0 (26, -133) facing 0: frame 9.9, drawing on the processor 3.2, card 8.2
+PART town 0 (26, -133) split: builders 0.4, scripts 2.5, physics 1.1, late 1.1, rest 5.5
+PASS town 0 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.35  processor  0.29
+PASS town 0 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.55  processor  0.69
+PASS town 0 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.02  processor  0.49
+PASS town 0 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.54
+PASS town 0 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 0 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.28
+PASS town 0 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.28
+PASS town 0 facing 0 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 0 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.14  processor  0.02
+PASS town 0 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.08
+PASS town 0 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 0 | : Update GPUParticles                                            card  0.04  processor  0.03
+PASS town 0 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Render Sky                                      card  0.01  processor  0.01
+PASS town 0 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 0 (26, -133) facing 90: frame 12.8, drawing on the processor 4.7, card 9.6
+PART town 0 (26, -133) split: builders 0.4, scripts 2.9, physics 1.4, late 0.9, rest 7.4
+PASS town 0 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.23  processor  0.58
+PASS town 0 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.06  processor  1.18
+PASS town 0 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.13  processor  0.68
+PASS town 0 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.62
+PASS town 0 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.50
+PASS town 0 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 0 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.12  processor  0.09
+PASS town 0 facing 90 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 0 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.02
+PASS town 0 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 0 facing 90 | Render Canvas 0: Render CanvasItems                              card  0.03  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PART town 0 (26, -133) facing 180: frame 14.8, drawing on the processor 5.4, card 8.8
+PART town 0 (26, -133) split: builders 0.4, scripts 3.5, physics 1.6, late 1.5, rest 8.5
+PASS town 0 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.41  processor  0.60
+PASS town 0 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.65  processor  1.43
+PASS town 0 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.58  processor  1.05
+PASS town 0 facing 180 | : Prepare Render Frame                                           card  0.01  processor  0.74
+PASS town 0 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 0 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.40
+PASS town 0 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.16  processor  0.12
+PASS town 0 facing 180 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 0 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 180 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Render Sky                                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 0 (26, -133) facing 270: frame 12.1, drawing on the processor 4.4, card 8.8
+PART town 0 (26, -133) split: builders 0.4, scripts 2.7, physics 1.2, late 1.1, rest 7.0
+PASS town 0 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.77  processor  0.53
+PASS town 0 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.86  processor  1.11
+PASS town 0 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  0.96  processor  0.60
+PASS town 0 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.55
+PASS town 0 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 0 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.32
+PASS town 0 facing 270 | Render 3D Scene: Process SSAO                                    card  0.18  processor  0.04
+PASS town 0 facing 270 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.10
+PASS town 0 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 270 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 270 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.01  processor  0.00
+PASS town 0 facing 270 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 0: frame 12.9, drawing on the processor 4.4, card 9.4
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.2, physics 1.4, late 1.1, rest 7.2
+PASS town 1 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.79  processor  0.46
+PASS town 1 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.63  processor  1.04
+PASS town 1 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.78  processor  0.62
+PASS town 1 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.71
+PASS town 1 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 1 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.22  processor  0.15
+PASS town 1 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.34
+PASS town 1 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 0 | : Update GPUParticles                                            card  0.08  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 1 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 90: frame 12.2, drawing on the processor 4.4, card 10.0
+PART town 1 (-16, -67) split: builders 0.4, scripts 2.5, physics 1.3, late 1.0, rest 7.0
+PASS town 1 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.04  processor  0.53
+PASS town 1 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  1.94  processor  1.12
+PASS town 1 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.86  processor  0.63
+PASS town 1 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.57
+PASS town 1 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.48
+PASS town 1 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.01  processor  0.32
+PASS town 1 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.10
+PASS town 1 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 90 | Render 3D Scene: Render Sky                                      card  0.06  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.05  processor  0.00
+PASS town 1 facing 90 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 1 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 90 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 180: frame 14.9, drawing on the processor 5.1, card 9.5
+PART town 1 (-16, -67) split: builders 0.6, scripts 4.1, physics 1.7, late 1.1, rest 8.1
+PASS town 1 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.19  processor  0.54
+PASS town 1 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  2.38  processor  1.25
+PASS town 1 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.56  processor  1.02
+PASS town 1 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.75
+PASS town 1 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.42
+PASS town 1 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.40
+PASS town 1 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.19  processor  0.10
+PASS town 1 facing 180 | Render 3D Scene: Process SSAO                                    card  0.17  processor  0.04
+PASS town 1 facing 180 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Render Sky                                      card  0.09  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 1 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.03  processor  0.00
+PASS town 1 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 270: frame 16.4, drawing on the processor 5.6, card 9.8
+PART town 1 (-16, -67) split: builders 0.4, scripts 4.4, physics 1.8, late 1.4, rest 9.0
+PASS town 1 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.85  processor  0.76
+PASS town 1 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.93  processor  1.47
+PASS town 1 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.68  processor  0.67
+PASS town 1 facing 270 | : Prepare Render Frame                                           card  0.02  processor  0.87
+PASS town 1 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.64
+PASS town 1 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.05  processor  0.42
+PASS town 1 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.18  processor  0.16
+PASS town 1 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.11  processor  0.02
+PASS town 1 facing 270 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 270 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 2 (3, -100) facing 0: frame 12.2, drawing on the processor 4.0, card 8.2
+PART town 2 (3, -100) split: builders 0.4, scripts 2.8, physics 1.3, late 1.3, rest 6.5
+PASS town 2 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.03  processor  0.39
+PASS town 2 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.64  processor  0.89
+PASS town 2 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.33  processor  0.56
+PASS town 2 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.59
+PASS town 2 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.38
+PASS town 2 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.20  processor  0.13
+PASS town 2 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.31
+PASS town 2 facing 0 | Render 3D Scene: Process SSAO                                    card  0.17  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 2 facing 0 | : Update GPUParticles                                            card  0.09  processor  0.04
+PASS town 2 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.07
+PASS town 2 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 2 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 2 facing 0 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.01  processor  0.00
+PART town 2 (3, -100) facing 90: frame 12.3, drawing on the processor 4.6, card 9.3
+PART town 2 (3, -100) split: builders 0.4, scripts 2.9, physics 1.5, late 1.1, rest 7.6
+PASS town 2 facing 90 | Render 3D Scene: Render Opaque Pass                              card  4.59  processor  0.58
+PASS town 2 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.21  processor  1.21
+PASS town 2 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.53  processor  0.64
+PASS town 2 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.61
+PASS town 2 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.53
+PASS town 2 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.33
+PASS town 2 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.12  processor  0.10
+PASS town 2 facing 90 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 90 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 2 facing 90 | : Update GPUParticles                                            card  0.06  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 90 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.02  processor  0.00
+PART town 2 (3, -100) facing 180: frame 15.6, drawing on the processor 5.4, card 8.3
+PART town 2 (3, -100) split: builders 0.4, scripts 3.9, physics 1.8, late 1.3, rest 8.5
+PASS town 2 facing 180 | Render 3D Scene: Render Opaque Pass                              card  3.53  processor  0.57
+PASS town 2 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.72  processor  1.15
+PASS town 2 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.71  processor  1.08
+PASS town 2 facing 180 | : Prepare Render Frame                                           card  0.01  processor  0.81
+PASS town 2 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.47
+PASS town 2 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.39
+PASS town 2 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.20  processor  0.11
+PASS town 2 facing 180 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 2 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 180 | : Update GPUParticles                                            card  0.08  processor  0.02
+PASS town 2 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 180 | Render 3D Scene: Render Sky                                      card  0.08  processor  0.01
+PASS town 2 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 2 (3, -100) facing 270: frame 14.7, drawing on the processor 4.9, card 8.2
+PART town 2 (3, -100) split: builders 0.4, scripts 3.4, physics 1.6, late 1.5, rest 8.1
+PASS town 2 facing 270 | Render 3D Scene: Render Opaque Pass                              card  3.99  processor  0.61
+PASS town 2 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.85  processor  1.26
+PASS town 2 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.05  processor  0.62
+PASS town 2 facing 270 | : Prepare Render Frame                                           card  0.02  processor  0.74
+PASS town 2 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.55
+PASS town 2 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.37
+PASS town 2 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.26  processor  0.13
+PASS town 2 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.14  processor  0.02
+PASS town 2 facing 270 | : Update GPUParticles                                            card  0.09  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 270 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.02  processor  0.03
+PASS town 2 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.01
+PASS town 2 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 2 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 270 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART done
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
+copy at 61078f91677ba773fa008ddd14140dacc88357e6
+== import: 24 s
+warm STOPPED: someone is using the PC
+== warm: 156 s
+ENDED EARLY: someone is using the PC
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
+copy at 61078f91677ba773fa008ddd14140dacc88357e6
+== import: 34 s
+== warm: 293 s
+[main watch] frames again after 30 s
+PART town 0 (26, -133) facing 0: frame 11.7, drawing on the processor 3.9, card 8.1
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 11.3, drawing on the processor 3.8, card 9.9
+PART town 0 (26, -133) facing 90: frame 14.7, drawing on the processor 5.1, card 10.1
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 13.9, drawing on the processor 5.2, card 11.6
+PART town 0 (26, -133) facing 180: frame 14.6, drawing on the processor 5.3, card 9.9
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 18.0, drawing on the processor 6.7, card 10.7
+PART town 0 (26, -133) facing 270: frame 15.4, drawing on the processor 5.1, card 9.5
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 14.0, drawing on the processor 5.1, card 11.0
+PART town 1 (-16, -67) facing 0: frame 13.5, drawing on the processor 4.6, card 9.8
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 12.5, drawing on the processor 4.2, card 10.7
+PART town 1 (-16, -67) facing 90: frame 12.1, drawing on the processor 4.2, card 10.8
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.3, drawing on the processor 4.3, card 11.8
+PART town 1 (-16, -67) facing 180: frame 13.9, drawing on the processor 4.9, card 10.6
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 13.7, drawing on the processor 5.0, card 11.2
+PART town 1 (-16, -67) facing 270: frame 15.1, drawing on the processor 5.4, card 11.0
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 14.9, drawing on the processor 5.5, card 11.6
+PART town 2 (3, -100) facing 0: frame 12.3, drawing on the processor 4.3, card 8.0
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 11.4, drawing on the processor 3.8, card 8.8
+PART town 2 (3, -100) facing 90: frame 11.7, drawing on the processor 4.4, card 9.4
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 11.6, drawing on the processor 4.3, card 10.0
+PART town 2 (3, -100) facing 180: frame 14.5, drawing on the processor 5.1, card 8.9
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 14.2, drawing on the processor 5.0, card 9.2
+PART town 2 (3, -100) facing 270: frame 12.9, drawing on the processor 4.7, card 8.5
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 13.0, drawing on the processor 4.6, card 9.0
+PART beyond 0 (-339, -159) facing 0: frame 13.8, drawing on the processor 6.0, card 11.0
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 18.6, drawing on the processor 5.4, card 18.4
+PART beyond 0 (-339, -159) facing 90: frame 12.1, drawing on the processor 4.9, card 11.0
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 17.9, drawing on the processor 4.4, card 17.8
+PART beyond 0 (-339, -159) facing 180: frame 11.8, drawing on the processor 4.8, card 9.4
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 16.2, drawing on the processor 4.3, card 16.0
+PART beyond 0 (-339, -159) facing 270: frame 11.6, drawing on the processor 4.9, card 8.2
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 14.6, drawing on the processor 4.4, card 14.6
+PART beyond 1 (-431, -1065) facing 0: frame 10.8, drawing on the processor 4.3, card 6.9
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 11.8, drawing on the processor 4.3, card 10.8
+PART beyond 1 (-431, -1065) facing 90: frame 11.5, drawing on the processor 4.3, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 11.0, drawing on the processor 4.0, card 8.3
+PART beyond 1 (-431, -1065) facing 180: frame 12.7, drawing on the processor 5.0, card 7.3
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 11.7, drawing on the processor 4.5, card 10.9
+PART beyond 1 (-431, -1065) facing 270: frame 12.6, drawing on the processor 5.1, card 7.5
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 12.2, drawing on the processor 4.4, card 11.6
+PART beyond 2 (-395, -1651) facing 0: frame 15.0, drawing on the processor 4.2, card 7.8
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 14.4, drawing on the processor 3.5, card 13.4
+PART beyond 2 (-395, -1651) facing 90: frame 13.1, drawing on the processor 3.7, card 7.1
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 15.8, drawing on the processor 4.0, card 11.0
+PART beyond 2 (-395, -1651) facing 180: frame 16.7, drawing on the processor 6.2, card 6.7
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 14.9, drawing on the processor 5.3, card 9.6
+PART beyond 2 (-395, -1651) facing 270: frame 13.2, drawing on the processor 4.5, card 7.2
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 13.1, drawing on the processor 4.3, card 11.8
+PART beyond 3 (-558, 99) facing 0: frame 11.2, drawing on the processor 4.5, card 7.5
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 10.9, drawing on the processor 4.3, card 10.7
+PART beyond 3 (-558, 99) facing 90: frame 10.4, drawing on the processor 3.9, card 7.4
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 11.3, drawing on the processor 3.6, card 10.7
+PART beyond 3 (-558, 99) facing 180: frame 10.9, drawing on the processor 4.3, card 7.3
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 10.7, drawing on the processor 4.1, card 10.1
+PART beyond 3 (-558, 99) facing 270: frame 12.1, drawing on the processor 4.8, card 7.7
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 12.4, drawing on the processor 4.8, card 11.3
+PART done
+[main watch] NO FRAME for 20 s. Last piece: 'person: mordecai', loading screen false, worker jobs 0
+== passes_town: 164 s
+PART town 0 (26, -133) facing 0: frame 10.5, drawing on the processor 3.5, card 8.3
+PART town 0 (26, -133) split: builders 0.4, scripts 2.5, physics 1.2, late 1.4, rest 5.9
+PASS town 0 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.32  processor  0.43
+PASS town 0 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.75  processor  0.68
+PASS town 0 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.01  processor  0.60
+PASS town 0 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.49
+PASS town 0 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 0 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.28
+PASS town 0 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.27
+PASS town 0 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 0 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 0 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.07
+PASS town 0 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 0 | : Update GPUParticles                                            card  0.03  processor  0.03
+PASS town 0 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Render Sky                                      card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 0 (26, -133) facing 90: frame 13.9, drawing on the processor 4.8, card 10.2
+PART town 0 (26, -133) split: builders 0.5, scripts 3.2, physics 1.5, late 1.1, rest 7.5
+PASS town 0 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.23  processor  0.57
+PASS town 0 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.73  processor  1.19
+PASS town 0 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.13  processor  0.66
+PASS town 0 facing 90 | : Prepare Render Frame                                           card  0.02  processor  0.67
+PASS town 0 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.51
+PASS town 0 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.34
+PASS town 0 facing 90 | Render 3D Scene: Process SSAO                                    card  0.17  processor  0.04
+PASS town 0 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.12  processor  0.09
+PASS town 0 facing 90 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 90 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.01  processor  0.00
+PART town 0 (26, -133) facing 180: frame 17.1, drawing on the processor 6.0, card 9.9
+PART town 0 (26, -133) split: builders 0.4, scripts 3.7, physics 1.7, late 1.5, rest 8.7
+PASS town 0 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.42  processor  0.56
+PASS town 0 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  2.77  processor  1.02
+PASS town 0 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.64  processor  1.41
+PASS town 0 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.80
+PASS town 0 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 0 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.38
+PASS town 0 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.12
+PASS town 0 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 180 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.14  processor  0.02
+PASS town 0 facing 180 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 0 (26, -133) facing 270: frame 13.1, drawing on the processor 4.9, card 9.6
+PART town 0 (26, -133) split: builders 0.4, scripts 2.8, physics 1.4, late 1.5, rest 7.6
+PASS town 0 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.79  processor  0.81
+PASS town 0 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  2.71  processor  1.13
+PASS town 0 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  0.97  processor  0.73
+PASS town 0 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.55
+PASS town 0 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 0 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.32
+PASS town 0 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.11
+PASS town 0 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 270 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 270 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PASS town 0 facing 270 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 0: frame 12.9, drawing on the processor 4.6, card 9.9
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.3, physics 1.4, late 1.1, rest 7.3
+PASS town 1 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.70  processor  0.57
+PASS town 1 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  2.21  processor  1.01
+PASS town 1 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.81  processor  0.69
+PASS town 1 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.67
+PASS town 1 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 1 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.22  processor  0.14
+PASS town 1 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.34
+PASS town 1 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 0 | : Update GPUParticles                                            card  0.09  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process Post Transparent Compositor Effects     card  0.02  processor  0.01
+PASS town 1 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 90: frame 13.1, drawing on the processor 5.0, card 11.2
+PART town 1 (-16, -67) split: builders 0.4, scripts 2.6, physics 1.4, late 1.0, rest 8.0
+PASS town 1 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.09  processor  0.90
+PASS town 1 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.92  processor  1.17
+PASS town 1 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.93  processor  0.77
+PASS town 1 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.60
+PASS town 1 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.49
+PASS town 1 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 1 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.09
+PASS town 1 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 90 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.01
+PASS town 1 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 90 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 180: frame 15.3, drawing on the processor 5.5, card 11.0
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.7, physics 1.5, late 1.2, rest 7.7
+PASS town 1 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.36  processor  0.48
+PASS town 1 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  3.03  processor  0.97
+PASS town 1 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  2.53  processor  1.21
+PASS town 1 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.74
+PASS town 1 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.41
+PASS town 1 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.39
+PASS town 1 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.19  processor  0.09
+PASS town 1 facing 180 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 180 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Render Sky                                      card  0.10  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.03  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 270: frame 16.4, drawing on the processor 5.6, card 11.4
+PART town 1 (-16, -67) split: builders 0.4, scripts 4.3, physics 1.9, late 1.6, rest 9.0
+PASS town 1 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.88  processor  0.86
+PASS town 1 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  3.28  processor  1.46
+PASS town 1 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.72  processor  0.67
+PASS town 1 facing 270 | : Prepare Render Frame                                           card  0.02  processor  0.91
+PASS town 1 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.61
+PASS town 1 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.05  processor  0.44
+PASS town 1 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.18  processor  0.16
+PASS town 1 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.11  processor  0.02
+PASS town 1 facing 270 | : Update GPUParticles                                            card  0.08  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 270 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 270 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 2 (3, -100) facing 0: frame 12.5, drawing on the processor 4.3, card 8.6
+PART town 2 (3, -100) split: builders 0.4, scripts 2.9, physics 1.3, late 1.0, rest 7.0
+PASS town 2 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.14  processor  0.61
+PASS town 2 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.97  processor  0.88
+PASS town 2 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.38  processor  0.72
+PASS town 2 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.65
+PASS town 2 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.37
+PASS town 2 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.20  processor  0.12
+PASS town 2 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.30
+PASS town 2 facing 0 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 0 | : Update GPUParticles                                            card  0.07  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 2 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 0 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Process Post Transparent Compositor Effects     card  0.01  processor  0.01
+PART town 2 (3, -100) facing 90: frame 13.4, drawing on the processor 5.2, card 9.9
+PART town 2 (3, -100) split: builders 0.4, scripts 2.8, physics 1.5, late 1.0, rest 8.1
+PASS town 2 facing 90 | Render 3D Scene: Render Opaque Pass                              card  4.40  processor  0.86
+PASS town 2 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.79  processor  1.20
+PASS town 2 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.48  processor  0.75
+PASS town 2 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.59
+PASS town 2 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.52
+PASS town 2 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.31
+PASS town 2 facing 90 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.08
+PASS town 2 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 90 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 90 | : Update GPUParticles                                            card  0.06  processor  0.02
+PASS town 2 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 90 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.01  processor  0.02
+PASS town 2 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PART town 2 (3, -100) facing 180: frame 15.3, drawing on the processor 5.7, card 9.4
+PART town 2 (3, -100) split: builders 0.4, scripts 3.8, physics 1.7, late 1.1, rest 8.4
+PASS town 2 facing 180 | Render 3D Scene: Render Opaque Pass                              card  3.68  processor  0.55
+PASS town 2 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  2.74  processor  1.07
+PASS town 2 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.78  processor  1.13
+PASS town 2 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.82
+PASS town 2 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 2 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.40
+PASS town 2 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 2 facing 180 | Render 3D Scene: Glow                                            card  0.21  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 180 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 180 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 2 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 180 | Render 3D Scene: Render Sky                                      card  0.08  processor  0.01
+PASS town 2 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 180 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.02  processor  0.00
+PART town 2 (3, -100) facing 270: frame 14.6, drawing on the processor 4.8, card 9.2
+PART town 2 (3, -100) split: builders 0.4, scripts 3.4, physics 1.6, late 1.2, rest 8.1
+PASS town 2 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.07  processor  0.65
+PASS town 2 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  2.62  processor  1.23
+PASS town 2 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.08  processor  0.63
+PASS town 2 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.72
+PASS town 2 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.54
+PASS town 2 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.26  processor  0.12
+PASS town 2 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.34
+PASS town 2 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 270 | Render 3D Scene: Tonemap                                         card  0.16  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 270 | : Update GPUParticles                                            card  0.08  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 2 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART done
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
+copy at dbf244fc0dda0816abb4d711b3be382a8df5d79c
+== import: 24 s
+== warm: 267 s
+PART town 0 (26, -133) facing 0: frame 9.8, drawing on the processor 3.3, card 8.1
+PART town 0 (26, -133) facing 0, surfaces worked out twice: frame 10.8, drawing on the processor 3.4, card 9.9
+PART town 0 (26, -133) facing 90: frame 14.2, drawing on the processor 5.0, card 9.5
+PART town 0 (26, -133) facing 90, surfaces worked out twice: frame 13.4, drawing on the processor 5.2, card 11.3
+PART town 0 (26, -133) facing 180: frame 15.7, drawing on the processor 5.7, card 8.9
+PART town 0 (26, -133) facing 180, surfaces worked out twice: frame 14.5, drawing on the processor 5.5, card 10.6
+PART town 0 (26, -133) facing 270: frame 13.6, drawing on the processor 4.6, card 8.7
+PART town 0 (26, -133) facing 270, surfaces worked out twice: frame 12.5, drawing on the processor 4.4, card 10.6
+PART town 1 (-16, -67) facing 0: frame 12.2, drawing on the processor 4.4, card 9.2
+PART town 1 (-16, -67) facing 0, surfaces worked out twice: frame 13.0, drawing on the processor 4.9, card 10.6
+PART town 1 (-16, -67) facing 90: frame 12.7, drawing on the processor 4.9, card 9.8
+PART town 1 (-16, -67) facing 90, surfaces worked out twice: frame 12.5, drawing on the processor 4.8, card 11.3
+PART town 1 (-16, -67) facing 180: frame 15.0, drawing on the processor 5.5, card 9.4
+PART town 1 (-16, -67) facing 180, surfaces worked out twice: frame 14.4, drawing on the processor 5.0, card 10.7
+PART town 1 (-16, -67) facing 270: frame 15.3, drawing on the processor 5.3, card 9.7
+PART town 1 (-16, -67) facing 270, surfaces worked out twice: frame 15.7, drawing on the processor 5.5, card 11.1
+PART town 2 (3, -100) facing 0: frame 11.0, drawing on the processor 4.1, card 7.9
+PART town 2 (3, -100) facing 0, surfaces worked out twice: frame 10.4, drawing on the processor 3.7, card 8.8
+PART town 2 (3, -100) facing 90: frame 12.5, drawing on the processor 4.8, card 8.7
+PART town 2 (3, -100) facing 90, surfaces worked out twice: frame 12.0, drawing on the processor 4.8, card 9.6
+PART town 2 (3, -100) facing 180: frame 13.8, drawing on the processor 5.1, card 8.0
+PART town 2 (3, -100) facing 180, surfaces worked out twice: frame 13.5, drawing on the processor 4.9, card 8.7
+PART town 2 (3, -100) facing 270: frame 13.3, drawing on the processor 5.2, card 7.7
+PART town 2 (3, -100) facing 270, surfaces worked out twice: frame 13.1, drawing on the processor 5.1, card 8.6
+PART beyond 0 (-339, -159) facing 0: frame 12.0, drawing on the processor 4.8, card 11.1
+PART beyond 0 (-339, -159) facing 0, surfaces worked out twice: frame 18.3, drawing on the processor 5.0, card 18.2
+PART beyond 0 (-339, -159) facing 90: frame 11.3, drawing on the processor 4.3, card 11.1
+PART beyond 0 (-339, -159) facing 90, surfaces worked out twice: frame 17.4, drawing on the processor 4.6, card 17.3
+PART beyond 0 (-339, -159) facing 180: frame 11.7, drawing on the processor 4.6, card 9.3
+PART beyond 0 (-339, -159) facing 180, surfaces worked out twice: frame 16.0, drawing on the processor 4.5, card 15.8
+PART beyond 0 (-339, -159) facing 270: frame 11.6, drawing on the processor 4.5, card 8.2
+PART beyond 0 (-339, -159) facing 270, surfaces worked out twice: frame 14.7, drawing on the processor 4.5, card 14.6
+PART beyond 1 (-431, -1065) facing 0: frame 10.3, drawing on the processor 3.8, card 6.9
+PART beyond 1 (-431, -1065) facing 0, surfaces worked out twice: frame 10.9, drawing on the processor 3.7, card 10.6
+PART beyond 1 (-431, -1065) facing 90: frame 10.5, drawing on the processor 3.8, card 5.6
+PART beyond 1 (-431, -1065) facing 90, surfaces worked out twice: frame 9.9, drawing on the processor 3.7, card 8.1
+PART beyond 1 (-431, -1065) facing 180: frame 11.0, drawing on the processor 4.4, card 7.2
+PART beyond 1 (-431, -1065) facing 180, surfaces worked out twice: frame 11.5, drawing on the processor 4.2, card 10.3
+PART beyond 1 (-431, -1065) facing 270: frame 11.1, drawing on the processor 4.3, card 7.5
+PART beyond 1 (-431, -1065) facing 270, surfaces worked out twice: frame 11.4, drawing on the processor 4.1, card 11.0
+PART beyond 2 (-395, -1651) facing 0: frame 12.7, drawing on the processor 3.5, card 7.9
+PART beyond 2 (-395, -1651) facing 0, surfaces worked out twice: frame 15.0, drawing on the processor 3.4, card 13.8
+PART beyond 2 (-395, -1651) facing 90: frame 13.7, drawing on the processor 3.9, card 7.0
+PART beyond 2 (-395, -1651) facing 90, surfaces worked out twice: frame 12.5, drawing on the processor 3.9, card 11.3
+PART beyond 2 (-395, -1651) facing 180: frame 13.8, drawing on the processor 5.2, card 6.9
+PART beyond 2 (-395, -1651) facing 180, surfaces worked out twice: frame 13.2, drawing on the processor 5.1, card 9.8
+PART beyond 2 (-395, -1651) facing 270: frame 12.1, drawing on the processor 4.4, card 7.1
+PART beyond 2 (-395, -1651) facing 270, surfaces worked out twice: frame 12.3, drawing on the processor 4.3, card 12.0
+PART beyond 3 (-558, 99) facing 0: frame 10.4, drawing on the processor 4.0, card 7.4
+PART beyond 3 (-558, 99) facing 0, surfaces worked out twice: frame 10.9, drawing on the processor 4.0, card 10.7
+PART beyond 3 (-558, 99) facing 90: frame 9.8, drawing on the processor 3.5, card 7.4
+PART beyond 3 (-558, 99) facing 90, surfaces worked out twice: frame 10.8, drawing on the processor 3.5, card 10.6
+PART beyond 3 (-558, 99) facing 180: frame 11.3, drawing on the processor 4.4, card 7.4
+PART beyond 3 (-558, 99) facing 180, surfaces worked out twice: frame 10.6, drawing on the processor 3.7, card 10.4
+PART beyond 3 (-558, 99) facing 270: frame 11.1, drawing on the processor 4.2, card 7.6
+PART beyond 3 (-558, 99) facing 270, surfaces worked out twice: frame 11.5, drawing on the processor 4.1, card 11.2
+PART done
+== passes_town: 162 s
+PART town 0 (26, -133) facing 0: frame 9.9, drawing on the processor 3.3, card 8.1
+PART town 0 (26, -133) split: builders 0.4, scripts 2.3, physics 1.0, late 1.1, rest 5.5
+PASS town 0 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.32  processor  0.40
+PASS town 0 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.55  processor  0.66
+PASS town 0 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.00  processor  0.57
+PASS town 0 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.50
+PASS town 0 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 0 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.01  processor  0.26
+PASS town 0 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.26
+PASS town 0 facing 0 | Render 3D Scene: Glow                                            card  0.18  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 0 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 0 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.08
+PASS town 0 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 0 | : Update GPUParticles                                            card  0.03  processor  0.03
+PASS town 0 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 0 facing 0 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.01
+PART town 0 (26, -133) facing 90: frame 12.5, drawing on the processor 4.6, card 9.6
+PART town 0 (26, -133) split: builders 0.4, scripts 2.8, physics 1.3, late 1.1, rest 7.3
+PASS town 0 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.20  processor  0.58
+PASS town 0 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.10  processor  1.20
+PASS town 0 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.12  processor  0.67
+PASS town 0 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.58
+PASS town 0 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.51
+PASS town 0 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 0 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.12  processor  0.09
+PASS town 0 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 0 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 90 | : Update GPUParticles                                            card  0.04  processor  0.02
+PASS town 0 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 0 facing 90 | Render Canvas 0: Render CanvasItems                              card  0.03  processor  0.00
+PASS town 0 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 0 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PART town 0 (26, -133) facing 180: frame 14.8, drawing on the processor 5.4, card 8.9
+PART town 0 (26, -133) split: builders 0.4, scripts 3.4, physics 1.4, late 1.5, rest 8.4
+PASS town 0 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.41  processor  0.58
+PASS town 0 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.64  processor  1.42
+PASS town 0 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.59  processor  1.06
+PASS town 0 facing 180 | : Prepare Render Frame                                           card  0.01  processor  0.72
+PASS town 0 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 0 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.38
+PASS town 0 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.12
+PASS town 0 facing 180 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 0 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 180 | : Update GPUParticles                                            card  0.05  processor  0.02
+PASS town 0 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 180 | Render 3D Scene: Render Sky                                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 180 | Render 3D Scene: Process Post Transparent Compositor Effects     card  0.02  processor  0.01
+PASS town 0 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 0 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PART town 0 (26, -133) facing 270: frame 12.3, drawing on the processor 4.4, card 8.7
+PART town 0 (26, -133) split: builders 0.4, scripts 2.6, physics 1.2, late 1.1, rest 6.9
+PASS town 0 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.74  processor  0.52
+PASS town 0 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.87  processor  1.13
+PASS town 0 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  0.96  processor  0.60
+PASS town 0 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.52
+PASS town 0 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.45
+PASS town 0 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.32
+PASS town 0 facing 270 | Render 3D Scene: Process SSAO                                    card  0.19  processor  0.04
+PASS town 0 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.10
+PASS town 0 facing 270 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 0 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 0 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 0 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 0 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 0 facing 270 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 0 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 0 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 0 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 0 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 0 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 0 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 0 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 0 facing 270 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 0 facing 270 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 0: frame 14.0, drawing on the processor 4.7, card 9.3
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.4, physics 1.6, late 1.1, rest 7.5
+PASS town 1 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.69  processor  0.47
+PASS town 1 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.64  processor  1.07
+PASS town 1 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.77  processor  0.63
+PASS town 1 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.78
+PASS town 1 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 1 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.35
+PASS town 1 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.22  processor  0.14
+PASS town 1 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 1 facing 0 | : Update GPUParticles                                            card  0.08  processor  0.04
+PASS town 1 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 1 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 1 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 1 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 0 | Render Canvas 0: Render CanvasItems                              card  0.01  processor  0.00
+PASS town 1 facing 0 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 90: frame 12.3, drawing on the processor 4.5, card 10.0
+PART town 1 (-16, -67) split: builders 0.4, scripts 2.7, physics 1.4, late 1.0, rest 7.2
+PASS town 1 facing 90 | Render 3D Scene: Render Opaque Pass                              card  5.03  processor  0.55
+PASS town 1 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  1.96  processor  1.13
+PASS town 1 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.88  processor  0.63
+PASS town 1 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.60
+PASS town 1 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.48
+PASS town 1 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.01  processor  0.32
+PASS town 1 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.15  processor  0.09
+PASS town 1 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 1 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 90 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 90 | : Update GPUParticles                                            card  0.03  processor  0.01
+PASS town 1 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 1 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 90 | Render 3D Scene: Process Post Transparent Compositor Effects     card  0.01  processor  0.01
+PART town 1 (-16, -67) facing 180: frame 14.3, drawing on the processor 5.1, card 9.4
+PART town 1 (-16, -67) split: builders 0.6, scripts 3.8, physics 1.6, late 1.1, rest 7.9
+PASS town 1 facing 180 | Render 3D Scene: Render Opaque Pass                              card  4.21  processor  0.51
+PASS town 1 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  2.39  processor  1.24
+PASS town 1 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.59  processor  0.99
+PASS town 1 facing 180 | : Prepare Render Frame                                           card  0.02  processor  0.74
+PASS town 1 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.41
+PASS town 1 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.40
+PASS town 1 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.19  processor  0.09
+PASS town 1 facing 180 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Render Sky                                      card  0.09  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.02  processor  0.03
+PASS town 1 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.01  processor  0.01
+PASS town 1 facing 180 | Render Canvas 0: Cull CanvasItem Tree                            card  0.00  processor  0.02
+PASS town 1 facing 180 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 1 (-16, -67) facing 270: frame 15.4, drawing on the processor 5.5, card 9.8
+PART town 1 (-16, -67) split: builders 0.4, scripts 3.9, physics 1.6, late 1.3, rest 8.6
+PASS town 1 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.87  processor  0.72
+PASS town 1 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.96  processor  1.46
+PASS town 1 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.68  processor  0.65
+PASS town 1 facing 270 | : Prepare Render Frame                                           card  0.02  processor  0.82
+PASS town 1 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.63
+PASS town 1 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.04  processor  0.39
+PASS town 1 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.18  processor  0.15
+PASS town 1 facing 270 | Render 3D Scene: Glow                                            card  0.20  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process SSAO                                    card  0.15  processor  0.04
+PASS town 1 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 1 facing 270 | : Update GPUParticles                                            card  0.06  processor  0.02
+PASS town 1 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 1 facing 270 | Render 3D Scene: Render Sky                                      card  0.05  processor  0.01
+PASS town 1 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 1 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 1 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 1 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 1 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 1 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 1 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 1 facing 270 | Render 3D Scene: Process Pre Opaque Compositor Effects           card  0.00  processor  0.02
+PART town 2 (3, -100) facing 0: frame 11.0, drawing on the processor 3.9, card 8.1
+PART town 2 (3, -100) split: builders 0.4, scripts 2.6, physics 1.1, late 0.9, rest 6.4
+PASS town 2 facing 0 | Render 3D Scene: Render Opaque Pass                              card  4.05  processor  0.38
+PASS town 2 facing 0 | Render 3D Scene: Render Depth Pre-Pass                           card  1.62  processor  0.88
+PASS town 2 facing 0 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.31  processor  0.57
+PASS town 2 facing 0 | : Prepare Render Frame                                           card  0.01  processor  0.60
+PASS town 2 facing 0 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.38
+PASS town 2 facing 0 | Render 3D Scene: Render 3D Transparent Pass                      card  0.20  processor  0.12
+PASS town 2 facing 0 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.30
+PASS town 2 facing 0 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 0 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 2 facing 0 | : Update GPUParticles                                            card  0.08  processor  0.04
+PASS town 2 facing 0 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.07
+PASS town 2 facing 0 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 0 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 0 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 0 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 0 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.03
+PASS town 2 facing 0 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 0 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PASS town 2 facing 0 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 0 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 2 facing 0 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 0 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 0 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.01  processor  0.00
+PART town 2 (3, -100) facing 90: frame 12.4, drawing on the processor 4.6, card 9.1
+PART town 2 (3, -100) split: builders 0.4, scripts 2.8, physics 1.3, late 1.0, rest 7.3
+PASS town 2 facing 90 | Render 3D Scene: Render Opaque Pass                              card  4.44  processor  0.59
+PASS town 2 facing 90 | Render 3D Scene: Render Depth Pre-Pass                           card  2.12  processor  1.21
+PASS town 2 facing 90 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.46  processor  0.65
+PASS town 2 facing 90 | : Prepare Render Frame                                           card  0.01  processor  0.62
+PASS town 2 facing 90 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.53
+PASS town 2 facing 90 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.02  processor  0.31
+PASS town 2 facing 90 | Render 3D Scene: Render 3D Transparent Pass                      card  0.11  processor  0.09
+PASS town 2 facing 90 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 90 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 90 | Render 3D Scene: Copy Screen Texture                             card  0.13  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 90 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 90 | : Update GPUParticles                                            card  0.05  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Render Sky                                      card  0.04  processor  0.01
+PASS town 2 facing 90 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 90 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 90 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 15: Render CanvasItems                             card  0.02  processor  0.00
+PASS town 2 facing 90 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 90 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 90 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.02
+PASS town 2 facing 90 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 90 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 90 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.02  processor  0.00
+PART town 2 (3, -100) facing 180: frame 14.2, drawing on the processor 5.2, card 8.2
+PART town 2 (3, -100) split: builders 0.4, scripts 3.5, physics 1.4, late 1.0, rest 8.1
+PASS town 2 facing 180 | Render 3D Scene: Render Opaque Pass                              card  3.57  processor  0.57
+PASS town 2 facing 180 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.75  processor  1.14
+PASS town 2 facing 180 | Render 3D Scene: Render Depth Pre-Pass                           card  1.75  processor  1.10
+PASS town 2 facing 180 | : Prepare Render Frame                                           card  0.01  processor  0.73
+PASS town 2 facing 180 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.46
+PASS town 2 facing 180 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.38
+PASS town 2 facing 180 | Render 3D Scene: Render 3D Transparent Pass                      card  0.21  processor  0.11
+PASS town 2 facing 180 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Process SSAO                                    card  0.16  processor  0.04
+PASS town 2 facing 180 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Copy Screen Texture                             card  0.12  processor  0.02
+PASS town 2 facing 180 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 180 | Render Canvas 7: Render CanvasItems                              card  0.03  processor  0.06
+PASS town 2 facing 180 | Render 3D Scene: Render Sky                                      card  0.07  processor  0.01
+PASS town 2 facing 180 | : Update GPUParticles                                            card  0.06  processor  0.02
+PASS town 2 facing 180 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 180 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 180 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.02  processor  0.01
+PASS town 2 facing 180 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 180 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 180 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 180 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 180 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 180 | Render Canvas 0: Render CanvasItems                              card  0.02  processor  0.00
+PART town 2 (3, -100) facing 270: frame 12.6, drawing on the processor 4.6, card 8.3
+PART town 2 (3, -100) split: builders 0.6, scripts 2.9, physics 1.3, late 1.1, rest 7.4
+PASS town 2 facing 270 | Render 3D Scene: Render Opaque Pass                              card  4.00  processor  0.57
+PASS town 2 facing 270 | Render 3D Scene: Render Depth Pre-Pass                           card  1.84  processor  1.25
+PASS town 2 facing 270 | Render 3D Scene: Render Directional/SpotLight Shadows            card  1.06  processor  0.60
+PASS town 2 facing 270 | : Prepare Render Frame                                           card  0.01  processor  0.64
+PASS town 2 facing 270 | Render 3D Scene: Setup 3D Scene                                  card  0.01  processor  0.53
+PASS town 2 facing 270 | Render 3D Scene: Render 3D Transparent Pass                      card  0.25  processor  0.12
+PASS town 2 facing 270 | Render 3D Scene: Cull DirectionalLight3D, Split 3                card  0.03  processor  0.34
+PASS town 2 facing 270 | Render 3D Scene: Process SSAO                                    card  0.17  processor  0.04
+PASS town 2 facing 270 | Render 3D Scene: Glow                                            card  0.19  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Copy Screen Texture                             card  0.14  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Tonemap                                         card  0.15  processor  0.01
+PASS town 2 facing 270 | : Update GPUParticles                                            card  0.07  processor  0.02
+PASS town 2 facing 270 | Render 3D Scene: Setup Sky                                       card  0.06  processor  0.03
+PASS town 2 facing 270 | Render Canvas 7: Render CanvasItems                              card  0.02  processor  0.06
+PASS town 2 facing 270 | Render Canvas 5: Render CanvasItems                              card  0.01  processor  0.03
+PASS town 2 facing 270 | Render 3D Scene: Copy Depth Texture                              card  0.04  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Render Sky                                      card  0.03  processor  0.01
+PASS town 2 facing 270 | Bake 3D Cluster: (start)                                         card  0.04  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Prepare Depth for SSAO/SSIL                     card  0.03  processor  0.01
+PASS town 2 facing 270 | Render Canvas 15: Render CanvasItems                             card  0.03  processor  0.00
+PASS town 2 facing 270 | Render 3D Scene: Pre Opaque Render                               card  0.01  processor  0.02
+PASS town 2 facing 270 | Bake 3D Cluster: Render 3D Cluster Elements                      card  0.02  processor  0.01
+PASS town 2 facing 270 | Render 3D Scene: Setup Shadows                                   card  0.02  processor  0.00
+PASS town 2 facing 270 | Render Canvas 4: Render CanvasItems                              card  0.01  processor  0.01
+PASS town 2 facing 270 | Render Canvas 10: Render CanvasItems                             card  0.01  processor  0.01
+PASS town 2 facing 270 | Bake 3D Cluster: Pack 3D Cluster Elements                        card  0.01  processor  0.00
+PART done
+saves and settings unchanged: True
+logs in <user>\AppData\Local\Temp\the-wall-parts\out
+
