@@ -101,8 +101,9 @@ func _run() -> void:
 	if you.mount:
 		you.mount.dismount(false)
 	_let_be(true)
-	_stand(you, 1.0)
-	_stand(foe, -1.0)
+	_stand(you, _net().duel.side() if _afar() else 1.0)
+	if not _afar():
+		_stand(foe, -1.0)
 	for a: Adventurer in [you, foe]:
 		Equipment.of(a).call_helm(true)
 	var pc := you.get_node("PlayerController")
@@ -117,9 +118,14 @@ func _run() -> void:
 	await _fade(sheet, 0.0, LIGHT)
 	sheet.get_parent().queue_free()
 	await _choose()
+	var both: bool = not _afar() or await _net().duel.both_ready()
 	_let_be(false)
 	_hosts._busy = false
-	if not _both():
+	if not _both() or not both:
+		_own_weapon()
+		for a: Variant in [you, foe]:
+			if is_instance_valid(a):
+				Equipment.of(a).call_helm(false)
 		queue_free()
 		return
 	_d = Combat.start_duel(offer.a, offer.b, offer.reclaim)
@@ -131,8 +137,18 @@ func _process(_delta: float) -> void:
 		_finish(false)
 
 
+## The other player: they stand where their own game puts them, and choose their weapon there (net_duel.gd).
+func _afar() -> bool:
+	return is_instance_valid(foe) and foe.has_meta(Combat.AFAR)
+
+
+func _net() -> Node:
+	return get_node("/root/Together")
+
+
 func _something_open() -> bool:
-	return _hosts._busy or _hosts.dialogue.is_open or get_tree().get_nodes_in_group("modal_ui").any(func(n: Node) -> bool: return n.get("is_open") == true)
+	return _hosts._busy or _hosts.dialogue.is_open or _afar() and get_tree().get_nodes_in_group("game_menu").any(func(n: Node) -> bool: return n.get("is_open") == true) \
+			or get_tree().get_nodes_in_group("modal_ui").any(func(n: Node) -> bool: return n.get("is_open") == true)
 
 
 func _both() -> bool:
@@ -178,6 +194,8 @@ func _let_be(on: bool) -> void:
 func _choose() -> void:
 	_set = PlayerData.active_set
 	_hands = PlayerData.hands_of(_set).duplicate()
+	if _afar() and _net().duel.is_off():
+		return
 	var arms := weapons()
 	if arms.size() < 2:
 		await get_tree().create_timer(1.0, false).timeout      # a breath, to see where you are
@@ -189,6 +207,12 @@ func _choose() -> void:
 	if i > 0 and i < arms.size():
 		take(arms[i])
 		GameMenu.sync_equipment(you)
+
+
+## The other player has called it off: the page closes, and you keep what you hold.
+static func no_need_to_choose() -> void:
+	if is_instance_valid(_now) and is_instance_valid(_now._pick) and not _now._pick.is_queued_for_deletion() and _now._afar():
+		_now._pick._done(0)
 
 
 ## What you can fight with: in your hand (first), in the other weapon slots, in the bag. [{"id", "set" or "bag"}]
@@ -262,7 +286,7 @@ func _own_weapon() -> void:
 
 ## At once: you go to the ring again already (it is dark, or about to be).
 func _clear_up() -> void:
-	if is_instance_valid(foe) and not Combat.is_dead(foe) and not crowd.strolls(foe) and not foe.has_node("GuideBrain"):
+	if is_instance_valid(foe) and not _afar() and not Combat.is_dead(foe) and not crowd.strolls(foe) and not foe.has_node("GuideBrain"):
 		_send_home()
 	crowd.free()
 
@@ -277,7 +301,7 @@ func _send_home() -> void:
 ## Whoever has a place of their own (a counter, a post) goes out by the gap in the kerb, and is back there once you don't
 ## see it. Townspeople who only stroll just stroll on.
 func _see_off() -> void:
-	if not is_instance_valid(foe) or Combat.is_dead(foe):
+	if not is_instance_valid(foe) or Combat.is_dead(foe) or _afar():
 		return
 	crowd.lead_out(foe)
 	var left := 40.0
