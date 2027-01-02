@@ -13,6 +13,7 @@ const Towers := preload("res://scripts/outpost/town/places/watchtowers.gd")
 const Old := preload("res://scripts/outpost/town/ruin_stones.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const Things := preload("res://scripts/outpost/reach/places/yard_things.gd")
+const Farms := preload("res://scripts/outpost/reach/places/farms.gd")
 
 ## What may stand at a grave's head: the churchyard's own markers, then slabs with a sign and a few lines nobody reads.
 const HEADS := ["door", "boots", "helm", "wheel", "hood", "coat", "boat", "cairn"]
@@ -24,6 +25,16 @@ const CROWNS := [
 	["Aldermoor the Builder", "He asked how high a wall must be. Nobody told him that it was already there, asleep."],
 	["Merrow and Merrin", "Twins, one crown between them. They took turns, and then they did not."],
 	["Halvard the Last", "The door was closed from the inside."]]
+
+
+# ---------------------------------------------------------------- the farms (farms.gd)
+
+static func draw_farm_wicks(tm: TownMesh, h: Callable) -> void: Farms.draw("farm_wicks", tm, h)
+static func draw_farm_ears(tm: TownMesh, h: Callable) -> void: Farms.draw("farm_ears", tm, h)
+static func draw_farm_bones(tm: TownMesh, h: Callable) -> void: Farms.draw("farm_bones", tm, h)
+static func finish_farm_wicks(root: Node3D, _reach: Reach) -> void: Farms.finish("farm_wicks", root, ReachShape.ground)
+static func finish_farm_ears(root: Node3D, _reach: Reach) -> void: Farms.finish("farm_ears", root, ReachShape.ground)
+static func finish_farm_bones(root: Node3D, _reach: Reach) -> void: Farms.finish("farm_bones", root, ReachShape.ground)
 
 
 # ---------------------------------------------------------------- graves, laid once

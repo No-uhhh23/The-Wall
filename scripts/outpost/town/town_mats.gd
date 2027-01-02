@@ -190,6 +190,7 @@ const SURFACES := {
 	"feather_red": [P.PLAIN, Color(0.55, 0.19, 0.12), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"feather_dark": [P.PLAIN, Color(0.21, 0.185, 0.17), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"sackcloth": [P.PLAIN, Color(0.66, 0.56, 0.41), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"rope_old": [P.PLAIN, Color(0.345, 0.30, 0.23), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rope": [P.PLAIN, Color(0.62, 0.52, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"wax": [P.PLAIN, Color(0.87, 0.79, 0.62), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"ink": [P.PLAIN, Color(0.07, 0.07, 0.09), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -233,7 +234,7 @@ const SURFACES := {
 
 ## What each of these is made of: the kinds of art/shaders/wares.gdshader.
 const WARES := {
-	"stew": 0, "glue": 0, "flour": 0, "garlic": 0, "bread": 1, "crust": 1, "fur": 2, "fur_pale": 2, "fur_dark": 2, "leather": 3, "leather_dark": 3, "sackcloth": 4, "rope": 5,
+	"stew": 0, "glue": 0, "flour": 0, "garlic": 0, "bread": 1, "crust": 1, "fur": 2, "fur_pale": 2, "fur_dark": 2, "leather": 3, "leather_dark": 3, "sackcloth": 4, "rope": 5, "rope_old": 5,
 	"feather": 6, "feather_red": 6, "feather_dark": 6, "iron": 7, "iron_rust": 7, "steel": 8, "brass": 9, "copper": 10, "verdigris": 10, "mail": 11, "parchment": 12, "clay": 13, "coal": 14, "wax": 15,
 	"meat": 16, "meat_dark": 16, "cheese": 17, "apple": 18, "apple_green": 18, "bone": 19, "gem_red": 20, "gem_green": 20, "gem_blue": 20, "gem_violet": 20, "gem_clear": 20,
 	"glass_green": 21, "glass_amber": 21, "glass_dark": 21, "glass_clear": 21, "potion_red": 22, "potion_green": 22, "potion_blue": 22, "potion_amber": 22, "potion_violet": 22,
@@ -247,7 +248,7 @@ const WARES := {
 ## one draw instead of thirty. Iron and gold are not here: they are also the
 ## bars, hinges and lamps of the building itself, which are seen from afar.
 const GOODS := ["bread", "crust", "flour", "cheese", "meat", "meat_dark", "apple", "apple_green", "garlic", "stew", "bone", "fur", "fur_pale", "fur_dark", "leather", "leather_dark",
-	"feather", "feather_red", "feather_dark", "sackcloth", "rope", "wax", "ink", "glue", "coal", "clay", "glass_green", "glass_amber", "glass_dark", "glass_clear",
+	"feather", "feather_red", "feather_dark", "sackcloth", "rope", "rope_old", "wax", "ink", "glue", "coal", "clay", "glass_green", "glass_amber", "glass_dark", "glass_clear",
 	"steel", "copper", "mail", "brass", "parchment", "wicker", "book_red", "book_blue", "book_green", "gem_red", "gem_green", "gem_blue", "gem_violet", "gem_clear",
 	"potion_red", "potion_green", "potion_blue", "potion_amber", "potion_violet", "paint_red", "paint_blue", "paint_green", "paint_cream", "paint_ochre", "paint_black",
 	"fresco_red", "fresco_ochre", "fresco_blue", "fresco_green", "fresco_black"]
@@ -353,8 +354,8 @@ const STRAWS := {
 
 ## What the farms outside the town are made of (art/shaders/croft.gdshader): [kind, colour]
 const CROFT := {
-	"croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
-	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)],
+	"byre_wash": [0, Color(0.60, 0.53, 0.42)], "croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
+	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "tilled": [7, Color(0.27, 0.19, 0.125)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)], "mound_turf": [6, Color(0.55, 0.52, 0.32)],
 }
 
 const WEATHERED := {
@@ -518,9 +519,15 @@ static func get_mat(key: String) -> Material:
 		m = hm
 	elif CROFT.has(key):      # steading.gd
 		var cm := ShaderMaterial.new()
-		cm.shader = load("res://art/shaders/%s.gdshader" % ("roof_moss" if key == "roof_moss" else "croft"))
+		cm.shader = load("res://art/shaders/%s.gdshader" % ("roof_moss" if key in ["roof_moss", "mound_turf"] else "croft"))
+		if key == "mound_turf":
+			cm.set_shader_parameter("layer", 0.0)
+			cm.set_shader_parameter("tile", 1.5)
+			cm.set_shader_parameter("banks", true)
+			cm.set_shader_parameter("dead", Color(0.76, 0.64, 0.42))
 		cm.set_shader_parameter("kind", CROFT[key][0])
 		cm.set_shader_parameter("tone", CROFT[key][1])
+		cm.set_shader_parameter("beasts", 1.0 if key == "byre_wash" else 0.0)
 		if key == "house_stone":      # (indoors nothing grows on it)
 			cm.set_shader_parameter("moss", 0.0)
 		cm.set_shader_parameter("albedo_height", load(NatureMats.TERRAIN_ALB))
