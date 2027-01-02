@@ -3,10 +3,8 @@ extends RefCounted
 ## Sculpted stone for the land beyond the Wall: loose stones, boulders,
 ## bedrock outcrops, stone stacks and basalt columns, with their materials.
 ##
-## A stone is a sphere cut down by random fracture planes (so it has broad
-## faces and worn edges, like rock that split), then roughened by noise.
-## Normals are weighted by face area: broad faces stay flat and only the
-## narrow worn edges bend, which keeps a low triangle count looking sculpted.
+## The stones, ledges and sea stacks are carved beforehand (tools/rocks/carve.py,
+## "beyond"; HANDOFF.md "Rocks") and only turned, mirrored and sized here.
 ##
 ## Every mesh carries UV.x = how deep in a crack or joint a vertex lies and
 ## UV.y = a random number for its piece; rock_prop_pbr reads both when
@@ -84,10 +82,12 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("detail_end", 40.0)
 			m.set_shader_parameter("instance_tint", 0.6)
 		"boulder":
-			m.set_shader_parameter("rock_tile", 3.2)
-			m.set_shader_parameter("ground_match", 0.35)
-			m.set_shader_parameter("cap_amount", 0.5)
-			m.set_shader_parameter("bury_height", 0.35)
+			m.set_shader_parameter("rock_tile", 2.0)
+			m.set_shader_parameter("normal_strength", 1.5)
+			m.set_shader_parameter("lift", 1.3)
+			m.set_shader_parameter("ground_match", 0.5)
+			m.set_shader_parameter("cap_amount", 0.6)
+			m.set_shader_parameter("bury_height", 0.45)
 			m.set_shader_parameter("instance_tint", 0.1)
 		"salt":      # chimneys and broken plates of the pan
 			m.set_shader_parameter("rock_tile", 3.6)
@@ -121,7 +121,7 @@ static func pebble(seed_value: int, cut: Cut, mat: Material, far := false) -> Ar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var m := Shell.new()
-	_stone(m, rng, 1 if far else 2, cut, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.22), Vector3(0, 0.05, 0)))
+	_stone(m, rng, 1 if far else 2, cut, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.22), Vector3(0, 0.05, 0)), seed_value)
 	if not far:
 		for k in rng.randi_range(3, 5):
 			var a := rng.randf() * TAU
@@ -136,92 +136,28 @@ static func boulder(seed_value: int, cut: Cut, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var m := Shell.new()
-	_stone(m, rng, 3, cut, Transform3D(Basis.IDENTITY, Vector3(0, 0.3, 0)))
+	_stone(m, rng, 3, cut, Transform3D(Basis.IDENTITY, Vector3(0, 0.3, 0)), seed_value)
 	return m.commit(mat, true)
 
 
-## Bedrock breaking through a slope: split blocks that lean the same way.
+## Bedrock breaking through a slope, split where it stands: pieces side by side, each a little lower and turned.
 static func outcrop(seed_value: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var m := Shell.new()
-	var dip := Basis(Vector3.FORWARD, rng.randf_range(0.15, 0.4)) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
-	var at := Vector3.ZERO
-	for k in rng.randi_range(3, 5):
-		var s := rng.randf_range(0.75, 1.3) * (1.0 if k < 2 else 0.6)
-		var b := dip * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3))
-		_stone(m, rng, 2, Cut.SLAB if k % 2 else Cut.SPLIT,
-			Transform3D(b.scaled(Vector3(s, s * rng.randf_range(0.8, 1.2), s)), at + Vector3.UP * (0.15 + s * 0.2)))
-		var a := rng.randf() * TAU
-		at = Vector3(cos(a) * 1.15, rng.randf_range(-0.1, 0.2), sin(a) * 1.0)
+	_lay(m, _carved()[LEDGE + posmod(seed_value, 4)][0], Transform3D(_turned(rng)), rng.randf())
+	m.rim_feet()
 	return m.commit(mat, true)
 
 
-## A weathered sea-stack of layered rock, 26-34 m: beds of harder rock stand
-## out as ledges, softer ones are worn back, split by upright cracks, with
-## blocks fallen round its foot.
+## A weathered sea stack, 30 to 32 m: joints run its whole height, beds of harder rock stand out as ledges,
+## corners have come down, with blocks fallen round its foot.
 static func stack(seed_value: int, mat: Material) -> ArrayMesh:
-	const SIDES := 26
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var m := Shell.new()
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = 0.22
-	var h := rng.randf_range(26.0, 33.0)
-	var faces: Array[Vector2] = []   # upright faces: [angle, distance]
-	for k in 7:
-		faces.append(Vector2((k + rng.randf_range(-0.3, 0.3)) * TAU / 7.0, rng.randf_range(0.78, 1.0)))
-	# Rows: two close together at each bed's edge make the ledge.
-	var rows: Array = []   # [y, radius factor, depth]
-	var y := -2.0
-	while y < h:
-		var thick := rng.randf_range(0.8, 3.4)
-		var hard := rng.randf_range(0.72, 1.16)
-		if y + thick > h - 0.8:      # the last bed ends at the top, or its rows would fold back down
-			thick = h - y
-		var top := y + thick
-		rows.append([y + 0.06, hard * 0.97, 0.5])
-		rows.append([y + thick * 0.2, hard, 0.0])
-		if thick > 1.8:
-			rows.append([y + thick * 0.55, hard * rng.randf_range(0.95, 1.02), 0.0])
-		rows.append([top - thick * 0.12, hard * 0.99, 0.0])
-		rows.append([top, hard * 0.9, 0.35])
-		y = top + 0.02
-	var pts := PackedVector3Array()
-	var deep := PackedFloat32Array()
-	var lean := Vector3(rng.randf_range(-1.5, 1.5), 0.0, rng.randf_range(-1.5, 1.5))
-	var tilt := Vector2(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4))
-	for row: Array in rows:
-		var t := clampf(float(row[0]) / h, 0.0, 1.0)
-		var girth := (lerpf(4.9, 1.8, pow(t, 0.7)) + 2.4 * pow(1.0 - t, 7.0)) * float(row[1])
-		for k in SIDES:
-			var a := k * TAU / SIDES
-			var sum := 0.0
-			for f in faces.size():
-				var worn := faces[f].y * (1.0 + 0.16 * noise.get_noise_2d(f * 50.0, float(row[0]) * 1.4))
-				var c := cos(a - faces[f].x) / worn
-				if c > 0.0:
-					sum += pow(c, 14.0)
-			var r := pow(sum, -1.0 / 14.0)
-			var at := Vector3(cos(a) * 4.0, float(row[0]), sin(a) * 4.0)
-			var crack := smoothstep(0.42, 0.62, absf(noise.get_noise_3d(at.x * 1.7, at.y * 0.25, at.z * 1.7)) * 1.6)
-			r *= 1.0 + 0.2 * noise.get_noise_3dv(at) + 0.08 * noise.get_noise_3dv(at * 3.1) - 0.12 * crack
-			var p := Vector3(cos(a), 0.0, sin(a)) * girth * r
-			p.y = float(row[0]) + 0.25 * noise.get_noise_2d(a * 3.0, float(row[0]) * 9.0) + (p.x * tilt.x + p.z * tilt.y) * smoothstep(0.75, 1.0, t)
-			pts.append(p + lean * t * t)
-			deep.append(maxf(crack, float(row[2]) * 0.6))
-	pts.append(lean + Vector3.UP * (h + 0.5))
-	deep.append(0.0)
-	var idx := PackedInt32Array()
-	for i in rows.size() - 1:
-		for k in SIDES:
-			var a := i * SIDES + k
-			var b := i * SIDES + (k + 1) % SIDES
-			idx.append_array(PackedInt32Array([a, b, b + SIDES, a, b + SIDES, a + SIDES]))
-	for k in SIDES:
-		idx.append_array(PackedInt32Array([(rows.size() - 1) * SIDES + k, (rows.size() - 1) * SIDES + (k + 1) % SIDES, pts.size() - 1]))
-	m.add(pts, idx, deep, rng.randf(), false)
+	_lay(m, _carved()[STACK + posmod(seed_value, 3)][0], Transform3D(_turned(rng)), rng.randf())
+	m.rim_feet()
 	for k in 5:
 		var a := rng.randf() * TAU
 		var s := rng.randf_range(0.6, 1.5)
@@ -229,38 +165,54 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	return m.commit(mat, true)
 
 
-## One stone of radius about 1 around the origin of `xf`.
-static func _stone(m: Shell, rng: RandomNumberGenerator, detail: int, cut: Cut, xf: Transform3D) -> void:
-	var sphere := _sphere(detail)
-	var dirs: PackedVector3Array = sphere[0]
-	var noise := FastNoiseLite.new()
-	noise.seed = rng.randi()
-	noise.frequency = 0.9
-	var planes: Array[Vector4] = []
+const PER_LIBRARY := 5      # carved stones of each cut, then four ledges and three stacks
+const LEDGE := 15
+const STACK := 19
+static var _stones := []
+static var _stones_lock := Mutex.new()
+
+
+## All that was carved: for each stone its sizes, coarse to fine, each [corners, normals, depth in a crack, triangles].
+static func _carved() -> Array:
+	_stones_lock.lock()
+	if _stones.is_empty():
+		_stones = load("res://scripts/beyond/rocks_beyond.res").get_meta("stones")
+	_stones_lock.unlock()
+	return _stones
+
+
+## A quarter turn or none, mirrored or not: eight stones out of one, and each still fills the box it was asked for.
+static func _turned(rng: RandomNumberGenerator) -> Basis:
+	var q := rng.randi()
+	return Basis(Vector3.UP, (q & 3) * PI * 0.5) * Basis.from_scale(Vector3(-1.0 if q & 4 else 1.0, 1.0, 1.0))
+
+
+static func _lay(m: Shell, size: Array, xf: Transform3D, piece: float) -> void:
+	var pts: PackedVector3Array = xf * (size[0] as PackedVector3Array)
+	var turn := xf.basis.inverse().transposed()
+	var ns := PackedVector3Array()
+	ns.resize(pts.size())
+	var old: PackedVector3Array = size[1]
+	for i in ns.size():
+		ns[i] = (turn * old[i]).normalized()
+	m.add(pts, size[3], size[2], piece, xf.basis.determinant() < 0.0, ns)
+
+
+## One stone of radius about 1 around the origin of `xf`; `detail` 1 to 4 is 80, 320, 1280 or 2600 triangles.
+## It takes as many numbers from `rng` as when each was cut here, so that all that is laid after it stays where it was.
+static func _stone(m: Shell, rng: RandomNumberGenerator, detail: int, cut: Cut, xf: Transform3D, which := -1) -> void:
+	var turn := rng.randi()
+	var pick := 0
 	for k in (9 if cut == Cut.WORN else 13):
-		var n := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
-		planes.append(Vector4(n.x, n.y, n.z, rng.randf_range(0.62, 0.95)))
+		pick += int((rng.randfn() + rng.randfn() + rng.randfn() + 50.0) * 1000.0)
+		rng.randf_range(0.62, 0.95)
 	var squash := Vector3(rng.randf_range(0.9, 1.25), rng.randf_range(0.75, 0.95), rng.randf_range(0.75, 1.0))
 	if cut == Cut.SLAB:
 		squash.y = rng.randf_range(0.42, 0.6)
-		planes.append(Vector4(0.05, 1.0, 0.03, 0.72))
-	# How tightly the faces meet: high = sharp edges, low = worn round.
-	var hard := 7.0 if cut == Cut.WORN else 20.0
-	var rough := 0.16 if cut == Cut.WORN else 0.1
-	var pts := PackedVector3Array()
-	var deep := PackedFloat32Array()
-	for d in dirs:
-		var sum := pow(0.8, hard)
-		for p in planes:
-			var c := (d.x * p.x + d.y * p.y + d.z * p.z) / p.w
-			if c > 0.0:
-				sum += pow(c, hard)
-		var r := pow(sum, -1.0 / hard)
-		var bump := noise.get_noise_3dv(d * 1.6) + 0.45 * noise.get_noise_3dv(d * 4.5)
-		r *= 1.0 + bump * rough
-		pts.append(xf * (d * r * squash))
-		deep.append(clampf(-bump * 0.9, 0.0, 1.0))
-	m.add(pts, sphere[1], deep, rng.randf(), xf.basis.determinant() < 0.0)
+	var b := Basis(Vector3.UP, (turn & 3) * PI * 0.5) * Basis.from_scale(Vector3(-1.0 if turn & 4 else 1.0, 1.0, 1.0))
+	if which >= 0:      # those who ask for several want different ones
+		pick = which
+	_lay(m, _carved()[cut * PER_LIBRARY + pick % PER_LIBRARY][clampi(detail, 1, 4) - 1], xf * Transform3D(Basis.from_scale(squash) * b), rng.randf())
 
 
 ## A sphere of near-equal triangles: [directions, indices] (320 at detail 2).
@@ -462,7 +414,26 @@ class Shell:
 	## whole thing down until all of them are under it. Kept on the mesh as "feet".
 	var feet := PackedVector3Array()
 
-	func add(pts: PackedVector3Array, idx: PackedInt32Array, deep: PackedFloat32Array, piece: float, flip: bool) -> void:
+	## For a wide piece on a slope: the lowest edge all the way round it, not only its lowest corner.
+	func rim_feet() -> void:
+		var far := PackedFloat32Array()
+		far.resize(12)
+		for p in verts:
+			var k := int(fposmod(atan2(p.z, p.x), TAU) / TAU * 11.999)
+			if p.y < 0.0:
+				far[k] = maxf(far[k], Vector2(p.x, p.z).length())
+		var low: Array[Vector3] = []
+		low.resize(12)
+		for p in verts:
+			var k := int(fposmod(atan2(p.z, p.x), TAU) / TAU * 11.999)
+			if Vector2(p.x, p.z).length() > far[k] * 0.7 and p.y < low[k].y:
+				low[k] = p
+		for p in low:
+			if p.y < 0.0:
+				feet.append(p)
+
+	## `own`: normals, when the piece brings them.
+	func add(pts: PackedVector3Array, idx: PackedInt32Array, deep: PackedFloat32Array, piece: float, flip: bool, own := PackedVector3Array()) -> void:
 		var base := verts.size()
 		var ns := PackedVector3Array()
 		ns.resize(pts.size())
@@ -478,6 +449,8 @@ class Shell:
 			indices.append(base + a)
 			indices.append(base + b)
 			indices.append(base + c)
+		if not own.is_empty():
+			ns = own
 		for i in pts.size():
 			normals.append(ns[i].normalized() if ns[i].length_squared() > 0.0 else Vector3.UP)
 			uvs.append(Vector2(deep[i], piece))
