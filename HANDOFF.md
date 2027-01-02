@@ -14,6 +14,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `GameMenu` doesn't open in the dark, on the way through a gate or in death. **A new page needs the group `modal_ui`, `is_open` and `close()`.**
 - Esc turns the page of a talk, and gives the last answer if that is a leaving one (`DialogueBox.LEAVING`). Fast travel: nothing hurts you from the first step until you see again. Any blow shuts any page that has `close()`.
 - Test: `tests/one_menu_test.gd` (108 pairs of pages, storms of keys, a gate, death; about 3 minutes).
+- **Skill tree:** a click (A) only chooses a star (`SkillsTab._picked`: heavy ring with four points); its card stays and IMPROVE on it spends the point. Hovering reads while nothing is chosen; a click on the sky or B lets go. Test: `tests/skill_choose_test.gd`.
 - **In the air** the player can bend or brake a jump by `Adventurer.AIR_CONTROL` (0.3) of its take-off speed, never faster, never round. Mounts: none, as before. Test: `jump_forgiven_test.gd`.
 
 
