@@ -23,6 +23,8 @@ vec3 unfold(vec2 e) {
 vec3 baked(vec3 n, vec3 fine, vec3 way) {
 	float turn = clamp((dot(fine, way) + 0.22) / (max(dot(n, way), 0.0) + 0.22), 0.0, 2.2);
 	float m = max(v_light.r, max(v_light.g, v_light.b)) + 1e-4;
-	return v_light / m * pow(m, 0.60) * 1.15 * mix(1.0, turn, 0.9)      // (lifted: light carries further than it would)
-		 + dark * mix(0.6, 1.0, v_open) * (0.75 + 0.25 * fine.y);
+	float much = pow(m, 0.76) * 1.30;
+	much /= 1.0 + 0.16 * much;      // right over a candle the stone was bleached
+	return v_light / m * much * mix(1.0, turn, 0.9)      // (lifted: light carries further than it would)
+		 + dark * mix(0.36, 0.72, v_open) * (0.75 + 0.25 * fine.y);
 }

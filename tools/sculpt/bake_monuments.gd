@@ -89,8 +89,9 @@ func _shape(into: String, faces: PackedVector3Array, most: int) -> void:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
 		im.generate_lods(180.0, 25.0, [])
 		for l in im.get_surface_lod_count(0):
-			if idx.size() / 3 > most:
-				idx = im.get_surface_lod_indices(0, l)
+			var less := im.get_surface_lod_indices(0, l)
+			if idx.size() / 3 > most and less.size() / 3 > most / 4:      # (loose stones thin out all at once, to nothing)
+				idx = less
 		a[Mesh.ARRAY_INDEX] = idx
 	# Sharply carved scans will not thin out: their corners are then gathered into ever wider cells.
 	var cell := 90.0

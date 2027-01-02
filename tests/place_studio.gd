@@ -3,7 +3,7 @@ extends SceneTree
 ## about 20 s from start to the first picture, instead of a whole load of the town.
 ##   LOAD_PACE=0 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 \
 ##     --path . --script res://tests/place_studio.gd -- --dir=<dir> --only=<place>[,<place>] [--grass] [--heights=x,z,step] "--view=name:x,y,z:x,y,z[:fov]"
-## In a view y is above the ground. More of the town: --with=cliff,ruins,stream,districts
+## In a view y is above the ground. More of the town: --with=plaza,cliff,ruins,stream,districts
 
 var town: TownBuilder
 
@@ -60,6 +60,10 @@ func _run() -> void:
 			print("[heights] bridge ", b)
 		for h: Array in town._houses:
 			print("[heights] walls ", h)
+	if "plaza" in with:
+		town.anim = TownAnim.new()
+		town.add_child(town.anim)
+		await town._build_plaza()
 	if "cliff" in with: await town._build_cliff_edge()
 	if "ruins" in with: await town.Ruins.new().build(town, town.ground, town._hits_footprint)
 	if "stream" in with: await town._build_stream()
@@ -115,6 +119,8 @@ func _run() -> void:
 			cam.look_at(frames[own[0]] * Vector3(b[0], b[1], b[2]))
 		else: cam.look_at(Vector3(b[0], town._gy(b[0], b[2]) + b[1], b[2]))
 		await process_frame
+		var eye := cam.global_position
+		RenderingServer.global_shader_parameter_set(&"plant_viewer", Vector4(eye.x, eye.y, eye.z, 1.0))      # or the grass is drawn as from afar
 		RenderingServer.force_draw(false)
 		RenderingServer.force_draw(false)
 		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, v[0].replace("/", "_")], 0.9)

@@ -55,3 +55,14 @@ static func whole(path: String) -> String:
 	if length < HEADER + size:
 		return "%d bytes short" % (HEADER + size - length)
 	return ""
+
+
+## True while the game is writing the store: the file is still shorter than its header says.
+static func being_written() -> bool:
+	var dir := OS.get_user_data_dir().path_join("vulkan")
+	if not DirAccess.dir_exists_absolute(dir):
+		return false
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".cache") and not f.ends_with(".editor.cache") and whole(dir.path_join(f)).ends_with("short"):
+			return true
+	return false

@@ -7,6 +7,19 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
+- Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
+  `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
+  Never put the Wall's own `rock_material` on loose stones: its pictures are 9 to 150 m wide, so a boulder looks blurred.
+- Ground at the foot of a stone: second channel of `LitterMap`, read by `tp_foot()`; grit by `tp_grit()` (turf_paint include; forest floor and town ground).
+- The trail to the Wall is painted into the forest floor (`ForestFloor.trail_picture()`); the see-through ribbon that lay over people's feet, and its shader, are gone.
+  Town lanes: `town_ground.gdshader` and `town_grass.gdshader` work out the same `into`; change both.
+- Grass on paving stands only in the gaps: `Cobbles._joint_map()` bakes the way to the nearest gap for one patch, `town_grass.gdshader` `under_stone()` repeats the sum of `cobbles.gdshader` that says which stones lie there.
+- Well: `well_shaft.gdshader` is a flat lid that draws a shaft and water by following the eye (land and paving have no hole there).
+- Statue (`old_giants.gd`): `_packed()` fills the base under broken blocks; collision follows the courses.
+- Pictures: `tests/wood_edge_shots.gd` (slope before the Wall, Vulkan, `--serve=DIR`), `tests/place_studio.gd --grass --with=plaza` (town).
+
+
 ## Towards 90 fps in town and beyond (Jan 1)
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
@@ -97,14 +110,22 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
 - **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
   the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
-- **Third pass, Jan 1.** The guardians have pictures of their own, `art/cave/keepers.webp` (`gates.py keepers`, 8 layers: four kinds, without and with
-  the tablet): the shader lays them over the niche (the formula for which one stands where is in both `gates.keepers` and the shader, keep them
-  alike); alpha of gates.webp there = how whole the figure is. Four niches are robbed, only feet left. Four kinds of hood (`form` in
-  `sheet`: round, gable, square block, thin brow). The ward's outer runes run up one wall and down the other (`gate_seal`, `on_band`), only
-  the inner wheel turns. FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a
-  slant the grain goes, else it looks combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`).
-  The band behind the name is smoother and paler (`name_band`).
-  Blind critic, seven rounds: 7.5, 7.5, 8, 7.5, 7.5, 7.5, 7.5 (fronts up to 8, close views 6 to 7). It keeps asking for sculpted, undercut statues and more difference between the gates.
+- **Third and fourth pass, Jan 1.** The keepers are bodies now (`gates.figure`: the distance field of `_keeper`, meshed, 9,000 triangles each, needs
+  `pip install scikit-image fast-simplification`), part of their gate's mesh, so the bake lights them; they stand in niches 0.47 m deep.
+  UV2.y = -1 marks them for the shader (`figure`). `art/cave/keepers.webp` (`gates.py keepers`) holds only what is finer than the body (8 layers:
+  four kinds, without and with the tablet; the formula for which stands where is in `gates.kind_of` and the shader, keep them alike). `BARE` (jambs
+  without a keeper, also a bit mask in the shader) and `ROBBED` (only feet left). Changing a keeper or a niche = new bake and new pictures.
+  Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
+- **The seal**: an inner arch stands out into every passage 1.5 m in (`STEP` in gates.py; `paced` counts its depth, so the picture isn't stretched on its
+  front). On that front the outer runes are cut (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own` turns them
+  differently at each gate. A second, plain arch stands 4.1 m in.
+- UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
+- Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
+  a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
+- FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
+  combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
+  Stones no longer lie on steep walls (`model.stones`).
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
@@ -141,6 +162,11 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
   each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
+  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
+  edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
@@ -327,7 +353,7 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
   z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
 - Dec 31, the critic's wishes: `wallwood/rockfall.gd` (`Rockfall.sites/cones/build_heaps/build`: slabs, scree and earth
   heaps along the Wall's foot, for any x; `heap()` adds to the height), `wallwood/trail_banks.gd` (turf lips, solid),
-  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_trail.gdshader`, loose stones instead of
+  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_floor.gdshader`, loose stones instead of
   stepping discs, `town/slope_meadow.gd` (drifts north of the houses). Blind critic after two rounds: 5.5 and 5.5, so
   stopped as agreed. Still wants: a really sunken trail (it is a ribbon laid on the ground), terraces and outcrops on
   the climb, denser clumped grass, the cobbled road less clean. Nothing done at the fissure's mouth: Noah is choosing a
@@ -424,6 +450,7 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
 - **Round 42 (Jan 1), the giant a second time at one's feet.** `_pools()` and `POOLS` in `gate_sights.gd` lay a thin sheet over the land's own triangles before a gate; `gate_pool.gdshader` opens it where noise and level ground say so, for certain at the traveller's feet and a third of the way on. The mirror itself is `include/gate_mirror.gdshaderinc`: one look at the picture and one at its depth (no second drawing, no SSR). See-through things are not in that picture: the bank behind the giant (`STAGE`, its `disc` too) and the king's metal (`pour`) are worked out again in the shader, flames and gleams are missing. The first landing's rain uses it as the next pass of its flags (`sign_mirror`), the fen's water through `still` in `water_pbr`. The knight's harness (laps, gilt borders, rivets) is in `monument.gdshader` under `knoll > 0`; the ash rider's sword is one tall fire behind a black blade (`_burning`).
+- **Round 43 (Jan 1), the ground between the traveller and the giant.** The forge king's steps are real stones now (`TIERS` and `masonry()` in `tools/sculpt/statues.py`: each stone's own shade in COLOR.r, all but black inside the arches, where `monument.gdshader` `hewn`/`deep_in` lights the coals); his walkable shape gets the steps and the stair as plain blocks in `_pour_metal`, whatever the baked shape lost. The lion shows its flank (`sand_lion(turn, swing)`); a lift above 2 in `OWN` means "from the gate's height", under it "from the ground there", so a lift of -2.0 and -2.1 are 30 m apart. Ashen: `wonder_dead_city` with a fire behind it (`_stage`). Fen: `_village` also builds huts up the hill beside the toad, ruins on the crest. `gate_pool.gdshader`: on bare ice and glass the mirror shows the giant and little else (edges of hills in it read as seams). `tools/sculpt/bake_monuments.gd`: loose stones thin out to nothing at once, so a collision level under a quarter of the limit is not taken.
 - **Round 41 (Jan 1), one great light for each giant.** `LIGHT` in `gate_sights.gd`: where the light comes from in the giant's own axes, its shade, its bright side, and the land's air (`haze` in `monument.gdshader`) that lies over its far parts and its foot. Keep the shade cool and the rim (`RIM`) on one side only. `STAGE` may have an 8th entry, `disc`: a low sun in the still air (where on the sheet, how large, how wide the sheet is for its height). The sleeper lies flat as on a tomb, visor up, feet up; his oaks find their own height on the sculpt. The king's steps (own height under 0.01) are stone blocks, not iron. Sparks fade out within 4.5 m of the eye.
 - **Round 40 (Jan 1), the ground and what stands on it.** `terrain_pbr`: a second, finger-sized layer of the ground's own photo within 26 m of the eye (`close_`), sharper mip choice in `ground_one`, 16x anisotropy in project.godot. `gate_sights.gd`: `_undergrowth` (`UNDERGROWTH`: clumps of ferns, heather, young trees beside the way) and `_ruins` (`RUINS`: columned halls with rubble, joined into 3 draws). `sight_glow`: a bank with `calm` and `above` (6th and 7th entry of `STAGE`) is still air, light low over the land, instead of smoke. `_sun_in_leaves` is gone again.
 - **Round 39 (Jan 1), the middle distance.** `wonder_crag` and `wonder_keep` (free scans, `crag()`/`keep()` in tools/sculpt/statues.py) stand at both sides of seven giants; in `GateSights.OWN` the second and third numbers are metres ahead and metres to the right, not degrees. Both go down well below the ground, so they can stand on slopes. Every land got a colour of its own for the evening (`DUSK` in beyond_atmosphere.gd, `STAGE`/`VEILS` in gate_sights.gd): a sandstorm behind the lion, cold slate behind the smith king so that lava is the only warmth, clean blue for the frost. New: `_host` (burned army), `_sun_in_leaves` (forest), a heap of sand under the lion's paws in `_dune`, `hangs` in flame.gdshader for fires on something in the air. The knight's feet are cut off under the turf on purpose and his waterfall is gone.
@@ -772,7 +799,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **Closing the game** (`LoadingScreen.quit_safely`) ends at any moment, also in its first seconds and while a trip loads, where it hung for good, most of all on Vulkan. It draws frames until the two
   readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) and threads named to `Reads.watch` are done; builders stop at their next `Pace.rest`.
   Then it draws no more and waits for a last task in the engine's slow lane: with one left there Godot 4.8 never counts its workers as done. `LAST_WORD` ends the game 10 s after that in any case.
-  Tests: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
+  Since Jan 1 the window goes and the mouse is free before any of that (`_out_of_sight`; the world stands still, so nothing can hurt you meanwhile): it used to stay up, drawing nothing, for the up to 30 s
+  the slow lane was given (Noah: "trapped there to watch it close"). That lane now gets 5 s, then the game has 4 s to write the save and end. Never ended while the store of pipelines is half written
+  (`PipelineStore.being_written`). The log says `[closing] waited ...`. Test: `quit_play_test.gd` (`--beyond`, `--clogged` with workers that are busy for 30 s: gone at once, ended after 9 s, save whole).
+- **The rings on the Mirefen loading screen** are drawn by the painting's own shader (`_art_shader`) on a level surface below the painted waterline (v 0.58), so they can't reach the shore; the lily pads are found by their green.
+  Closing tests in the first seconds and while loading: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
 - **Never stuck in something solid.** Veilstep, Charge and Wingbeat share `SkillAbilities._landing`: as far as the way is clear, then back half a metre at a time to where the whole body fits (`Standing`).
   Without a spot a cast costs nothing and says "No room". A player caught all the same (pushing 3 s, getting nowhere, a slim body inside something that isn't a creature) is set back on the last
   ground they walked on (`WayBack`), so it skips no gate; only with no such ground within 40 m on the nearest open spot. Test: `stuck_test.gd`.
@@ -4256,7 +4287,7 @@ the side fangs where the guardians stand.
 Trails: `WallwoodTrails.make_path()` gives each shaft a smooth winding trail
 (centripetal Catmull-Rom, lazy S bends, straight into the forecourt); about
 half fork around a mossy boulder, a glowing-mushroom stump or a tiny candle
-shrine. Drawn as soft-edged ribbons (`scenes/outpost/materials/wallwood_trail.gdshader`:
+shrine. Painted into the floor since Jan 1 (`wallwood_floor.gdshader`; before, ribbons:
 ruts, pebbles, mossy stepping stones, fallen leaves/needles, ragged edges),
 with fairy rings, waystones with glowing glyphs and fireflies. The Wallwood
 keeps trees clear of `_paths` (coarse trails) plus `_clear_paths` (forks and a

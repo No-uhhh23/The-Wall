@@ -52,6 +52,10 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 		m.set_shader_parameter("mask_rect", rect)
 		m.set_shader_parameter("forest_z", near_z)
 		m.set_shader_parameter("wall_z", wall_z)
+	var trail := []
+	await Pace.on_worker(func() -> void: trail.append_array(trail_picture(trails, wall_z)), "forest floor: trail")
+	fm.set_shader_parameter("trail_tex", ImageTexture.create_from_image(trail[0]))
+	fm.set_shader_parameter("trail_rect", trail[1])
 	floor_mesh.material_override = fm
 	gm.set_shader_parameter("forest", true)
 	gm.set_shader_parameter("far_share", 0.2)
@@ -129,6 +133,54 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 					mmi.visibility_range_begin = NEAR
 				mmi.visibility_range_end = 78.0 if far else NEAR
 				root.add_child(mmi)
+
+
+## Where the worn earth of the trails lies, seen from above, for wallwood_floor.gdshader. R: metres in from its edge
+## (0.5 + m / 6), G: metres from its middle (0.5 + m / 8). Returns [Image, rect].
+const TRAIL_PX := 4.0
+
+static func trail_picture(trails: Array, wall_z: float) -> Array:
+	var box := Rect2((trails[0]["main"] as PackedVector2Array)[0], Vector2.ZERO)
+	for t: Dictionary in trails:
+		for path: PackedVector2Array in [t["main"]] + (t["forks"] as Array):
+			for p in path:
+				box = box.expand(p)
+	box = box.grow(6.0)
+	var w := int(box.size.x * TRAIL_PX)
+	var h := int(box.size.y * TRAIL_PX)
+	var px := PackedByteArray()
+	px.resize(w * h * 2)
+	for t: Dictionary in trails:
+		for path: PackedVector2Array in [t["main"]] + (t["forks"] as Array):
+			var is_main: bool = path == t["main"]
+			var total := 0.0
+			for i in range(1, path.size()):
+				total += path[i].distance_to(path[i - 1])
+			var s := 0.0
+			for i in path.size() - 1:
+				var a := path[i]
+				var run := path[i + 1] - a
+				var long := maxf(run.length(), 0.01)
+				var n := Vector2(-run.y, run.x) / long
+				var half := 0.5 * WallwoodTrails.width_at(s, 0.0, total - s if is_main else 99.0, s if is_main else 99.0) + 0.25
+				if not is_main:
+					half *= 0.45 + 0.3 * sin(PI * s / total)
+				half -= 2.5 * smoothstep(wall_z + WallwoodTrails.COURT + 3.5, wall_z + WallwoodTrails.COURT, a.y)      # (the gate court has its own stones)
+				var r := half + 2.2
+				var lo := ((a.min(path[i + 1]) - Vector2(r, r) - box.position) * TRAIL_PX).floor()
+				var hi := ((a.max(path[i + 1]) + Vector2(r, r) - box.position) * TRAIL_PX).ceil()
+				for y in range(maxi(0, int(lo.y)), mini(h, int(hi.y))):
+					for x in range(maxi(0, int(lo.x)), mini(w, int(hi.x))):
+						var q := box.position + (Vector2(x, y) + Vector2(0.5, 0.5)) / TRAIL_PX - a
+						var along := clampf(q.dot(run) / (long * long), 0.0, 1.0)
+						var into := half - (q - run * along).length()
+						var v := clampi(int((0.5 + into / 6.0) * 255.0), 0, 255)
+						var k := (y * w + x) * 2
+						if v > px[k]:
+							px[k] = v
+							px[k + 1] = clampi(int((0.5 + q.dot(n) / 8.0) * 255.0), 0, 255)
+				s += long
+	return [Image.create_from_data(w, h, false, Image.FORMAT_RG8, px), Vector4(box.position.x, box.position.y, w / TRAIL_PX, h / TRAIL_PX)]
 
 
 static func _dab(px: PackedByteArray, w: int, h: int, c: Vector2, r: float) -> void:
