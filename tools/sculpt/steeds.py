@@ -258,7 +258,7 @@ class HeadOn:
 
 
 # ------------------------------------------------------------------------------ the kirin
-def kirin_body(s, leg=1., wide=1., deep=1., long=1., neck=1., reach=1., lift=0., limb=1., shin=1., head=1., nod=0.):
+def kirin_body(s, leg=1., wide=1., deep=1., long=1., neck=1., reach=1., lift=0., limb=1., shin=1., head=1., nod=0., grown=None):
     """A deer-dragon. The numbers make it a pony, a racer or a war horse.
     leg, long, reach: lengths; wide, deep: the trunk; neck, limb, shin: thickness; lift: how upright the neck."""
     hk = head
@@ -358,7 +358,8 @@ def kirin_body(s, leg=1., wide=1., deep=1., long=1., neck=1., reach=1., lift=0.,
         r0, r1 = .052 - i * .009, .052 - (i + 1) * .009; s.use(limb=0.); s.add("tail%d" % i, L_([tuple(A(T[i]) + ([0, -.01, .04] if i == 0 else 0)) + (r0,) * 3, tuple(T[i + 1]) + (r1,) * 3]), .03)
     s.crest = spline([W((0,) + c, "neck") for c in ((1.50, .30), (1.575, .41), (1.70, .535), (1.85, .655), (1.985, .77), (2.085, .865), (2.11, .95))], 80)
     s.fine_face(H, P0, .26, .68)
-    s.sculpt(.0095, (-.02, -.03, T[4][2] - .2), (max(.42, .36 * wide), float(H(0, .30)[1]), float(H(.66, 0)[2]) + .05))
+    if grown: grown(W, P0)
+    s.sculpt(.0095 if not grown else .0085, (-.02, -.03, T[4][2] - .2), (max(.42, .36 * wide), float(H(0, .30)[1]), float(H(.66, 0)[2]) + .05))
     P, N = s.P, s.N; x, y, f = s.inv(P); neck_ = s.isin("neck"); head_ = s.isin("head", "jaw"); leg_ = s.isin("fl", "fr", "hl", "hr"); s.leg_ = leg_
     ax = spline([W((0,) + c, "neck") for c in ((1.22, .34), (1.40, .52), (1.60, .675), (1.80, .79), (2.0, .90))], 60)[:, 1:]; di = ((P[:, None, 1:] - ax[None]) ** 2).sum(2).argmin(1); tn = np.gradient(ax, axis=0); tn /= np.linalg.norm(tn, axis=1)[:, None]
     ns = ((P[:, 1] - ax[di, 0]) * tn[di, 1] - (P[:, 2] - ax[di, 1]) * tn[di, 0]) / neck; hu = (P - P0) @ up / hk; ht = (P - P0) @ fd / hk
@@ -569,8 +570,22 @@ STARS = [((-.46, 1.36), (-.40, 1.27), (-.30, 1.30), (-.24, 1.21)), ((-.52, 1.16)
 def starfire():
     """Midnight, with the summer sky drawn along its flanks and a mane like slow pale fire."""
     c, deep, dusk, star = V3(.030, .040, .092), V3(.020, .024, .055), V3(.075, .078, .150), V3(.74, .80, .88)
-    s = Steed("starfire", c, 1.05); kirin_body(s, leg=1.05, wide=.94, deep=.95, long=1.02, neck=1.02, reach=1.04, lift=.08, limb=1., shin=.96, head=1.09, nod=-.03); r = s.rng
-    coat(s, dusk, deep, deep, V3(.42, .47, .58), k=(.7, .9, .9)); s.shade(deep, s.m_back * .6); s.mottle(V3(.070, .062, .150), 3.2, .45, .75, .6, on=s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0"), stretch=(1, 1.8, 1)); s.mottle(V3(.12, .14, .23), 5.5, .60, .80, .4, on=s.isin("body", "hl0", "hr0"), seed=9, stretch=(1, 2., .8))
+    s = Steed("starfire", c, 1.05)
+    def stag(W, P0):                                                        # a red deer grown from a picture, on our joints
+        from grown import Skin, Bones, dress
+        B = lambda y, f: W((0, y, f), "body"); leg = lambda *q: W(q, "leg"); nk = lambda y, f: W((0, y, f), "neck"); nose = s.H(.56, 0)
+        b = Bones([(B(1.17, -.87), B(1.17, -.50), (-.70, -.035, -.095), (-.50, -.035, -.09), .30, 1.12), (B(1.17, -.50), B(1.17, .30), (-.50, -.035, -.09), (.27, -.035, -.065), .30, 1.12), (B(1.17, .30), B(1.17, .57), (.27, -.035, -.065), (.52, -.035, -.06), .28, 1.12),
+            (leg(.13, 1.18, -.47), leg(.185, .91, -.30), (-.50, .04, .0), (-.40, -.16, .035), .21, 1.15), (leg(.185, .91, -.30), leg(.165, .56, -.665), (-.40, -.16, .035), (-.76, -.42, .012), .15, 1.18), (leg(.165, .56, -.665), leg(.16, .18, -.645), (-.76, -.42, .012), (-.865, -.80, .035), .07, 1.2), (leg(.16, .18, -.645), leg(.16, .03, -.58), (-.865, -.80, .035), (-.845, -.93, .047), .06, 1.2),
+            (leg(.18, .92, .31), leg(.165, .47, .345), (.27, -.20, .055), (.362, -.56, .02), .09, 1.18), (leg(.165, .47, .345), leg(.16, .17, .325), (.362, -.56, .02), (.385, -.83, .025), .07, 1.2), (leg(.16, .17, .325), leg(.16, .03, .39), (.385, -.83, .025), (.435, -.93, .044), .06, 1.2),
+            (nk(1.30, .42), nk(1.68, .72), (.46, .02, -.06), (.58, .27, -.03), .17, 1.15), (nk(1.68, .72), tuple(P0), (.58, .27, -.03), (.60, .47, .0), .13, 1.2), (tuple(P0), nose, (.58, .533, .01), (.895, .503, .045), .10, 1.387)])
+        H = s.H; dock = W((0, 1.33, -.84), "body")
+        def keep(q):
+            a = np.abs(q[:, 0]); t, u = (q - H.P) @ H.fd / H.k, (q - H.P) @ H.up / H.k; top = np.maximum(u - .125, a / H.k - .105) * H.k; top = np.where((t > -.12) & (u > -.06), top, -1.)           # no antlers and ears: ours
+            tail = np.where(q[:, 1] > .95, dock[2] - .035 - q[:, 2], -1.); far = np.where((q[:, 1] < .80), .045 - a, -1.); ham = np.interp(q[:, 1], [.58, .66, .72, .80, .86, .94, 1.02, 1.12, 1.22, 1.3], [-1.2, -.68, -.61, -.58, -.60, -.67, -.73, -.785, -.84, -1.2]) - q[:, 2]; flap = np.minimum(.915 - q[:, 1], np.minimum(q[:, 2] + .20, .17 - q[:, 2]))      # no stray skin behind the thigh or under the belly
+            ham = np.maximum(ham, flap); return np.maximum(np.maximum(np.maximum(top, tail), far), ham)
+        sk = Skin("stag"); v = sk.V; sk.calm((v[:, 1] > -.34) & (v[:, 1] < .47) & (v[:, 0] > .33 + .25 * np.clip(v[:, 1], 0, .4)), .075); dress(s, sk, b, H, own=("tail", "f*_hoof", "h*_hoof"), keep=keep)
+    kirin_body(s, leg=1.05, wide=.94, deep=.95, long=1.04, neck=1.02, reach=1., lift=.20, limb=1., shin=.96, head=.80, nod=.22, grown=stag); r = s.rng
+    coat(s, dusk, deep, deep, V3(.42, .47, .58), k=(.7, .9, .9)); s.shade(deep, s.m_back * .6); s.mottle(V3(.060, .060, .135), 2.2, .40, .80, .5, on=s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0"), stretch=(1, 1.8, 1))
     s.measure(.0); s.rng = np.random.default_rng(12); r = s.rng; P, N = s.P, s.N; sidev = P[:, 0] > .04
     def skin_at(f, y, sg): m = np.where((P[:, 0] * sg > .04) & ~s.isin("tail"))[0]; i = m[np.argmin((P[m, 2] - f) ** 2 + (P[m, 1] - y) ** 2 - .002 * np.abs(P[m, 0]))]; return i
     bone = lambda i: {list(s.pivots)[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
@@ -586,19 +601,22 @@ def starfire():
         if got and np.linalg.norm(P[got] - P[i], axis=1).min() < .030: continue
         got.append(i); m = np.linalg.norm(P - P[i], axis=1); s.shade(star, ss(1., .35, m / r.choice([.0075, .0085, .012], p=[.5, .35, .15])) * r.uniform(.45, .95))
     ears(s, c, V3(.20, .19, .32), long=1.1); birch, tip = V3(.50, .50, .50), V3(.84, .85, .84)
+    H = s.H; k0, P0 = H.k, H.P.copy(); foot = A(H(.06, .09)); H.k = k0 * 1.45; H.P = foot - (H.fd * .075 + H.up * .07) * H.k      # antlers larger than the skull they grow from
     beam = [(.075, .07, .043, .020), (.045, .16, .070, .018), (-.05, .28, .130, .0165), (-.17, .39, .195, .0145), (-.25, .53, .230, .011), (-.24, .68, .205, .002)]; antler(s, beam, birch, tip, n=22)
     for q in ([(.050, .145, .064, .0135), (.11, .23, .090, .011), (.14, .34, .085, .0015)], [(-.09, .32, .155, .0125), (-.05, .43, .195, .010), (-.04, .55, .185, .0015)], [(-.21, .45, .212, .011), (-.31, .50, .270, .008), (-.40, .60, .285, .0015)], [(-.13, .355, .175, .010), (-.22, .345, .235, .007), (-.28, .38, .280, .0015)]): antler(s, q, birch, tip, n=9, sides=7)
     for q, ln in (((-.40, .60, .285), .10), ((-.28, .38, .280), .07), ((.14, .34, .085), .06), ((-.05, .43, .195), .085)):                       # glass drops on silver thread
         for sg in (-1, 1): p = A(s.H(q[0], q[1], q[2] * sg)); s.tube([tuple(p) + (.0014,), tuple(p - V3(0, ln, 0)) + (.0014,)], "head", SILVER, None, METAL, sides=3, n=2); s.crystal(p - V3(0, ln, 0), (0, -1, 0), .0085, .034, "head", V3(.30, .45, .66), V3(.80, .90, .98), sides=5, surf="extra")
+    H.k, H.P = k0, P0
     root, fire = [V3(.20, .23, .33), V3(.27, .30, .38), V3(.14, .16, .25)], [V3(.78, .80, .82), V3(.62, .67, .74), V3(.86, .84, .80)]
-    mane(s, root, fire, n=125, ln=(.32, .34), r=1., up=.065, wave=1.1, fall=.40); forelock(s, root, fire, n=13, ln=1.3); beard(s, root, fire, n=22, ln=.9); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
+    mane(s, root, fire, n=125, ln=(.32, .34), r=1., up=.065, wave=1.1, fall=.40); forelock(s, root, fire, n=9, ln=.8); brush(s, root, fire, n=110, ln=(.40, .36), r=1.05, fall=.75)
     for b, at in (("f*2", (.16, .20, .292)), ("h*2", (.16, .21, -.678))): feather(s, b, at, .20, .012, 12, root[0], fire[0])
     feather(s, "f*1", (.18, .84, .255), .20, .011, 9, root[2], fire[1]); feather(s, "h*2", (.165, .60, -.725), .22, .011, 10, root[2], fire[1]); barbel(s, dusk, star * .8)
+    s.tufts(620, lambda P, N, b: s.isin("neck") * ss(.02, -.05, s.ns) * ss(1.24, 1.36, P[:, 1]) + s.isin("body") * ss(.44, .52, s.f) * ss(1.12, 1.3, P[:, 1]) * .5, .13, .013, None, dusk * 1.5, lift=.08, flow=lambda p, n: (0, -1, -.25))      # the ruff of a stag
     plum, sil = V3(.13, .085, .20), SILVER
     def pat(u, v, a, x, d):
         z = abs(x); moon = np.hypot(a, z - .43); return sil if .036 < d < .044 else V3(.62, .62, .58) if moon < .045 and np.hypot(a - .020, z - .418) > .038 else star * .8 if any(np.hypot(a - p, z - q) < .006 for p, q in ((-.12, .40), (.13, .37), (-.08, .30), (.09, .47), (-.17, .47), (.20, .28))) else plum
     s.tack(.0, plum, V3(.215, .125, .085), trim=SILVER, metal=SILVER * .85, pattern=pat, skirt=.46, point=.15, high=1.05, seam=sil * .9)
-    e = s.bridle(V3(.20, .19, .24), w=.009, metal=SILVER * .85); s.reins(V3(.21, .20, .25), e, w=.008, sag=.05); s.ball(A(s.H(.09, .100)), (.011, .016, .011), "head", V3(.42, .56, .74), HORN); s.finish(sys.argv[1] + "/starfire.bin", 24000, 0.); return s
+    e = s.bridle(V3(.20, .19, .24), w=.009, metal=SILVER * .85); s.reins(V3(.21, .20, .25), e, w=.008, sag=.05); s.ball(A(s.H(.09, .100)), (.011, .016, .011), "head", V3(.42, .56, .74), HORN); s.finish(sys.argv[1] + "/starfire.bin", 46000, 0.); return s
 
 
 # ------------------------------------------------------------------ ram, wolf and lizard
