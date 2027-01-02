@@ -20,7 +20,7 @@ const BRINK := 40.0        ## the brink at the town
 const FRONT := 72.0        ## nothing of the land lies further out than this
 const PIECE := 123.0       ## the land is drawn in PIECES of this length a side
 const PIECES := 16
-const HILLS_WEST := 15.0      ## how high the long hills stand on each side. Bake that side again after a change
+const HILLS_WEST := 5.0       ## how high the long hills stand on each side. Bake that side again after a change
 const HILLS_EAST := 3.5
 const TOWN_PIECES := 5      ## of the cliff under the town, between the two sides
 

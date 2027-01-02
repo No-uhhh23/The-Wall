@@ -21,6 +21,38 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
 - `tests/reach_place_shots.gd` leaves parts of a place out when it is seen from afar along z (only the tool); check wide views with `tests/town_far_shots.gd --land`.
 
+## Hidden test menu, F3 (Jan 1, `scripts/testing/`)
+Press F3 on the title screen for a test journey; F3 again in the game opens its menu: gold, level, gear, any item, any story or side quest step,
+any person or place, hour, weather, gates.
+- It lives in a save of its own (`SaveGame.TEST_SLOT`, `user://test_journey.cfg`), in no list, never found by Continue. Everything in `test_journey.gd`
+  asks `SaveGame.in_test()` first. It can't be played together. New tools belong behind the same question.
+- `test_journey.gd` sets money, level and quests; `test_travel.gd` takes you somewhere and waits until the land stands; `test_menu.gd` is the pages.
+- **A story step that gives or takes a thing, or sets a flag or a choice, needs its line in `GIVES`** (`test_journey.gd`), or a jump past it leaves you without.
+- Test: `tests/test_menu_test.gd` (its head says how): `-- paper` about a minute after a quest change; `-- places` goes everywhere, 15 minutes;
+  `-- --pictures=DIR` draws every page. Tests given to `--script` can't name autoloads, so the checks sit in `test_menu_checks.gd`.
+## West of the town: gentler land, carved name stones, a crofter's home (Jan 2)
+- Hills west of the town are 5 m high, not 15 (`ReachShape.HILLS_WEST`); the royal barrows keep their height. Bake again after any change: `tools/reach/bake_reach.gd -- west`.
+- Name stones outside the town (`Carving.old_stone`): shape and letters are carved by `tools/reach/name_stones.py <cairns|kindled|crowns>`, packed by `tools/reach/pack_name_stones.gd`, then `--import`. Shader `name_stone.gdshader`.
+- `places/steading.gd` draws a small home with its room: `draw()` on the worker, `finish()` for door, lights and smoke. Kind "croft" so far; not set down anywhere yet, farms follow.
+  A new kind uses `_wall`, `_floor`, `_hearth`, `_pallet`, `_stone`, then `_settle()` (gives limewash, mud and floor their metres, so damp, soot and cracks run on) and `_handle()` (old dark wood).
+- `places/straw_roof.gd`: thatch straw by straw with ropes and weights. Material keys in `town_mats.gd`: `hand_straw` (`_in`, `_new`), `hand_hay`, `croft_wash`, `clay_daub`, `earth_floor`, `field_stone`, `house_stone`,
+  `hessian`, `roof_moss`, `house_wood` (`_dark`). Shaders `croft`, `straw`, `roof_moss`. A door look may carry `iron`, a colour for rusty fittings.
+- One piece alone, a few seconds a picture: `tests/west_studio.gd --what=home:croft:3` or `stone:cairns`. Critic: land 8, stones 8, home 8 outside and inside. About 300,000 triangles and 220 draws close by.
+
+
+## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
+- Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
+  `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
+  Never put the Wall's own `rock_material` on loose stones: its pictures are 9 to 150 m wide, so a boulder looks blurred.
+- Ground at the foot of a stone: second channel of `LitterMap`, read by `tp_foot()`; grit by `tp_grit()` (turf_paint include; forest floor and town ground).
+- The trail to the Wall is painted into the forest floor (`ForestFloor.trail_picture()`); the see-through ribbon that lay over people's feet, and its shader, are gone.
+  Town lanes: `town_ground.gdshader` and `town_grass.gdshader` work out the same `into`; change both.
+- Grass on paving stands only in the gaps: `Cobbles._joint_map()` bakes the way to the nearest gap for one patch, `town_grass.gdshader` `under_stone()` repeats the sum of `cobbles.gdshader` that says which stones lie there.
+- Well: `well_shaft.gdshader` is a flat lid that draws a shaft and water by following the eye (land and paving have no hole there).
+- Statue (`old_giants.gd`): `_packed()` fills the base under broken blocks; collision follows the courses.
+- Pictures: `tests/wood_edge_shots.gd` (slope before the Wall, Vulkan, `--serve=DIR`), `tests/place_studio.gd --grass --with=plaza` (town).
+
+
 ## Towards 90 fps in town and beyond (Jan 1)
 Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spots took 14 to 21 ms.
 - Done: the potion slot (`quick_slot.gd`) sorts the pack only when it changes and is drawn on change; a gate more than
@@ -163,6 +195,11 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
   each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
+  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
+  edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
@@ -349,7 +386,7 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
   z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
 - Dec 31, the critic's wishes: `wallwood/rockfall.gd` (`Rockfall.sites/cones/build_heaps/build`: slabs, scree and earth
   heaps along the Wall's foot, for any x; `heap()` adds to the height), `wallwood/trail_banks.gd` (turf lips, solid),
-  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_trail.gdshader`, loose stones instead of
+  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_floor.gdshader`, loose stones instead of
   stepping discs, `town/slope_meadow.gd` (drifts north of the houses). Blind critic after two rounds: 5.5 and 5.5, so
   stopped as agreed. Still wants: a really sunken trail (it is a ribbon laid on the ground), terraces and outcrops on
   the climb, denser clumped grass, the cobbled road less clean. Nothing done at the fissure's mouth: Noah is choosing a
@@ -795,7 +832,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **Closing the game** (`LoadingScreen.quit_safely`) ends at any moment, also in its first seconds and while a trip loads, where it hung for good, most of all on Vulkan. It draws frames until the two
   readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) and threads named to `Reads.watch` are done; builders stop at their next `Pace.rest`.
   Then it draws no more and waits for a last task in the engine's slow lane: with one left there Godot 4.8 never counts its workers as done. `LAST_WORD` ends the game 10 s after that in any case.
-  Tests: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
+  Since Jan 1 the window goes and the mouse is free before any of that (`_out_of_sight`; the world stands still, so nothing can hurt you meanwhile): it used to stay up, drawing nothing, for the up to 30 s
+  the slow lane was given (Noah: "trapped there to watch it close"). That lane now gets 5 s, then the game has 4 s to write the save and end. Never ended while the store of pipelines is half written
+  (`PipelineStore.being_written`). The log says `[closing] waited ...`. Test: `quit_play_test.gd` (`--beyond`, `--clogged` with workers that are busy for 30 s: gone at once, ended after 9 s, save whole).
+- **The rings on the Mirefen loading screen** are drawn by the painting's own shader (`_art_shader`) on a level surface below the painted waterline (v 0.58), so they can't reach the shore; the lily pads are found by their green.
+  Closing tests in the first seconds and while loading: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
 - **Never stuck in something solid.** Veilstep, Charge and Wingbeat share `SkillAbilities._landing`: as far as the way is clear, then back half a metre at a time to where the whole body fits (`Standing`).
   Without a spot a cast costs nothing and says "No room". A player caught all the same (pushing 3 s, getting nowhere, a slim body inside something that isn't a creature) is set back on the last
   ground they walked on (`WayBack`), so it skips no gate; only with no such ground within 40 m on the nearest open spot. Test: `stuck_test.gd`.
@@ -4279,7 +4320,7 @@ the side fangs where the guardians stand.
 Trails: `WallwoodTrails.make_path()` gives each shaft a smooth winding trail
 (centripetal Catmull-Rom, lazy S bends, straight into the forecourt); about
 half fork around a mossy boulder, a glowing-mushroom stump or a tiny candle
-shrine. Drawn as soft-edged ribbons (`scenes/outpost/materials/wallwood_trail.gdshader`:
+shrine. Painted into the floor since Jan 1 (`wallwood_floor.gdshader`; before, ribbons:
 ruts, pebbles, mossy stepping stones, fallen leaves/needles, ragged edges),
 with fairy rings, waystones with glowing glyphs and fireflies. The Wallwood
 keeps trees clear of `_paths` (coarse trails) plus `_clear_paths` (forks and a
@@ -5414,9 +5455,15 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Running on foot (Jan 1, thread "Make running look natural")
+- `scripts/characters/anim/run_gait.gd`: a running leg by where it is in its stride. On the ground the foot follows the floor (two-bone reach), in the swing hip and knee go through `KEYS`; `arm()` has the arms, `drop()` the hips. `CharacterLook._process` blends it over the walk from 2.4 m/s on (`runs`), jog to sprint over 4 to 8.5 m/s (`hard`). Same for townspeople and the player.
+- Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
+- Pictures of a stride: `tests/run_shots.gd` (pace, view, clothes, weapon); numbers: `tests/walk_metrics.gd` (sprint head bob under 3.5 cm, Noah wants it smooth).
+
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
 - The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
+- The player on foot too (Jan 1): same `_in_a_leap`. The jump itself sets the speed asked for at once (`springs`), a direction pressed within 0.15 s still counts in full, a dodge in the air goes the way they fly (`leap_way`), a swing doesn't end the leap, a dodge or blow over an edge carries on at most at a walk, and any outside change of `velocity` ends it. Tests: `jump_forgiven_test.gd`, `climb_course_test.gd --only=walk|run` (its bot now jumps with keys only: no braking in the air).
 - No steering in the air: `Adventurer._in_a_leap` keeps the speed and direction of take-off until a mount lands; from a stand the first direction asked for counts, at half speed; wedged for 0.35 s it can be steered out. Flying (gravity_scale 0), swimming and climbing are not touched.
 - In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
 - Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.

@@ -94,28 +94,9 @@ func _initialize() -> void:
 	OS.kill(OS.get_process_id())
 
 
-## A trail, two stones and trees with their leaves beneath, west of the field.
+## Two stones and trees with their leaves beneath, west of the field.
 func _wood(world: Node3D) -> void:
 	LitterMap.clear()
-	var trail := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 24:
-		var z := -12.0 + k
-		var across := [-1.9, -1.0, 1.0, 1.9]
-		for i in 3:
-			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var x: float = across[i + q.x]
-				st.set_normal(Vector3.UP)
-				st.set_uv(Vector2(x, z + q.y))
-				st.set_color(Color(1, 1, 1, 1.0 if absf(x) < 1.5 else 0.0))
-				st.add_vertex(Vector3(-19.0 + x, 0.02, z + q.y))
-	trail.mesh = st.commit()
-	var tm := ShaderMaterial.new()
-	tm.shader = load("res://scenes/outpost/materials/wallwood_trail.gdshader")
-	trail.material_override = tm
-	trail.position = _at
-	world.add_child(trail)
 	for at: Vector3 in [Vector3(-15.2, 0.1, 0.4), Vector3(-15.6, 0.05, 2.2)]:
 		var rock := MeshInstance3D.new()
 		rock.mesh = load("res://scripts/wall/wall_props.gd").rock_mesh(Vector3(0.9, 0.6, 0.8), int(at.z * 10.0), 0.3)

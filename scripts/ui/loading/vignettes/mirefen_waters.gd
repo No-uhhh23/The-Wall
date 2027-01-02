@@ -8,7 +8,7 @@ var _ripples: Array = []    # Vector4(x_p, y_uv, start_time, strength)
 var _wisps: Array = []
 var _reeds: Array = []
 var _auto := 1.5
-var _horizon := 0.42
+var _horizon := 0.42         # the shader's own, and the painting's (its waterline is at v 0.58)
 
 
 func _init() -> void:
@@ -95,6 +95,49 @@ void fragment() {
 """
 
 
+## The rings lie flat on the painted water: each pixel below the waterline is a spot on a level
+## surface (Z away, X to the side), so a round ring there is flatter and smaller the farther off it
+## is and can't reach the shore. The lily pads, the only green on the water, lie over them.
+func _art_shader() -> String:
+	return """
+uniform vec4 ripples[8];
+uniform float waterline = 0.58;
+const float ASPECT = 16.0 / 9.0;
+const float LENS = 1.35;        // how flat: more is seen from lower down
+vec2 spot(vec2 uv) {
+	float z = 1.0 / max(uv.y - waterline, 0.0008);
+	return vec2((uv.x - 0.5) * ASPECT * z / LENS, z);
+}
+float ring(float dist, float radius, float one_px, float wide) {
+	return 1.0 - smoothstep(wide * 0.5, wide * 0.5 + 1.2, abs(dist - radius) / one_px);
+}
+void fragment() {
+	vec3 col = texture(TEXTURE, UV).rgb;
+	float px = max(fwidth(UV.y), 1e-5);
+	float depth = UV.y - waterline;
+	vec2 here = spot(UV);
+	float light = 0.0;
+	for (int i = 0; i < 8; i++) {
+		vec4 r = ripples[i];
+		float age = t - r.z;
+		float dist = length(here - spot(r.xy));
+		float one_px = max(fwidth(dist), 1e-5);
+		if (r.w > 0.0 && age > 0.0 && age < 4.0) {
+			float wide = (0.6 + 4.5 * depth) * 0.00093 / px;
+			float rad = 0.02 + age * 0.13;
+			light += (ring(dist, rad, one_px, wide) * 0.45 + ring(dist, rad * 0.7, one_px, wide * 0.7) * 0.28)
+					* r.w * (1.0 - age / 4.0);
+		}
+	}
+	// green, not as bright as the moon's glitter, and nearer than the hills' reflection, which is grey in places
+	float pad = smoothstep(-20.0, -11.0, (col.g - max(col.r, col.b)) * 255.0)
+			* (1.0 - smoothstep(0.5, 0.6, col.g)) * smoothstep(0.67, 0.68, UV.y);
+	light *= smoothstep(0.004, 0.06, depth) * (1.0 - pad);
+	COLOR = vec4(col + vec3(1.0, 0.9, 0.8) * light, COLOR.a);
+}
+"""
+
+
 func _setup() -> void:
 	for i in MAX_RIPPLES:
 		_ripples.append(Vector4(0, 0, -99.0, 0.0))
@@ -112,19 +155,20 @@ func _setup() -> void:
 func _ripple(pos: Vector2, strength: float) -> void:
 	var asp := size.x / maxf(size.y, 1.0)
 	var u := uv_of(pos)
+	var at := art_uv(pos) if art_mode else Vector2(u.x * asp, u.y)
 	_ripples.pop_front()
-	_ripples.append(Vector4(u.x * asp, u.y, t, strength))
+	_ripples.append(Vector4(at.x, at.y, t, strength))
 
 
 func _tick(delta: float) -> void:
-	if art_mode:
-		_horizon = 0.48   # the painted shoreline
 	_auto -= delta
 	if _auto <= 0.0:
 		_auto = rng.randf_range(1.8, 3.5)
-		_ripple(Vector2(rng.randf_range(0.15, 0.85) * size.x, size.y * rng.randf_range(0.65, 0.95)), 0.6)
+		_ripple(art(rng.randf_range(0.15, 0.85), rng.randf_range(0.65, 0.95)), 0.6)
 	bg_material.set_shader_parameter("ripples", _ripples)
 	bg_material.set_shader_parameter("horizon", _horizon)
+	if art_material:
+		art_material.set_shader_parameter("ripples", _ripples)
 	for w in _wisps:
 		var s: float = w.seed
 		w.pos += Vector2(sin(t * 0.3 + s) * 14.0 + 6.0, sin(t * 0.5 + s * 2.0) * 6.0) * delta
@@ -143,16 +187,6 @@ func _tick(delta: float) -> void:
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	var water_y := art(0.0, 1.0 - _horizon).y
-	if additive and art_mode:
-		for r in _ripples:
-			var age: float = t - r.z
-			if r.w > 0.0 and age > 0.0 and age < 4.0:
-				var cpos := Vector2(r.x / (size.x / size.y) * size.x, (1.0 - r.y) * size.y)
-				var rad := age * 0.11 * size.y
-				ci.draw_set_transform(cpos, 0.0, Vector2(1.0, 0.31))
-				ci.draw_arc(Vector2.ZERO, rad, 0, TAU, 64, Color(1, 0.9, 0.8, 0.35 * r.w * (1.0 - age / 4.0)), 2.0, true)
-				ci.draw_arc(Vector2.ZERO, rad * 0.7, 0, TAU, 64, Color(1, 0.9, 0.8, 0.2 * r.w * (1.0 - age / 4.0)), 1.5, true)
-				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if additive:
 		for w in _wisps:
 			var pulse := 0.7 + 0.3 * sin(t * 2.0 + w.seed)

@@ -154,8 +154,8 @@ static func leaf(m: DoorMesh, d: Dictionary, c: float, h: float, x0: float, x1: 
 	var face: Color = DoorMesh.ink(d.paint, "paint") if d.paint is Color else DoorMesh.ink(wood, "wood")
 	var trim: Color = d.trim if d.get("trim") is Color else wood.lightened(0.12)
 	var trim_k := DoorMesh.ink(trim, "paint")
-	var metal: Color = DoorMesh.ink(BRASS, "brass") if d.metal == "brass" else DoorMesh.ink(IRON, "iron")
-	var iron := DoorMesh.ink(IRON, "iron")
+	var metal: Color = DoorMesh.ink(BRASS, "brass") if d.metal == "brass" else DoorMesh.ink(d.get("iron", IRON), "iron" if not d.has("iron") else "paint")
+	var iron := DoorMesh.ink(d.get("iron", IRON), "iron" if not d.has("iron") else "paint")      # (iron: its own colour, rust and no shine)
 	var bare := DoorMesh.ink(wood.darkened(0.12), "wood")
 	var mid := (x0 + x1) * 0.5
 	var wide := x1 - x0
@@ -690,7 +690,7 @@ static func frame(m: DoorMesh, d: Dictionary, c: float, h: float, outer: float, 
 		p.append(Vector2(0, _crown(curve)))
 		m.slab(p, back, front, wood, 0.012, Vector2(1, 0))
 	m.slab(DoorMesh.rect(-outer, -0.02, outer, 0.066), back, front - 0.03, DoorMesh.ink((d.wood as Color).darkened(0.25), "wood"), 0.012, Vector2(1, 0))
-	var metal := DoorMesh.ink(BRASS, "brass") if d.metal == "brass" else DoorMesh.ink(IRON, "iron")
+	var metal := DoorMesh.ink(BRASS, "brass") if d.metal == "brass" else DoorMesh.ink(d.get("iron", IRON), "iron" if not d.has("iron") else "paint")
 	var w := minf(outer - c - 0.012, 0.115)
 	if w > 0.045:
 		var o := (outer - c) * 0.5

@@ -452,7 +452,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		rad *= 1.0 - 0.30 * exp(-pow(angle_difference(a, bite) / 0.55, 2.0)) * smoothstep(0.55, 0.2, t)      # eaten into on one side
 		rad *= 1.0 + 0.035 * sin(a * 2.0 + t * 9.0 + ph) * (1.0 - t)
 		return Vector3(cos(a) * rad + 0.10 * t * t * s, t * tall - 0.04, sin(a) * rad)
-	_shell(tm, at_, 30, 18, "thatch", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
+	_shell(tm, at_, 30, 18, "hand_hay", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
 	for k in int(1500 * s):      # the straw itself, combed down by the rain: wisp upon wisp
 		var a := r.randf() * TAU
 		var t := lerpf(0.10, 0.99, pow(r.randf(), 1.35))
