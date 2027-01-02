@@ -72,7 +72,7 @@ void vertex() {
 	v_m = VERTEX;
 	v_mn = NORMAL;
 	v_o = VERTEX * length(MODEL_MATRIX[0].xyz);
-	v_ground = NODE_POSITION_WORLD.y;
+	v_ground = MODEL_MATRIX[3].y;      // (each one of a MultiMesh for itself: the node may lie anywhere)
 }
 
 float tri(vec3 p, vec3 w) {
@@ -337,6 +337,8 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
 	}
 
+	float hewn_ = 0.0;      // the blocks under the throne: rough from the pick and chipped along their edges
+	float hewn_high = 0.0;
 	if (molten > 0.0) {
 		float up_ = v_m.y;
 		float mid_x = mix(-0.090, -0.045, smoothstep(1.0, 1.6, up_));
@@ -395,6 +397,8 @@ void fragment() {
 			METALLIC = 0.0;
 			ROUGHNESS = 0.95;
 			SPECULAR = 0.15;
+			hewn_ = wall_ * smoothstep(0.08, 0.20, COLOR.r);
+			hewn_high = pits * 0.9 + 0.8 * sn_noise(vec2(along, up_ + v_m.z * 0.7) * 17.0) - 0.6 * smoothstep(0.70, 0.40, cav);
 			float deep_in = 1.0 - smoothstep(0.035, 0.07, COLOR.r);
 			ALBEDO *= 1.0 - 0.9 * deep_in;
 			float in_tier = fract((up_ + 0.095) / 0.105 + 4.0);      // (0 at its foot, 1 under the next one)
@@ -457,13 +461,14 @@ void fragment() {
 	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid * (1.0 - 0.75 * metal_ * knoll) - seam * 0.9 + (beds * 0.5) * (1.0 - metal_) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal_);
 	h += chisel * 0.28 * weathered * near;
 	h += ridge * (0.9 + 1.5 * bark);
+	h += hewn_high * hewn_ * 2.2;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal_) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal_) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * max(near, hewn_ * 0.9), det));
 	if (rock > 0.0) {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * lean / max(length(MODEL_MATRIX[0].xyz), 0.001), 0.0)).xyz * 1.5 * (1.0 - d * 0.5));
 	}
@@ -512,7 +517,7 @@ void fragment() {
 		float over = smoothstep(-0.25, 0.75, n.y);      // most along its upper edges
 		vec3 side_ = normalize(key + vec3(0.0, 0.001, 0.0));
 		float turned_ = smoothstep(0.05, 0.65, dot(n, side_));
-		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * turned_ * mix(0.35, 1.0, cav);
+		EMISSION += edge_light * hour * smoothstep(0.50, 0.92, edge_) * smoothstep(0.34, 0.12, fwidth(edge_)) * (1.0 - 0.93 * fevered * step(v_m.y, 0.01)) * (1.0 - 0.75 * fevered * smoothstep(0.62, 0.45, v_m.y)) * turned_ * mix(0.35, 1.0, cav);
 		EMISSION += rim_light * hour * (1.3 * pow(edge_, 4.5) * (0.25 + 0.75 * over) + 0.04 * pow(edge_, 1.5));
 	}
 	if (haze.a > 0.0) {
@@ -521,7 +526,7 @@ void fragment() {
 		float back_ = dot(v_w - NODE_POSITION_WORLD, normalize(vec3(to_.x, 0.0, to_.z))) / size_;
 		float foot_ = (v_w.y - NODE_POSITION_WORLD.y) / size_;
 		float drift_ = sn_noise(vec2((v_w.x + v_w.z) / size_ * 2.2 + TIME * 0.02, foot_ * 5.0));
-		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0);
+		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0 - 0.45 * step(0.001, embers) * (1.0 - step(0.001, molten)));      // (the burning horse is black in front of its fire: in full haze its far leg was glass)
 		ALBEDO *= 1.0 - veil_;
 		SPECULAR *= 1.0 - veil_;
 		EMISSION = EMISSION * (1.0 - veil_) + haze.rgb * veil_ * hour;

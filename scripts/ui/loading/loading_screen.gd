@@ -541,6 +541,9 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		_prompt_label.visible = false
 		WorldHold.hold(self, false)
 	Pace.end()
+	if Pace.physics_rested > 0:
+		print("[loading] no physics step in %d frames while the workers were full" % Pace.physics_rested)
+		Pace.physics_rested = 0
 	_hold_mouse = false
 	# the new scene may have set the mouse mode itself; otherwise restore it
 	if _mouse_wanted >= 0:
@@ -676,6 +679,10 @@ func _process(delta: float) -> void:
 	if _warm and not _warm.is_alive():
 		_kept.append_array(_warm.wait_to_finish())
 		_warm = null
+	if Pace.screen and not Pace.closing:
+		Pace.guard_physics()
+	else:
+		Pace.physics_back()
 	if _curtain == null:
 		return
 	if _hold_mouse and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
@@ -1104,7 +1111,9 @@ static func quit_safely(tree: SceneTree) -> void:
 	if together and together.has_method("close"):
 		together.close()
 	# The store of drawing programs must be whole: never ended in the middle of writing it, and
-	# cut to size if the engine saved it too long (two looks, the second cuts).
+	# cut to size if the engine saved it too long (two looks, the second cuts). MainWatch cuts it
+	# on its thread in play; that thread stops first, so the two never cut at once.
+	MainWatch.stop()
 	for i in 100:
 		if not PipelineStore.being_written():
 			break
