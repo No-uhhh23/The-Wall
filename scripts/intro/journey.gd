@@ -21,6 +21,8 @@ extends Node
 signal quest_changed(quest_id: StringName)
 signal gold_changed(gold: int)
 signal loot_changed
+## A step has come along or is done: here, by your own doing (SharedQuests tells the other player).
+signal step_moved(quest_id: StringName, step_id: String, count: int)
 ## A main questline chapter began (MainQuest, scripts/story/).
 signal story_started(quest_id: StringName)
 ## The player made a story choice with someone. sway: character key -> amount
@@ -419,6 +421,7 @@ func add_step_progress(quest_id: StringName, step_id: String, amount := 1) -> vo
 		else:
 			_publish(quest_id)
 			quest_changed.emit(quest_id)
+			step_moved.emit(quest_id, step_id, int(s["count"]))
 		return
 
 
@@ -459,6 +462,7 @@ func complete_step(quest_id: StringName, step_id: String) -> void:
 	if all_done:
 		q["state"] = "done"
 	_publish(quest_id)
+	step_moved.emit(quest_id, step_id, q["steps"].filter(func(s: Dictionary) -> bool: return s["id"] == step_id)[0].get("goal", 1))
 	if all_done:
 		PlayerData.complete_quest(quest_id)   # pays the rewards
 		_sync_gold()
@@ -590,11 +594,7 @@ func _on_beyond_ready(beyond: Node) -> void:
 	_load()
 	came_from_beyond = true
 	notify(&"entered_beyond")
-	# The in-game menus (inventory, quests, map) in the land beyond too.
-	if beyond.get_node_or_null("GameMenu") == null:
-		var gm := GameMenu.new()
-		gm.name = "GameMenu"
-		beyond.add_child(gm)
+	# (The in-game menu is beyond.gd's own. One made here too, before that one stood, was a second menu behind the first.)
 	var sat := BeyondSatchels.new()
 	sat.name = "JourneySatchels"
 	beyond.add_child(sat)

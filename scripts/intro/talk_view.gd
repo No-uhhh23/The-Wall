@@ -92,7 +92,7 @@ func line(who: String, more: int, thing: Node3D = null, left := 0, opens := true
 	var me := box.player as Adventurer
 	if me == null or not me.is_inside_tree() or not _may(me):
 		return
-	var speaker: Node3D = null if who == "" or who.to_lower() == "you" else PeopleVoice.body_of(who, me, true)
+	var speaker: Node3D = null if who == "" or who.to_lower() == "you" else PeopleVoice.body_of(who, me)
 	if thing != null and is_instance_valid(thing) and thing.is_visible_in_tree():
 		if speaker:
 			_with = speaker

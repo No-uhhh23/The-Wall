@@ -15,6 +15,7 @@ signal box_closed
 signal _picked(index: int)
 
 const CHARS_PER_SEC := 55.0
+const LEAVING: Array[String] = ["goodbye", "farewell", "never mind", "not now", "not yet", "leave it", "nothing", "another time"]      # a last answer Esc may give
 const NAME_COLORS := {
 	"you": Color(0.78, 0.86, 1.0),
 }
@@ -88,6 +89,8 @@ func ask(who: String, text: String, options: Array, icons := {}, thing: Node3D =
 	for i in options.size():
 		var b := Button.new()
 		b.text = options[i] if Controls.on_pad else "%d.  %s" % [i + 1, options[i]]
+		if i > 0 and i == options.size() - 1 and LEAVING.any(func(w: String) -> bool: return String(options[i]).to_lower().begins_with(w)):
+			b.set_meta(&"leaves", true)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_ALL
 		_style_choice(b)
@@ -114,7 +117,7 @@ func ask(who: String, text: String, options: Array, icons := {}, thing: Node3D =
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open:
+	if not is_open or OneMenu.covers(self):      # the page over it is left first
 		return
 	if _waiting_choice:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -122,9 +125,17 @@ func _input(event: InputEvent) -> void:
 			if n >= 0 and n < _choices.get_child_count():
 				get_viewport().set_input_as_handled()
 				_picked.emit(n)
+				return
+		if Controls.leaves(event):
+			get_viewport().set_input_as_handled()
+			var last := _choices.get_child_count() - 1
+			if last > 0 and (_choices.get_child(last) as Button).has_meta(&"leaves"):
+				_picked.emit(last)
 		return
 	var go := false
-	if event is InputEventKey and event.pressed and not event.echo:
+	if Controls.leaves(event):
+		go = true
+	elif event is InputEventKey and event.pressed and not event.echo:
 		go = event.is_action("interact") or event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		go = true
@@ -327,6 +338,7 @@ func _place_name_plate() -> void:
 
 func _style_choice(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_constant_override("icon_max_width", 34)      # a small sign, however large the picture
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.16, 0.13, 0.11, 0.9)
 	normal.set_corner_radius_all(6)

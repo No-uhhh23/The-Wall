@@ -150,6 +150,11 @@ func _physics_process(delta: float) -> void:
 		sweep_to = hit.position
 	var victim := _victim_near(from, sweep_to)
 	if victim:
+		if victim is Mob and _part.is_empty():      # met its roomy capsule: the skin itself is a little further on
+			_part = victim.part_hit(from, from + velocity.normalized() * (from.distance_to(sweep_to) + Combat.hit_radius_of(victim) * 2.0))
+		if not _part.is_empty():
+			_impact(victim, _part.at)
+			return
 		_impact(victim, Geometry3D.get_closest_point_to_segment(Combat.aim_point_of(victim), from, sweep_to))
 		return
 	if not hit.is_empty():
@@ -182,6 +187,9 @@ func _whiz_check(from: Vector3, to: Vector3) -> void:
 		CombatSounds.play("arrow_whiz", near)
 
 
+var _part := {}      # which part of a monster it met, see Mob.part_hit
+
+
 func _victim_near(from: Vector3, to: Vector3) -> Node3D:
 	var radius := 0.35 if kind == "orb" else 0.2
 	for n in get_tree().get_nodes_in_group("damageable"):
@@ -196,6 +204,10 @@ func _victim_near(from: Vector3, to: Vector3) -> Node3D:
 		var segs := Geometry3D.get_closest_points_between_segments(from, to, lo, hi)
 		if segs[0].distance_to(segs[1]) <= r:
 			return n
+		if n is Mob:      # head, neck, wings and tail stand out of that capsule
+			_part = n.part_hit(from, to, radius * 0.5)
+			if not _part.is_empty():
+				return n
 	return null
 
 
@@ -214,6 +226,8 @@ func _impact(target: Node, at: Vector3) -> void:
 		var i := info.duplicate()
 		var wd: WeaponData = i.get("weapon_data")
 		i.erase("weapon_data")
+		if not _part.is_empty():
+			i["at"] = at      # blood and sparks come from the spot itself
 		if not i.has("knockback"):
 			i["knockback"] = velocity.normalized() * 2.0
 		var att: Node = shooter if is_instance_valid(shooter) else null
@@ -233,7 +247,7 @@ func _impact(target: Node, at: Vector3) -> void:
 		if target is Node3D and target.is_inside_tree():
 			var keep := global_transform
 			keep.origin = at - dir * 0.25
-			_stick_to.call_deferred(target, keep)
+			_stick_to.call_deferred(_part.get("on", target), keep)
 		else:
 			global_position = at - dir * 0.2
 		var tw := create_tween()

@@ -78,7 +78,7 @@ static func attach(beyond: Node3D) -> Unfallen:
 
 func _ready() -> void:
 	add_to_group("unfallen")
-	process_priority = 60          # after DayNight and BeyondAtmosphere have set the hour's air
+	process_priority = 110         # after DayNight and BeyondAtmosphere (100): between the two it saw plain and tinted air by turns, and flashed
 	far_material = ShaderMaterial.new()
 	far_material.shader = load("res://art/shaders/unfallen.gdshader")
 	far_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())

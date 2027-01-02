@@ -8,8 +8,12 @@ extends Node
 ## The other player's body is a Traveller (traveller.gd).
 ##
 ## Step 2, "fight together": beyond the Wall there is one set of monsters for both (shared_mobs.gd), and you help each
-## other up (rescue.gd). Shops, townspeople, chests and quests stay each player's own until step 3 (HANDOFF.md,
-## "Playing together").
+## other up (rescue.gd).
+##
+## Step 3, "share the town": trading hand to hand (trade.gd), Lily's shelf sold by whoever plays her (shelf.gd), duels
+## with each other (net_duel.gd), steps of a quest you are both on (shared_quests.gd), and the people who stroll through
+## the town (townsfolk.gd). Of all that comes from the other side only a trade, a bottle bought and a shared step reach a save.
+## Chests, shops, and what people think of you are each player's own (HANDOFF.md, "Playing together").
 ##
 ## Messages are plain [kind, data] arrays (var_to_bytes, never objects) over ENet, not Godot RPCs: two different
 ## versions of the game can then still tell each other so, instead of failing without a word.
@@ -21,10 +25,15 @@ signal changed               # opened, joined, somebody came or went, or a word 
 const Traveller := preload("res://scripts/net/traveller.gd")
 const SharedMobs := preload("res://scripts/net/shared_mobs.gd")
 const Rescue := preload("res://scripts/net/rescue.gd")
+const Trade := preload("res://scripts/net/trade.gd")
+const Shelf := preload("res://scripts/net/shelf.gd")
+const NetDuel := preload("res://scripts/net/net_duel.gd")
+const SharedQuests := preload("res://scripts/net/shared_quests.gd")
+const Townsfolk := preload("res://scripts/net/townsfolk.gd")
 const TravellerMark := preload("res://scripts/net/traveller_mark.gd")
 
 ## Raise it whenever a message changes so that an older game would misread it. Two games must agree on it.
-const PROTOCOL := 2
+const PROTOCOL := 4
 const PORT := 24645          # the game itself (UDP)
 const ASK_PORT := 24646      # "whose worlds are open here?" (UDP)
 const APP := "the-wall"
@@ -41,7 +50,8 @@ const SAME_GROUND := ["scripts/beyond/beyond_world_gen.gd", "scripts/beyond/beyo
 	"scripts/outpost/outpost_builder.gd", "scripts/items/item_catalog.gd", "scripts/mounts/mount_catalog.gd", "scripts/characters/vrm_body.gd",
 	"scripts/mobs/mob_catalog.gd", "scripts/bosses/boss_fight_moves.gd"]
 
-enum Kind { HELLO, WELCOME, NO, WHO, WEAR, STATE, DEED, WORLD, MOB_IN, MOB_OUT, MOBS, MOB_ACT, BLOW, MOB_ASK, GIVE, BANDS, WIPED, HELP }
+enum Kind { HELLO, WELCOME, NO, WHO, WEAR, STATE, DEED, WORLD, MOB_IN, MOB_OUT, MOBS, MOB_ACT, BLOW, MOB_ASK, GIVE, BANDS, WIPED, HELP,
+	TRADE, SHELF, DUEL, QUEST, FOLK }
 ## Comes with the end of the line when somebody left on purpose; a lost line has none.
 const GOODBYE := 1
 enum Role { ALONE, HOST, GUEST }
@@ -69,6 +79,7 @@ var _knock_t := 0.0
 var _retry_left := 0.0
 var _retry_t := 0.0
 var _send_t := 0.0
+var _settle_t := 0
 var _slow_t := 0.0
 var _heard := 0              # msec of the last word from them
 var _told := {}              # Kind -> hash of what was sent last, so it goes only when it changed
@@ -78,6 +89,11 @@ var _storm := []             # [on, seconds left] of the host's weather
 var _print := ""
 var _fighter: Combatant      # yours, whose blows are passed on
 var mobs: SharedMobs
+var trade: Trade
+var shelf: Shelf
+var duel: NetDuel
+var quests: SharedQuests
+var folk: Townsfolk
 var _saver: Rescue           # on your own body, beyond the Wall
 
 
@@ -87,6 +103,16 @@ func _ready() -> void:
 	set_process(false)
 	mobs = SharedMobs.new(self)
 	add_child(mobs)
+	trade = Trade.new(self)
+	add_child(trade)
+	shelf = Shelf.new(self)
+	add_child(shelf)
+	duel = NetDuel.new(self)
+	add_child(duel)
+	quests = SharedQuests.new(self)
+	add_child(quests)
+	folk = Townsfolk.new(self)
+	add_child(folk)
 
 
 func _exit_tree() -> void:
@@ -98,6 +124,9 @@ func _exit_tree() -> void:
 ## Opens your world to the others on this Wi-Fi. "" or why not.
 func open_world() -> String:
 	close()
+	var s := get_tree().current_scene
+	if SaveGame.in_test() and s and PLACES.has(s.scene_file_path):      # its gifts and blows would reach somebody's real character
+		return _say("The test journey is played alone.", true)
 	_net = ENetConnection.new()
 	if _net.create_host_bound("*", PORT, 4, 2) != OK:
 		_net = null
@@ -105,6 +134,8 @@ func open_world() -> String:
 	_ask = PacketPeerUDP.new()
 	if _ask.bind(ASK_PORT) != OK:      # they can still type the address
 		_ask = null
+	if Townsfolk.seed_ == 0:      # opened beyond the Wall: this is how the town will be
+		Townsfolk.seed_ = (randi() >> 1) + 1
 	role = Role.HOST
 	set_process(true)
 	_say_open()
@@ -183,13 +214,18 @@ func _part(word: String) -> void:
 	_told.clear()
 	_storm = []
 	lily_is_here = false
+	quests.theirs = {}
+	trade._end("The trade is off." if trade.open else "")
+	trade.quiet()
 	_put_away()
+	shelf.forget()
 	if word != "" and not was.is_empty():
 		Notices.tell(word)
 
 
 func _put_away() -> void:
 	if is_instance_valid(body):
+		duel.call_off()
 		body.leave()
 	body = null
 
@@ -281,11 +317,19 @@ func _process(delta: float) -> void:
 			_send_t = SEND_EVERY
 			_tell_state()
 			_meet()
+			duel.beat()
 			mobs.beat()
+			folk.beat(SEND_EVERY)
 		_slow_t -= delta
 		if _slow_t <= 0.0:
 			_slow_t = 0.5
 			_tell_rest()
+			shelf.beat()
+			_settle_t += 1
+			if _settle_t % 8 == 0 and _me():      # (not from the title: which character you are is only known here)
+				trade.met()
+				shelf.met()
+		trade.near()
 	elif mobs.busy():
 		_send_t -= delta
 		if _send_t <= 0.0:
@@ -389,6 +433,7 @@ func _hear(from: ENetPacketPeer, kind: int, what: Variant) -> void:
 		joined = true
 		_knock_t = 0.0
 		host_name = _word(what.get("name"), 28)
+		Townsfolk.told(what.get("folk"), what.get("names"))
 		if _retry_left > 0.0:
 			Notices.tell("You are back in %s's world." % host_name)
 		_retry_left = 0.0
@@ -420,7 +465,17 @@ func _hear(from: ENetPacketPeer, kind: int, what: Variant) -> void:
 		if is_instance_valid(_saver) and _saver.down:
 			_saver.rise(FriendDown.HELPED, true)
 			Notices.tell("%s has you back on your feet." % friend_name())
-	elif kind >= Kind.MOB_IN:
+	elif kind == Kind.TRADE and what is Array:
+		trade.hear(what)
+	elif kind == Kind.SHELF and what is Array:
+		shelf.hear(what)
+	elif kind == Kind.DUEL and what is Array:
+		duel.hear(what)
+	elif kind == Kind.QUEST and what is Array:
+		quests.hear(what)
+	elif kind == Kind.FOLK and what is Array:
+		folk.hear(what)
+	elif kind >= Kind.MOB_IN and kind <= Kind.WIPED:
 		mobs.hear(kind, what)
 
 
@@ -456,7 +511,7 @@ func _greet(from: ENetPacketPeer, hello: Dictionary) -> void:
 	joined = true
 	_told.clear()
 	_heard = Time.get_ticks_msec()
-	_send(Kind.WELCOME, {"name": PlayerChoice.display_name(), "print": fingerprint()})
+	_send(Kind.WELCOME, {"name": PlayerChoice.display_name(), "print": fingerprint(), "folk": Townsfolk.seed_, "names": Townsfolk.cast})
 	_say("Somebody is on the way into your world.%s" % _other_version(hello))
 
 
@@ -529,6 +584,10 @@ func _tell_rest() -> void:
 	if me:
 		_tell_once(Kind.WHO, {"name": PlayerChoice.display_name(), "class_id": PlayerChoice.class_id, "sex": PlayerChoice.sex, "features": PlayerChoice.features})
 		_tell_once(Kind.WEAR, Traveller.worn_by(me))
+		var at: Array = quests.standing()
+		if _told.get(Kind.QUEST) != at:
+			_told[Kind.QUEST] = at
+			_send(Kind.QUEST, at)
 	if role != Role.HOST or get_tree().paused:
 		return
 	var weather := _weather()

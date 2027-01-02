@@ -1,6 +1,6 @@
 class_name Mount
 extends Node3D
-## Your mount in the land beyond the Wall.
+## Your mount in the land beyond the Wall. (In the outpost: TownMount, which comes only when whistled for.)
 ##
 ## When you own one (MountCatalog), the beyond scene calls Mount.attach() and
 ## the animal waits beside the arch you walk out of: placed from the spawn
@@ -323,7 +323,7 @@ func ground_y(x: float, z: float, from := -INF) -> float:
 				return on.position.y
 		return land
 	if is_inside_tree():
-		var hit := floor_hit(Vector3(x, 500, z), Vector3(x, -500, z))
+		var hit := floor_hit(Vector3(x, minf(500.0, from + 1.3) if from > -INF else 500.0, z), Vector3(x, -500, z))      # not the roof over them
 		if hit:
 			return hit.position.y
 	return global_position.y
@@ -650,13 +650,14 @@ func _process(delta: float) -> void:
 	if rider and is_instance_valid(rider):
 		_follow_rider(delta)
 		_look_for_loot()
+		_hint_gives_way()
 	elif rider == null and _arrival.busy():
 		var came := _arrival.is_coming()
 		_arrival.step(delta)
 		if _arrival.is_coming() and not came:
 			_body.collision_layer = 0        # nobody is pushed by it on its way
 			_body.collision_mask = 0
-			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if rig.fly > 0.5 else "comes at a run"])
+			toast("%s %s." % [MountCatalog.called(info), _arrival.words()])
 		Notices.ask(self, "interact", "Ride %s" % info.name if _meant() else "")
 	elif rider == null:
 		rig.move_speed = 0.0
@@ -863,6 +864,16 @@ func _show_hint() -> void:
 			t = "{interact}  get down    ·    {sprint}  gallop    ·    sure-footed: takes steep slopes"
 	Controls.say(_hint, t)
 	_hint.visible = true
+
+
+## The keys for riding stand where other words to press or read may come: those go first, never one over the other.
+func _hint_gives_way() -> void:
+	var free := _within_reach == ""
+	if free:
+		var mine := Rect2(0.0, _hint.global_position.y, 100000.0, _hint.size.y)
+		for box: Rect2 in Notices.taken():
+			free = free and not box.intersects(mine)
+	_hint.visible = free
 
 
 func _label(size: int) -> Label:

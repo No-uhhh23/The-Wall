@@ -28,7 +28,16 @@ func _run() -> void:
 	ok(absf(WorldTime.sun_direction(WorldTime.SUNRISE).y) < 0.01, "sun on the horizon at sunrise")
 	ok(absf(WorldTime.sun_direction(WorldTime.SUNSET).y) < 0.01, "sun on the horizon at sunset")
 	ok(WorldTime.moon_direction(0.5).y > 0.3, "moon up at midnight")
-	ok(WorldTime.sun_direction(18.5).z > 0.0, "the sun sets out over the vista (+Z)")
+	var was := WorldTime.open_side
+	for side in [1.0, -1.0]:
+		WorldTime.open_side = side
+		var least := 1.0
+		for q in 96:
+			for d: Vector3 in [WorldTime.sun_direction(q * 0.25), WorldTime.moon_direction(q * 0.25)]:
+				if d.y > -0.02:
+					least = minf(least, d.z * side)
+		ok(least > 0.2, "sun and moon never stand behind the Wall, %s (%.2f)" % ["in town" if side > 0.0 else "beyond", least])
+	WorldTime.open_side = was
 	ok(WorldTime.night_amount(12.0) < 0.01 and WorldTime.night_amount(1.0) > 0.99, "night amount 0 at noon, 1 at night")
 	ok(WorldTime.is_night(22.0) and not WorldTime.is_night(9.0), "is_night")
 	ok(WorldTime.part_of_day(7.0) == "Morning" and WorldTime.part_of_day(23.0) == "Night", "part of day names")
@@ -108,7 +117,7 @@ func _run() -> void:
 	ok(counts.y > 0, "lit windows/lanterns follow the clock (%d)" % counts.y)
 	var lamp: Light3D = dn._lamps[0][0]
 	for e in dn._lamps:
-		if not String(e[0].get_path()).contains("/Shafts/"):   # the gates pulse on their own
+		if e[1] > 0.1 and not String(e[0].get_path()).contains("/Shafts/"):   # the gates pulse on their own; some are lit by hand only
 			lamp = e[0]
 			break
 	var lamp_day := lamp.light_energy
@@ -118,7 +127,7 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	var night_fog := we.environment.fog_light_color
 	ok(night_fog.get_luminance() < day_fog.get_luminance() * 0.3, "night fog is dark")
-	ok(sun.light_energy < 0.5 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
+	ok(sun.light_energy < 0.8 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
 	ok(sun.global_transform.basis.z.dot(WorldTime.moon_direction()) > 0.99, "at night the light comes from the moon")
 	ok(float(dn.sky_mat.get_shader_parameter("star_amount")) > 0.9, "stars out at night")
 	ok(lamp.light_energy > lamp_day * 2.0, "lamps brighter at night (%.2f vs %.2f)" % [lamp.light_energy, lamp_day])

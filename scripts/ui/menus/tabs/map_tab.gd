@@ -4,7 +4,6 @@ extends MenuTab
 ## Wall). Wheel to zoom, drag to pan, click a place in the list to find it.
 
 const Carving := preload("res://scripts/polish/carving.gd")
-const PAPER_SHADER := "res://scenes/ui/menus/map_paper.gdshader"
 
 var _mode := ""
 var _view: MapView
@@ -100,7 +99,7 @@ func _process(_delta: float) -> void:
 	if _mode == "beyond" and _view.texture == null:
 		var t := MapCharts.beyond()
 		if t:
-			_view.set_chart(t, MapCharts.world_rect(), false)
+			_view.set_chart(t, false)
 			_status.text = ""
 			_fill_legend()
 	_view.player = _find_player() if (_mode == "beyond") == _in_beyond() else null
@@ -181,17 +180,15 @@ func _set_mode(m: String) -> void:
 		_subtitle.text = "Surveyed by those who came back: twenty shafts, twenty ways in, and the long land north of the mountains."
 		var t := MapCharts.beyond()
 		if t:
-			_view.set_chart(t, MapCharts.world_rect(), false)
+			_view.set_chart(t, false)
 		else:
 			_status.text = "Charting the land beyond the Wall..."
-		_view.paper_mode(false)
 	else:
 		_title.text = "The Outpost"
 		_subtitle.text = "Safe ground between the Wall and the drop. No blood is spilled here, save in the Duel Ring."
-		_view.paper_mode(false)
 		if _in_beyond():
 			if MapCharts.outpost_texture:
-				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true, MapCharts.side_textures)
+				_view.set_chart(MapCharts.outpost_texture, true)
 			else:
 				_status.text = "You have no chart of the Outpost with you."
 		else:
@@ -199,12 +196,8 @@ func _set_mode(m: String) -> void:
 				_status.text = "Sketching the Outpost..."
 				await MapCharts.capture_outpost(self)
 				_status.text = ""
-			if MapCharts.side_textures.is_empty():
-				_status.text = "Sketching the Outpost..."
-				await MapCharts.capture_sides(self)
-				_status.text = ""
 			if _mode == "outpost":
-				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true, MapCharts.side_textures)
+				_view.set_chart(MapCharts.outpost_texture, true)
 	if _view.texture and first:
 		_view.reset_view()
 	_fill_legend()
@@ -458,6 +451,12 @@ func _travel_home() -> void:
 func _secret_pins() -> void:
 	if _mode == "beyond":
 		var towns := BeyondTowns.TOWNS.keys().filter(BeyondTowns.is_found)
+		var seen_sites: Array = MapSeen.known(MapView.InkChart.book())
+		if not seen_sites.is_empty():
+			_legend_header("Castles and landmarks")
+			for e in seen_sites:
+				_view.pins.append({"name": e.name, "xz": e.xz, "kind": "drawn"})
+				_legend_row(e.name, "", e.xz, "")
 		if not towns.is_empty():
 			_legend_header("Towns")
 			for id: String in towns:
@@ -541,6 +540,13 @@ func _find_outpost() -> Node:
 
 ## Named buildings, read from the outpost's own carved signs (Carving.place), so the map
 ## follows whatever the outpost builder makes.
+## How far south of its middle a house's drawing reaches, in metres.
+static func _foot(h: Dictionary) -> float:
+	if h.round:
+		return h.half.x * 0.8
+	return (absf(h.half.x * sin(h.yaw)) + absf(h.half.y * cos(h.yaw))) * 0.8
+
+
 func _outpost_places(outpost: Node) -> Array:
 	var out: Array = []
 	if outpost == null:
@@ -581,10 +587,11 @@ func _outpost_places(outpost: Node) -> Array:
 			if h.title != "" and name.begins_with(String(h.title).get_slice("\n", 0).strip_edges()) and Vector2(p.x, p.z).distance_to(h.at) < near:
 				near = Vector2(p.x, p.z).distance_to(h.at)
 				sign = h.kind
-				xz = h.at
+				xz = h.at + Vector2(0, 2.0 + _foot(h))      # below it: the house itself is drawn there
 		for k: String in Signs.OPEN_AIR:
 			if sign == "" and name.begins_with(k):
 				sign = Signs.OPEN_AIR[k]
+				xz.y += {"duel": 23.0, "shrine": 9.0}.get(sign, 0.0)
 		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz, "sign": sign})
 	for n: String in ReachPlaces.NAMES:
 		out.append({"name": ReachPlaces.NAMES[n][0], "sub": ReachPlaces.NAMES[n][1], "xz": ReachPlaces.at(n), "sign": ReachPlaces.NAMES[n][2]})
@@ -627,8 +634,9 @@ class MapView extends Control:
 	var _center := Vector2.ZERO        # world xz at the middle of the view
 	var _drag := false
 	var _unplaced := false             # the chart came before the page had a size
-	var _paper: TextureRect
-	var _sides: Array[TextureRect] = []      # the land beside the town, laid over its sheet
+	const InkChart := preload("res://scripts/ui/menus/ink_chart.gd")
+	var _paper := InkChart.new()       # the drawing itself, made anew for whatever part is looked at
+	var _deep := 8.0                   # how much closer than it is opened one can go
 	var _wash: TextureRect             # a creature's country, over the paper and under the pins
 	var _overlay: Control
 	var _tw: Tween
@@ -652,13 +660,6 @@ class MapView extends Control:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_paper = TextureRect.new()
-		_paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_paper.stretch_mode = TextureRect.STRETCH_SCALE
-		_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var m := ShaderMaterial.new()
-		m.shader = load(MapTabPaths.PAPER)
-		_paper.material = m
 		add_child(_paper)
 		_wash = TextureRect.new()
 		_wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -688,31 +689,20 @@ class MapView extends Control:
 		_center = world_rect.get_center()
 		_apply()
 
-	func paper_mode(photo: bool) -> void:
-		var m := _paper.material as ShaderMaterial
-		m.set_shader_parameter("ink_edges", 1.2 if photo else 0.0)
-		m.set_shader_parameter("posterize", 7.0 if photo else 0.0)
-		m.set_shader_parameter("paper_mix", 0.42 if photo else 0.12)
-
-	func set_chart(t: Texture2D, rect: Rect2, photo: bool, sides: Array = []) -> void:
+	## Lays out the land beyond, or the town with the land on both its sides.
+	func set_chart(t: Texture2D, town: bool) -> void:
 		texture = t
-		_close = 1.0 if photo else 2.2
-		world_rect = rect
-		_main_rect = rect
-		_paper.texture = t
-		for s in _sides:
-			s.queue_free()
-		_sides.clear()
-		for k in sides.size():
-			var s := _paper.duplicate() as TextureRect
-			s.texture = sides[k]
-			add_child(s)
-			move_child(s, _paper.get_index() + 1)
-			_sides.append(s)
-			world_rect = world_rect.merge(MapCharts.SIDE_RECTS[k])
-		(_paper.material as ShaderMaterial).set_shader_parameter("edge_burn", 0.0 if not sides.is_empty() else 0.55)      # one sheet, not three
-		if not sides.is_empty():      # far wider than it is deep: opened as close as the town alone would be
-			_close = world_rect.size.x / rect.size.x
+		_close = 1.0 if town else 2.2
+		_deep = 8.0 if town else 16.0
+		_main_rect = MapCharts.OUTPOST_RECT if town else MapCharts.world_rect()
+		world_rect = _main_rect
+		if town:
+			if not MapCharts.outpost_sheet.is_empty():      # far wider than it is deep: opened as close as the town alone would be
+				world_rect = MapCharts.outpost_sheet.rect
+				_close = world_rect.size.x / _main_rect.size.x
+			_paper.show_outpost()
+		else:
+			_paper.show_beyond()
 		reset_view()
 
 	func reset_view() -> void:
@@ -728,7 +718,7 @@ class MapView extends Control:
 			if player and is_instance_valid(player):
 				_center = Vector2(player.global_position.x, player.global_position.z)
 			else:      # looked at from the other side of the Wall: the town, or the twenty gates
-				_center = Vector2.ZERO if _sides.is_empty() else _main_rect.get_center()
+				_center = Vector2.ZERO if _paper.which == "beyond" else _main_rect.get_center()
 		_apply()
 
 	var _close := 1.0
@@ -822,7 +812,7 @@ class MapView extends Control:
 			_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
 			if _zoom <= old_min + 0.0001:
 				_zoom = _min_zoom
-		_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0 * tall())
+		_zoom = clampf(_zoom, _min_zoom, _min_zoom * _deep * tall())
 		# Keep the chart on screen.
 		var half_view := size * 0.5 / _zoom
 		var lo := world_rect.position + half_view
@@ -830,11 +820,7 @@ class MapView extends Control:
 		_center.x = world_rect.get_center().x if lo.x > hi.x else clampf(_center.x, lo.x, hi.x)
 		_center.y = world_rect.get_center().y if lo.y > hi.y else clampf(_center.y, lo.y, hi.y)
 		_paper.visible = true
-		_paper.position = to_screen(_main_rect.position)
-		_paper.size = _main_rect.size * _zoom
-		for k in _sides.size():
-			_sides[k].position = to_screen(MapCharts.SIDE_RECTS[k].position)
-			_sides[k].size = MapCharts.SIDE_RECTS[k].size * _zoom
+		_paper.look(_center, _zoom)
 		_wash.position = to_screen(world_rect.position)
 		_wash.size = world_rect.size * _zoom
 		_overlay.queue_redraw()
@@ -879,7 +865,7 @@ class MapView extends Control:
 			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				var before := to_world(event.position)
 				_zoom *= 1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18
-				_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0 * tall())
+				_zoom = clampf(_zoom, _min_zoom, _min_zoom * _deep * tall())
 				_center += before - to_world(event.position)
 				_apply()
 				accept_event()
@@ -900,6 +886,7 @@ class Overlay extends Control:
 	var view
 	var _taken: Array[Rect2] = []
 	var _dots: Array = []
+	var _wide: FontVariation
 	var named: Array[String] = []      # what the last drawing wrote (for tests)
 
 	func _init() -> void:
@@ -911,6 +898,11 @@ class Overlay extends Control:
 		var C := UiTheme.C
 		var hf := UiTheme.font("heading_bold")
 		var bf := UiTheme.font("body_bold")
+		if _wide == null:      # the lands' names stand wide, as on any chart
+			_wide = FontVariation.new()
+			_wide.base_font = hf
+			_wide.spacing_glyph = 4
+		var rf := _wide
 		var z: float = view._zoom / (view._min_zoom * view.tall())
 		_taken.clear()
 		named.clear()
@@ -918,11 +910,11 @@ class Overlay extends Control:
 		var top := func(p: Dictionary) -> bool: return p.name == view.highlight or view.aimed(p)
 		var ordered: Array = view.pins.filter(top)
 		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and p.kind in ["quest", "fallen", "robber", "treasure", "den"]))
-		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and p.kind in ["town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and p.kind in ["town", "spawn", "shaft", "place", "drawn"]))
 		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and not p.kind in ["quest", "fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
-		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
+		var big := clampf(7.6 * sqrt(z), 7.6, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
 		_dots = view.pins.filter(func(p): return p.kind == "place" and p.get("sign", "") == "").map(func(p): return view.to_screen(p.xz))
 		var stood: Array[Vector2] = []
 		var hidden := {}
@@ -933,35 +925,49 @@ class Overlay extends Control:
 				continue
 			stood.append(s)
 			_taken.append(Rect2(s - Vector2.ONE * big * 0.75, Vector2.ONE * big * 1.5))
+		if view._paper.which == "beyond" and view.tall() > 1.0:      # nor under the two banners
+			if view.to_screen(view.world_rect.position).y < -40.0:
+				_taken.append(Rect2(size.x * 0.5 - 175.0, 6.0, 350.0, 36.0))
+			if view.to_screen(view.world_rect.end).y > size.y + 40.0:
+				_taken.append(Rect2(size.x * 0.5 - 175.0, size.y - 42.0, 350.0, 36.0))
+		for p in ordered:      # no name over an arch either
+			if p.kind == "spawn":
+				_taken.append(Rect2(view.to_screen(p.xz) - Vector2.ONE * 8.0, Vector2.ONE * 16.0))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
+			if p.kind == "drawn" and z < 1.6 and not (p.name == view.highlight):
+				continue      # from far off the land's own names come first
 			if p.kind == "wall" and s.y < size.y + 14:
 				s.y = minf(s.y, size.y - 16)
 			if p.kind in ["region", "wall"] and (s.y < 14 or s.y > size.y - 14):
 				continue      # a whole name or none, never one cut through
-			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
+			var room := 60.0 if p.kind == "region" else 6.0      # names keep to the sheet: one whose place is off it would stand for nothing
+			if s.x < -room or s.y < -20 or s.x > size.x + room or s.y > size.y + 20:
 				continue
 			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ") or view.aimed(p)
 			match p.kind:
+				"region" when z < 0.8 and not hl and (p.name.contains("LAKE") or p.name.ends_with("CAPE") or p.name.ends_with("HEADLANDS")):
+					continue      # the whole land in view: the great lands' names only
 				"region":
 					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
 					if view._wash.visible:      # the sheet is darkened: light ink
 						_text_centered(hf, s, p.name, fs, Color(0.97, 0.93, 0.82) if not hl else C.gold_bright, Color(0.1, 0.06, 0.06, 0.75))
 					else:
-						_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.6))
+						_text_centered(rf, s, p.name, fs, Color(0.20, 0.12, 0.09) if not hl else C.crimson, Color(0.92, 0.85, 0.70, 0.85))
 				"wall":
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
-					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
+					_text_centered(hf, s, p.name, fs, SIGN_INK, Color(0.92, 0.85, 0.7, 0.95))
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and not view.shows_shafts():
 						continue      # all of them lie behind the one cave
 					var near: bool = p.get("home", false)      # the nearest to you is ringed
 					if view.aimed(p):      # stands up on a round plate of its own
 						_plate(s, 20.0)
-					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else (9.5 if hl or p.get("why", "-") == "" else 7.5), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
-					if hl or z > 1.8 or p.kind == "spawn":
-						for y: float in [-30.0 if view.aimed(p) else (-23.0 if near else -19.0), 21.0]:      # over it, or under it where another name stands
-							if _text_centered(bf, s + Vector2(0, y), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):
+					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else ((9.5 if hl or p.get("why", "-") == "" else 7.5) * (1.0 if hl or z > 0.8 else 0.72)), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
+					if hl or z > 1.8 or (p.kind == "spawn" and z > 0.8):      # (the whole land in view: only where they are)
+						var wide := bf.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5 + 15.0
+						for o: Vector2 in [Vector2(0, -30.0 if view.aimed(p) else (-23.0 if near else -19.0)), Vector2(0, 21), Vector2(-wide, 0), Vector2(wide, 0)]:      # over it, or where no other name stands
+							if _text_centered(bf, s + o, p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):
 								break
 				"robber":
 					var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
@@ -981,6 +987,11 @@ class Overlay extends Control:
 					draw_circle(s, 10.0 + 8.0 * pulse, Color(soul, 0.28 * (1.0 - pulse)))
 					MarkSigns.draw(self, "fallen", s, 9.0, Color(0.1, 0.14, 0.2), SIGN_PAPER)
 					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, Color(0.08, 0.16, 0.26), Color(0.94, 0.88, 0.74, 0.9))
+				"town", "place", "drawn" when view._paper.box_of(p.name).size.x * view._zoom > (0.0 if p.kind == "drawn" else 54.0):
+					# the place itself is drawn there: only its name, at its foot
+					var foot: Rect2 = view._paper.box_of(p.name)
+					var at := Vector2(s.x, view.to_screen(foot.end).y + 9.0)
+					_text_centered(hf if p.kind != "place" else bf, at, p.name, (14 if p.kind != "place" else 13) + (2 if hl else 0), Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"town":
 					MarkSigns.draw(self, "town", s, 11.0 if hl else 9.5, SIGN_INK, SIGN_PAPER)      # the name always shown
 					_text_centered(hf, s + Vector2(0, -17), p.name, 15 if not hl else 17, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
@@ -998,6 +1009,8 @@ class Overlay extends Control:
 					_name_by(bf, s, big, p.name, int(clampf(13.0 * sqrt(sqrt(z)), 13, 17)) + (2 if hl else 0), hl or Signs.rank(p.sign) < 4)
 					if hl:
 						big /= 1.25
+				"place" when not hl and z < 1.3:
+					continue      # a stall or a bench says nothing from so far
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
@@ -1053,7 +1066,7 @@ class Overlay extends Control:
 
 	## A long sheet that runs on past the edge says so, and which way.
 	func _more_land(f: Font) -> void:
-		if view.tall() <= 1.0:
+		if view.tall() <= 1.0 or view._paper.which != "beyond":
 			return
 		var paper := Rect2(view.to_screen(view.world_rect.position), view.world_rect.size * view._zoom).intersection(Rect2(Vector2.ZERO, size))
 		var x := paper.get_center().x
@@ -1118,10 +1131,9 @@ class Overlay extends Control:
 				return false
 		_taken.append(r)
 		named.append(t)
+		if view._paper.visible and not view._wash.visible:      # the ink round a name is scraped thin, or nobody could read it
+			draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.95), Color(halo, 0.28))
+			draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.5), Color(halo, 0.55))
 		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, halo)
 		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		return true
-
-
-class MapTabPaths:
-	const PAPER := "res://scenes/ui/menus/map_paper.gdshader"

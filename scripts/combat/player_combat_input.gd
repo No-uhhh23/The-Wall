@@ -350,7 +350,12 @@ func _screen_aim_point() -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 300.0)
 	q.exclude = [body.get_rid()]
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
-	return hit.position if not hit.is_empty() else from + dir * 300.0
+	var end: Vector3 = hit.position if not hit.is_empty() else from + dir * 300.0
+	# A monster's head, neck or wing in the way: that is what you aim at, not the land behind it.
+	for n in get_tree().get_nodes_in_group("mobs"):
+		if n is Mob and not n.is_dead():
+			end = n.part_hit(from, end).get("at", end)
+	return end
 
 
 func _steer_camera(delta: float) -> void:
@@ -499,6 +504,9 @@ func _challenge() -> void:
 	var t := combatant.lock_target
 	if t == null or Combat.faction_of(t) != &"player":
 		t = _best_target(null, Combat.DUEL_OFFER_RANGE)
+		var them := _other_player()
+		if them and (t == null or Combat.faction_of(t) != &"player" or AimedAt.cost(body, them.global_position) < AimedAt.cost(body, t.global_position)):
+			t = them
 	if t == null or Combat.faction_of(t) != &"player":
 		Notices.quick("Face someone to challenge them.")
 		return
@@ -511,6 +519,16 @@ func _challenge() -> void:
 		hud.notice("You challenge %s for your pack. Win and it's yours again; lose and they keep it." % name)
 	else:
 		hud.notice("You challenge %s to a duel..." % name)
+
+
+## Whoever you play with (Together), if you look their way: no blow finds them outside a duel, so _targets() doesn't either.
+func _other_player() -> Node3D:
+	var them: Node3D = get_node("/root/Together").body
+	if not is_instance_valid(them) or Combat.is_dead(them) or them.global_position.distance_to(body.global_position) > Combat.DUEL_OFFER_RANGE:
+		return null
+	var ahead := -_camera.global_basis.z if _camera else combatant.forward()
+	var eye := _camera.global_position if _camera else body.global_position
+	return them if ahead.angle_to(them.global_position + Vector3.UP - eye) < deg_to_rad(25) else null
 
 
 func _answer_offer(accept: bool) -> void:

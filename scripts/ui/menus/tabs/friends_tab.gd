@@ -25,6 +25,7 @@ var _picked_view := false
 var _net: Node
 var _net_word: Label
 var _net_button: Button
+var _net_deals: HFlowContainer     # trade, duel, and for Lily what a friend pays
 
 
 func _ready() -> void:
@@ -88,13 +89,49 @@ func _build_together(to: Control) -> void:
 			_net.open_world()
 		else:
 			_net.close("You are alone in your world again."))
+	_net_deals = HFlowContainer.new()
+	_net_deals.add_theme_constant_override("h_separation", 8)
+	to.add_child(_net_deals)
 	_net.changed.connect(_show_together)
 	_show_together()
 
 
 func _show_together() -> void:
 	_net_word.text = _net.news if _net.news != "" else "Only you are in this world."
+	if _net.joined and _net.quests.words() != "":
+		_net_word.text += "\n" + _net.quests.words()
 	_net_button.text = ["OPEN MY WORLD TO THE WI-FI", "CLOSE MY WORLD", "LEAVE THEIR WORLD"][_net.role]
+	for c in _net_deals.get_children():
+		c.queue_free()
+	if not _net.joined or _net.friend.is_empty():
+		return
+	_deal("TRADE", func() -> void:
+		var no: String = _net.trade.why_not()
+		if no == "":
+			menu.close()      # the page it opens stands over the world, not over this one
+			no = _net.trade.ask()
+		_say_deal(no))
+	_deal("DUEL", func() -> void:
+		var no: String = "Get closer to %s first." % _net.friend_name() if not is_instance_valid(_net.body) else Combat.challenge(_player(), _net.body)
+		if no == "":
+			menu.close()
+		_say_deal(no if no != "" else "You challenge %s to a duel." % _net.friend_name()))
+	if _net.shelf.i_am_lily():
+		_deal("MY SHELF: " + String(_net.shelf.ASKS[_net.shelf.asks()][0]).to_upper(), func() -> void:
+			_net.shelf.ask_next()
+			_show_together())
+
+
+func _deal(text: String, does: Callable) -> void:
+	var b := UiTheme.button(text, "GhostButton")
+	b.pressed.connect(does)
+	_net_deals.add_child(b)
+
+
+func _say_deal(words: String) -> void:
+	if words != "":
+		_net_word.text = words
+		Notices.tell(words)
 
 
 func hints() -> Array:

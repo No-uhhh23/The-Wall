@@ -66,7 +66,7 @@ func close() -> void:
 	closed.emit()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if is_open and (Controls.leaves(event) or (event is InputEventKey and event.is_action_pressed("interact"))):
 		get_viewport().set_input_as_handled()
 		close()
@@ -104,7 +104,7 @@ func select(id: String) -> void:
 	_gold.text = "You have %d gold" % PlayerData.gold
 	_note.text = ""
 	if MountCatalog.owns(id):
-		_buy.text = "Riding this one" if id == MountCatalog.active_id() else "Take this one beyond the Wall"
+		_buy.text = "Riding this one" if id == MountCatalog.active_id() else "Take this one"
 		_buy.disabled = id == MountCatalog.active_id()
 	else:
 		_buy.text = "Buy for %d gold" % int(m.price)
@@ -165,7 +165,7 @@ func _build() -> void:
 	Controls.say_on(x, "Close  ({close})")
 	x.pressed.connect(close)
 	head.add_child(x)
-	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))
+	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take. In town, whistle and it comes.", "Italic", true))
 	outer.add_child(UiTheme.divider())
 
 	var row := UiTheme.hbox(16)

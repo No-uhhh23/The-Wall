@@ -373,6 +373,26 @@ func _line_up(eye: Vector3, at: Vector3) -> void:
 		i += 1
 
 
+## A view named duel...: the Duel Ring, --duel= seconds into a duel, two in their circles and the others looking on.
+func _duel() -> void:
+	var ring: Node3D = root.find_child("DuelArena", true, false)
+	var i := 0
+	for n: Adventurer in get_nodes_in_group("npcs").slice(0, 12):
+		var q := i * 0.21 - 1.9
+		var pos := ring.global_position + (Vector3(0, -0.6, 5.4 - 10.8 * i) if i < 2 else Vector3(cos(q), 0, sin(q)) * (14.2 + 0.3 * (i % 3)))
+		for c in n.get_children():
+			if c is NpcBrain:
+				c.set_physics_process(false)
+		n.set_physics_process(false)
+		n.velocity = Vector3.ZERO
+		n.global_position = pos
+		n.look_at(Vector3(ring.global_position.x, pos.y, ring.global_position.z))
+		i += 1
+	if args.has("duel"):
+		ring.set_process(false)
+		ring.set_state(float(args.duel))
+
+
 func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Callable()) -> void:
 	cam.global_position = eye
 	cam.look_at(target)
@@ -389,6 +409,8 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Calla
 			await gc.refresh_now()
 	if args.has("people"):
 		_line_up(eye, target)
+	if nm.begins_with("duel"):
+		_duel()
 	var air := scene.get_node_or_null("Atmosphere")
 	if air:      # the region's mood takes a while to settle: here it is there at once
 		air._target = air._mood_at(eye)

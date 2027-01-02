@@ -136,7 +136,9 @@ func _lift_north() -> void:
 	var heaps := Rockfall.cones(fallen, clear)
 	await Rockfall.build_heaps(self, heaps, _forest_floor.material_override, Rise.north)
 	await Rockfall.strew(self, heaps, forest_seed + 3, Rise.north, clear)
+	await Rockfall.cover(self, heaps.filter(func(c: Vector3) -> bool: return absf(c.x) < 80.0), forest_seed + 5, Rise.north, 2.6)
 	await Rockfall.build(self, fallen, forest_seed, func(x: float, z: float) -> float: return Rise.north(x, z) + Rockfall.heap(heaps, x, z))
+	LitterMap.commit()
 	await Pace.rest("outpost: rise ground")
 
 
@@ -177,7 +179,8 @@ func _build_ground() -> void:
 	_north_ground = K._place(g, pm, Vector3(0, 0.0, (z0 + WALL_Z - 30.0) / 2), "ground", Vector3.ZERO)
 	# Darker forest floor so the Wallwood reads as its own place.
 	var fm := PlaneMesh.new()
-	fm.size = Vector2(HALF_WIDTH * 2, FOREST_NEAR_Z - WALL_Z + 2)
+	# (half a metre on under Reach's land: it used to stop two metres short of it, and the bare sheet below shone there)
+	fm.size = Vector2(HALF_WIDTH * 2 + 5, FOREST_NEAR_Z - WALL_Z + 2)
 	fm.subdivide_depth = roundi(fm.size.y / Rise.GRID.y) - 1
 	fm.subdivide_width = roundi(fm.size.x / Rise.GRID.x) - 1
 	_forest_floor = K._place(g, fm, Vector3(0, 0.02, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), "ground_dark", Vector3.ZERO)

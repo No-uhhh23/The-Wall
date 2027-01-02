@@ -2,7 +2,7 @@ class_name MountCatalog
 extends RefCounted
 ## Mounts you can buy at the outpost Stables, and which ones you own.
 ##
-## A mount never crosses the outpost (the town is on foot). Once you own one,
+## In the outpost yours comes when you whistle (TownWhistle, TownMount). Once you own one,
 ## it waits beside the arch you come out of every time you go through a shaft
 ## into the land beyond (Mount, scripts/mounts/mount.gd). The Stables keeper
 ## (MountStable) sells them and lets you pick which of yours goes with you.

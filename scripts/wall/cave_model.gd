@@ -54,6 +54,7 @@ func build(body: StaticBody3D, spawns: Array) -> void:
 	gate.shader = with_define(rock.shader, "GATE")
 	gate.set_shader_parameter("carving", preload("res://art/cave/gates.webp"))
 	gate.set_shader_parameter("keepers", preload("res://art/cave/keepers.webp"))
+	gate.set_shader_parameter("runes", preload("res://art/cave/ward.webp"))
 	_mats = [rock, mouth, gate, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))
@@ -63,6 +64,8 @@ func build(body: StaticBody3D, spawns: Array) -> void:
 		mi.layers = CAVE_LAYER
 		if mi.get_meta("surf") == "gate":
 			var door := mi.name.get_slice("_", 1).to_int()
+			mi.set_instance_shader_parameter("own", fposmod(door * 0.381, 1.0))
+			mi.set_instance_shader_parameter("out_way", Vector2(info.outs[door][0], info.outs[door][1]))
 			mi.set_instance_shader_parameter("warded", 0.0 if door < spawns.size() and GateLocks.is_open(spawns[door]) else 1.0)
 		elif mi.get_meta("surf") != "rock":
 			mi.visibility_range_end = 95.0

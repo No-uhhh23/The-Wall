@@ -86,6 +86,20 @@ global uniform vec3 sun_toward;      // to the sun, by night to the moon (day_ni
 global uniform vec4 giant_step;      // where it came from (x, z), one stride, the length of a foot
 global uniform vec2 rain_wet;      // how wet the ground is, how full its puddles (weather.gd)
 
+#ifdef GATE      // the gates beyond the Wall, hewn into their land's own rock (beyond_arch.gd, models/gates, tools/cave/far_gates.py)
+uniform sampler2D carving : filter_linear_mipmap_anisotropic, repeat_disable;      // the cave gate's own: slope (RG), how deep cut (B), dirt (A)
+uniform sampler2D way_carving : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray keepers : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 stone_color : source_color = vec3(0.5);      // the crag's, which tells how snowed in the land is
+uniform vec3 soil_color : source_color = vec3(0.4);
+uniform vec3 moss_color : source_color = vec3(0.25, 0.32, 0.14);
+uniform float moss_much = 0.3;
+uniform vec3 cover_color : source_color = vec3(1.0);      // what blows about there: snow, sand, ash, salt
+uniform float cover_much = 0.0;
+uniform float uncut = 0.0;      // 1: a thing of the same stone without a picture on it (the fire bowls before the gate)
+varying vec2 v_more;      // 0 the face, 1 the way in, 2 and up a keeper (which); then how near the dark end, or how far out of its niche
+varying flat mat3 v_axes;
+#endif
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
 
@@ -205,6 +219,10 @@ Surf ground_layer(int layer, Lay lay_a, Lay lay_b, float over, vec3 wn, float k,
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+#ifdef GATE
+	v_more = UV2;
+	v_axes = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
+#endif
 }
 
 // The photo of snow has twigs and grit in it: on open ground most of them are
@@ -213,6 +231,12 @@ vec3 swept(vec3 c, float how) {
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	return mix(c, c * (0.62 / max(l, 0.05)), smoothstep(0.56, 0.36, l) * how * 0.85);
 }
+
+#ifdef GATE
+float within_far(bool within, float along) {      // nothing blows far into the way
+	return within ? smoothstep(-0.2, -1.2, along) : 0.0;
+}
+#endif
 
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
@@ -240,7 +264,11 @@ void fragment() {
 
 	// COLOR.a: 1 = a plain mesh using this material; below 0.75 = land, where
 	// it carries the generator's snow cover (BeyondTerrain).
+#ifdef GATE
+	const bool is_land = false;
+#else
 	bool is_land = COLOR.a < 0.75;
+#endif
 	if (has_land_normal && is_land) {
 		float lk = smoothstep(land_normal_start, land_normal_full, dist);
 		if (lk > 0.0) {
@@ -609,7 +637,11 @@ void fragment() {
 	// The noise keeps the snow line off the far chunks' triangle edges.
 	float snow_src = COLOR.a * 2.0;
 	if (!is_land) {
+#ifdef GATE
+		vec3 vc = pow(mix(stone_color, soil_color, smoothstep(0.62, 0.80, up)), vec3(1.0 / 2.2));
+#else
 		vec3 vc = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+#endif
 		snow_src = min(vc.r, min(vc.g, vc.b));
 	}
 	// From afar its edge is a soft drift, not a cut-out: torn edges read as camouflage on a mountain.
@@ -963,6 +995,90 @@ void fragment() {
 		slate = mix(slate, vec3(0.07, 0.20, 0.33), smoothstep(0.62, 0.72, rib_.y) * smoothstep(0.52, 0.40, rib_.x) * 0.6);
 		c = mix(c, mix(slate, vec3(0.80, 0.86, 0.96), caught), crag_ * 0.92);
 	}
+#ifdef GATE
+	float gate_dark = 1.0;
+	{
+		bool bare = uncut > 0.5;
+		bool keeper = !bare && v_more.x > 1.5;
+		bool within = !bare && !keeper && v_more.x > 0.5;
+		float floor_ = within ? 1.0 - COLOR.a : 0.0;
+		vec3 X = v_axes[0], Y = v_axes[1], Z = v_axes[2];
+		vec2 ux = dFdx(UV), uy = dFdy(UV);
+		float area = ux.x * uy.y - uy.x * ux.y;
+		vec3 to_right = normalize((dpx * uy.y - dpy * ux.y) * sign(area + 1e-12) + 1e-9);
+		vec3 to_up = -normalize((dpy * ux.x - dpx * uy.x) * sign(area + 1e-12) + 1e-9);
+		vec4 cut = vec4(0.5, 0.5, 0.5, 0.0);
+		float stone = 1.0 - snow;
+		vec2 on = vec2(0.0);
+		float edge = 9.0;
+		float band = 0.0;
+		float open_ = bare ? 1.0 : COLOR.r;
+		// Within some steps of the eye the cliff's photo, nine metres wide, is a smear: the same stone once more, a quarter as large.
+		float near_ = (1.0 - smoothstep(16.0, 42.0, dist)) * stone * (1.0 - floor_);
+		if (near_ > 0.01) {
+			int b0 = 0; float w0 = -1.0;
+			for (int i = 0; i < BIOMES; i++) { float w = bw_at(wa, wb, wc, i); if (w > w0) { w0 = w; b0 = i; } }
+			Surf fine = rock_tri(ROCK_OF[b0], p, dpx, dpy, wn, rock_tile * 0.24, vec2(4.1, 0.7), 1.0, 1.0);
+			float mean0 = max(dot(photo_mean(ROCK_OF[b0]), vec3(0.3, 0.6, 0.1)), 0.02);
+			c *= mix(1.0, clamp(mix(dot(fine.albedo, vec3(0.3, 0.6, 0.1)) / mean0, 0.35 + 1.3 * fine.height, 0.4), 0.4, 1.6), near_ * (keeper ? 0.45 : 0.75));
+			result.n = normalize(result.n + (fine.n - wn * dot(fine.n, wn)) * near_ * (keeper ? 0.35 : 0.9));
+		}
+		if (bare) {
+		} else if (keeper) {
+			vec4 f = texture(keepers, vec3(UV, round(v_more.x) - 2.0));
+			vec2 flat_ = f.rg * 2.0 - 1.0;
+			vec3 face_n = X * flat_.x + Y * flat_.y + Z * sqrt(max(1.0 - dot(flat_, flat_), 0.0));
+			float whole = smoothstep(0.18, 0.45, dot(wn, Z)) * smoothstep(0.045, 0.020, abs(f.a * 0.66 - 0.06 - v_more.y));
+			result.n = normalize(mix(mix(wn, result.n, 0.45), face_n + (result.n - wn) * 0.35, whole));
+			cut.b = mix(0.55, f.b, whole);
+			// Worn: the land's stone, calmer than on the cliff, dark in the folds, rubbed pale on what stands out.
+			vec3 mean_ = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.92), 0.22);
+			c = mix(c, mean_, 0.6 * stone);
+			c *= max(1.0, 0.150 / max(dot(mean_, vec3(0.3, 0.6, 0.1)), 0.02)) * stone + snow;      // even black rock is grey where a chisel went over it
+			c *= 0.80 * mix(1.0, mix(0.34, 1.0, smoothstep(0.30, 0.58, cut.b)) * (1.0 + 0.45 * smoothstep(0.60, 0.80, cut.b)), stone);
+			open_ *= mix(0.7, 1.0, smoothstep(0.30, 0.60, cut.b));
+		} else {
+			cut = within ? texture(way_carving, UV) : texture(carving, UV);
+			if (!within && (abs(UV.x - 0.5) > 0.492 || UV.y < 0.008 || UV.y > 0.992)) cut = vec4(0.5, 0.5, 0.5, 0.0);
+			on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
+			if (!within) edge = (on.y < 3.7 ? on.x : length(on - vec2(0.0, 3.7))) - 2.3;
+			float flank = within ? 0.0 : smoothstep(0.55, 0.25, abs(dot(wn, Z)));      // there the picture would be drawn out into stripes
+			cut = mix(cut, vec4(0.5, 0.5, 0.5, 0.2), max(flank, floor_));
+			vec2 slope = (cut.rg * 2.0 - 1.0) * stone;
+			band = within ? 0.0 : smoothstep(0.30, 0.42, edge) * smoothstep(1.72, 1.50, edge) * smoothstep(3.0, 3.9, on.y);
+			float hewn = COLOR.g * (1.0 - floor_);
+			result.n = normalize(mix(result.n, wn, 0.45 * hewn));      // where it was dressed the rock's own cracks are shallower
+			result.n = normalize(result.n + (within ? to_right * slope.x + to_up * slope.y : X * slope.x + Y * slope.y) * 1.7);
+			float deep = smoothstep(0.47, mix(0.14, 0.30, smoothstep(14.0, 32.0, dist)), cut.b + (nf2.b - 0.5) * 0.30 * band);      // (from afar thin strokes average out)
+			c *= 1.0 + (clamp(0.105 / max(dot(c, vec3(0.3, 0.6, 0.1)), 0.02), 1.0, 2.6) - 1.0) * max(band, 0.45 * hewn * (within ? 0.0 : 1.0)) * stone;
+			c = mix(c, c * 1.45 + 0.022, 0.8 * band * stone);      // wiped clean, a little paler: the name stands on even stone
+			c *= mix(1.0, mix(mix(0.20, 0.48, smoothstep(0.35, 0.75, nm.g)), mix(0.30, 0.20, smoothstep(12.0, 30.0, dist)) * (0.75 + 0.5 * nf.b), 0.8 * band) + (within ? 0.34 : 0.0), deep * stone) * (1.0 + 0.40 * smoothstep(0.6, 1.0, cut.b) * stone);
+			// The groove's lower wall looks up at the sky, its upper wall lies in its own shade; dust has gathered at the bottom, and here and there an edge has broken away.
+			c *= 1.0 + clamp(slope.y * 2.2, -0.55, 1.1) * (0.35 + 0.65 * band) * (within ? 0.0 : 1.0);
+			c = mix(c, c * 1.9 + 0.02, band * stone * deep * smoothstep(0.56, 0.74, nf.r * 0.6 + nf2.g * 0.4));
+			c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.66, 0.62, 0.56), 0.50 * cut.a * (1.0 - 0.5 * band) * stone);
+			open_ *= mix(1.0, 0.72, deep);
+		}
+		// What lies on it in this land. Moss where the damp sits: in cuts, on ledges, up from the foot.
+		float foot = smoothstep(0.55, 0.0, COLOR.b) * (keeper || bare ? 0.0 : 1.0);
+		float damp = (0.55 - open_) * 0.5 + smoothstep(0.1, 0.7, up) * 0.55 + foot * 0.45 + smoothstep(0.5, 0.2, cut.b) * 0.25 - band * 0.35;
+		float moss = smoothstep(0.52, 0.66, nm.b * 0.50 + nf.g * 0.30 + damp * 0.45 + (moss_much - 0.5) * 0.45) * smoothstep(0.02, 0.15, moss_much) * stone * (within ? smoothstep(-0.75, -0.1, UV.x) : 1.0);
+		c = mix(c, moss_color * mix(vec3(0.34, 0.33, 0.30), vec3(0.72, 0.66, 0.50), smoothstep(0.3, 0.7, nf.r * 0.6 + result.height * 0.4)) * (0.5 + 0.9 * result.height), moss * 0.88);
+		float blown = smoothstep(0.30, 0.72, up + (nf.g - 0.5) * 0.5 + foot * 0.25 + (cover_much - 0.5) * 0.3) * smoothstep(0.02, 0.2, cover_much) * smoothstep(0.10, 0.34, up) * (1.0 - within_far(within, UV.x)) * (bare ? smoothstep(0.70, 0.92, up) : 1.0);
+		c = mix(c, cover_color * (0.75 + 0.4 * nf.b), blown * 0.92 * (1.0 - snow));
+		result.n = normalize(mix(result.n, wn, 0.6 * blown));
+		// Water has run down it for an age, from every ledge.
+		float wander = dot(p, X) + (nf.r - 0.5) * 0.9 + (nm.g - 0.5) * 2.5;
+		vec4 runs = texture(noise_tex, vec2(wander / 7.3, p.y / 33.0));
+		c *= 1.0 - 0.45 * smoothstep(0.50, 0.68, runs.g) * smoothstep(0.38, 0.60, nb.g * 0.4 + nm.r * 0.6) * (1.0 - blown) * stone * (1.0 - floor_) * smoothstep(0.8, 0.3, up);
+		c *= mix(0.55, 1.0, smoothstep(0.02, 0.30, COLOR.b + (nm.g - 0.5) * 0.25 + (keeper || bare ? 1.0 : 0.0)));
+		gate_dark = mix(0.30, 1.0, smoothstep(0.05, 0.75, open_));
+		if (within) {
+			gate_dark = max(COLOR.r, 0.30) * mix(0.6, 1.0, smoothstep(0.1, 0.5, cut.b));
+			c *= mix(0.75, 1.0, smoothstep(0.0, 0.8, COLOR.r)) * (1.0 - 0.8 * clamp(v_more.y, 0.0, 1.0));
+		} else c *= mix(0.80, 1.12, smoothstep(0.05, 0.6, open_));      // (a little paler than the cliff: here the weathered skin was cut away)
+	}
+#endif
 	ALBEDO = clamp(c, 0.0, 1.0);
 	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
@@ -985,6 +1101,11 @@ void fragment() {
 	}
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
+#ifdef GATE
+	AO = mix(0.7, 1.0, result.height) * gate_dark;
+	AO_LIGHT_AFFECT = v_more.x > 0.5 && v_more.x < 1.5 && uncut < 0.5 ? 0.9 : 0.25;
+	EMISSION *= gate_dark;
+#endif
 	if (rain_wet.x >= 0.0 && wb.x > 0.3 && dist < 130.0 && way_.y > -60.0 && way_.y < 60.0) {      // the fen about the old road: black peat, and still water in every dip of it
 		float here_ = smoothstep(0.3, 0.8, wb.x) * (1.0 - rockiness) * (1.0 - smoothstep(34.0, 58.0, abs(way_.y))) * (1.0 - smoothstep(80.0, 130.0, dist));
 		ALBEDO = mix(ALBEDO, mix(vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))), ALBEDO, 0.55) * vec3(0.46, 0.52, 0.42), here_);
@@ -1008,7 +1129,7 @@ void fragment() {
 			float low = dip.r * 0.62 + dip.b * 0.30 + (1.0 - result.height) * 0.10 + trail.x * 0.05;
 			float deep = low - mix(0.80, 0.665, rain_wet.y);
 			float lies = smoothstep(0.9925, 0.9986, min(up, wn.y)) * soaked * (1.0 - rockiness) * (1.0 - smoothstep(55.0, 90.0, dist));
-			pool = smoothstep(0.004, 0.018, deep) * lies;
+			pool = smoothstep(0.002, 0.034, deep) * lies;
 			// Soft dark mud round it, and the ground below lost in brown water where it is deeper.
 			ALBEDO *= 1.0 - 0.45 * smoothstep(-0.034, 0.002, deep) * lies;
 			ALBEDO = mix(ALBEDO, vec3(0.085, 0.070, 0.050), smoothstep(0.004, 0.05, deep) * lies * 0.85);
@@ -1017,8 +1138,8 @@ void fragment() {
 		ALBEDO *= mix(1.0, mix(0.64, 0.54, earth), soaked) * mix(1.0, 0.6, pool);
 		// Grass only darkens: with a gloss on it whole meadows turned white against the sun. Earth and stone shine a little, near you.
 		float bare = earth * (1.0 - smoothstep(25.0, 60.0, dist)) * soaked;
-		ROUGHNESS = mix(mix(max(ROUGHNESS, 0.85 * soaked), 0.70, bare), 0.06, pool);
-		SPECULAR = mix(mix(mix(SPECULAR, 0.10, soaked), 0.20, bare), 0.55, pool);
+		ROUGHNESS = mix(mix(max(ROUGHNESS, 0.85 * soaked), 0.70, bare), 0.22, pool);
+		SPECULAR = mix(mix(mix(SPECULAR, 0.10, soaked), 0.20, bare), 0.30, pool);      // brown rain water, no mirror
 		AO = mix(AO, 1.0, pool);
 		result.n = normalize(mix(result.n, vec3(0.0, 1.0, 0.0), pool * 0.96));
 	}

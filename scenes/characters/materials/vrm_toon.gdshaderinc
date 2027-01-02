@@ -21,6 +21,8 @@ uniform float puff = 0.0;
 // Below this height (model space, about the brows) and on faces toward the front, no puff,
 // so fringes keep their gaps and the eyes stay clear.
 uniform float puff_from_y = 0.0;
+// how far a beard is pulled down by the open mouth under it, m (VrmFace)
+uniform float jaw_drop = 0.0;
 uniform vec4 suit_color : source_color = vec4(0.1, 0.1, 0.12, 1.0);
 // Age. grey: hair and brows go silver (1 = white). age_lines: wrinkles drawn on
 // VRoid's standard face-skin layout (eyes at uv .34/.66, .54; mouth .5, .755).
@@ -67,6 +69,8 @@ varying vec3 v_ahead;
 #include "res://scenes/characters/materials/vrm_bald.gdshaderinc"
 
 void vertex() {
+	if (jaw_drop > 0.0)      // the chin's hair goes down with the lower lip; moustache and cheeks stay
+		VERTEX.y -= jaw_drop * (1.0 - smoothstep(-0.0235, -0.0205, VERTEX.y)) * (1.0 - smoothstep(0.035, 0.072, abs(VERTEX.x)));
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
 	v_ahead = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);   // a VRM model faces +Z

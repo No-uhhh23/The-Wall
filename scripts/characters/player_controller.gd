@@ -79,7 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_yaw -= event.relative.x * sens
 		_pitch -= event.relative.y * sens * invert
 		_pitch = clampf(_pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
-	elif event.is_action_pressed("toggle_mouse"):
+	elif event.is_action_pressed("toggle_mouse") and get_tree().get_first_node_in_group("game_menu") == null:      # (Esc is the menu's, even while it may not open)
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:

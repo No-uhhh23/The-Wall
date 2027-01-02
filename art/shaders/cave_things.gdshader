@@ -36,7 +36,15 @@ void fragment() {
 	vec3 lit = baked(n, n, way);
 	lit /= 1.0 + 0.40 * max(lit.r, max(lit.g, lit.b));      // right beside a flame wax and pebbles were white cut-outs
 	EMISSION = col * lit + own;
+	vec3 eye_ = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz);
+	float faced = max(dot(n, eye_), 0.0);
+	if (flame) EMISSION = own * mix(vec3(1.0, 0.50, 0.16) * 0.55, vec3(1.0, 1.05, 1.15), smoothstep(0.25, 0.95, faced));      // white inside, amber round the edge
 	float pure = max(v_t.r, max(v_t.g, v_t.b)) - min(v_t.r, min(v_t.g, v_t.b));
+	if (layer == 2.0 && pure > 0.10 && pure < 0.48) {      // wax: dull round its sides, warm where the flame shines through the top
+		vec3 wax = vec3(0.50, 0.36, 0.22) * (0.75 + 0.5 * texture(surfaces, vec3(uv * 2.0, 2.0)).g);
+		ALBEDO = wax;
+		EMISSION = wax * lit * mix(0.22, 0.95, faced * (0.55 + 0.45 * n.y)) + vec3(1.0, 0.50, 0.18) * own * 0.8 * mix(0.35, 1.0, faced);
+	}
 	if (layer == 2.0 && pure > 0.48) {      // (wax and pebbles are not) crystal and glowing caps: deep inside, cloudy, brightest along the edges one looks past
 		vec3 eye = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz);
 		float across = 1.0 - abs(dot(n, eye));

@@ -20,6 +20,8 @@ const BRINK := 40.0        ## the brink at the town
 const FRONT := 72.0        ## nothing of the land lies further out than this
 const PIECE := 123.0       ## the land is drawn in PIECES of this length a side
 const PIECES := 16
+const HILLS_WEST := 5.0      ## how high the long hills stand on each side. Bake that side again after a change
+const HILLS_EAST := 15.0
 const TOWN_PIECES := 5      ## of the cliff under the town, between the two sides
 
 static var _n: FastNoiseLite
@@ -106,7 +108,7 @@ static func land(x: float, z: float) -> float:
 	var h := (_n.get_noise_2d(x, z) * 0.5 + 0.5) * 7.5 + (_m.get_noise_2d(x, z) * 0.5 + 0.5) * 1.7
 	# long hills with hollows between them: what stands behind the next one is not seen before its crest
 	var swell := _n.get_noise_2d(x * 1.9 + 500.0, z * 2.3 - 800.0)
-	h += 15.0 * smoothstep(-0.22, 0.34, swell) * smoothstep(10.0, 95.0, edge(x) - z) * smoothstep(WALL_Z + 4.0, WALL_Z + 46.0, z)
+	h += (HILLS_WEST if x < 0.0 else HILLS_EAST) * smoothstep(-0.22, 0.34, swell) * smoothstep(10.0, 95.0, edge(x) - z) * smoothstep(WALL_Z + 4.0, WALL_Z + 46.0, z)
 	h *= smoothstep(FROM, FROM + 90.0, a)
 	# the brink: turf runs over it, a little lower than the land behind
 	var in_by := edge(x) - z

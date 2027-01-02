@@ -1,7 +1,7 @@
 #!/bin/bash
 # Two copies of the game play together on this computer (tests/together_test.gd), without graphics, each with a save
-# folder of its own. Needs an imported project. Exit code 0 or 1. All of it takes longer than ten minutes: run it in two
-# goes, one after the other (both use the same ports): TOGETHER_PARTS=town,beyond,drop and TOGETHER_PARTS=fight,hand,leave
+# folder of its own. Needs an imported project. Exit code 0 or 1. All of it takes longer than ten minutes: run it in four
+# goes, one after the other (both use the same ports): TOGETHER_PARTS=town,beyond,drop, =share, =folk,quest and =fight,hand,leave
 cd "$(dirname "$0")/.." || exit 1
 GODOT=${GODOT:-godot}
 OUT=$(mktemp -d)

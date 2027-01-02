@@ -70,10 +70,12 @@ func _ready() -> void:
 	var frames := FrameLog.new()   # real frame times and stalls into the game's log
 	frames.name = "FrameLog"
 	add_child(frames)
+	add_child(OneMenu.new())       # never two pages at once, and always a way out
 	add_child(PictureSize.new())   # a smaller picture while the graphics card is too slow
 	var first := FirstLook.new()   # new kinds of things stay unseen until the card can draw them
 	first.name = "FirstLook"
 	add_child(first)
+	add_child(load("res://scripts/testing/test_menu.gd").new())      # F3: the test journey and its menu
 	_build_filter()
 	EssentialsSettings.changed().connect(_on_setting)
 	for k in ["ui_scale", "colorblind"]:

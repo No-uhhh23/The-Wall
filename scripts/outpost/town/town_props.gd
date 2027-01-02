@@ -2,6 +2,7 @@
 class_name TownProps
 extends RefCounted
 
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const Street := preload("res://scripts/outpost/town/street_props.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const MarketStall := preload("res://scripts/outpost/town/market_stall.gd")
@@ -122,49 +123,24 @@ static func rock(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: flo
 	tm.pop()
 
 
-## A weathered boulder: a lump broken along a few planes, its edges worn round.
+## A weathered boulder: one of the carved rocks (OutpostRock, tools/rocks), turned and stretched to these half sizes.
 static func boulder(tm: TownMesh, c: Vector3, radii: Vector3, seed_value: int, mat: String = "boulder") -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
-	var cuts: Array[Plane] = []
-	for k in 9:
-		var d := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
-		cuts.append(Plane(d, r.randf_range(0.66, 0.9)))
-	var ph := Vector3(r.randf(), r.randf(), r.randf()) * 20.0
-	var size := maxf(radii.x, radii.z)
-	var sides := 18 if size > 0.5 else 12
-	var rings := 11 if size > 0.5 else 7
-	var at := func(u: float, v: float) -> Vector3:
-		var a := TAU * u
-		var b := -PI * 0.5 + PI * clampf(v, 0.0, 1.0)
-		var d := Vector3(cos(b) * cos(a), sin(b), cos(b) * sin(a))
-		var far := 1.0 + 0.10 * sin(d.x * 3.7 + ph.x) * cos(d.z * 3.1 + ph.y) + 0.06 * sin(d.y * 6.0 + d.x * 4.0 + ph.z) \
-			+ 0.018 * sin(d.x * 13.0 + d.y * 7.0 + ph.y) * sin(d.z * 11.0 - d.y * 5.0 + ph.x)
-		for pl in cuts:
-			var along := d.dot(pl.normal)
-			if along > 0.05:
-				var hit := pl.d / along
-				far = minf(far, hit) - 0.055 * smoothstep(0.0, 1.0, 1.0 - absf(far - hit) / 0.2)
-		return c + d * far * radii
-	var pts := []
-	var nrm := []
-	for j in rings + 1:
-		for i in sides + 1:
-			var u := float(i % sides) / sides
-			var v := float(j) / rings
-			pts.append(at.call(u, v))
-			var vv := clampf(v, 0.02, 0.98)
-			var du: Vector3 = at.call(u + 0.02, vv) - at.call(u - 0.02, vv)
-			var dv: Vector3 = at.call(u, vv + 0.02) - at.call(u, vv - 0.02)
-			nrm.append(dv.cross(du).normalized())
-	for j in rings:
-		for i in sides:
-			var q := j * (sides + 1) + i
-			var w := q + sides + 1
-			var uv := func(n: int) -> Vector2:
-				var p: Vector3 = pts[n]
-				return Vector2(size * TAU * float(n % (sides + 1)) / sides, p.y * 1.3 + p.x * 0.2)
-			tm.quad(pts[q], pts[q + 1], pts[w + 1], pts[w], mat, [uv.call(q), uv.call(q + 1), uv.call(w + 1), uv.call(w)], [nrm[q], nrm[q + 1], nrm[w + 1], nrm[w]])
+	var rock: ArrayMesh = OutpostRock.great([1, 3, 5, 7][r.randi() % 4] if radii.y > 0.45 * radii.x else 3)
+	var plain: Array = rock.get_meta(&"plain" if maxf(radii.x, radii.z) > 0.5 else &"plainer")
+	var turn := Basis(Vector3.UP, (r.randi() % 2) * PI + r.randfn(0.0, 0.25))
+	var box := rock.get_aabb()
+	var fit := radii * 0.94 / (box.size * 0.5)
+	var at: PackedVector3Array = plain[0]
+	var n: PackedVector3Array = plain[1]
+	var pts := PackedVector3Array()
+	var ns := PackedVector3Array()
+	for i in at.size():
+		pts.append(c + turn * ((at[i] - box.get_center()) * fit))
+		ns.append((turn * (n[i] / fit)).normalized())
+	for i in range(0, pts.size(), 3):
+		tm.tri(pts[i], pts[i + 1], pts[i + 2], mat, [], [ns[i], ns[i + 1], ns[i + 2]])
 
 
 static func mushrooms(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, glowing: bool) -> void:
@@ -256,19 +232,19 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 	var deep := base.y - lo + 0.35
 	tm.push_at(base, 8.0)
 	# footing: flags cut to the ring, with a packed core
-	tm.lathe(Vector3(0, -deep, 0), [Vector2(FOOT - 0.12, 0), Vector2(FOOT - 0.12, deep - 0.05), Vector2(0.9, deep - 0.05)], 20, "stone_cut", Vector3.ZERO, false)
+	tm.lathe(Vector3(0, -deep, 0), [Vector2(FOOT - 0.12, 0), Vector2(FOOT - 0.12, deep - 0.05), Vector2(0.9, deep - 0.05)], 20, "stone_keep_cut", Vector3.ZERO, false)
 	var flags := 13
 	for i in flags:
 		var a := TAU * (i + rng.randf_range(-0.06, 0.06)) / flags
 		var out := FOOT + rng.randf_range(-0.05, 0.06)
 		var size := Vector3(TAU * 1.62 / flags * rng.randf_range(0.95, 1.02), 0.24, out - 1.12)
 		tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3.ZERO))
-		TownMesh.Stones.block(tm, Vector3(0, -0.12 + rng.randf_range(-0.012, 0.01), (out + 1.12) * 0.5), size, "stone_cut",
+		TownMesh.Stones.block(tm, Vector3(0, -0.12 + rng.randf_range(-0.012, 0.01), (out + 1.12) * 0.5), size, "stone_keep_cut",
 			Vector3(rng.randfn(0, 0.7), rng.randfn(0, 1.2), rng.randfn(0, 0.6)), 3, 0.035, 0.0)
 		tm.pop()
 	# the drum, course by course, and a worn coping
 	var y := 0.0
-	for c: Array in [[0.33, 11, 1.0, 0.30, "stone_cut"], [0.29, 12, 0.99, 0.28, "stone_cut"], [0.26, 11, 0.985, 0.28, "stone_cut"], [0.15, 9, 1.02, 0.42, "stone_big_cut"]]:
+	for c: Array in [[0.33, 11, 1.0, 0.30, "stone_keep_cut"], [0.29, 12, 0.99, 0.28, "stone_keep_cut"], [0.26, 11, 0.985, 0.28, "stone_keep_cut"], [0.15, 9, 1.02, 0.42, "stone_keep_cut"]]:
 		var n: int = c[1]
 		var turn := rng.randf()
 		for i in n:
@@ -278,8 +254,12 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 				c[4], Vector3(rng.randfn(0, 0.8), rng.randfn(0, 1.0), rng.randfn(0, 0.5)), 3)
 			tm.pop()
 		y += c[0]
-	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone", Vector3.ZERO, false)   # the shaft's lining
-	tm.cyl(Vector3(0, 0.22, 0), 0.86, 0.02, "water", 18)
+	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone_keep", Vector3.ZERO, false)   # the shaft's lining
+	# the shaft goes on down from a lid over the paving: dark water (well_shaft.gdshader)
+	for i in 18:
+		var u := Vector2.from_angle(TAU * (i + 1) / 18.0)
+		var v := Vector2.from_angle(TAU * i / 18.0)
+		tm.tri(Vector3(0, 0.05, 0), Vector3(u.x * 0.85, 0.05, u.y * 0.85), Vector3(v.x * 0.85, 0.05, v.y * 0.85), "well_shaft", [Vector2.ZERO, u, v], [Vector3.UP, Vector3.UP, Vector3.UP])
 	tm.add_shape(TownMesh.cyl_shape(1.22, y + deep), Transform3D(Basis(), Vector3(0, (y - deep) * 0.5, 0)))
 	# sides low enough to walk onto
 	tm.add_shape(TownMesh.cyl_shape(FOOT, deep), Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)), "cobble")

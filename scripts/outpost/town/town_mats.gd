@@ -60,6 +60,7 @@ const SURFACES := {
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
 	"earth": [P.PLASTER, Color(0.33, 0.25, 0.165), Color(0.19, 0.135, 0.09), Vector2(1, 1), {"crack_amount": 0.5, "grime": 0.5}],
+	"ash": [P.PLASTER, Color(0.34, 0.325, 0.30), Color(0.2, 0.19, 0.17), Vector2(1, 1), {"indoor": true, "patch_amount": 0.0, "moss_amount": 0.0, "lichen_amount": 0.0, "crack_amount": 0.0, "grime": 0.0, "detail_strength": 1.0, "bump_strength": 1.6, "paint_strength": 0.3}],
 	"plaster_rose": [P.PLASTER, Color(0.88, 0.72, 0.64), Color(0.5, 0.4, 0.38), Vector2(1, 1), {}],
 	"plaster_sky": [P.PLASTER, Color(0.72, 0.8, 0.84), Color(0.4, 0.45, 0.5), Vector2(1, 1), {}],
 	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],
@@ -342,10 +343,26 @@ const FOLIAGE := {
 	"hedge": [Color(0.26, 0.44, 0.22), Color(0.5, 0.62, 0.3)],
 }
 
+## Straw laid by hand, every strand of it (art/shaders/straw.gdshader)
+const STRAWS := {
+	"hand_straw": {},
+	"hand_straw_in": {"soot": 0.35, "moss": 0.0, "fresh": Color(0.42, 0.33, 0.19), "old": Color(0.30, 0.25, 0.17)},      # seen from under the roof
+	"hand_hay": {"moss": 0.0, "fresh": Color(0.50, 0.52, 0.30), "old": Color(0.47, 0.41, 0.27), "dark": Color(0.20, 0.19, 0.11)},      # herbs hung up to dry
+	"hand_straw_new": {"moss": 0.0, "fresh": Color(0.68, 0.54, 0.29), "old": Color(0.52, 0.43, 0.27)},      # this year's
+}
+
+## What the farms outside the town are made of (art/shaders/croft.gdshader): [kind, colour]
+const CROFT := {
+	"croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
+	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)],
+}
+
 const WEATHERED := {
 	"weathered": {},
 	"weathered_dark": {"core": Color(0.30, 0.205, 0.14), "silver": Color(0.40, 0.365, 0.32), "age": 0.85},
 	"weathered_new": {"core": Color(0.47, 0.36, 0.245), "silver": Color(0.52, 0.475, 0.40), "age": 0.6},      # put in a few winters ago
+	"house_wood": {"core": Color(0.40, 0.285, 0.18), "silver": Color(0.43, 0.34, 0.235), "algae": Color(0.17, 0.125, 0.085), "moss": Color(0.10, 0.075, 0.052), "age": 0.28},      # handled, scrubbed and smoked for three lifetimes (steading.gd)
+	"house_wood_dark": {"core": Color(0.24, 0.165, 0.11), "silver": Color(0.285, 0.215, 0.15), "algae": Color(0.11, 0.08, 0.055), "moss": Color(0.075, 0.055, 0.04), "age": 0.28},
 	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
 }
 
@@ -422,6 +439,10 @@ static func get_mat(key: String) -> Material:
 		m = rm
 	elif key == "water":
 		m = load("res://art/materials/water_lake.tres")
+	elif key == "well_shaft":
+		m = ShaderMaterial.new()
+		m.shader = load("res://art/shaders/well_shaft.gdshader")
+		m.set_shader_parameter("face_paint", load("res://art/textures/stone/face_paint.png"))
 	elif key == "stream":
 		# the lake's water for a brook three metres wide
 		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()
@@ -489,6 +510,23 @@ static func get_mat(key: String) -> Material:
 		for k: String in WEATHERED[key]:
 			wm.set_shader_parameter(k, WEATHERED[key][k])
 		m = wm
+	elif STRAWS.has(key):      # straw_roof.gd
+		var hm := ShaderMaterial.new()
+		hm.shader = load("res://art/shaders/straw.gdshader")
+		for k: String in STRAWS[key]:
+			hm.set_shader_parameter(k, STRAWS[key][k])
+		m = hm
+	elif CROFT.has(key):      # steading.gd
+		var cm := ShaderMaterial.new()
+		cm.shader = load("res://art/shaders/%s.gdshader" % ("roof_moss" if key == "roof_moss" else "croft"))
+		cm.set_shader_parameter("kind", CROFT[key][0])
+		cm.set_shader_parameter("tone", CROFT[key][1])
+		if key == "house_stone":      # (indoors nothing grows on it)
+			cm.set_shader_parameter("moss", 0.0)
+		cm.set_shader_parameter("albedo_height", load(NatureMats.TERRAIN_ALB))
+		cm.set_shader_parameter("normal_rough", load(NatureMats.TERRAIN_NRM))
+		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+		m = cm
 	elif key == "log_end":      # a trunk's sawn face (Kit.trunk)
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://art/shaders/log_end.gdshader")
