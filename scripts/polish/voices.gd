@@ -49,7 +49,7 @@ const BY_ID := {
 	&"mossling": "blob", &"fen_witch": "witch", &"cinder_wraith": "wraith", &"crag_gryphon": "gryphon",
 	&"shardling": "glassbug", &"glassmoth": "glassbug", &"glassblade_mantis": "mantis", &"lantern_toad": "toad",
 	&"sand_basilisk": "serpent", &"ember_salamander": "serpent", &"dunecarver": "insect",
-	&"rootwarden": "wood_king", &"ashmaw": "dragon", &"hrimgar": "giant", &"hollow_king": "king", &"varkhul": "demon",
+	&"rootwarden": "wood_king", &"leafmother": "wood_king", &"ashmaw": "dragon", &"hrimgar": "giant", &"hollow_king": "king", &"varkhul": "demon",
 	&"glasswarden": "glass_king", &"old_gnasher": "boar_king", &"sandmaw": "wyrm", &"rimecoil": "wyrm",
 	&"bog_mother": "bog_queen", &"kharzul": "stone_king", &"sun_scorned": "king",
 	&"hoarback_mammoth": "mammoth", &"hush_elk": "elk", &"veilneck": "elk", &"whiteout_owl": "owl", &"storm_skua": "skua",

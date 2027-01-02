@@ -330,7 +330,10 @@ def talons(s, k, t, col, claw, web=None, feathered=None, big=1.):
     for sd, sg in (("l", -1), ("r", 1)): s.pivot("talon_" + sd, "body", t * [sg, 1, 1])
     f = t + V3(.02, -.17, -.02) * k; T = lambda p, a: tuple(p) + (a * k,) * 3; s.use(feathered if feathered is not None else col, FUR if feathered is not None else SCALE, 0, 1); s.add("talon_*", L([T(t + V3(0, .06, .01) * k, .078), T(t + V3(.01, -.07, 0) * k, .058), T(f + V3(0, .02, 0) * k, .042 if feathered is not None else .022), T(f + V3(0, -.07, .03) * k, .038 if feathered is not None else .020)]), .02); s.use(col, SCALE, 0, 1); g = f + V3(0, -.09, .03) * k; E_ = []
     for x, z in ((-.060, .10), (.0, .125), (.060, .10), (.0, -.075)):
-        e = g + V3(x, -.030, z) * k * big; E_.append(e); s.add("talon_*", L([T(g, .020 * big), T((g + e) / 2 + V3(0, .012, 0) * k, .018 * big), T(e, .014 * big)]), .008); s.spike(e, (x * 2, -.55, np.sign(z)), .013 * k * big, (.03 if web is not None else .09) * k * big, "talon_*", claw, light(claw, .2), bend=(0, -.03 * k, 0), mirror=True)
+        e = g + V3(x, -.030, z) * k * big; E_.append(e); q_ = lambda u, y=0.: lerp(g, e, u) + V3(0, y * big, 0) * k; r_ = lambda p, a_: T(p, a_ * big)
+        s.add("talon_*", L([r_(g, .021), r_(q_(.22, .008), .0165), r_(q_(.42, .016), .0215), r_(q_(.60, .012), .0155), r_(q_(.80, .010), .0195), r_(e, .0145)]), .006)
+        for u in (.42, .80): s.add("talon_*", Ball(q_(u, -.006), A([.019, .013, .019]) * k * big), .006)         # pads under the joints
+        s.talon(e, (x * 2, -.25, np.sign(z)), (0, -1, -.2 * np.sign(z)), .0135 * k * big, (.045 if web is not None else .105) * k * big, "talon_*", claw, col)
     if web is not None: s.sheet([[g, g, g], [lerp(g, e, .5) for e in E_[:3]], [lerp(g, e, .95) for e in E_[:3]]], "talon_*", web, mirror=True)
 
 

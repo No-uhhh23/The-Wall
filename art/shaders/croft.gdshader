@@ -7,6 +7,7 @@ render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 uniform int kind = 0;      // (moss on a roof, which has holes in it, is roof_moss.gdshader)  0 limewash, 1 mud, 2 floor, 3 stone, 4 hessian
 uniform float moss = 1.0;      // (on stone)
+uniform float beasts = 0.0;      // (on limewash) rubbed greasy by their flanks, muck thrown up below
 uniform vec3 tone : source_color = vec3(0.70, 0.645, 0.54);
 uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_rough : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -54,7 +55,7 @@ vec2 lime(vec2 p) {
 	vec2 q = p + (a.xy - 0.5) * 0.5;
 	float brush = texture(noise_tex, vec2(q.x * 0.9 + q.y * 0.35, q.y * 7.0 - q.x * 1.2)).g;      // the bristles
 	vec4 w = texture(noise_tex, p / 4.7 + 0.6);
-	float coat = smoothstep(0.405, 0.455, w.b * 0.62 + b.r * 0.26 + g.g * 0.12);
+	float coat = smoothstep(0.405 - 0.25 * beasts, 0.455 + 0.05 * beasts, w.b * 0.62 + b.r * 0.26 + g.g * 0.12);
 	return vec2((a.g - 0.5) * 0.020 + (b.g - 0.5) * 0.010 + (g.r - 0.5) * 0.0032 + (brush - 0.5) * 0.0014 + coat * 0.0016, coat);
 }
 
@@ -71,6 +72,8 @@ vec3 lean(vec3 n, vec3 at, vec2 uv, vec2 d) {
 	return normalize(n - t * d.x / max(dot(t, t), 0.05) - b * d.y / max(dot(b, b), 0.05));
 }
 
+float w_noise(vec2 p) { return texture(noise_tex, p / 0.9 + 0.21).g; }
+
 void vertex() {
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -86,7 +89,9 @@ vec4 photo(float layer, vec3 p, vec3 w, out vec3 bend) {
 	return a;
 }
 
+#include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
+	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
 	vec3 flat_n = normalize((INV_VIEW_MATRIX * vec4(cross(dFdy(VERTEX), dFdx(VERTEX)), 0.0)).xyz);
 	vec3 n = normalize(v_n);
 	vec3 w = pow(abs(mix(n, flat_n * sign(dot(flat_n, n) + 1e-4), 0.6)), vec3(5.0));
@@ -101,7 +106,8 @@ void fragment() {
 	vec2 from = UV - vec2(100.0, 1.15);
 	float up = from.y > 0.0 ? length(from * vec2(1.25, 0.62)) : length(from * vec2(1.1, 0.35));
 	float soot = (1.0 - smoothstep(0.15, 1.25, up + (big.g - 0.5) * 0.6 + (texture(noise_tex, UV / 0.7).g - 0.5) * 0.35)) * 0.96;
-	soot = max(soot, smoothstep(2.1, 4.6, UV.y + (big.r - 0.5) * 1.2) * 0.6);
+	bool round_room = UV.x < -100.0 && UV.x > -300.0;      // a fire in the middle of the floor smokes all of its walls
+	soot = max(soot, round_room ? smoothstep(1.15, 2.55, UV.y + (big.r - 0.5) * 1.0 + (texture(noise_tex, UV / 0.45).g - 0.5) * 0.25) * 0.80 : smoothstep(2.1, 4.6, UV.y + (big.r - 0.5) * 1.2) * 0.6);
 
 	if (kind == 0) {
 		vec2 p = UV;
@@ -121,9 +127,19 @@ void fragment() {
 		c = mix(c, c * vec3(0.78, 0.84, 0.60), (1.0 - smoothstep(0.0, 0.34, damp)) * smoothstep(0.45, 0.6, fine.r));
 		c *= 1.0 - 0.16 * smoothstep(0.035, 0.0, abs(damp - 0.50));
 		// mud kicked up
-		c = mix(c, vec3(0.15, 0.11, 0.075), smoothstep(0.64, 0.68, texture(noise_tex, p / 0.11).b + 0.10 - UV.y * 0.35) * 0.55);
+		c = mix(c, vec3(0.15, 0.11, 0.075), smoothstep(0.64, 0.68, texture(noise_tex, p / 0.11).b + 0.10 - UV.y * 0.35) * 0.55 * (1.0 - beasts));
 		c = mix(c, vec3(0.040, 0.034, 0.030), soot * (0.90 + 0.15 * (fine.g - 0.5) * 2.0));
 		rough = 0.93 - 0.18 * soot;
+		if (beasts > 0.0) {
+			float soft = (fine.g - 0.5) * 0.10;
+			float thin = smoothstep(0.50, 0.62, big.g * 0.7 + w_noise(p * 0.5) * 0.3 + soft - 0.03 * UV.y);      // the lime is nearly off in places
+			c = mix(c, vec3(0.25, 0.195, 0.135) * (0.75 + 0.5 * fine.g), thin * 0.55);
+			float flank = smoothstep(0.50, 0.10, abs(UV.y + (big.r - 0.5) * 0.45 - 0.88)) * (0.75 + 0.5 * big.b);
+			c = mix(c, vec3(0.105, 0.072, 0.045), clamp(flank, 0.0, 1.0) * 0.74);
+			rough = mix(rough, 0.5, clamp(flank, 0.0, 1.0));
+			float muck = smoothstep(0.50, 0.02, UV.y + (w_noise(p * 2.0) - 0.5) * 0.9 + soft * 2.0);
+			c = mix(c, vec3(0.095, 0.072, 0.040) * (0.7 + 0.6 * fine.g), muck * 0.88);
+		}
 		NORMAL = lean(NORMAL, VERTEX, UV, d * 0.95 + vec2(0.0));
 		shade = 1.0 - crack * 0.5;
 	} else if (kind == 1 || kind == 2) {
@@ -193,6 +209,28 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		shade = mix(0.6, 1.0, smoothstep(0.3, 0.9, l));
 		EMISSION = c * vec3(0.17, 0.135, 0.09) * (1.0 - 0.9 * night_amount);      // light off the grass
+	} else if (kind == 7) {      // tilled ground (west_crops.gd): crumbs on top, damp where it was last turned
+		vec3 bend;
+		vec3 bend2;
+		vec4 a = photo(DIRT, v_at / 0.9, w, bend);
+		vec4 b = photo(4.0, v_at / 0.34 + 0.31, w, bend2);
+		vec4 fine = texture(noise_tex, UV / 0.5);
+		float l = lum(a.rgb) / max(0.02, lum(textureLod(albedo_height, vec3(0.5, 0.5, DIRT), 9.0).rgb));
+		float l2 = lum(b.rgb) / max(0.02, lum(textureLod(albedo_height, vec3(0.5, 0.5, 4.0), 9.0).rgb));
+		c = tone * clamp(l * 0.6 + l2 * 0.5, 0.25, 1.9) * (0.72 + 0.56 * big.g);
+		c = mix(c, c * vec3(1.5, 1.42, 1.25), smoothstep(0.50, 0.68, fine.r * 0.6 + big.b * 0.4) * 0.6);      // dried pale
+		vec2 q = UV * 15.0;
+		vec2 o = h2(floor(q));
+		float t = o.x * 6.283;
+		vec2 f = (fract(q) - 0.5) * mat2(vec2(cos(t), -sin(t)), vec2(sin(t), cos(t)));
+		float heap = smoothstep(0.50, 0.66, texture(noise_tex, UV / 1.7 + 0.13).g);      // lies where it was dropped
+		float long_ = 0.10 + 0.32 * fract(o.x * 17.0);
+		c = mix(c, vec3(0.29, 0.235, 0.145) * (0.35 + 0.8 * fract(o.y * 31.0)), smoothstep(0.045, 0.02, abs(f.y + 0.3 * (o.x - 0.5) * f.x * f.x)) * smoothstep(long_ + 0.04, long_ - 0.03, abs(f.x)) * step(0.995 - 0.42 * heap * heap, o.y) * 0.65);
+		c = mix(vec3(0.215, 0.145, 0.074) * clamp(l * 0.75 + l2 * 0.25, 0.4, 1.7) * (0.8 + 0.4 * big.g), c, smoothstep(0.1, 0.9, COLOR.r + (fine.g - 0.5) * 0.5 * step(0.01, 1.0 - COLOR.r)));      // its edge is trodden into the ground round it
+		c *= 1.0 - 0.35 * rain_wet.x;
+		n = normalize(n + (bend - n * dot(bend, n)) * 1.2 + (bend2 - n * dot(bend2, n)) * 0.9);
+		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+		shade = mix(0.55, 1.0, smoothstep(0.3, 0.9, l2));
 	} else if (kind == 4) {
 		// every thread over one and under the next
 		vec2 q = UV / 0.0052;
@@ -216,4 +254,5 @@ void fragment() {
 	SPECULAR = shine;
 	AO = shade;
 	AO_LIGHT_AFFECT = 0.35;
+	}
 }

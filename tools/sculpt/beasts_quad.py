@@ -73,12 +73,19 @@ class Quad(Beast):
                 s.use(low, s.surf); s.add(foot, Ball(g + V3(.5 * r, 1.45 * r, -.75 * r), (.24 * r, .4 * r, .3 * r)), .012); s.add(foot, Ball(g + V3(-.5 * r, 1.45 * r, -.75 * r), (.24 * r, .4 * r, .3 * r)), .012)
             else:
                 q = r * paw
-                s.add(foot, L([T(J[2], .82, .86, .86), tuple(g + V3(0, .85 * q, .35 * q)) + (1.15 * q, .8 * q, .8 * q), tuple(g + V3(0, .62 * q, 1.15 * q)) + (1.35 * q, .62 * q, .7 * q)]), .02, floor=True)
-                for k in range(toes):
-                    x = (k - (toes - 1) / 2) * 2.3 / toes; fw = 1.9 - .22 * abs(x) ** 2
-                    s.add(foot, L([tuple(g + V3(x * q, .60 * q, 1.0 * q)) + (.42 * q, .50 * q, .55 * q), tuple(g + V3(x * 1.12 * q, .62 * q, (fw - .1) * q)) + (.44 * q, .52 * q, .52 * q), tuple(g + V3(x * 1.16 * q, .36 * q, (fw + .35) * q)) + (.36 * q, .34 * q, .34 * q)]), .008, floor=True)
-                    s.spike(g + V3(x * 1.17 * q, .42 * q, (fw + .5) * q), (x * .12, .08, 1), .20 * q, 1.15 * q * s.o.get("claws", 1.), foot, claw, dark(claw, .45), bend=(0, -.55 * q, 0), mirror=True)
+                s.add(foot, L([T(J[2], .82, .86, .86), tuple(g + V3(0, .85 * q, .35 * q)) + (1.15 * q, .8 * q, .8 * q), tuple(g + V3(0, .55 * q, .95 * q)) + (1.12 * q, .50 * q, .55 * q)]), .02, floor=True)
+                s.paw(foot, g, q, toes, low, claw)
         return s
+
+    def paw(s, foot, g, q, toes, low, claw):
+        """Toes one can count: each jointed and padded, its claw grown from it, and a small one on the inner side."""
+        style = s.o.get("toes", "claw" if s.surf == SCALE else "paw"); cl = s.o.get("claws", 1.) * (1.05 if style == "claw" else .80); mid = (toes - 1) / 2; gap = (2.15 if style == "claw" else 2.25) / toes; fat = min((.285 if style == "claw" else .335) * (4 / toes) ** .8, .46)
+        if style == "paw" and s.rich: gap *= 1.16; fat *= .93
+        s.use(mix(dark(low, .55), (.10, .075, .065), .5), SKIN, 0., 1); s.add(foot, Ball(g + V3(0, .14 * q, .62 * q), (.92 * q, .17 * q, .58 * q)), .03 * q, floor=True); s.detail.add(len(s.parts) - 1); s.use(low, s.surf)
+        for k in range(toes):
+            u = k - mid; a = u * (.30 if style == "claw" else .20 if s.rich else .13) * 4 / max(toes, 3); s.toe(foot, g + V3(u * gap * q, 0, (.72 - .07 * u * u) * q), V3(np.sin(a), 0, np.cos(a)), q, (1.72 if style == "claw" else 1.50 if s.rich else 1.22) * (1 - .05 * u * u), style, fat, low, claw, cl)
+        if toes > 2 and not s.o.get("squat"): s.toe(foot, g + V3(-.78 * q, 0, .12 * q), V3(-.80, 0, .55) if style == "claw" else V3(-.35, 0, 1.), q * .72, .95, style, fat * 1.05, low, claw, cl * .8, back=True)
+        w = (1.1 + gap * mid + 1.1) * q; s.patch((max(g[0] - w, .004), -.012, g[2] - 1.5 * q), (g[0] + w, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), max(q * .042, .0026), 2200 if s.rich else 1300, 1.0 * q)
 
     # ------------------------------------------------------------------- heads
     def eye_at(s, t, u, x, r, out=(.80, .22, .55), brow=.8, pupil="slit", lid=None):
@@ -139,7 +146,13 @@ class Quad(Beast):
         s.sculpt(h, (-.02, -.03, -s.bz * 1.05 - s.tl - .15), (max(s.bx * 1.35, s.x + s.lr * 3) + .12, s.y0 + s.by * 2.2 + s.nk + s.hy * 2, s.P0[2] + s.hz * 1.2 + s.sn * 1.3 + .1)); s.tris = tris
         for at, r, o, pupil in getattr(s, 'lids', []):                       # an eye sits in the skin, never under it
             v = s.P - at; f = v @ o; near = (np.linalg.norm(v - f[:, None] * o, axis=1) < r * .6) & (f > -r) & (f < r * 2.6)
-            s.eye(at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7), r, o, pupil=pupil); e = at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7); v = unit(V3(0, 1, 0) - o * o[1]); s.ball(e + v * r * .36 - o * r * .22, (r * 1.22, r * .95, r * 1.22), "head", s.lid_col if hasattr(s, 'lid_col') else dark(s.c["skin"], .30), s.surf if s.surf != FUR else SKIN, seg=9, rings=6, basis=A([np.cross(v, o), v, o]), mirror=True)
+            s.eye(at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7), r, o, pupil=pupil); e = at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7); v = unit(V3(0, 1, 0) - o * o[1])
+            if s.rich and "eye" in s.c:                                      # heavy lids round it: the upper one cuts the eye, and that is where a beast of prey gets its look
+                x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); c_ = s.lid_col if hasattr(s, 'lid_col') else A(s.c["skin"])[:3] * .55; w_ = np.sign((s.fd @ x)) or 1.
+                for a0, a1, th, k in ((-.35, np.pi + .30, .34, .60), (np.pi + .1, 2 * np.pi - .1, .20, .66)):
+                    rows = [tuple(e + unit(o * .92 + x * np.cos(a) * 1.25 + u * (np.sin(a) * k - .16 * np.cos(a) * w_)) * r * 1.03) + (r * th * (.55 + .45 * abs(np.sin(a))),) for a in np.linspace(a0, a1, 11)]
+                    s.tube(rows, "head", c_, c_, SKIN, sides=7, n=18, up=tuple(o), mirror=True)
+            else: s.ball(e + v * r * .36 - o * r * .22, (r * 1.22, r * .95, r * 1.22), "head", s.lid_col if hasattr(s, 'lid_col') else dark(s.c["skin"], .30), s.surf if s.surf != FUR else SKIN, seg=9, rings=6, basis=A([np.cross(v, o), v, o]), mirror=True)
             s.shade((.05, .04, .04), ss(r * 1.45, r * 1.05, np.linalg.norm(np.abs(s.P * [1, 0, 0]) + s.P * [0, 1, 1] - at, axis=1)))
         # paler underneath, darker on the spine: how real coats go
         N, P = s.N, s.P; body = s.isin("body", "neck"); s.shade(s.c["belly"], ss(-.05, -.75, N[:, 1]) * np.where(body, .85, .0) * ss(s.y0 + s.by * .1, s.y0 - s.by * .5, P[:, 1]))
@@ -154,6 +167,7 @@ class Quad(Beast):
         s.shade(col, m * amt)
 
     def done(s, path):
+        s.last()
         s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
         ren = lambda k: re.sub(r"^([fh])([lr])_([ulf])$", lambda m: "leg%d_%s" % ("fh".index(m[1]) * 2 + "lr".index(m[2]), m[3]), k)
         s.pivots = {ren(k): (ren(p), v) for k, (p, v) in s.pivots.items()}; s.legs = [[ren(a), ren(b), ren(c), *more] for a, b, c, *more in s.legs]

@@ -41,6 +41,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   walking and striking, and fails below 95% of the skin). A new kind without a bake can only be hit in the trunk. Real arrows: `tests/head_shot_test.gd` (20 s).
 - Cost: nothing until the aim or a shot passes near. 60 in line with the aim at once: about 2 ms, aside: 0.05 ms (cloud).
 
+## Small homes and farms on the outpost's west side (Jan 2, thread "Polish the outpost's west side")
+
+- **Farms:** `scripts/outpost/reach/places/farms.gd`, all in one table, `FARMS`: Wick Garth (x -792, lantern gourds for the graves, an honesty table by the path), the Listening Acre (x -1540, earleaf, five seats facing the Wall and a wooden ear), Knucklefield (x -1758, bonegrain, a climber's coat on poles, a gate hung with sheaves, a threshing cloth). Homes, fields, fences, trodden earth (`worn`, a stamp for the baked land), where grass and stones keep out (`tilled`). Spots, names, level ground and ways are in `reach_places.gd`; people in `reach_folk.gd`; the map draws them from the same table. **Anything moved there: bake the land again** (`bake_reach.gd -- west`).
+- **Homes:** `steading.gd` (`draw`, `finish`; kinds croft, mound, tree, barn, byre; any seed gives another one). Each is open and furnished. The mound is `mound_home.gd`, the hollow tree `tree_home.gd`, barn and byre `farm_houses.gd`, the thatch `straw_roof.gd`.
+- **Crops:** `west_crops.gd` + `west_crops.gdshader`. Noah: no crop may be recognizable. Ears and gourds face the Wall (-z). Three finenesses a plant, a plain one throws the shade.
+- **A lamp with a shadow draws the whole farm six times more.** The hearth's shadow is only there within 10 m (`Steading._fire`); before that one farm cost 11M triangles a frame.
+- Pictures: `tests/west_studio.gd -- --what=home:croft:5 | crop:earleaf | bed:bonegrain | stone:...` (one thing alone, half a minute), `tests/town_far_shots.gd -- --land` (in the land; centres are at x above, z -79, -217 and about -174).
+- Critic: every home, outbuilding and crop 8 or more.
+
 ## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
 
 - **Map.** `reach_chart.gd` draws the whole outpost as one drawing: the town (`town_chart.gd`, its base) and the land on both sides; the Map tab shows it live (section above), the corner map has three pictures of it at one sharpness. Ground and wood edge come from the place in the world alone (`town_chart_ground.gdshader`).
@@ -114,6 +123,9 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - **The desktop icon plays on Godot's engine for finished games** (Noah's yes, Jan 1; on the PC town 76 -> 81 fps, beyond 81 -> 90). `tools/windows/desktop-icon/Play The Wall.bat` still uses the editor engine to get a
   new version ready, then starts `TheWallFast.exe` from inside the game folder: that engine takes no `--path`, `--script` or `--import`. An empty file `old engine.txt` beside the bat goes back. It keeps printed lines
   back unless `run/flush_stdout_on_print` is on (project.godot; without it godot.log stays empty). Tests on it: `/mnt/project-files/perf/release_engine/README.md`.
+- **A node kept outside the scene must be freed when the game closes**, or it outlives the renderer: the engine for finished games then crashes on every close (the editor engine usually gets away with it).
+  `VrmBody` keeps the people read from files that way; `VrmBody.let_go()`, called as Journey leaves the tree, frees them. To look for more: `godot --headless --verbose`, quit, and search for "Leaked instance" of
+  a MeshInstance3D or MultiMeshInstance3D. Still open: closing while scenery is being built leaves what the parked builder held (rare, the save is written before).
 - **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
   VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
   (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
@@ -1329,6 +1341,21 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   430 ms at 21 of 24 shops. `tests/merchant_cost.gd` walks up to all of them (headless, 2 min, limit 60 ms). Until `visible` they are not in "merchants".
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
+
+## The mount shop: a stage for each animal, feet, hair (Jan 2)
+
+- `mount_shop.gd` is the page, `mount_stage.gd` the view behind it: painting (`art/mounts/<id>.webp`, made with SDXL, openrail++), a ledge of that country
+  (`models/mounts/ledge.res`, `tools/bake_mount_ledge.gd`), light and air from the table `SETS`. Drawn at 1.5 times the screen with 4x MSAA, only while open.
+  Paintings and bodies are read on loader threads; the last mount stays until the next is in. Winged ones hold their wings half open (`poses.wide`).
+- **Feet**: `Beast.toe()` in `tools/sculpt/beast.py`: knuckles, pad, a fold of skin and the claw out of it, cut finer than the body (`patch`). `talon()` for
+  hands and birds. Mounts (`rich`) get more of everything. All creatures with claws use it.
+- **Hair**: a lock with kind HAIR is a broad strip that `steed_hair.gdshader` cuts into single hairs (UV: root to tip, count + number; UV2.x across).
+  In the shader take widths from the plain coordinates: `fwidth` of a value that jumps from hair to hair draws dotted outlines.
+- Other new surfaces in `mob_hide.gdshader`: plate, wet eye (`wet_eye()`), feather. Wing veins: `veins` in `toon_cloth.gdshader` (set by the sculpt's meta).
+- Coats: `look.tint` and `look.sheen` in `mount_catalog.gd`. Paint under 0.002 stays pitch black (pupils): do not tint dark coats down, give them a `sheen`.
+- After a new body: `tests/mob_parts.gd -- --bake`, `tests/mob_distance.gd -- --bake` (with `--fixed-fps 60`), `tools/bake_tack.gd` if the back changed.
+  Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,feet`, `tests/feet_shots.gd`. Critics: 4.5, 5, 5.5 (scenes 7.5, drake's feet 8, animals 4.5); what
+  they still miss: muscle under the skin of legs and shoulders, the cats' skulls, finer fur, worn leather and stitching on the saddles.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
@@ -6181,3 +6208,14 @@ Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "f
 - **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
 - **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
 - **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.
+
+## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
+
+The seated tree giant is a boss. She sits still until you strike her, or stand near her for 7 s with empty hands; the leaf offering calms her for the day. Felled, she lies there until the next day and has left her hammer, once (`mothers_heart`, effect "rootburst": heavy blows raise roots).
+- `scripts/beyond/places/leafmother.gd` the place: asleep, watching, fighting, felled, the gift; `show_as(pose)` for pictures.
+- `scripts/bosses/colossus/mother_body.gd` the body: every joint is a goal and a spring (`aim("lean", 0.5, 4.0)`, `hand(i, where, turned, curl, eagerness)`). `mother_mob.gd` the fight: an ordinary Mob with BossFight, rooted, with four kinds of blow of its own (palm, fists, sweep, cry). What can be hit: `_limbs()` and `PARTS`. Break her stance and her heart rolls out. The body is the place's, not the Mob's, so she stays lying there.
+- Sculpt: `bash tools/sculpt/bake_mother.sh [parts]` (15 s). Joints: `mother_bones.gd`; move them with the sculpt.
+- A next giant: catalog entry with `"own_mob"` (script), a FIGHTS entry in boss_fight_moves.gd, meta `own_fight` (each player has a fight of their own; not shared over the network).
+- Effects for giants: `MobFx.heave` (ground breaks up in slabs), `MobFx.plume` (thrown earth), spike kind "bough" (thick roots).
+- Test: `tests/leafmother_test.gd` headless `--fixed-fps 60`, 2 min. Film: Vulkan, `--fixed-fps 10 ... -- --film=DIR --moves=palm,down,die [--wide] [--side]`; at most 3 moves a run, two runs at once at most (memory). In the first pictures her leaves can be missing: that is the picture run, not the game.
+- Blind critics: 6.5, 6, 6.8, 7.2, 7.2. Wishes left after the last round's answers: the face at fighting distance, finer bark on the arms, rock slabs less blocky. Not timed on a real graphics card; 319k triangles, parts of it one skinned mesh.

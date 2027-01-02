@@ -336,6 +336,8 @@ static func effects_text(fx: Dictionary) -> String:
 		parts.append("Blocks against it cost %d%% more stamina." % roundi((float(fx.guard_break) - 1.0) * 100.0))
 	if fx.has("chill"):
 		parts.append("Chills: half speed for %.1fs." % float(fx.chill))
+	if fx.has("rootburst"):
+		parts.append("Heavy blows call up roots: whoever stands by takes %d%% of it." % roundi(float(fx.rootburst) * 100.0))
 	return " ".join(parts)
 
 
@@ -793,6 +795,10 @@ static func _weapons() -> void:
 		"The small anchor off the Patience. You throw it ahead of you and haul yourself after it. That's also how to use it on people.",
 		{"metal": "iron", "haft": "iron", "trim": "bronze", "gem": "water", "variant": "iron"},
 		{"hidden": true, "affinity": "water", "dt": "blunt", "stats": {"x_poise": 1.25}, "effects": {"guard_break": 2.0, "chill": 0.6}})
+	_w("mothers_heart", "The Mother's Heart", "maul", 5, "legendary",
+		"A seed out of the Leafmother's breast, shut in a fist of her roots. It beats, slowly. She let you take it, and you will never be sure why.",
+		{"metal": "bark", "haft": "bark", "trim": "bark", "gem": "dragon", "variant": "iron"},
+		{"hidden": true, "affinity": "life", "dt": "blunt", "stats": {"x_poise": 1.2}, "effects": {"rootburst": 0.4, "lifesteal": 0.04}})
 
 static func _shields() -> void:
 	_w("buckler", "Buckler", "shield", 1, "common",
