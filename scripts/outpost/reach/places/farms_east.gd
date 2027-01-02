@@ -256,7 +256,20 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	var r := J.dice(4900 + k)
 	var c: Vector2 = YARD[k][0]
 	var at := _at(h, k, c.x, c.y)
-	if k in [0, 3]:
+	if k == 3:      # the root-washers: what is clean and waits for the cart, heaped keel up on a bed of driftwood, the mud of it drying all round
+		tm.push_at(at, 24.0)
+		for s: float in [-0.62, 0.0, 0.62]:
+			Kit.limb(tm, [Vector3(s, 0.03, -0.72), Vector3(s + 0.03, 0.05, 0), Vector3(s, 0.03, 0.74)], 0.056, 0.044, "timber_old", 4960 + int(s * 3.0), 9, 0.14, 0.3)
+		for q in 8:
+			J.beam(tm, Vector3(-1.02 + r.randfn(0, 0.05), 0.105, -0.62 + q * 0.177), Vector3(1.02 + r.randfn(0, 0.05), 0.105 + r.randfn(0, 0.006), -0.62 + q * 0.177 + r.randfn(0, 0.012)), 0.150, 0.026, ["timber_old", "timber_fresh", "wood"][q % 3], 4963 + q, {"arris": 0.008})
+		for row in 3:
+			for q in 5 - row:
+				for side: float in [-1.0, 1.0] if row < 2 else [0.0]:
+					_note(3, "keel", tm.xf * _turned(Vector3((q - (4.0 - row) * 0.5) * 0.42 + r.randfn(0, 0.02), 0.17 + row * 0.155 + r.randfn(0, 0.01), side * (0.36 - 0.06 * row) + r.randfn(0, 0.03)), r.randfn(0, 9.0) + (180.0 if r.randf() < 0.5 else 0.0), r.randf_range(0.74, 0.92), Vector2(r.randfn(0, 7), r.randfn(0, 7))))
+		W.bucket(tm, Vector3(1.50, 0.0, 0.35), true)
+		tm.add_shape(TownMesh.box_shape(Vector3(2.1, 0.55, 1.5)), Transform3D(Basis(), Vector3(0, 0.27, 0)), "timber")
+		tm.pop()
+	elif k == 0:
 		tm.push_at(at, r.randf() * 360.0)
 		var feet := []      # where its roots run out
 		for q in 5:
@@ -562,9 +575,10 @@ static func _edges(k: int, h: Callable) -> void:
 				continue
 			var w := Farm._in(plot, p)
 			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) - 0.006, w.y)))
-		for q in 60:      # and what has seeded itself outside the rows
+		for q in 60:      # and what has seeded itself beyond the fence
+			var over: float = SOWN[e[2]][3]
 			var s := 1.0 if r.randf() < 0.5 else -1.0
-			var p := Vector2(r.randf_range(-1.0, 1.0) * plot.half.x, s * (plot.half.y + r.randf_range(0.5, 1.7))) if r.randf() < 0.6 else Vector2(s * (plot.half.x + r.randf_range(0.3, 1.0)), r.randf_range(-0.9, 0.9) * plot.half.y)
+			var p := Vector2(r.randf_range(-1.0, 1.0) * plot.half.x, s * (plot.half.y + over + r.randf_range(0.5, 1.3))) if r.randf() < 0.6 else Vector2(s * (plot.half.x + over + r.randf_range(0.4, 1.0)), r.randf_range(-0.9, 0.9) * plot.half.y)
 			if e[0] == "sailleaf" or q % 6 or Farm._inside(plot, p) > 0.0:
 				continue
 			var w := Farm._in(plot, p)

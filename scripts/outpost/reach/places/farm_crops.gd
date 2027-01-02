@@ -364,7 +364,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var notch := 0.0
 			var sound := 0.86 if torn < 2.0 else 0.50
 			if absf(s) > sound:
-				notch = bite[int(w * 11.0) + (12 if s > 0.0 else 0)] * 0.17 * (absf(s) - sound) / (1.0 - sound)
+				var on := w * 10.0
+				var side := 12 if s > 0.0 else 0
+				notch = lerpf(bite[int(on) + side], bite[mini(int(on) + 1, 11) + side], smoothstep(0.0, 1.0, on - floorf(on))) * 0.17 * (absf(s) - sound) / (1.0 - sound)
 			var rib := absf(sin(u * 9.0 * PI))
 			var full := (1.0 - s * s) * sin(minf(w * 1.15 + 0.10, 1.0) * PI)
 			return top + Vector3(0.05 + belly * full + 0.030 * rib * (1.0 - w * 0.6), -w * tall - 0.10 * s * s * (1.0 - w) + 0.03 * sin(s * 11.0 + ph) * w, s * half * (1.0 - notch))
@@ -376,14 +378,14 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			col = col.lerp(Color(0.47, 0.66, 0.34, 1.0), young)
 			return shade(col, lerpf(0.66, 1.05, rib))
 		swing_by = func(p: Vector3) -> float: return 0.10 * smoothstep(0.02, 0.30, p.x) * smoothstep(0.3, 1.4, p.y - top.y + YARD[1]) if top.y > 0.5 else 0.05 * smoothstep(0.1, 1.2, -p.y)
-		skin(18 if not far else 9, 12 if not far else 5, at_, tone, 0.0, top + Vector3(-3.0, -tall * 0.5, 0))
+		skin(18 if not far else 9, 20 if not far else 5, at_, tone, 0.0, top + Vector3(-3.0, -tall * 0.5, 0))
 		swing_by = Callable()
 		return at_
 
 	## Cut and hung up by its head to cure: the origin is where it hangs.
 	func cutleaf(kind: int) -> void:
 		heart = Vector3(-3, -1, 0)
-		_great_leaf(Vector3(0, -0.06, 0), [0.62, 0.50, 0.70, 0.30][kind], [1.55, 1.25, 1.75, 1.45][kind], [0.10, 0.16, 0.13, 0.06][kind], [1.0, 1.0, 2.6, 1.0][kind])
+		_great_leaf(Vector3(0, -0.06, 0), [0.62, 0.50, 0.70, 0.30][kind], [1.55, 1.25, 1.75, 1.45][kind], [0.10, 0.16, 0.13, 0.06][kind], [0.7, 1.0, 1.9, 0.6][kind])
 		if not far:
 			for s: float in [-1.0, 0.0, 1.0]:
 				cord([Vector3(-0.015, 0.03, s * 0.34), Vector3(0.03, -0.09, s * 0.33)], 0.012, 0.010, Color(0.56, 0.44, 0.28, 0.0), 4)
@@ -443,7 +445,26 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					var up: Vector3 = ((at_.call(t + 0.01) as Vector3) - p).normalized()
 					cord([p - up * 0.010, p - up * 0.003], r0 * 1.02, r0 * 1.34, shade(REED, 0.74), 6)
 					cord([p - up * 0.003, p + up * 0.007], r0 * 1.34, r0 * 1.0, shade(REED, 0.92), 6)
-				_flag(p, 0.42 * big * (0.86 if far else 1.0), 0.062 * big * (1.75 if far else 1.0), 0.10 * p.y * p.y)
+				_flag(p, 0.33 * big * (0.95 if far else 1.0), 0.082 * big * (1.45 if far else 1.0), 0.10 * p.y * p.y)
+			# at its head a seed-house like the truck of a mast, caged in dry ribs, and out of it one long thin streamer
+			var head: Vector3 = at_.call(1.06)
+			var up_: Vector3 = (head - (at_.call(0.98) as Vector3)).normalized()
+			var fat := rng.randf_range(0.8, 1.35)
+			var husk := Color(0.66, 0.48, 0.27, 0.1).lerp(Color(0.44, 0.30, 0.24, 0.1), rng.randf())
+			if far:
+				var wide_ := Vector3(-d.z, 0, d.x) * 0.030 * fat
+				for e: Array in [[head - wide_, husk], [head + wide_, husk], [head + up_ * 0.10 * fat, shade(husk, 1.2)]]:
+					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
+			else:
+				head -= up_ * 0.006
+				cord([head, head + up_ * 0.012 * fat, head + up_ * 0.026 * fat], 0.0055, 0.021 * fat, shade(husk, 0.72), 8, 0.0, 0.7)
+				cord([head + up_ * 0.026 * fat, head + up_ * 0.044 * fat, head + up_ * 0.062 * fat], 0.021 * fat, 0.017 * fat, husk, 8, 0.0, 2.0)
+				cord([head + up_ * 0.062 * fat, head + up_ * 0.076 * fat, head + up_ * 0.120 * fat], 0.017 * fat, 0.0025, shade(husk, 1.12), 8, 0.0, 0.5)
+				for q in 5:
+					var g := TAU * q / 5.0 + a
+					var o2 := Vector3(cos(g), 0, sin(g))
+					cord(range(8).map(func(i: int) -> Vector3: return head + up_ * (0.008 + 0.100 * i / 7.0) * fat + o2 * (0.006 + 0.021 * pow(sin(PI * pow(i / 7.0, 0.75)), 0.8)) * fat), 0.0030, 0.0016, shade(REED, 0.80), 4)
+			_flag(head + up_ * 0.05 * fat, rng.randf_range(0.30, 0.55), 0.020 * (1.6 if far else 1.0), 0.10 * head.y * head.y)
 		swing_by = Callable()
 
 	## The butts of cut reeds, a torn flag or two trodden in beside them.
@@ -586,9 +607,9 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	func _flag(at: Vector3, long: float, wide: float, sway: float) -> void:
 		var parts := 2 if far else 7
 		var k0 := rng.randf_range(0.80, 1.12) * (0.88 if far else 1.0)      # (from afar its own shade would swallow the colour)
-		var half := func(t: float) -> float: return wide * (0.55 + 0.75 * sin(PI * minf(t * 0.62 + 0.16, 1.0)))
-		var torn := rng.randf_range(0.02, 0.26)      # how deep it forks; one half is often shorter
-		var torn2 := rng.randf_range(-0.9, 1.2)
+		var half := func(t: float) -> float: return wide * (1.16 - 0.44 * t + 0.10 * sin(t * 5.0))
+		var torn := rng.randf_range(0.20, 0.46)      # how deep it forks; one half is often shorter
+		var torn2 := rng.randf_range(0.1, 1.2)
 		var droop := rng.randf_range(-0.20, 0.06) * (0.0 if far else 1.0)
 		var burnt := rng.randf_range(0.15, 0.9)      # the wind has dried its tips
 		var nick := []      # the wind has been at its hems: here a bite, there hardly anything
@@ -658,7 +679,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var t := w * 2.0 - 1.0
 			var full := pow(maxf(1.0 - pow(absf(t), 1.9), 0.0), 0.85) * (1.0 + heavy * t)
 			var strake := 0.045 * absf(sin(s * PI * 2.5)) * full
-			var keel := 0.24 * exp(-pow(s / 0.085, 2.0)) * (0.35 + 0.65 * full)
+			var keel := 0.24 * exp(-pow(s / 0.125, 2.0)) * (0.35 + 0.65 * full)
 			var x := signf(s) * pow(absf(s), 0.8) * beam * full * (1.0 + strake)
 			var y := high * ((1.0 - pow(absf(s), 2.1)) * full * 1.05 + keel + 0.42 * smoothstep(0.66, 1.0, absf(t)) * (1.0 - absf(s)))
 			if not far:
@@ -670,7 +691,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			return Vector3(x + 0.02 * sin(t * 4.0 + ph) + bent * long * t * t, y - 0.085 + 0.10 * high * t * bent * 4.0, t * long * (1.0 + 0.10 * (1.0 - absf(s))))
 		var tone := func(u: float, w: float) -> Color:
 			var s := absf(u * 2.0 - 1.0)
-			var col := Color(0.44, 0.39, 0.39, 1.0).lerp(Color(0.74, 0.66, 0.54, 1.0), smoothstep(0.34, 0.0, s))
+			var col := Color(0.44, 0.39, 0.39, 1.0).lerp(Color(0.74, 0.66, 0.54, 1.0) if bare or far else Color(0.56, 0.48, 0.42, 1.0), smoothstep(0.34, 0.0, s))
 			col = col.lerp(Color(0.25, 0.18, 0.13, 0.0), smoothstep(0.66, 0.96, s + 0.12 * sin(w * 31.0 + ph)))      # earth still on it
 			if not far:
 				var grit := skin_noise.get_noise_3d(u * 9.0, w * 14.0, 7.0)
@@ -699,14 +720,14 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var z := (high / 0.26) * rng.randf_range(0.92, 1.18) * (0.72 if s < 0.0 else 1.0)
 			var line := [p - Vector3(0, 0.06, 0.03 * s), p + Vector3(0.0, 0.16, 0.05 * s) * z, p + Vector3(0.01, 0.56, 0.15 * s) * z]
 			var turns := 1.45 if not far else 1.0
-			var many := 17 if not far else 6
+			var many := 32 if not far else 6
 			for q in many + 1:
 				var f := float(q) / many
 				var a := f * turns * TAU
 				var rad := 0.135 * pow(1.0 - 0.80 * f, 1.15)
 				line.append(p + Vector3(0.01 + 0.05 * f * (1.0 if kind % 2 else -1.0), 0.86 + sin(a) * rad, (0.035 + cos(a) * rad) * s) * z)
 			var pale := Color(0.80, 0.70, 0.55, 0.20).lerp(Color(0.74, 0.52, 0.45, 0.3), rng.randf() * 0.6)
-			cord(line, 0.046 * z, 0.013 * z, pale, 9 if not far else 4, 0.0, 0.75, Color(0.46, 0.37, 0.31, 0.4))
+			cord(line, 0.046 * z, 0.013 * z, pale, 12 if not far else 4, 0.0, 0.75, Color(0.46, 0.37, 0.31, 0.4))
 			if not far:
 				for q in 7:      # seed cases along the outside of its bow, like rivets
 					var f := 0.06 + q * 0.055
@@ -714,7 +735,13 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					var rad := 0.135 * pow(1.0 - 0.80 * f, 1.15) + 0.030
 					var on := p + Vector3(0.01 + 0.05 * f * (1.0 if kind % 2 else -1.0), 0.86 + sin(a) * rad, (0.035 + cos(a) * rad) * s) * z
 					var out := Vector3(0, sin(a), cos(a) * s)
-					cord([on - out * 0.012, on + out * 0.006, on + out * 0.026, on + out * 0.036], 0.015 * z, 0.006, Color(0.44, 0.20, 0.17, 0.2), 5, 0.0, 0.5)
+					var tip := (out + Vector3(rng.randfn(0, 0.25), 0.2, 0)).normalized()      # a case like a fat drop on a short neck, ribbed, its lip open when it has let go of its seed
+					var red := Color(0.47, 0.23, 0.19, 0.2).lerp(Color(0.60, 0.40, 0.24, 0.2), rng.randf())
+					var big := z * rng.randf_range(0.75, 1.25)
+					on -= out * 0.006
+					cord([on, on + tip * 0.010 * big, on + tip * 0.016 * big], 0.0055 * big, 0.0125 * big, shade(red, 0.70), 7)
+					cord([on + tip * 0.016 * big, on + tip * 0.026 * big, on + tip * 0.033 * big], 0.0125 * big, 0.0135 * big, red, 7)
+					cord([on + tip * 0.033 * big, on + tip * 0.043 * big, on + tip * 0.050 * big], 0.0135 * big, 0.0035 * big, shade(red, 1.15), 7, 0.0, 1.6)
 		var pairs: int = ([5, 4, 6, 3][kind]) if not far else 3
 		for k in pairs:
 			var t := lerpf(-0.66, 0.66, (k + 0.5) / pairs)

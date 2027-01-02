@@ -184,3 +184,9 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	tm.flame(Vector3(0.18, 0.17, 0.30), 0.36, 0.40)
 	tm.add_shape(TownMesh.box_shape(Vector3(1.6, 2.6, deep + 0.1)), Transform3D(Basis(), Vector3(0, 1.3, deep * 0.5)), "stone")
 	tm.pop()
+
+
+## A basket that sits: lamplight alone leaves no dark where its curved foot meets the boards, and without it, it hovers.
+static func basket(tm: TownMesh, p: Vector3, contents: String, r: RandomNumberGenerator, s := 1.0) -> void:
+	tm.lathe(p + Vector3(0, 0.001, 0), [Vector2(0.158 * s, 0.0), Vector2(0.150 * s, 0.0035), Vector2(0.0, 0.0035)], 20, "ancient_dark")
+	W.basket(tm, p - Vector3(0, 0.004, 0), contents, r, s)

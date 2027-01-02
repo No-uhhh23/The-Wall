@@ -382,10 +382,11 @@ static func _under(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_valu
 			tm.blob(string[q], Vector3(0.034, 0.026, 0.034), "timber_fresh" if q % 3 else "paint_red", 8, 6)
 		for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var eave := Vector3(e.x * (HX + 0.14), EAVE + 0.02, e.y * (HZ + 0.02))
-			for k in 4 + (1 if e.x > 0.0 else 0):      # its gourds: the biggest of the harvest
-				var a := r.randf() * TAU
-				var to := eave + Vector3(e.x * (0.34 + 0.22 * (k % 2)) + cos(a) * 0.20, 0.78 + 0.52 * k + r.randfn(0, 0.07), e.y * (0.28 + 0.20 * ((k + 1) % 2)) + sin(a) * 0.20)
-				Kit.rope(tm, eave, to, 0.0, 0.012, "rope", 3)
+			for k in 4 + (1 if e.x > 0.0 else 0):      # its gourds: the biggest of the harvest, each on a line of its own, fanned out so that none hangs in another's way
+				var fan: Vector3 = [Vector3(0, 84, 2.35), Vector3(-62, 50, 1.45), Vector3(64, 46, 1.70), Vector3(4, 34, 1.15), Vector3(-10, 60, 2.95)][k]      # degrees round the corner, degrees up, metres of rope
+				var way := Vector3(e.x, 0, e.y).normalized().rotated(Vector3.UP, deg_to_rad(fan.x + r.randfn(0, 4.0)))
+				var to := eave + (way * cos(deg_to_rad(fan.y)) + Vector3(0, sin(deg_to_rad(fan.y)), 0)) * (fan.z + r.randfn(0, 0.06))
+				Kit.rope(tm, eave, to + Vector3(0, 0.05, 0), 0.0, 0.012, "rope", 3)
 				_note(tm, laid, "gourd", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.55, 2.1)), to))
 			W._bound(tm, eave, 0.13, 4, "rope", 0.014)
 			var sill := Vector3(e.x * (HX + 0.06), -0.14, e.y * (HZ + 0.06))
@@ -665,7 +666,7 @@ static func _loom(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> vo
 	tm.add_shape(TownMesh.box_shape(Vector3(1.4, 1.6, 0.4)), Transform3D(Basis(), Vector3(0, 0.8, 0)), "wood")
 	tm.pop()
 	F.stool(tm, Vector3(0.62, 0, 0.12))
-	W.basket(tm, Vector3(0.18, 0.0, 1.28), "yarn", r, 1.05)
+	Bits.basket(tm, Vector3(0.18, 0.0, 1.28), "yarn", r, 1.05)
 
 
 ## Under the stern lights: a plank on trestles, scored by the knife, leaves rolled and sorted, her pots of stain.
@@ -698,7 +699,7 @@ static func _bench(tm: TownMesh, seed_value: int, r: RandomNumberGenerator, laid
 		tm.pot(["bowl", "jug", "bowl", "planter"][k], Vector3(x + 0.12 - 0.05 * (k % 2), 0.785, 0.56 + k * 0.20), seed_value + 1424 + k, [0.42, 0.40, 0.36, 0.34][k])
 	W.candle(tm, Vector3(x - 0.16, 0.785, 0.62), 0.12)
 	W.round_loaf(tm, Vector3(x - 0.14, 0.785, 1.12), 0.7)
-	W.basket(tm, Vector3(x, 0.0, 0.20), "herbs", r, 1.1)
+	Bits.basket(tm, Vector3(x, 0.0, 0.20), "herbs", r, 1.1)
 	W.sack(tm, Vector3(x + 0.05, 0.0, -0.55), 30.0, "hessian", 0.85, true)
 	F.stool(tm, Vector3(x - 0.68, 0, -0.62))
 	for s: float in [-1.0, 1.0]:
@@ -896,7 +897,7 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 	for x: float in [1.24, 2.10]:
 		J.beam(tm, Vector3(x, 0.0, -HZ + 0.19), Vector3(x, 1.86, -HZ + 0.19), 0.25, 0.032, "timber_old", seed_value + 715 + int(x), {"arris": 0.008, "up": Vector3.RIGHT})
 	W.sack(tm, Vector3(1.50, 0.0, -HZ + 0.30), 15.0, "hessian", 0.85, true)
-	W.basket(tm, Vector3(1.88, 0.0, -HZ + 0.34), "yarn", r, 0.85)
+	Bits.basket(tm, Vector3(1.88, 0.0, -HZ + 0.34), "yarn", r, 0.85)
 	F.chest(tm, Vector3(-1.72, 0.0, -1.48), 0.0)
 	W.cloak_on_peg(tm, Vector3(-0.34, 1.70, HZ - 0.08), 180.0, "cloth_deep_moss")
 	W.boots(tm, Vector3(-0.30, 0.0, HZ - 0.28), 176.0)

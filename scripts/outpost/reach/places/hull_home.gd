@@ -474,7 +474,8 @@ static func _sailcloth(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) 
 		var x: float = ropes[q]
 		var line := []
 		for k in 25:
-			line.append(on.call(x + 0.02 * sin(k * 0.7), k / 24.0, 0.105))
+			var x1 := x + 0.02 * sin(k * 0.7)
+			line.append(on.call(x1, k / 24.0, maxf(belly.call(x1 - 0.03, k / 24.0), belly.call(x1 + 0.03, k / 24.0)) + 0.014))
 		var end: Vector3 = line[-1]
 		line.append(end + Vector3(0.01, -0.22, 0.10))
 		line.append(end + Vector3(0.0, -0.46 - 0.08 * (q % 2), 0.11))
@@ -566,6 +567,20 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 				Stones.block(tm, Vector3(c.x, y + tall * 0.5, c.z * s), Vector3(d.length() - 0.014, tall - 0.012, 0.20), ["fieldstone", "fieldstone_dark", "fieldstone", "fieldstone_pale", "fieldstone_dark"][r.randi() % 5],
 					Vector3(r.randfn(0, 0.8), -rad_to_deg(atan2(d.z * s, d.x)) + r.randfn(0, 1.0), r.randfn(0, 0.7)), 4, 0.07)
 			y += high
+	# a board along the top of the wall, from rib to rib: it closes the joint between stone and ship, and everybody puts things down on it
+	for s: float in [-1.0, 1.0]:
+		for k in 11:
+			var t0 := -0.985 if k == 0 else -0.90 + (k - 1) * 0.165 + 0.012
+			var t1 := minf(-0.90 + k * 0.165 - 0.012, 0.76)
+			var a := _hull(0.0, t0)
+			var b := _hull(0.0, t1)
+			var d := ((b - a) * Vector3(1, 0, 1)).normalized()
+			var in_ := Vector3(d.z, 0, -d.x)
+			if in_.z > 0.0:
+				in_ = -in_
+			a += in_ * 0.262 + Vector3(0, 0.052 + r.randfn(0, 0.003), 0)
+			b += in_ * 0.262 + Vector3(0, 0.052 + r.randfn(0, 0.003), 0)
+			J.beam(tm, Vector3(a.x, a.y, a.z * s), Vector3(b.x, b.y, b.z * s), 0.50 + r.randfn(0, 0.010), 0.034, ["timber_old", "wood_dark", "timber_old", "wood"][r.randi() % 4], seed_value + 1400 + k + int(s) * 20, {"arris": 0.009, "up": Vector3.UP})
 	# her planking, seen from the bed
 	for s: float in [-1.0, 1.0]:
 		for q in 11:
@@ -804,8 +819,8 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	W.cloak_on_peg(tm, Vector3(-3.90, 1.74, -0.74), 90.0, "cloth_deep_rust")
 	# the other side, between table and bed: the wheel, wool, and mending in a basket
 	W.spinning_wheel(tm, Vector3(0.62, FLOOR, 1.28), 200.0)
-	W.basket(tm, Vector3(-0.52, FLOOR, 1.50), "yarn", r, 0.95)
-	W.basket(tm, Vector3(1.62, FLOOR, 1.38), "yarn", r, 0.8)
+	Bits.basket(tm, Vector3(-0.52, FLOOR, 1.50), "yarn", r, 0.95)
+	Bits.basket(tm, Vector3(1.62, FLOOR, 1.38), "yarn", r, 0.8)
 	W.bucket(tm, Vector3(1.52, FLOOR, -1.22), true)
 
 

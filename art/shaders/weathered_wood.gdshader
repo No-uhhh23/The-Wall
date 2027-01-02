@@ -63,20 +63,22 @@ void fragment() {
 	float turn = fract(years);
 	float year = smoothstep(0.25, 0.86, turn) * (1.0 - smoothstep(0.90, 1.0, turn));
 	year = mix(0.36, year, 1.0 - smoothstep(0.16, 0.50, px * 175.0)) * (0.55 + 0.45 * sn_noise(vec2(along * 0.9, across * 15.0) + own + 70.0));
-	ridge = mix(ridge, 0.5 + (r1 - 0.5) * 0.16 + (mix(0.5, r3, fine) - 0.5) * 0.14 + (0.34 - year) * 0.34, kept);
+	ridge = mix(ridge, 0.5 + (r1 - 0.5) * 0.16 + (mix(0.5, r3, fine) - 0.5) * 0.14 + (0.34 - year) * 0.25, kept);
 	float clear_ = 1.0 - smoothstep(0.0022, 0.0062, px);
 	// what of it still stands up as relief: a ridge narrower than two pixels only breaks the face into little squares
 	float pa = length(vec2(dFdx(UV.y), dFdy(UV.y)));
 	float b1 = 1.0 - smoothstep(0.0050, 0.0130, pa);
 	float b2 = 1.0 - smoothstep(0.0014, 0.0042, pa);
 	float b3 = 1.0 - smoothstep(0.0004, 0.0014, pa);
+	float b4 = 1.0 - smoothstep(0.0006, 0.0017, pa);      // (the years lie 6 mm apart and end in a step; from farther than this they came out as the teeth of a comb)
 	float stand = 0.5 + (r1 - 0.5) * 0.46 * b1 + (r2 - 0.5) * 0.37 * b2 + (r3 - 0.5) * 0.17 * b3;
-	stand = mix(stand, 0.5 + (r1 - 0.5) * 0.16 * b1 + (r3 - 0.5) * 0.14 * b3 + (0.34 - year) * 0.34 * b2, kept);
+	stand = mix(stand, 0.5 + (r1 - 0.5) * 0.16 * b1 + (r3 - 0.5) * 0.14 * b3 + (0.34 - year) * 0.16 * b4, kept);
 	// splits: long, dark, opening and closing
 	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
 	float open_ = smoothstep(0.40, 0.75, sn_noise(vec2(along * 0.8, across * 4.0) + own + 60.0));
 	float split = (1.0 - smoothstep(0.012 * open_, 0.012 * open_ + 0.022 + px * 3.0, line)) * open_ * near;
 	float line2 = abs(sn_noise(vec2(along * 1.2, across * 33.0) + own + 40.0) - 0.5);
+	float cut = split;
 	split = max(split, (1.0 - smoothstep(0.0, 0.05, line2)) * 0.55 * smoothstep(0.5, 0.8, sn_noise(vec2(along * 1.7, across * 9.0) + 90.0)) * near);
 
 	float drift = sn_fbm(v_w.xz * 0.55 + v_w.y * vec2(0.7, 0.45) + own);
@@ -119,7 +121,7 @@ void fragment() {
 
 	v_paint = spot;
 	ALBEDO = clamp(c, 0.0, 1.0);
-	float h = (stand * 0.010 + coat * 0.0015 - split * 0.014 * b1 - eye * 0.003 * near + tuft * 0.006) * (0.35 + 0.65 * near);
+	float h = (stand * 0.010 + coat * 0.0015 - (cut * b2 + (split - cut) * b3) * 0.014 - eye * 0.003 * near + tuft * 0.006) * (0.35 + 0.65 * near);
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 a1 = cross(dy, NORMAL);
