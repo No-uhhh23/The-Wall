@@ -68,14 +68,16 @@ def shaft(r, L, hw, ht, tip, back, chips=6, blunt=1., sunk=False):
         if f and max(c[:, 2].max() for _, c, _ in f) >  .9 * L * blunt ** 1.3: return f
     return []
 
-def worn(r, p, mid, b):
+def worn(r, p, mid, b, joints=()):
+    """joints: planes that are a crack through the rock and no edge of it, so nothing is worn there."""
+    still = [q[:3] for q in joints]
     first = block(p, mid)
     # every hard edge is worn a hand's width: that line of light is what makes it read as stone
     more = []
     for i in range(len(first)):
         for j in range(i):
             n1, r1 = first[i]; n2, r2 = first[j]
-            if n1 @ n2 > .86: continue
+            if n1 @ n2 > .86 or any(np.abs(m - q).sum() < 1e-6 for q in still for m in (n1, n2)): continue
             both = [q for q in r1 if (np.abs(r2 - q).sum(1) < 1e-3).any()]
             if len(both) < 2: continue
             n = n1 + n2; n /= np.linalg.norm(n)
@@ -283,20 +285,6 @@ def seam(face, stones):
     r = np.random.default_rng(97); out = []; st = np.array([[o[0], o[1], o[2], w, h] for o, w, h, _, _, light, *_ in stones if light > 1])
     def deep(x, y):
         on = (np.abs(st[:, 0] - x) < st[:, 3]) & (np.abs(st[:, 1] - y) < st[:, 4]); return max(float(face(np.array([x]), np.array([y]))[0]), st[on, 2].max(initial=-9.))
-    for ring, (far, turn) in enumerate(((16., .84), (29., .64), (43., .44), (58., .26), (74., .12))):
-        for s in (-1, 1):
-            y = -8. + r.uniform(0, 8)
-            while y < 176.:
-                T = r.uniform(4.2, 8.5); y += T * r.uniform(1.5, 2.3); d = far + r.uniform(-7., 7.)
-                x = float(maw.hole_mid(np.array(y))) + s * (max(float(maw.hole_half(np.array(y))), 2.) + d)
-                if float(maw.cleft(np.array(x), np.array(y))) < T + 9. or r.random() < .10 * ring: continue
-                a = np.clip(turned(x, y), -1.5, 1.5) * (turn + r.normal(0, .09)); q = np.array([-np.sin(a), np.cos(a), 0.]); l = T * r.uniform(2.2, 4.2)
-                if q[0] * s > 0: q = -q      # its point looks inward
-                lo, hi = deep(x - q[0] * l * .4, y - q[1] * l * .4), deep(x + q[0] * l * .4, y + q[1] * l * .4)
-                q[2] = np.clip((hi - lo) / (l * .8), -.35, .35); q /= np.linalg.norm(q); v = np.cross(q, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, q); u *= np.sign(u[2])
-                g = r.normal(0, .22); v, u = v * np.cos(g) + u * np.sin(g), u * np.cos(g) - v * np.sin(g); ht = T * r.uniform(.34, .55)
-                o = np.array([x, y, max(lo, hi, deep(x, y)) * .6 + .4 * min(lo, hi)]) - q * l * .2 + u * (r.uniform(.2, 1.6) - ht * .8)
-                out.append((1., o, q, l, [(o, q, v, u, l, T, ht, T * r.uniform(-.6, .6), 1. if r.random() < .4 else r.uniform(.66, .9))]))
     # And on into the cave: smaller and more worn with every step, over its edge, so that no line shows where the one rock ends.
     for s in (-1, 1):
         for j in range(46):
@@ -309,6 +297,71 @@ def seam(face, stones):
             T *= .8; l = T * r.uniform(3., 5.2); o = np.array([x, y, z - T * .25]) - q * l * .35
             out.append((.49, o, q, l,      # (black from afar: build(), wall_stone)
                 [(o, q, v, u, l, T, T * r.uniform(.45, .65), T * r.uniform(-.6, .6), r.uniform(.8, 1.))]))
+    return out
+
+# ---- The spikes: the Wall itself, standing out further and further toward the hole --------------------------------------
+def ridges(face, stones):
+    """Every spike is a long ridge that lies wholly inside the cliff some fifty metres from the brim, comes out of it little by
+    little and ends in a point over the dark. The Wall's own upright joints run on through it: it is cut into the same columns
+    as the pillars round it, each a hand's breadth further in or out, and their slate goes on over it.
+    Gives (light, [(normal, ring, worn)], where the column's slate begins)."""
+    r = np.random.default_rng(2027); out = []; cols = {}
+    for o, w, h, _, _, light, col, *_ in [q for q in stones if q[5] > 1 and len(q) > 6]: cols.setdefault(id(col), (o[0] + .035 * o[1], w, col))
+    cols = list(cols.values()); edges = []      # the joints: where pillars meet, and one or two cracks down each broad one
+    for xc, w, col in cols:
+        k = max(1, int(round(2 * w / 9.))); cut = np.linspace(-w, w, k + 1); cut[1:-1] += r.uniform(-1.3, 1.3, k - 1)
+        edges += list(xc + cut)
+    edges = np.sort(np.array(edges)); keep = [edges[0]]
+    for e in edges[1:]:
+        if e - keep[-1] > 3.6: keep.append(e)
+    edges = np.array(keep)
+    def brimx(s, y): return float(maw.hole_mid(np.array(y))) + s * max(float(maw.hole_half(np.array(y))), 3.)
+    top = np.array([[o[0], o[1], o[2], w, h] for o, w, h, _, _, light, *_ in stones if light > 1])
+    def deep(p, pillars=True):
+        v = float(np.percentile(face(p[0] + np.array([-4., 0, 4, 0, 0]), p[1] + np.array([0., 4, 0, -4, 0])), 60))
+        on = (np.abs(top[:, 0] - p[0]) < top[:, 3]) & (np.abs(top[:, 1] - p[1]) < top[:, 4]); return max(v, 5., top[on, 2].max(initial=-9.) if pillars else -9.)
+    todo = [(s, y, T, reach, 0, 1.) for s, y, T, reach in FANS]
+    todo += [(s, y + r.uniform(-9., 9.), T * .72, reach * .8, 1, .62) for s, y, T, reach in FANS]
+    for s in (-1, 1):
+        y = -2.
+        while y < 150.: T = r.uniform(4.5, 8.5); todo.append((s, y, T, r.uniform(.10, .46), 2, r.uniform(.8, 1.))); y += T * 1.25
+    for s, y, T, reach, row, light in todo:
+        up = float(np.interp(y, [-5, 25, 58, 95, 135], [1.25, .55, .10, -.62, -1.45])) + (r.normal(0, .07) if row else 0.); q = np.array([-s, up, 0.]); q /= np.linalg.norm(q)
+        b = np.array([brimx(s, y), y, 0.]); over = max(float(maw.hole_half(np.array(y))), 14.) * reach * 1.02 / max(abs(q[0]), .55)
+        back = T * r.uniform(2.9, 3.6) + (12. if row < 2 else 6.); R = b - q * back; side = np.array([-q[1], q[0], 0.]); side *= np.sign(side[1]) or 1.
+        ht = T * r.uniform(.85, 1.05); zb = deep(b, False); R[2] = min(deep(R - q * k) for k in (0., 6., 12., 18.)) - ht - r.uniform(1., 2.5) - (T * .6 if row == 1 else 0.)
+        tip = b + q * over; tip[2] = zb + (over + T) * .32 + (4. if row == 0 else 0.) - (T * .8 if row == 1 else 0.)
+        # a pyramid: its broad foot deep in the cliff, its point free
+        n = 6; a0 = r.uniform(-.25, .25); foot = []
+        for ang, l in ((90 + 24 * a0 * 4, ht), (38, 1.25), (-4, 1.5), (-90, 1.3), (184, 1.5), (142, 1.2)):
+            ang = np.radians(ang + r.uniform(-7, 7)); l = l if l == ht else T * l * r.uniform(.9, 1.1); foot.append(R + side * np.cos(ang) * l + np.array([0, 0, 1.]) * np.sin(ang) * l)
+        wedge = []
+        for k in range(n):
+            A, B = foot[k], foot[(k + 1) % n]; m = np.cross(B - A, tip - A); m /= np.linalg.norm(m)
+            if m @ (R - A) > 0: m = -m
+            wedge.append((m, A))
+        ax = (tip - R) / np.linalg.norm(tip - R); wedge.append((-ax, R)); L = np.linalg.norm(tip - R)
+        for _ in range(4):      # where great flakes have come off
+            z = r.uniform(.25, .68); k = int(r.integers(0, n)); A = foot[k] + (tip - foot[k]) * z; m = A - (R + ax * ((A - R) @ ax)); w = np.linalg.norm(m); m = m / w + ax * w / ((1. - z) * L) * r.uniform(.55, .85); m /= np.linalg.norm(m); wedge.append((m, A - m * w * r.uniform(.03, .14)))      # (flatter than the ridge itself, never so flat that it takes the root off)
+        # cut along the Wall's joints
+        lo, hi = sorted((R[0] - s * -1.6 * T, tip[0])); lo = min(lo, hi) - 2. * T; hi = hi + 2. * T; stop = tip[0] - q[0] * min(20., over * .7)      # the last of it is one piece
+        js = [e for e in edges if lo < e < hi and (e - .035 * tip[1] - stop) * q[0] < 0.]; js = [-9e3] + js + [9e3]
+        for a, c in zip(js[:-1], js[1:]):
+            pl = []; shift = r.uniform(-.75, .55) * min(1., T / 12.)
+            for i, (m, A) in enumerate(wedge): pl.append(plane(m, A + m * (shift if m[2] > .15 else shift * .5) * (1 if i != n else 0)))
+            j = lambda: r.normal(0, .012); own = len(pl)
+            if a > -8e3: pl.append(plane([-1., -.035 + j(), j()], [a + .09 - .035 * y, y, 0.]))
+            if c < 8e3: pl.append(plane([1., .035 + j(), j()], [c - .09 - .035 * y, y, 0.]))
+            pl = np.array([np.concatenate([u[:3], [u[3]]]) / np.linalg.norm(u[:3]) for u in pl])
+            # a point inside, as deep as can be
+            from scipy.optimize import linprog
+            sol = linprog([0, 0, 0, -1], A_ub=np.column_stack([pl[:, :3], np.ones(len(pl))]), b_ub=-pl[:, 3], bounds=[(None, None)] * 3 + [(0, 30)])
+            if not sol.success or sol.x[3] < .12: continue
+            f = worn(r, list(pl), sol.x[:3], np.clip(.10 * sol.x[3], .1, .4), pl[own:])
+            if not f: f = [(m, c, 0.) for m, c in block(list(pl), sol.x[:3])]      # (too slim to be worn)
+            if not f: continue
+            x = sol.x[0] + .035 * sol.x[1]; near = min(cols, key=lambda k_: max(abs(k_[0] - x) - k_[1], 0.))
+            out.append((light, f, np.array([near[0], 0., 0.]), near[2][2]))
     return out
 
 def build(face):
@@ -337,7 +390,18 @@ def build(face):
                 P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3); S.append([light] * 3)
                 UV.append(np.stack([across + shift[0], (e[:, 1] if abs(m[1]) < .8 else e[:, 2]) + shift[1]], 1))
     print(count, 'blocks', len(P), 'triangles')
-    made = fans(face) + seam(face, stones)
+    for light, f, base, shift in ridges(face, stones):
+        q = np.concatenate([c for _, c, _ in f])
+        if ((np.abs(q[:, 0]) < 11.) & (q[:, 1] < 13.)).any(): continue
+        for m, c, wn in f:
+            if c[:, 1].min() < 30.: solid += [c[[0, i, i + 1]] for i in range(1, len(c) - 1)]
+            for t in fine(c, 20.):
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ m < 0: t = t[::-1]
+                across = t[:, 0] + .035 * t[:, 1] - base[0] if abs(m[0]) < .8 else t[:, 2]
+                P.append(t); N.append(np.repeat(m[None], 3, 0)); W.append([wn] * 3); S.append([light] * 3)
+                UV.append(np.stack([across + shift[0], (t[:, 1] if abs(m[1]) < .8 else t[:, 2]) + shift[1]], 1))
+    print('with the ridges', len(P), 'triangles')
+    made = seam(face, stones)
     for k, (a, ax, L, th, fl, cut, turn) in enumerate(maw.SPLINTERS + [(a, ax, L, 1., 1., 1., 0.) for _, a, ax, L, _ in made]):
         r = np.random.default_rng(5200 + k)                       # each its own chance: a change to one leaves the others as they are
         g = k - len(maw.SPLINTERS); light = made[g][0] if g >= 0 else 1. if k < maw.FIRST else maw.SHINE[k - maw.FIRST]
