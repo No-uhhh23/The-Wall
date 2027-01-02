@@ -69,7 +69,37 @@ func show_beyond() -> void:
 		(t.material as ShaderMaterial).set_shader_parameter("under", k == 0)
 		_world.add_child(t)
 		_inked.append(t.material)
+	var rose := MeshInstance2D.new()
+	rose.mesh = _rose()
+	rose.material = _mat(LINES)
+	(rose.material as ShaderMaterial).set_shader_parameter("stamps", load(STAMPS))
+	_world.add_child(rose)
+	_inked.append(rose.material)
 	_lay_drawings()
+
+
+## A compass rose on the empty paper north-west of the land.
+static func _rose() -> ArrayMesh:
+	var pen := preload("res://scripts/ui/menus/ink_pen.gd").new()
+	var ink := Color(0.17, 0.115, 0.085)
+	var at := Vector2(-5400, -5800)
+	for r: Array in [[700.0, 1.0], [655.0, 0.5], [330.0, 0.6]]:
+		pen.ring(at, r[0], Color(ink, 0.8), r[1])
+	for i in 72:
+		var d := Vector2.from_angle(TAU * i / 72.0)
+		pen.stroke(at + d * 655.0, at + d * (700.0 if i % 6 else 745.0), Color(ink, 0.7), 0.5)
+	for turn in [1, 0]:      # the four winds over the four between them
+		for i in 4:
+			var d := Vector2.UP.rotated(PI * 0.5 * i + PI * 0.25 * turn)
+			var long := 1020.0 if turn == 0 else 560.0
+			var hip := 130.0 if turn == 0 else 105.0
+			for s: float in [-1.0, 1.0]:
+				var side := at + (d + d.orthogonal() * s).normalized() * hip * 1.41
+				pen.fill(PackedVector2Array([at, side, at + d * long]), Color(0.36, 0.25, 0.18) if s > 0.0 else Color(0.90, 0.82, 0.65))
+				pen.line(PackedVector2Array([at, at + d * long, side]), ink, 0.7)
+	var n := at + Vector2(0, -1240)
+	pen.line(PackedVector2Array([n + Vector2(-85, 110), n + Vector2(-85, -110), n + Vector2(85, 110), n + Vector2(85, -110)]), ink, 1.6)
+	return pen.mesh()
 
 
 static func _mat(shader: Shader) -> ShaderMaterial:
@@ -201,7 +231,7 @@ func look(centre: Vector2, zoom: float) -> void:
 		for d: Array in _drawings:      # as large as the place is, but never too small to know it by
 			if d[0].texture:
 				var e: Dictionary = d[1]
-				var big := maxf(1.0, 46.0 * ui / (maxf(e.wide, e.high) * k))
+				var big := maxf(1.0, 68.0 * ui / (maxf(e.wide, e.high) * k))
 				d[0].scale = Vector2.ONE * (float(e.wide) / d[0].texture.get_width()) * big
 				d[0].position = Vector2(e.x, e.z) + Vector2(e.left, e.top) * big
 	for m in _inked:

@@ -35,7 +35,7 @@ void fragment() {
 	if (fills > 0.99) {      // thin colour lies unevenly on old paper
 		float pool = noise(at * 0.55) * 0.6 + noise(at * 2.1 + 9.0) * 0.4;
 		float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
-		COLOR.rgb = mix(COLOR.rgb, vec3(0.855, 0.775, 0.615) * (0.25 + l), 0.30) * (0.90 + 0.18 * pool);
+		COLOR.rgb = mix(COLOR.rgb, vec3(0.855, 0.775, 0.615) * (0.25 + l), 0.30) * (0.94 + 0.10 * pool);
 	}
 	if (UV.x > 150.0) {
 		COLOR = texture(houses, UV - 200.0);

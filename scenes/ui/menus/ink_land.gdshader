@@ -65,6 +65,7 @@ void stamped(inout vec3 col, vec2 w, float cell, float show, int which) {
 void fragment() {
 	vec2 w = centre + (UV - 0.5) * view * mpp;
 	float px = mpp * ui;      // metres a unit
+	float afar = smoothstep(2.6, 5.0, px);      // the whole land in view: fewer, larger shapes
 	vec2 at = on_sheet(w);
 	vec4 m = textureLod(marks, at, 0.0);
 	vec4 g = textureLod(land, at, 0.0);
@@ -103,12 +104,12 @@ void fragment() {
 	// bare rock shows where it is steep: cold grey-brown
 	float rocky = smoothstep(0.55, 1.1, steep);
 	col = mix(col, paper * vec3(0.80, 0.76, 0.72), rocky * 0.55);
-	col *= 1.0 - 0.38 * clamp(shade, 0.0, 1.0) - 0.16 * clamp(shade_fine, 0.0, 1.0);
+	col *= 1.0 - (0.38 + 0.30 * afar) * clamp(shade, 0.0, 1.0) - 0.16 * clamp(shade_fine, 0.0, 1.0);
 	col = mix(col, col * vec3(1.04, 0.97, 0.88), clamp(shade, 0.0, 1.0));
-	col += paper * 0.20 * clamp(-shade, 0.0, 1.0);
+	col += paper * (0.20 + 0.16 * afar) * clamp(-shade, 0.0, 1.0);
 
 	// sizes that double
-	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k);
+	float lv = log2(px * (9.0 + 6.0 * afar)), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k);
 	float near = exp2(k), far = near * 2.0;
 
 	bool sea = h < 0.0 && inside > 0.0;
@@ -117,7 +118,7 @@ void fragment() {
 		float a = strokes(w, near), b = strokes(w, far);
 		ink = mix(a, b, turn) * 0.86;
 		// where the land breaks over into a cliff: one line of the pen
-		float r = max(6.0, 2.4 * px), rl = max(log2(r / 5.0), 0.0);
+		float r = max(6.0, (2.4 + 3.2 * afar) * px), rl = max(log2(r / 5.0), 0.0);
 		float crest = (high(w, rl) * 4.0 - high(w + vec2(r, 0), rl) - high(w - vec2(r, 0), rl) - high(w + vec2(0, r), rl) - high(w - vec2(0, r), rl)) / r;
 		float press = 0.55 + 0.9 * noise(w / (px * 14.0));
 		float from_afar = smoothstep(0.75, 1.7, crest * press) * (0.35 + 0.4 * clamp(shade_fine + 0.4, 0.0, 1.0));
@@ -184,10 +185,12 @@ void fragment() {
 		vec3 cloud = PAPER * mix(0.93, 1.10, puff * 0.7 + puff2 * 0.3);
 		float fog = smoothstep(20.0, 230.0, -inside + (puff - 0.5) * 120.0);
 		col = mix(col, cloud, fog);
-		// scrolls of cloud: long lines that come and go
-		float band = rough(w / vec2(1900.0, 620.0)) * 9.0 + puff * 0.8, fb = abs(fract(band) - 0.5) / max(length(vec2(dFdx(band), dFdy(band))), 0.00001);
-		col = mix(col, INK, over((fb / ui - 0.5)) * fog * 0.30 * smoothstep(0.45, 0.62, noise(w / vec2(700.0, 260.0) + 3.0)));
-		col *= 1.0 - 0.07 * smoothstep(0.5, 0.0, fract(band + 0.5)) * fog;
+		// the edge once more and once more, fainter each time, as old charts have it
+		for (int i = 1; i <= 4; i++) {
+			float f = float(i), off = 46.0 * f + 17.0 * f * f;
+			float echo = abs(-inside - off + (rough(w / 210.0) - 0.5) * 30.0 * f) / max(px, 3.0);
+			col = mix(col, INK, over((echo - 0.45) * ui) * (0.66 - 0.12 * f) * smoothstep(0.20, 0.40, noise(w / 190.0 + f * 9.0)));
+		}
 		col = mix(col, INK, over((abs(inside + (noise(w / 23.0) - 0.5) * 14.0) / px - 0.9) * ui) * 0.9);
 	}
 	// fibres of the sheet, and its burnt border

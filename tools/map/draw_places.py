@@ -97,6 +97,8 @@ def draw(name, info):
             spots = [(y, x) for y in np.arange(0, H, r0 * .62) for x in np.arange(0, W, r0 * .95)]
             spots = [(y + dice.normal() * r0 * .2, x + dice.normal() * r0 * .3 + (int(y / (r0 * .62)) % 2) * r0 * .47) for y, x in spots]
             crown = np.zeros((H, W), bool)
+            ly, lx = np.nonzero(leaf); cy, cx, hy, hx = ly.mean(), lx.mean(), np.ptp(ly) / 2, np.ptp(lx) / 2
+            crown_light = lambda y, x: np.clip(1.0 - .24 * ((x - cx) / hx * .6 + (y - cy) / hy), .74, 1.18)      # one sun on the whole crown
             for y, x in sorted(spots):
                 iy, ix = int(y), int(x)
                 if not (0 <= iy < H and 0 <= ix < W) or deepin[iy, ix] < r0 * .35: continue
@@ -106,10 +108,11 @@ def draw(name, info):
                 ang = np.arctan2(dy, dx); far = np.hypot(dx, dy * 1.12)
                 edge = 1 + .085 * np.abs(np.sin(ang * dice.integers(4, 6) + dice.uniform(0, 6))) * 1.6 - .07 + .03 * np.sin(ang * 13 + x)
                 inn = far < edge; up = (-dy * .8 - dx * .45)
-                t = np.where(up > .42, 1.17, np.where(up > -.12, 1.0, np.where(up > -.55, .83, .70)))
-                wash[q] = np.where(inn[..., None], (green[iy, ix] * bright[iy, ix] * round_[iy, ix]) * t[..., None], wash[q])
+                lit_ = np.hypot(dx + .30, dy + .42) + .10 * np.sin(ang * 7 + x)      # crescents, not stripes
+                t = np.where(lit_ < .42, 1.10, np.where(lit_ < .86, 1.0, np.where(lit_ < 1.16, .87, .76)))
+                wash[q] = np.where(inn[..., None], (green[iy, ix] * (1 + (bright[iy, ix] - 1) * .5) * crown_light(y, x)) * t[..., None], wash[q])
                 rimmed = np.clip(1 - np.abs(far - edge) * r / (1.35 * u), 0, 1) * (.45 + .7 * soft(-up, -.25, .5))
-                leafs = (np.abs(np.hypot((dx * 3.1 + dy) % 1 - .5, (dy * 4.2) % 1 - .25) - .34) < .075 * 1.0) & ((dy * 4.2) % 1 > .38) & (up < .05) & (noise(far.shape, 7 * u, iy) > .45) & (far < .86)
+                leafs = (np.abs(np.hypot((dx * 3.1 + dy) % 1 - .5, (dy * 4.2) % 1 - .25) - .34) < .075 * 1.0) & ((dy * 4.2) % 1 > .38) & (up < .05) & (noise(far.shape, 7 * u, iy) > .30) & (far < .86)
                 line[q] = np.where(inn, np.maximum(rimmed, leafs * .6), line[q] * (far > edge) + rimmed * (far <= edge + .1))
                 crown[q] |= inn
             outer = crown & ~nd.binary_erosion(crown, iterations=max(1, int(1.0 * u)))

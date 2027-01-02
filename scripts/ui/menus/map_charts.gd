@@ -314,8 +314,10 @@ static func town_sheet(plan: Dictionary) -> Dictionary:
 	var got := []
 	await PaceJobs.on_worker(func() -> void:
 		chart.draw()
-		got.append(load("res://art/map/town.webp")), "map: the town")
+		got.append(load("res://art/map/town.webp"))
+		got.append(chart.trodden(OUTPOST_RECT)), "map: the town")
 	return {"rect": OUTPOST_RECT, "mesh": chart.pen.mesh(), "houses": got[0], "ground": {
+		"trodden": ImageTexture.create_from_image(got[1]),
 		"heights": ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, (plan.heights as PackedFloat32Array).to_byte_array())),
 		"grid_pos": Vector2(TownGround.X0, TownGround.Z0) - Vector2(0.5, 0.5), "grid_size": Vector2(TownGround.SX, TownGround.SZ), "grid": 1.0}}
 

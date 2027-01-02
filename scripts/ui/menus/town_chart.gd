@@ -195,11 +195,12 @@ func _flags() -> void:
 		for i in 73:
 			var a := TAU * i / 72.0
 			pts.append(Vector2(0, -96) + edge.call(a) * (f + 0.004 * sin(a * 11.0 + r)))
-		pen.line(pts, Color(INK, 0.55 if r % 5 == 0 else 0.42), 0.45 if r % 5 == 0 else 0.38)
+		for part in 24:      # the pen leans on it here and there
+			pen.line(pts.slice(part * 3, part * 3 + 4), Color(INK, 0.66), dice.randf_range(0.40, 0.78))
 		var n := int(f * 62.0)
 		for k in n:
 			var a := TAU * (k + dice.randf() * 0.5) / n
-			pen.stroke(Vector2(0, -96) + edge.call(a) * f, Vector2(0, -96) + edge.call(a) * minf(f + 1.0 / 15.0, 0.995), Color(INK, 0.5), 0.37)
+			pen.stroke(Vector2(0, -96) + edge.call(a) * f, Vector2(0, -96) + edge.call(a) * minf(f + 1.0 / 15.0, 0.995), Color(INK, 0.62), dice.randf_range(0.36, 0.66))
 
 
 ## What a road is made of: setts in rows, or the ruts of carts. Fine strokes, there from close by.
@@ -316,9 +317,16 @@ func _places() -> void:
 	# the manors' land: fenced squares
 	for p: Dictionary in plan.plots:
 		_box(p.at, Vector2.ONE * 14.6, 0.0, Color(0.84, 0.78, 0.56, 0.45), 0.0)
-		var c := [Vector2(-14.6, -14.6), Vector2(14.6, -14.6), Vector2(14.6, 14.6), Vector2(-14.6, 14.6)]
+		for i in 11:      # mown in strips, and waiting for a house
+			for k in 5:
+				var m: Vector2 = p.at + Vector2(-13.0 + k * 5.6 + 1.2 * sin(i * 2.1 + k), -12.5 + i * 2.5)
+				pen.stroke(m, m + Vector2(3.4 + sin(i * 1.3 + k * 2.0), 0.15 * sin(k + i)), Color(INK, 0.35), 0.45)
+		var c: Array[Vector2] = [Vector2(-14.6, -14.6), Vector2(14.6, -14.6), Vector2(14.6, 14.6), Vector2(-14.6, 14.6)]
+		for i in 24:      # stakes and a line
+			var m: Vector2 = p.at + c[i / 6].lerp(c[(i / 6 + 1) % 4], (i % 6) / 6.0)
+			pen.stroke(m, m - Vector2(0, 1.5), INK, 0.9)
 		for i in 4:
-			pen.dashes(p.at + c[i], p.at + c[(i + 1) % 4], INK, 1.0, 2.2)
+			pen.stroke(p.at + c[i] - Vector2(0, 1.1), p.at + c[(i + 1) % 4] - Vector2(0, 1.1), Color(INK, 0.8), 0.5)
 	# the great fissure in the Wall: the way into the cave
 	var mouth := PackedVector2Array([Vector2(-46, -297), Vector2(-38, -303), Vector2(-40, -307), Vector2(-24, -310), Vector2(-22, -316), Vector2(-9, -320), Vector2(-4, -330), Vector2(4, -330),
 		Vector2(10, -319), Vector2(21, -317), Vector2(26, -309), Vector2(41, -308), Vector2(40, -302), Vector2(47, -297)])
@@ -408,6 +416,52 @@ func _stall(at: Vector2, yaw: float, c: Color) -> void:
 			_side(at, yaw, q, c if i % 2 == 0 else PAPER, 0.4)
 
 
+## What a house throws on the grass, away from the sun in the north-west: a thin wash, and strokes across it. Seen from
+## the south and above, its foot is not as deep as its plan.
+func _shadow(foot: PackedVector2Array, at: Vector2) -> void:
+	var q := PackedVector2Array()
+	for p in foot:
+		var low := Vector2(p.x, at.y + (p.y - at.y) * 0.79)
+		q.append(low)
+		q.append(low + Vector2(2.3, 0.9))
+	q = Geometry2D.convex_hull(q)
+	q.remove_at(q.size() - 1)
+	pen.fill(q, Color(0.2, 0.15, 0.1, 0.20))
+	var box := Rect2(q[0], Vector2.ZERO)
+	for p in q:
+		box = box.expand(p)
+	var c := box.position.x - box.size.y
+	while c < box.end.x:
+		for cut in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([Vector2(c, box.end.y), Vector2(c + box.size.y, box.position.y)]), q):
+			pen.stroke(cut[0], cut[-1], Color(INK, 0.5), 0.5)
+		c += 0.62
+
+
+## How worn the ground is, for the sheet's shader: round every house and its yard, and beside the roads. One byte a metre.
+func trodden(rect: Rect2) -> Image:
+	var w := int(rect.size.x)
+	var d := int(rect.size.y)
+	var b := PackedByteArray()
+	b.resize(w * d)
+	var spot := func(at: Vector2, r: float, most: float) -> void:
+		at -= rect.position
+		for z in range(maxi(int(at.y - r), 0), mini(int(at.y + r) + 1, d)):
+			for x in range(maxi(int(at.x - r), 0), mini(int(at.x + r) + 1, w)):
+				var v := int(255.0 * most * (1.0 - at.distance_to(Vector2(x, z)) / r))
+				if v > b[z * w + x]:
+					b[z * w + x] = v
+	for h: Dictionary in plan.houses:
+		spot.call(h.at, (h.half as Vector2).length() + 7.0, 1.3)
+	for r: String in plan.roads:
+		var pts: PackedVector2Array = plan.roads[r].pts
+		for i in pts.size() - 1:
+			for k in maxi(1, int(pts[i].distance_to(pts[i + 1]) / 3.0)):
+				spot.call(pts[i].lerp(pts[i + 1], k * 3.0 / maxf(pts[i].distance_to(pts[i + 1]), 3.0)), float(plan.roads[r].w) * 0.5 + 4.5, 1.1)
+	for s: Dictionary in plan.stalls:
+		spot.call(s.at, 7.0, 1.2)
+	return Image.create_from_data(w, d, false, Image.FORMAT_R8, b)
+
+
 ## The drawing of a house as it really stands (tools/map/draw_places.py), if it is still built as it was drawn.
 func _drawn(nm: String, at: Vector2, like: Array) -> bool:
 	if _book.is_empty() and FileAccess.file_exists(DRAWN):
@@ -438,7 +492,7 @@ func _house(h: Dictionary) -> void:
 			return
 		_tower(at, half.x, tall, c, wall, h.name == "Windmill")
 		return
-	pen.fill(_corners(at + Vector2(1.4, 0.7), half + Vector2(0.4, 0.4), yaw), Color(0.2, 0.15, 0.1, 0.34))
+	_shadow(_corners(at, half, yaw), at)
 	if _drawn(h.name, at, like):
 		return
 	if h.kind == "cathedral":      # a long nave, two arms, and a tower with its spire

@@ -544,6 +544,13 @@ func _find_outpost() -> Node:
 
 ## Named buildings, read from the outpost's own carved signs (Carving.place), so the map
 ## follows whatever the outpost builder makes.
+## How far south of its middle a house's drawing reaches, in metres.
+static func _foot(h: Dictionary) -> float:
+	if h.round:
+		return h.half.x * 0.8
+	return (absf(h.half.x * sin(h.yaw)) + absf(h.half.y * cos(h.yaw))) * 0.8
+
+
 func _outpost_places(outpost: Node) -> Array:
 	var out: Array = []
 	if outpost == null:
@@ -584,10 +591,11 @@ func _outpost_places(outpost: Node) -> Array:
 			if h.title != "" and name.begins_with(String(h.title).get_slice("\n", 0).strip_edges()) and Vector2(p.x, p.z).distance_to(h.at) < near:
 				near = Vector2(p.x, p.z).distance_to(h.at)
 				sign = h.kind
-				xz = h.at
+				xz = h.at + Vector2(0, 2.0 + _foot(h))      # below it: the house itself is drawn there
 		for k: String in Signs.OPEN_AIR:
 			if sign == "" and name.begins_with(k):
 				sign = Signs.OPEN_AIR[k]
+				xz.y += {"duel": 23.0, "shrine": 9.0}.get(sign, 0.0)
 		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz, "sign": sign})
 	for n: String in ReachPlaces.NAMES:
 		out.append({"name": ReachPlaces.NAMES[n][0], "sub": ReachPlaces.NAMES[n][1], "xz": ReachPlaces.at(n), "sign": ReachPlaces.NAMES[n][2]})
@@ -916,6 +924,11 @@ class Overlay extends Control:
 				continue
 			stood.append(s)
 			_taken.append(Rect2(s - Vector2.ONE * big * 0.75, Vector2.ONE * big * 1.5))
+		if view._paper.which == "beyond" and view.tall() > 1.0:      # nor under the two banners
+			if view.to_screen(view.world_rect.position).y < -40.0:
+				_taken.append(Rect2(size.x * 0.5 - 175.0, 6.0, 350.0, 36.0))
+			if view.to_screen(view.world_rect.end).y > size.y + 40.0:
+				_taken.append(Rect2(size.x * 0.5 - 175.0, size.y - 42.0, 350.0, 36.0))
 		for p in ordered:      # no name over an arch either
 			if p.kind == "spawn":
 				_taken.append(Rect2(view.to_screen(p.xz) - Vector2.ONE * 8.0, Vector2.ONE * 16.0))
@@ -949,8 +962,9 @@ class Overlay extends Control:
 						_plate(s, 20.0)
 					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else (9.5 if hl or p.get("why", "-") == "" else 7.5), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
 					if hl or z > 1.8 or p.kind == "spawn":
-						for y: float in [-30.0 if view.aimed(p) else (-23.0 if near else -19.0), 21.0]:      # over it, or under it where another name stands
-							if _text_centered(bf, s + Vector2(0, y), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):
+						var wide := bf.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5 + 15.0
+						for o: Vector2 in [Vector2(0, -30.0 if view.aimed(p) else (-23.0 if near else -19.0)), Vector2(0, 21), Vector2(-wide, 0), Vector2(wide, 0)]:      # over it, or where no other name stands
+							if _text_centered(bf, s + o, p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):
 								break
 				"robber":
 					var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)

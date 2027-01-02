@@ -9,10 +9,12 @@ uniform bool under = false;      // the pale bed, laid down first
 const vec3 INK = vec3(0.24, 0.12, 0.07);
 varying float half_w;            // pixels
 varying float road;
+varying float afar;              // the whole land in view: one unbroken pale way, and the small paths left out
 
 void vertex() {
 	road = COLOR.b;
 	float worn = mix(1.3, 2.2, road) / mpp;      // the way's own half width
+	afar = smoothstep(2.8, 4.2, mpp * ui);
 	half_w = max(worn, mix(1.25, 1.7, road) * ui) + (under ? 2.6 : 1.5) * ui;
 	VERTEX += (COLOR.rg * 2.0 - 1.0) * 1.004 * UV.x * half_w * mpp;
 }
@@ -33,6 +35,8 @@ void fragment() {
 	float gaps = smoothstep(-0.72, -0.5, sin(UV.y * 0.9) + sin(UV.y * 0.37 + 2.0) * 0.6);
 	float edge = over(abs(d - worn - wob * 0.25 / mpp) - 0.62 * ui) * gaps;
 	float ruts = over(abs(d - worn * 0.42) - 0.35 * ui) * road * smoothstep(0.1, 0.5, sin(UV.y * 1.7) + sin(UV.y * 0.6)) * 0.5;
-	if (under) COLOR = vec4(0.90, 0.81, 0.63, mix(over(d - body - 1.5 * ui) * 0.50, over(d - worn) * 0.88, close_by));
-	else COLOR = vec4(INK, mix(ink * 0.95, max(edge * 0.8, ruts), close_by));
+	float way = mix(1.0, 1.55, road) * ui, kept = mix(1.0 - smoothstep(4.0, 7.0, mpp * ui), 1.0, road);
+	float a;
+	if (under) { a = mix(over(d - body - 1.5 * ui) * 0.50, over(d - worn) * 0.88, close_by); COLOR = mix(vec4(0.90, 0.81, 0.63, a), vec4(INK, over(d - way - 0.85 * ui) * 0.92 * kept), afar); }
+	else COLOR = mix(vec4(INK, mix(ink * 0.95, max(edge * 0.8, ruts), close_by)), vec4(0.95, 0.87, 0.69, over(d - way) * kept), afar);
 }

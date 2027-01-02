@@ -14,6 +14,7 @@ uniform float cliff_z = 40.0;
 uniform float side = 9000.0;    // where the Wall's end comes round (none in the town's own chart)
 uniform sampler2D brink : filter_linear, repeat_disable;     // z of the edge from west to east, where it is no straight line
 uniform bool has_brink = false;
+uniform sampler2D trodden : filter_linear, repeat_disable, hint_default_black;      // where feet and carts have worn the grass away, over the whole rect
 uniform bool melt = false;       // lies on the town's own sheet and comes out from under it softly (x 270 to 300)
 
 uniform float grid = 1.0;       // metres between the heights' samples
@@ -21,7 +22,7 @@ uniform float mpp = 0.3;        // metres a pixel
 uniform float ui = 1.0;         // pixels a unit of the pen
 uniform sampler2D stamps : filter_linear_mipmap, repeat_disable;
 
-float high(vec2 w, float lod) { return textureLod(heights, clamp((w - grid_pos) / grid_size, vec2(0.002), vec2(0.998)), lod).r; }
+float high(vec2 w, float lod) { return textureLod(heights, clamp((w - grid_pos) / grid_size, vec2(0.002), vec2(0.998)), lod).r * 1.45; }      // drawn a little steeper than it is, or town would look flat
 #define GRID grid
 #include "ink_pen.gdshaderinc"
 
@@ -52,16 +53,25 @@ void fragment() {
 	float blot = rough(w / 38.0) * 0.6 + rough(w / 7.0) * 0.4;
 	vec3 paper = PAPER * (0.93 + 0.10 * (rough(w / 260.0) - 0.3) + 0.05 * (blot - 0.5));
 	vec3 c = paper * mix(vec3(0.90, 0.95, 0.80), vec3(0.99, 0.98, 0.88), blot);
+	// meadows: lush in the hollows, straw where it is dry, and tall grass in drifts
+	float lush = smoothstep(0.42, 0.66, rough(w / 62.0 + 3.0)), dry = smoothstep(0.48, 0.70, rough(w / 41.0 + 31.0));
+	c = mix(c, paper * vec3(0.80, 0.90, 0.66), lush * 0.55);
+	c = mix(c, paper * vec3(1.05, 0.96, 0.76), dry * 0.50 * (1.0 - lush));
+	float foot = texture(trodden, UV).r;
+	foot = smoothstep(0.18, 0.75, foot + (rough(w / 5.0) - 0.5) * 0.55);
+	c = mix(c, paper * vec3(0.94, 0.84, 0.68), foot * 0.75);
 	// the wood: darker the nearer it comes to the Wall
 	float edge_z = has_brink ? wood_z : mix(wood_z, -232.0, smoothstep(200.0, 268.0, abs(w.x)));      // as it goes on beside the town
-	float wood = smoothstep(edge_z + 7.0, edge_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0);
+	float wood = smoothstep(edge_z + 7.0, edge_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0 + (rough(w / 52.0 + 8.0) - 0.5) * 52.0);
 	c = mix(c, paper * mix(vec3(0.74, 0.82, 0.62), vec3(0.58, 0.66, 0.52), smoothstep(edge_z, wall_z, w.y)), wood);
 	c *= 0.66 + 0.48 * shade;
 	// strokes down the slopes, in sizes that double as you go closer
 	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
 	float ink = (turn < 1.0 ? strokes(w, near) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w, near * 2.0) * turn : 0.0);
 	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
-	ink = max(ink * 0.8, ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
+	float blades = lush * smoothstep(0.60, 0.74, noise(vec2(w.x / max(px * 1.6, 0.16), w.y / max(px * 8.0, 0.8)))) * smoothstep(0.35, 0.6, noise(w / (px * 30.0)));
+	ink = max(ink, blades * 0.30);
+	ink = max(ink * 0.8, (1.0 - foot) * ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
 	c = mix(c, INK, ink * 0.85);
 	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
