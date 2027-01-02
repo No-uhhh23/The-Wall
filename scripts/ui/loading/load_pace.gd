@@ -214,6 +214,12 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 ## can say "no" for ever (see on_worker), and a loading screen waiting on that never
 ## lifts (Noah, Dec 30: 20 minutes on the way beyond). Use with task_done/task_wait.
 static var _flags := {}
+## Each job's own Callable, until after it was waited for. The pool destroys its copy
+## with its lock held. When that was the last one, a mesh bound to it (far_folk.gd) died
+## there and asked for the renderer's lock, which a worker compiling a pipeline held
+## while it asked for the pool's: the town's loading screen stood still for good, one
+## first start in ten (Jan 2, tests/pool_lock_test.gd). Nothing may die in there.
+static var _kept := {}
 
 
 static func add_task(action: Callable, high := false, description := "") -> int:
@@ -222,6 +228,7 @@ static func add_task(action: Callable, high := false, description := "") -> int:
 		action.call()
 		done[0] = true, high, description)
 	_flags[id] = done
+	_kept[id] = action
 	return id
 
 
@@ -232,6 +239,15 @@ static func task_done(id: int) -> bool:
 
 
 ## Waits (holding the thread) until the job is through, like wait_for_task_completion.
+## What is still out, for the last lines of the log (a crash while closing: Jan 2).
+static func out_now() -> String:
+	var tasks := 0
+	for d: Array in _flags.values():
+		if not d[0]:
+			tasks += 1
+	return "jobs %d, held %d, tasks %d, late probes %d" % [jobs, _held.size(), tasks, _late.size()]
+
+
 ## True while any job of ours is still out (on_worker or add_task).
 static func any_out() -> bool:
 	if jobs > 0 or not _held.is_empty():
@@ -253,6 +269,7 @@ static func task_wait(id: int) -> void:
 		OS.delay_usec(100)
 	WorkerThreadPool.wait_for_task_completion(id)   # at most a moment; one "Invalid Task ID" line if the id is gone
 	_flags.erase(id)
+	_kept.erase(id)      # only now: see _kept
 
 
 ## Runs pure data work on a worker and waits for it without holding the frame.
@@ -343,8 +360,9 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 		return
 	var left := [count]   # each job counts itself off (see on_worker on the pool's own answer)
 	var lock := Mutex.new()
+	var work := primed(job, count, name)
 	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		job.call(i)
+		work.call(i)
 		lock.lock()
 		left[0] -= 1
 		lock.unlock(), count, crew(), true, name)
@@ -425,8 +443,9 @@ static func background_group(job: Callable, count: int, name: String = "") -> vo
 	_bg_lock.lock()
 	_bg += 1
 	_bg_lock.unlock()
+	var work := primed(job, count, name)
 	WorkerThreadPool.add_group_task(func(i: int) -> void:
-		job.call(i)
+		work.call(i)
 		_bg_lock.lock()
 		left[0] -= 1
 		if left[0] == 0:
@@ -452,6 +471,40 @@ static var _bg_lock := Mutex.new()
 ## down): LoadingScreen.quit_safely() waits for a moment when this is false.
 static func busy() -> bool:
 	return jobs > 0 or _out > 0 or _bg > 0
+
+
+## For add_group_task(): `job` as it is, but the first time in a start that this kind
+## of job runs, one piece (from the middle) runs alone and the others wait for it.
+## Godot 4.8 notes in a script's own code which function an operator between values
+## without a type needs (==, <, +), the first time it is run, and says "noted" before
+## the address is written (gdscript_vm.cpp, OPCODE_OPERATOR). Workers that ran such a
+## line for the first time at the same moment called half an address: the crash on the
+## way beyond, Jan 2. Typed values don't have this; give them a type where you can.
+static func primed(job: Callable, count: int, name: String) -> Callable:
+	var kind := "%s/%s" % [name, job.get_method()]
+	_gates_lock.lock()
+	var gate: Array = _gates.get_or_add(kind, [Mutex.new(), false])
+	_gates_lock.unlock()
+	var lock: Mutex = gate[0]
+	lock.lock()
+	var open: bool = gate[1]
+	lock.unlock()
+	if open or count < 2:
+		return job
+	return func(i: int) -> void:
+		var at: int = (i + count / 2) % count
+		lock.lock()
+		var first: bool = not gate[1]
+		if first:
+			job.call(at)
+			gate[1] = true
+		lock.unlock()
+		if not first:
+			job.call(at)
+
+
+static var _gates := {}      # kind of job -> [its lock, has one piece run]
+static var _gates_lock := Mutex.new()
 
 
 ## How many workers a group job may take, for add_group_task()'s third argument.
@@ -499,10 +552,11 @@ static func cached(what: String, fingerprint: Variant, job: Callable, name: Stri
 		for f in DirAccess.get_files_at(CACHE_DIR):
 			if f.begins_with(what + "_") and f != file:
 				DirAccess.remove_absolute(CACHE_DIR + "/" + f)
-		var fa := FileAccess.open(path, FileAccess.WRITE)
+		var fa := FileAccess.open(path + ".part", FileAccess.WRITE)
 		if fa:
 			fa.store_buffer(var_to_bytes(out[0]))
-			fa.close(), name, false, job.get_object_id())
+			fa.close()
+			DirAccess.rename_absolute(path + ".part", path), name, false, job.get_object_id())   # whole, or not there
 	return out[0]
 
 

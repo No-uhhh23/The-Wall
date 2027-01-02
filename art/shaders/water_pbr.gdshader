@@ -310,9 +310,14 @@ void fragment() {
 		black = (1.0 - smoothstep(burnt.z * 0.75, burnt.z, distance(p.xz, burnt.xy)));
 		float n1 = vnoise_d(p.xz * 0.045 + vec2(t * 0.010, 0.0)).x;
 		float n2 = vnoise_d(p.xz * 0.16 + n1 * 3.0 - vec2(0.0, t * 0.02)).x;
-		float seam = smoothstep(0.080, 0.0, abs(n2 - 0.5)) * smoothstep(0.30, 0.56, n1) * smoothstep(0.0, 6.0, depth);
+		float n3 = vnoise_d(p.xz * 0.62 + n2 * 2.5).x;
+		float split_ = abs(n2 - 0.5 + (n3 - 0.5) * 0.10);      // ragged, where the crust has torn
+		float deep_ = smoothstep(0.3, 2.4, depth + (n3 - 0.5) * 2.6 + (n2 - 0.5) * 3.0);      // along the shore it has set, in an uneven rim
+		float px_ = fwidth(n2) + 0.1 * fwidth(n3);      // (a tear thinner than a pixel is a faint line, not a row of dots)
+		float seam = smoothstep(0.055 + px_, 0.0, split_) * 0.055 / (0.055 + px_) * smoothstep(0.30, 0.56, n1) * deep_;
+		float warm_ = smoothstep(0.13, 0.01, split_) * smoothstep(0.22, 0.60, n1) * (0.55 + 0.9 * n3) * deep_;      // the crust beside a tear still glows, and dies to black away from it
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.010, 0.014), black * 0.95);
-		EMISSION = mix(EMISSION, mix(vec3(0.02, -0.085, -0.095) + vec3(0.75, 0.085, 0.012) * smoothstep(0.30, 0.68, n1) * (0.3 + 1.0 * n2), vec3(1.0, 0.30, 0.04) * 4.0, seam), black);
+		EMISSION = mix(EMISSION, mix(vec3(mix(-0.15, -0.045, smoothstep(45.0, 130.0, view_dist)), -0.100, -0.105) + vec3(0.95, 0.125, 0.015) * warm_ * warm_ + vec3(0.02, 0.002, 0.0) * deep_, vec3(1.0, 0.30, 0.04) * 4.0, seam), black);
 		SPECULAR *= 1.0 - black;      // no sky in it: at a glance it would be all sky
 		ROUGHNESS = mix(ROUGHNESS, 0.9, black);
 	}

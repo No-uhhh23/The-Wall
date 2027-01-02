@@ -49,7 +49,7 @@ func setup(terrain: BeyondTerrain) -> void:
 			lock.lock()
 			made[k] = a
 			lock.unlock()
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, wanted.size(), Pace.crew(), true, "rim blocks")),
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(Pace.primed(job, wanted.size(), "rim blocks"), wanted.size(), Pace.crew(), true, "rim blocks")),
 		"rim: far land")
 	for k in wanted.size():
 		if not is_inside_tree():

@@ -10,6 +10,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 tint : source_color = vec3(1.0, 0.42, 0.1);
 uniform float energy = 1.2;
+uniform float grand = 0.0;      // 1: a fire as tall as a house: many tongues one behind the other, dark red between them, pale only at the root
 uniform float hangs = 0.0;      // 1: it burns on something in the air, and comes to a point below too
 
 varying vec2 v_p;       // -1..1, 0..1
@@ -56,12 +57,21 @@ void fragment() {
 	// come to a point, and tear pieces off that burn out on their own.
 	float gas = fn(vec2(x * 3.1 + v_seed, y * 2.1 - t * 1.9)) * 0.60 + fn(vec2(x * 6.4 - v_seed, y * 4.4 - t * 3.2)) * 0.40;
 	float f = min(body * 1.15, 0.80) + (gas - 0.55) * mix(0.45, 2.3, smoothstep(0.0, 0.65, y)) - y * 0.22;
-	float skin = smoothstep(0.0, 0.16, f);
+	float tongues = 1.0;
+	if (grand > 0.0) {
+		float bend = fn(vec2(x * 4.0 + v_seed, y * 3.0 - t * 1.7)) - 0.5;
+		float one = 1.0 - abs(2.0 * fn(vec2(x * 4.6 + bend * 2.2 - v_seed, y * 1.7 - t * 1.5)) - 1.0);
+		float two = 1.0 - abs(2.0 * fn(vec2(x * 10.5 + bend * 4.0 + v_seed, y * 3.6 - t * 2.8)) - 1.0);
+		tongues = mix(1.0, smoothstep(0.25, 0.95, one * 0.62 + two * 0.38), grand);
+		f += (two - 0.62) * 0.55 * grand * smoothstep(0.05, 0.5, y) - (1.0 - tongues) * 0.34 * grand * smoothstep(0.10, 0.75, y);
+	}
+	float skin = smoothstep(0.0, mix(0.16, 0.30, grand), f);
 	float heat = clamp(f * 0.95 + (gas - 0.5) * 1.0 - y * 0.55 + 0.08, 0.0, 1.0);
+	heat *= mix(1.0, (0.30 + 0.70 * tongues) * mix(1.0, 0.62, smoothstep(0.1, 0.8, y)), grand);
 	vec3 c = mix(tint * vec3(0.72, 0.30, 0.35), tint, smoothstep(0.0, 0.20, heat));
 	c = mix(c, mix(tint, vec3(1.0, 0.74, 0.24), 0.75), smoothstep(0.16, 0.46, heat));
 	c = mix(c, vec3(1.0, 0.92, 0.62), smoothstep(0.50, 0.92, heat) * 0.85);
 	ALBEDO = c * energy * mix(0.8, 1.05, heat);
 	// it starts as clear gas over the coals, and stays inside the card
-	ALPHA = skin * smoothstep(-0.01, 0.14, y + f * 0.06) * mix(0.72, 0.95, heat) * smoothstep(1.0, 0.86, max(abs(p.x), y));
+	ALPHA = skin * smoothstep(-0.01, 0.14, y + f * 0.06) * mix(mix(0.72, 0.42 + 0.3 * tongues, grand), 0.95, heat) * smoothstep(1.0, 0.86, max(abs(p.x), y));
 }

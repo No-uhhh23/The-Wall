@@ -277,7 +277,7 @@ def masonry():
         back = .86 + .10 * t; mid = (d - back) / 2; deep = (d + back) / 2
         for out, right, half, far in (((0, 0, 1), (1, 0, 0), w, deep), ((1, 0, 0), (0, 0, -1), deep, w), ((0, 0, -1), (-1, 0, 0), w, deep), ((-1, 0, 0), (0, 0, 1), deep, w)):
             out, right = np.array(out, float), np.array(right, float); o = np.array([0, top - 3 * H, mid]) + out * far
-            bays = [] if t in (0, 6) else [x for x in (np.arange(-12, 13) + .5 * (t % 2)) * BAY if abs(x) < half - .14 and not (out[2] > 0 and (abs(x - .04) < .19 or abs(x - .48) < .28)) and rng.random() > .12]
+            bays = [] if t in (0, 6) else [x for x in (np.arange(-12, 13) + .5 * (t % 2)) * BAY if abs(x) < half - .14 and not (out[2] > 0 and (abs(x - .04) < .19 or abs(x - .48) < .28)) and rng.random() > .03]
             for row in range(3):
                 x = -half
                 while x < half - 1e-6:
@@ -287,14 +287,14 @@ def masonry():
                         b = hole[0]
                         if x < b - .078 - .02: e = b - .078
                         else: x = b + .078; continue
-                    edge = min(abs(x + half), abs(half - e)); gone = (.16 if row == 2 else .03) + (.30 if edge < .16 and row == 2 else 0) + .25 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
+                    edge = min(abs(x + half), abs(half - e)); gone = (.07 if row == 2 else .01) + (.34 if edge < .16 and row == 2 else 0) + .12 * (np.sin(x * 2.3 + t * 1.9 + out[0]) > .80) * (row > 0)
                     if rng.random() > gone:
                         y0, y1 = beds[row], beds[row + 1]; drop = rng.uniform(0, .012) if row == 2 else 0; g = .0011; wry = lambda: rng.uniform(0, .0042)
                         poly = [(x + g + wry(), y0 + g), (e - g - wry(), y0 + g), (e - g - wry(), y1 - g - wry() - drop * rng.random()), (x + g + wry(), y1 - g - wry() - drop)]
                         bite = rng.uniform(.005, .5 * (y1 - y0)) if rng.random() < (.7 if row == 2 else .4) else 0      # corners struck off
                         if bite: poly[2:3] = [(e - g - wry(), y1 - bite), (e - g - bite * rng.uniform(.3, .6), y1 - bite * .28 - g), (e - g - bite * rng.uniform(.9, 1.5), y1 - g - drop)]
                         if rng.random() < .35: k = rng.uniform(.005, .018); poly[0:1] = [(x + g, y0 + k), (x + k * 1.4, y0 + g)]
-                        prism(poly, o + out * rng.normal(0, .0062), right, Y, out, .26 if row == 2 else .085, rng.uniform(.42, 1.), .0075)
+                        prism(poly, o + out * (rng.normal(0, .0034) + .010 * (row == 2)), right, Y, out, .26 if row == 2 else .085, rng.uniform(.42, 1.), .0075)
                     x = e
             for b in bays:      # an arch of seven stones on two posts
                 a = np.linspace(0, np.pi, 8); q = np.stack([np.cos(a) * .048, .040 + np.sin(a) * .042], -1); r = np.stack([np.clip(np.cos(a) * 1.55, -1, 1) * .077, np.clip(.040 + np.sin(a) * .10, .040, 3 * H - .001)], -1)
@@ -313,8 +313,11 @@ def masonry():
         for i in range(9):
             z = Z0 + .03 + i * .155; y = .030 - (z - Z0) * FALL
             if rng.random() > .10: prism([(-.030, -.20), (.030, -.20), (.030, .012), (-.030, .012)], np.array([side, y, z + .080]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .160, rng.uniform(.5, .95), .004, True)
-            if i % 2 == 0: prism([(-.038, -.1), (.038, -.1), (.038, .058), (-.038, .058)], np.array([side, y, z + .112]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .076, rng.uniform(.7, 1.), .005, True)
-    for i in range(70):      # and what has fallen lies on the treads and at the foot
+            if i % 2 == 0:      # a pillar in courses: plinth, tapering shaft with a sunk panel, a cap that stands out, a bowl for its fire
+                for y0, y1, h, c in ((-.10, -.030, .047, .8), (-.030, .002, .040, 1.), (.002, .034, .037, .75), (.034, .044, .042, .95), (.044, .058, .050, 1.)):
+                    w_ = h - rng.uniform(0, .0015); prism([(-w_, y0 + .0008), (w_, y0 + .0008), (w_ - (.002 if y1 < .04 else -.001), y1), (-w_ + (.002 if y1 < .04 else -.001), y1)], np.array([side, y, z + .074 + h]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), h * 2, rng.uniform(.75, 1.) * c, .004, True)
+                prism([(-.016, -.020), (.016, -.020), (.016, .016), (0, .027), (-.016, .016)], np.array([side, y, z + .074 + .0795]), np.array([1., 0, 0]), Y, np.array([0, 0, 1.]), .004, .30, .002)
+    for i in range(38):      # and what has fallen lies on the treads and at the foot
         t = rng.integers(1, 7); top, w, d = TIERS[t]; s_ = rng.choice([-1, 1]); x = s_ * rng.uniform(.10, w - .05)
         if abs(x - .48) < .24: continue
         o = np.array([x, top + .012, d - rng.uniform(.02, .09)]); R = np.linalg.qr(rng.normal(size=(3, 3)))[0]; R = R if np.linalg.det(R) > 0 else -R; a, b = rng.uniform(.016, .042), rng.uniform(.012, .020)
