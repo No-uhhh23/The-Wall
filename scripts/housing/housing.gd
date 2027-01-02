@@ -9,6 +9,7 @@ extends Node
 ## Names and lines are placeholders like the rest of the outpost's cast.
 
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
+const ShowPick := preload("res://scripts/housing/show_pick.gd")
 const KEEPER := "Maud Ferrow"
 const KEEPER_CLASS := "metal"
 const SPAWN_RANGE := 45.0
@@ -340,17 +341,13 @@ func _narrate(text: String) -> void:
 
 
 ## A question with any number of answers, six at a time. Returns the index, or -1 for "Not now".
-func _pick(who: String, text: String, labels: Array, icons := {}) -> int:
+func _pick(who: String, text: String, labels: Array) -> int:
 	const PAGE := 6
 	var page := 0
 	while true:
 		var part := labels.slice(page * PAGE, (page + 1) * PAGE)
-		var pics := {}
-		for k in part.size():
-			if icons.has(page * PAGE + k):
-				pics[k] = icons[page * PAGE + k]
 		var more := labels.size() > PAGE
-		var got: int = await hosts.dialogue.ask(who, text, part + (["More"] if more else []) + ["Not now"], pics)
+		var got: int = await hosts.dialogue.ask(who, text, part + (["More"] if more else []) + ["Not now"])
 		if got < part.size():
 			return page * PAGE + got
 		if not more or got > part.size():
@@ -524,8 +521,9 @@ static func _icon(id: StringName) -> Texture2D:
 	return load(path) if path != "" and ResourceLoader.exists(path) else null
 
 
-## Lets the player choose something in the bag that may stand in this room, or in hand (weapons). "" = nothing.
-func _from_bag(kind: String, text: String, skip := []) -> StringName:
+## Lets the player choose something in the bag for this place, shown as it will stand or hang there (show_pick.gd). &"" = nothing.
+func _from_bag(slot: String, place: int, skip := []) -> StringName:
+	var kind: String = Homestead.room(slot).kind
 	var ids := []
 	for e: Dictionary in PlayerData.bag:
 		if Homestead.fits(kind, e.id) and not e.id in ids and not String(PlayerData.item(e.id).slot) in skip:
@@ -533,13 +531,11 @@ func _from_bag(kind: String, text: String, skip := []) -> StringName:
 	if ids.is_empty():
 		await _narrate("You carry nothing in your bag that belongs here.")
 		return &""
-	var icons := {}
-	for k in ids.size():
-		var pic := _icon(ids[k])
-		if pic:
-			icons[k] = pic
-	var pick := await _pick("", text, ids.map(func(id: StringName) -> String: return PlayerData.item(id).name), icons)
-	return ids[pick] if pick >= 0 else &""
+	var page := ShowPick.new()
+	add_child(page)
+	var id: StringName = await page.ask(kind, place, ids, Homestead.shown(slot, place))
+	page.queue_free()
+	return id
 
 
 func _put_up(slot: String, place: int, id: StringName) -> void:
@@ -564,10 +560,9 @@ func _take(slot: String, place: int) -> void:
 
 
 func _show_one(slot: String, place: int) -> void:
-	var kind: String = Homestead.room(slot).kind
 	var here := Homestead.shown(slot, place)
 	if here.is_empty():
-		_put_up(slot, place, await _from_bag(kind, "Hang up which one?" if kind == "weapons" else "Put which one here?"))
+		_put_up(slot, place, await _from_bag(slot, place))
 		return
 	var it := PlayerData.item(StringName(here[0]))
 	var icons := {}
@@ -591,14 +586,14 @@ func _armor_stand(slot: String, place: int) -> void:
 		if pick == 0 and not worn.is_empty():
 			_swap(slot, place)
 		else:
-			_put_up(slot, place, await _from_bag("armor", "Which piece?"))
+			_put_up(slot, place, await _from_bag(slot, place))
 		return
 	var names := ", ".join(here.map(func(id: String) -> String: return PlayerData.item(StringName(id)).name))
 	var pick: int = await hosts.dialogue.ask("", names + ".",
 		["Change into it" if worn.is_empty() else "Change into it, and leave what you wear here", "Add a piece from your bag", "Put it all in your bag", "Leave it"])
 	match pick:
 		0: _swap(slot, place)
-		1: _put_up(slot, place, await _from_bag("armor", "Which piece?", slots))
+		1: _put_up(slot, place, await _from_bag(slot, place, slots))
 		2: _take(slot, place)
 
 

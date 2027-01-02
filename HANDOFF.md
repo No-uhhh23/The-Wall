@@ -470,6 +470,10 @@ at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd,
 
 **Lights on the fen's water** (`water_pbr.gdshader`, `fen_lights`): thin broken streaks under the giant hands' lights and the huts on the toad, put out when something stands before the light. Reeds taller than the eye stand small within 3 m of the camera (`plant_card_body.gdshaderinc`).
 
+**Sun and moon stand over the open side** (`WorldTime.open_side`, set by DayNight): out over the cliff in town, out over the land beyond, never behind the Wall. So the Wall's face is lit by day on both sides. `tests/day_night_test.gd` checks it.
+
+**Water in square tiles** (Stillreed on a real graphics card): a noise whose `hash` is `fract(sin(..) * 43758)` can round one corner differently for the two cells sharing it. For water use the whole-number hash in `town_fen.gdshader`.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
@@ -3773,7 +3777,7 @@ edited; it plugs in the same way Journey does.
   `sun_direction()`, `moon_direction()`, `advance_to_hour(h)`, `set_time(day, h)`,
   `sleep_until_morning()` (wakes at 07:00), `market_day()`.
   Speed: 30x from 05:30 to 20:30, 60x at night, so a day is ~40 real minutes.
-  Change `DAY_SPEED` / `NIGHT_SPEED` to taste. The sun rises behind-right of
+  Change `DAY_SPEED` / `NIGHT_SPEED` to taste. (Since Jan 2: over the open side, see "Light, fog and puddles".) The sun rises behind-right of
   someone looking off the cliff, crosses the Wall's side of the sky (the art
   pass lights the town from the north) and sets out over the vista on the left;
   the moon rides the night sky over the vista.
@@ -4245,6 +4249,7 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
 - Tests: `tests/housing_test.gd` (`-- --rules`: 5 s, without the town). Pictures in
   half a minute: `tests/place_studio.gd -- --only=none --with=plots
   --manor=<plot id>,<0 to 8>[,work][,full]`, views named `Manor/x` are in the house's frame.
+- **What hangs on a board or stands on a stand or plinth is chosen on a page of its own** (`scripts/housing/show_pick.gd`, `Housing._from_bag`): a short list, and the thing up close on the very spot, in a small world of its own (`ManorDress.draw_board/draw_stand/draw_plinth` and `ManorRooms._things`, so it looks as in the room). Questions in the talk box draw pictures at most 34 points wide: never put a large picture there. Test: `tests/show_pick_test.gd` (10 s; `-- --shots=<folder>` with Vulkan for pictures).
 
 ## Skill trees and leveling (`scripts/skills/`, Skills tab)
 
@@ -5549,6 +5554,16 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
 - `scripts/characters/anim/run_gait.gd`: a running leg by where it is in its stride. On the ground the foot follows the floor (two-bone reach), in the swing hip and knee go through `KEYS`; `arm()` has the arms, `drop()` the hips. `CharacterLook._process` blends it over the walk from 2.4 m/s on (`runs`), jog to sprint over 4 to 8.5 m/s (`hard`). Same for townspeople and the player.
 - Hands close loosely while running (`PoseDriver._close_fingers`); a drawn weapon's arm swings little and low. Steps are heard at `RunGait.TOUCH` (`footsteps.gd`, `DOWN_RUN`, must be the same).
 - Pictures of a stride: `tests/run_shots.gd` (pace, view, clothes, weapon); numbers: `tests/walk_metrics.gd` (sprint head bob under 3.5 cm, Noah wants it smooth).
+
+## Your mount in the outpost (Jan 2)
+
+- Optional. `town_whistle.gd` (TownWhistle, added by GameMenu) hears `call_mount`; only then a `TownMount` exists, so the town costs nothing more without one. The model is read in the background at load.
+- `town_mount.gd` (TownMount extends Mount, node name "Mount"): tap calls or strokes, hold (0.45 s) sends it home, also from the saddle. `mount_leaving.gd` is an arrival run backwards: it trots off to where you can't see it and is freed. Left 45 m behind it goes too.
+- In town no flying, climbing or high jumps, 16 m/s at most, and not over the cliff (the rider gets KEEP_BACK in their mask).
+- Doors: a TownDoor it heads into slows it down and you hop off 1.9 m before its nose is there. Low roofs: the rider has a second shape ("RiderHead"); what holds up only that gets you down. `_mind_nose` keeps its head out of walls, except inside an open gate.
+- People: `_mind_folk` asks them aside (`Adventurer.make_way`), brakes for those still there and leans round those who can't.
+- While you ride, OutpostHosts offers nothing: E gets you down. RingDuel takes you out of the saddle and the mount away.
+- Test: `tests/town_mount_test.gd` (`--id=`, `--part=streets --roads=`, `--part=edges`, `--part=shots`), 30 to 100 s a part, two at a time.
 
 ## Mounts and the ground under them
 - `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
