@@ -1384,6 +1384,10 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   `beasts_mount.py`, ready for the other cat). `supple()` smooths the joint weights after `s.go()`: without it a gallop tears the skin. Catalog keys `sleek` and `rim` (mob_body.gd) set
   the coat's shine and the light on its edge. After its body changes: bake_mobs.sh, bake_tack.gd, bake_riding.gd backs, mob_parts.gd and mob_distance.gd with --bake. Blind critic 6.0 against
   3.8. The old panther: `models/mobs/umbrel.res`, `models/mounts/tack_umbrel.res`, `backs.res` and `beasts_mount.py` at commit `8aca15a0`.
+- **The manticore (Jan 2)**: the same cat body made heavier, a lion's head with the bulk of its mane from a picture (`grown/lion_head.npz`, moved so that the cat's landmarks fit it:
+  `grown_cat_head(lion=True)`), about 1,080 locks of hair over it. Wings: `wing_shade.gdshader` casts a wing's shadow from a little behind the skin and `toon_cloth.gdshader` fades veins
+  thinner than a pixel; both ended rows of dark dots on every winged creature. Blind critic 5.5 against 4.2, then one more round. The old one: `azkar.res`, `tack_azkar.res`, `backs.res`,
+  `beasts_mount.py` at commit `0148a8a5`. Its weak points: smooth flanks, a shelf of a fringe over the brow, the bead-like tail.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
