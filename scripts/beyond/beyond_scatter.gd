@@ -221,7 +221,7 @@ func _plan_all(cells: Array[Vector2i]) -> Variant:
 		lock.lock()
 		out[idx] = cell
 		lock.unlock()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), Pace.crew(), true, "scatter plan"))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(Pace.primed(job, out.size(), "scatter plan"), out.size(), Pace.crew(), true, "scatter plan"))
 	for cell: Variant in out:      # cut short by quitting: null is worked out again, a plan with holes would be kept for good
 		if not cell is Dictionary or not cell.has("items"):
 			return null
