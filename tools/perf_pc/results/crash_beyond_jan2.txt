@@ -1,0 +1,75 @@
+Crash on the way beyond the Wall (Q_beyond1, 5222c692, faster engine, 2 January 2027 04:26): stacks from the dump that Windows kept by itself.
+Walked with the unwind tables of the exe and the Windows files; module+offset. TheWallFast.exe = Godot 4.8 stable release template, base 0x7ff6f1870000.
+
+exception 0xc0000005 at 0xf570dfc0(no module) info ['0x8', '0xf570dfc0'] thread 21108
+registers rax=0xf570dfc0 rcx=0x1e88ffd530 rdx=0x1972f517d68 rbx=0x7ff6f750b6e0 rsp=0x1e88ffd358 rbp=0x1e88ffd6e0 rsi=0x1e88ffd548 rdi=0x7ff6f6760740 r8=0x1e88ffd548 r9=0x33 r10=0x36 r11=0x4d8 r12=0x0 r13=0x19745ce97b0 r14=0x1e88ffd3b0 r15=0x1e88ffd668
+top of stack TheWallFast.exe+0x5a34e3 0x1972f517d50 0x198b3bb26e0 0x19620293fc0 TheWallFast.exe+0x3e9dfc0 0x1e88ffd830 0x1e88ffdc80 0x199f2724a88 0xe0 0x198ba9ebbd0
+CRASHED: 0xf570dfc0(no module) TheWallFast.exe+0x5a34e3 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 7124: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xf336a2 nvoglv64.dll+0xf333ca nvoglv64.dll+0xe39d4d vulkan-1.dll+0x7101d TheWallFast.exe+0x12cdde7 TheWallFast.exe+0x242ea3d TheWallFast.exe+0x242f596 TheWallFast.exe+0x2354e0e TheWallFast.exe+0x80c3a TheWallFast.exe+0x7b03a TheWallFast.exe+0x4d5af03 TheWallFast.exe+0x10c9 TheWallFast.exe+0x13f6 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 28344: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 28112: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 13960: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 24900: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30380: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 CoreMessaging.dll+0x4caf8 CoreMessaging.dll+0x4c7d3 CoreMessaging.dll+0x4c42e CoreMessaging.dll+0x4b47c CoreMessaging.dll+0x4aa07 CoreMessaging.dll+0x1f734 CoreMessaging.dll+0x1f2cd CoreMessaging.dll+0x1e8d8 CoreMessaging.dll+0x8b2d6 CoreMessaging.dll+0x83caf CoreMessaging.dll+0x5d75b inputhost.dll+0x123e9 inputhost.dll+0x12329 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 23332: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x3e4bbc5 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 21276: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 29292: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30368: TheWallFast.exe+0xd862e2 TheWallFast.exe+0xd8a605 TheWallFast.exe+0x491130b TheWallFast.exe+0x5a42dd TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 18916: TheWallFast.exe+0x5a4e5f TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 17584: TheWallFast.exe+0x2d8d5c6 TheWallFast.exe+0x2d8d6dd TheWallFast.exe+0x2b5b71a TheWallFast.exe+0x59b124 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 21412: TheWallFast.exe+0x3e79135 TheWallFast.exe+0x5a1f1b TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 26872: TheWallFast.exe+0x59b4e6 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 15632: TheWallFast.exe+0x5a33f3 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 27688: TheWallFast.exe+0x3b66245 TheWallFast.exe+0x3b67bbc TheWallFast.exe+0x3b4e28d TheWallFast.exe+0x59b068 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 19788: TheWallFast.exe+0x3b61ab5 TheWallFast.exe+0x2d067b5 TheWallFast.exe+0x5a4921 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 21092: TheWallFast.exe+0xd86498 TheWallFast.exe+0xd8a714 TheWallFast.exe+0x491130b TheWallFast.exe+0x5a42dd TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x2daea23 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30232: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 combase.dll+0x774fe combase.dll+0x1364fb combase.dll+0x13629f kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 8676: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 2476: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 2636: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 combase.dll+0x136656 combase.dll+0x136456 combase.dll+0x13629f kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 26060: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 27680: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30460: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 nvoglv64.dll+0xf3e0e5 nvoglv64.dll+0xa3b6b8 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 19704: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf4e312 nvoglv64.dll+0xa3b6b8 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 13360: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf69070 nvoglv64.dll+0xa3b6b8 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 2108: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3b79d nvoglv64.dll+0xa3b6b8 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 23524: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0x1080356 nvoglv64.dll+0x1076ae8 nvoglv64.dll+0xa3b6b8 kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 28676: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f TheWallFast.exe+0x15458ee TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30676: win32u.dll+0x1364 user32.dll+0x2ae52 TheWallFast.exe+0x144e7b5 TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 20048: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x12ab7cc TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 21720: win32u.dll+0xaf64 nvoglv64.dll+0xa31c7f kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 2068: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 15400: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 TheWallFast.exe+0x3b639a9 TheWallFast.exe+0x3b63c4d TheWallFast.exe+0x3b642f6 TheWallFast.exe+0x4ce852d TheWallFast.exe+0x4d5ac5f TheWallFast.exe+0x3b6707b msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 9276: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 30664: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4e222f TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+thread 26944: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2daac82 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c kernel32.dll+0x2dda7 ntdll.dll+0xc9c6c
+
+Around the crash
+base 0x7ff6f1870000 base+0x3e9dfc0 = 0x7ff6f570dfc0
+code before the call 02 00 00 83 c0 04 89 45 58 48 98 48 63 04 82 ff 24 c7 45 31 c0 c7 06 04 00 00 00 4c 89 46 08 48 8b 55 10 48 8b 4d 18 49 89 f0 48 8b 45 08 ff d0
+after 8b 45 58 49 8b 95 d8 02 00 00 83 c0 09 89 45 58
+rdx 0x0 [None, None, None, None]
+rcx 0x196237da828 [None, None, None, None]
+rbx 0x0 [None, None, None, None]
+rdi 0x0 [None, None, None, None]
+rsi 0x0 [None, None, None, None]
+r13 0x196237da830 [None, None, None, None]
+r15 0x0 [None, None, None, None]
+rsp ['ntdll.dll+0x618ee', '0x801', '0xa', '0x10e9a', '0x1e8effeb90', '0x61', '0x1bd351a6', '0x28', 'TheWallFast.exe+0x4dca7c0', '0x0', '0x1e8effea00', '0x0', '0x6940', '0x100000000', '0x196237da828', '0x10e9a', '0x196237da830', 'KERNELBASE.dll+0x1ae00', '0x19622b63dc0', '0x196237da828', 'KERNELBASE.dll+0x1ae38', '0x0', '0x196237da810', '0x0', '0x1bd351a6', '0x0', '0x19622cc54f0', '0x196237da810', 'TheWallFast.exe+0x2daac82', '0x19622cc54f0', '0x19622cc54f0', '0x19755343600', '0x197459f0aa0', '0x0', '0x800002d15a00ed0e', '0x19800000002', '0x10e9a', '0x0', '0x1bd351a6', '0x1e8effed80']
+----
+[rbp-0x20] 0x19664a00600 
+[rbp-0x18] 0x7ff6f570dfc0 TheWallFast.exe+0x3e9dfc0
+[rbp-0x10] 0x7ff8a6546d00 nvgpucomp64.dll+0x4806d00
+[rbp-0x8] 0x19621be0d20 
+[rbp+0x0] 0x19600000001 
+[rbp+0x8] 0xf570dfc0 
+[rbp+0x10] 0x1972f517d68 
+[rbp+0x18] 0x1e88ffd530 
+[rbp+0x20] 0x0 
+[rbp+0x28] 0x19744ea3410 
+[rbp+0x30] 0x2f8 
+[rbp+0x38] 0x197471b6d18 
+rsp+ 0x20 0x7ff6f570dfc0
+00 00 00 4d 8d 04 d0 4d 85 c0 0f 84 11 87 ff ff 49 8b 52 08 4d 63 54 81 0c 4c 8d 8d 50 01 00 00 49 8b 85 28 03 00 00 42 ff 14 d0 8b 45 58 49 8b 95 d8 02 00 00 83 c0 05 89 45 58 48 98 48 63 04 82 ff 24 c7 8b 45 58 49 8b 8d d8 02 00 00 48 8d 1d ac 82 6f 05 83 c0 01 48 98 8b 14 81 41 89 d0 81 e2 ff ff ff 00 41 c1 f8 18 4c 8d 0c 52 4d 63 c0 4a 8b 94 c5 e0 00 00 00 4e 8d 04 ca 4d 85 c0 0f 84 9b 86 ff ff 8b 54 81 04 48 8d 1d 70 82 6f 05 41 89 d1 81 e2 ff ff ff 00 41 c1 f9 18 4c 8d 14 52 4d 63 c9 4a 8b 94 cd e0 00 00 00 4a 8d 14 d2 48 85 d2 0f 84 67 86 ff ff 4c 63 4c 81 08 49 8b 85 08 03 00 00 4c 89 c1 42 ff 14 c8 8b 45 58 49 8b 95 d8 02 00 00 83 c0 04 89 45 58 48 98 48 63 04 82 ff 24 c7 45 31 c0 c7 06 04 00 00 00 4c 89 46 08 48 8b 55 10 48 8b 4d 18 49 89 f0 48 8b 45 08 ff d0
+target bytes 48 8b 42 08 48 39 41 08 41 0f 94 40 08 c3 90 90
+function start 0x3e9dfc0
