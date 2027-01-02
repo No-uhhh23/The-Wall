@@ -107,9 +107,9 @@ func _run() -> void:
 	tell("town")
 	await hear("town")
 	await see()
-	# TOGETHER_PARTS=town,beyond,fight,hand,leave,drop: only some of them, while looking into a failure.
+	# TOGETHER_PARTS=town,share,beyond,fight,hand,leave,drop: only some of them, while looking into a failure.
 	var parts := OS.get_environment("TOGETHER_PARTS")
-	for part: String in ["town", "beyond", "fight", "hand", "leave", "drop"]:
+	for part: String in ["town", "share", "beyond", "fight", "hand", "leave", "drop"]:
 		if parts == "" or part in parts.split(","):
 			await call("_" + part)
 	for e: String in errors.seen:
@@ -206,6 +206,213 @@ func _town() -> void:
 		ok(WorldTime.day() == day and day < 3, "but not the guest's own calendar (day %d)" % WorldTime.day())
 		tell("sky")
 	ok(not Combat.can_harm(p, b) and not Combat.can_harm(b, p), "nobody can hurt the other")
+
+
+## Trading hand to hand, Lily's shelf, and a duel in the ring.
+func _share() -> void:
+	var p := player()
+	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	var t := net().trade
+	if me == "guest":
+		p.global_position = (await hear("spot2")) + Vector3(1.6, 0.3, 0)
+	else:
+		p.global_position = current_scene.spawn_point.global_position
+		tell("spot2", p.global_position)
+	await wait(1.0)
+	# What they begin with.
+	while not PlayerData.bag.is_empty():
+		PlayerData.bag.pop_back()
+	PlayerData.gold = 100 if me == "host" else 40
+	if me == "host":
+		PlayerData.add_item(&"boar_hide", 5)
+		PlayerData.add_item(&"arming_sword")
+	else:
+		PlayerData.add_item(&"hearthbread", 3)
+	ok(t.why_not() == "", "near enough to trade: %s" % t.why_not())
+	if me == "host":
+		ok(t.ask() != "", "asks to trade")
+		tell("asked")
+	else:
+		await hear("asked")
+		ok(await until(t.asked, 5.0), "hears that they would like to trade")
+		ok(t.ask() == "", "says yes")
+	ok(await until(func() -> bool: return t.open and is_instance_valid(t._panel), 5.0), "both pages are open", true)
+	# A change after a yes asks both again.
+	if me == "host":
+		t.lay(&"boar_hide", 2)
+		t.lay(&"arming_sword", 1)
+		t.lay_gold(30)
+		await until(func() -> bool: return t.theirs.items.get("hearthbread", 0) == 2, 5.0)
+		t.agree(true)
+		tell("yes1")
+		await hear("changed")
+		ok(await until(func() -> bool: return not t.i_agree and t.theirs.items.get("hearthbread", 0) == 1, 5.0), "a change after a yes takes the yes back")
+		ok(PlayerData.gold == 100 and PlayerData.count_of(&"boar_hide") == 5, "and nothing has changed hands")
+		t.agree(true)
+	else:
+		t.lay(&"hearthbread", 2)
+		await hear("yes1")
+		ok(await until(func() -> bool: return t.they_agree, 5.0), "hears their yes")
+		t.lay(&"hearthbread", 1)
+		tell("changed")
+		await until(func() -> bool: return t.they_agree and t.theirs.items.size() == 2, 8.0)
+		t.agree(true)
+	ok(await until(func() -> bool: return not t.open, 8.0), "the trade is done")
+	if me == "host":
+		ok(PlayerData.gold == 70 and PlayerData.count_of(&"boar_hide") == 3 and PlayerData.count_of(&"arming_sword") == 0 and PlayerData.count_of(&"hearthbread") == 1, "gave and got what was agreed (%d gold, %s)" % [PlayerData.gold, PlayerData.bag])
+	else:
+		ok(PlayerData.gold == 70 and PlayerData.count_of(&"boar_hide") == 2 and PlayerData.count_of(&"arming_sword") == 1 and PlayerData.count_of(&"hearthbread") == 2, "gave and got what was agreed (%d gold, %s)" % [PlayerData.gold, PlayerData.bag])
+	ok(SaveGame.peek(SaveGame.slot).gold == 70, "and it is saved")
+	tell("traded")
+	await hear("traded")
+	# Said twice, or of something never agreed to, or rubbish: nothing happens.
+	if me == "host":
+		for m: Array in [["done", 5, {"items": {}, "gold": 50}, {"items": {}, "gold": 0}], ["pile", 1, {"items": {"no_such_thing": 1}, "gold": 0}], ["pile"], [3]]:
+			net()._send(Net.Kind.TRADE, m)
+		await wait(0.5)
+		tell("rubbish")
+	else:
+		await hear("rubbish")
+		await wait(0.3)
+		ok(PlayerData.gold == 70 and not t.open, "what was never agreed to is not carried out")
+	await _broken()
+	await _shelf()
+	await _duel()
+	await _crossed()
+
+
+## The line breaks in the middle of a trade: the guest's pile is put aside, and how it ended is settled when they meet.
+func _broken() -> void:
+	var t := net().trade
+	if me == "host":
+		tell("who", [t.who_i_am(), SaveGame.extra[t.DONE][-1]])
+		await hear("settled")
+		ok(PlayerData.gold == 70, "the host has nothing twice")
+		return
+	var told: Array = await hear("who")
+	var who: String = told[0]
+	var no: int = told[1]
+	var aside := func(number: int, whose: String) -> void:
+		t._take({"items": {"hearthbread": 1}, "gold": 20})
+		SaveGame.extra[t.HELD] = [{"no": number, "host": whose, "give": {"items": {"hearthbread": 1}, "gold": 20}, "get": {"items": {"boar_hide": 1}, "gold": 5}}]
+	aside.call(no, who)      # the host settled this one, but it was never heard
+	ok(await until(func() -> bool: return SaveGame.extra[t.HELD].is_empty(), 7.0) and PlayerData.gold == 55 and PlayerData.count_of(&"boar_hide") == 3, "what was settled is carried out when they meet again (%d)" % PlayerData.gold)
+	aside.call(no + 1, who)      # and this one it never settled
+	ok(await until(func() -> bool: return SaveGame.extra[t.HELD].is_empty(), 7.0) and PlayerData.gold == 55 and PlayerData.count_of(&"hearthbread") == 1, "what was not comes back (%d)" % PlayerData.gold)
+	aside.call(no, "another one")
+	await wait(5.0)
+	ok(SaveGame.extra[t.HELD].size() == 1 and PlayerData.gold == 35 and t.why_not() == "", "and with another character nothing is settled")
+	t._resolve(no, false)
+	PlayerData.gold = 70
+	tell("settled")
+
+
+func _shelf() -> void:
+	var s := net().shelf
+	var Brewing: GDScript = load("res://scripts/alchemy/brewing.gd")
+	if me == "guest":
+		Brewing.data().shelf = {"mending_draught": 2}
+		var price: int = s.price_of(&"mending_draught")
+		tell("price", price)
+		await hear("bought")
+		ok(await until(func() -> bool: return Brewing.shelf_count(&"mending_draught") == 1 and PlayerData.gold == 70 + price, 5.0), "a bottle left her shelf and the gold came in (%d)" % PlayerData.gold)
+		s.ask_next()
+		s.ask_next()
+		tell("gift")
+		await hear("took")
+		ok(Brewing.shelf_count(&"mending_draught") == 0 and PlayerData.gold == 70 + price, "the last one as a gift")
+		s.ask_next()
+	else:
+		var price: int = await hear("price")
+		PlayerData.gold = price + 10
+		ok(await until(func() -> bool: return s.stock.get("mending_draught", []) == [2, price], 5.0), "sees what stands on her shelf: %s" % [s.stock])
+		ok(s.buy(&"mending_draught") == "", "buys")
+		ok(await until(func() -> bool: return not s.busy(), 5.0) and PlayerData.gold == 10 and PlayerData.count_of(&"mending_draught") == 1, "has the bottle, and paid (%d)" % PlayerData.gold)
+		ok(s.buy(&"mending_draught") != "", "can't buy what one can't pay")
+		tell("bought")
+		await hear("gift")
+		ok(await until(func() -> bool: return s.stock.get("mending_draught", []) == [1, 0], 5.0), "her price for a friend: nothing")
+		s.buy(&"mending_draught")
+		ok(await until(func() -> bool: return not s.busy(), 5.0) and PlayerData.count_of(&"mending_draught") == 2 and PlayerData.gold == 10, "a gift")
+		ok(await until(func() -> bool: return s.stock.is_empty(), 5.0), "and the shelf is empty")
+		tell("took")
+
+
+func _duel() -> void:
+	var p := player()
+	var c := Combat.combatant_of(p)
+	var b := net().body
+	PlayerData.bag = PlayerData.bag.filter(func(e: Dictionary) -> bool: return PlayerData.item(e.id).kind != "weapon")
+	Equipment.of(p).equip("arming_sword")
+	var record := PlayerData.duel_record
+	if me == "host":
+		ok(Combat.challenge(p, b) == "", "challenges her")
+	else:
+		ok(await until(func() -> bool: return not Combat.pending_offer_for(p).is_empty(), 5.0), "is challenged", true)
+		Combat.answer(b, p, true)
+	ok(await until(func() -> bool: return Combat.are_dueling(p, b), 30.0), "the duel begins in both games", true)
+	ok(p.global_position.distance_to(b.global_position) > 8.0 and p.global_position.distance_to(b.global_position) < 13.0, "each at their own end of the ring (%.1f m)" % p.global_position.distance_to(b.global_position))
+	tell("fighting")
+	await hear("fighting")
+	await wait(2.2)
+	var full := Combat.health_of(p).max_health
+	if me == "host":
+		p.global_position = b.global_position + Vector3(0, 0.1, 1.5)
+		await wait(0.4)
+		ok(Combat.can_harm(p, b), "can strike her now")
+		for i in 12:      # as a player would: towards her, one after the other
+			p.rotation.y = 0.0
+			c.want_light = true
+			await wait(0.7)
+			if b.life < 0.95:
+				break
+		ok(await until(func() -> bool: return b.life < 0.99, 3.0), "his blade reaches her (%.2f)" % b.life)
+		tell("hit")
+		await hear("rolled")
+		for i in 40:
+			if Combat.duels.is_empty():
+				break
+			net().duel.blow(0.3, {"type": "slash"})
+			await wait(0.3)
+		ok(await until(func() -> bool: return not Combat.are_dueling(p, b), 5.0), "it ends when she is beaten")
+		ok(PlayerData.duel_record == record + Vector2i(1, 0), "he has won (%s)" % PlayerData.duel_record)
+	else:
+		await hear("hit")
+		ok(Combat.health_of(p).health < full, "feels it in her own game (%.0f of %.0f)" % [Combat.health_of(p).health, full])
+		var was := Combat.health_of(p).health
+		c._set_state(Combatant.State.DODGE)
+		net().duel._struck(0.3, {"type": "slash"})
+		ok(Combat.health_of(p).health >= was, "a roll in her own game takes her out of it")
+		tell("rolled")
+		ok(await until(func() -> bool: return not Combat.are_dueling(p, b), 25.0), "it ends")
+		ok(PlayerData.duel_record == record + Vector2i(0, 1) and Combat.health_of(p).health >= 1.0 and not p.is_dead(), "she has lost, and lives (%s)" % PlayerData.duel_record)
+	ok(not Combat.can_harm(p, b), "and nobody can hurt the other any more")
+	tell("fought")
+	await hear("fought")
+	await wait(2.0)
+
+
+## Both challenge at once: one duel, in both games. Then one calls it off in the ring.
+func _crossed() -> void:
+	var p := player()
+	var b := net().body
+	var record := PlayerData.duel_record
+	await wait(5.0)
+	tell("again")
+	await hear("again")
+	Combat.challenge(p, b)
+	ok(await until(func() -> bool: return Combat.are_dueling(p, b), 30.0), "both challenged at once, and the duel begins", true)
+	await wait(1.0)
+	ok(Combat.duels.size() == 1 and Combat.offers.is_empty(), "one duel, and no question left open")
+	tell("one")
+	await hear("one")
+	if me == "host":
+		net()._send(Net.Kind.DUEL, ["end", ""])
+		net().duel.call_off()
+	ok(await until(func() -> bool: return Combat.duels.is_empty() and not RingDuel.busy(), 5.0), "called off in both games")
+	ok(PlayerData.duel_record == record and not current_scene.get_node("OutpostHosts")._busy and p.get_node("PlayerController").is_physics_processing(), "nobody has lost, and nobody is stuck")
+	tell("off")
+	await hear("off")
 
 
 func _cross(word: String) -> void:

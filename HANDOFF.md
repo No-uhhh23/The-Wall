@@ -129,18 +129,13 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   (`near` in the shader: 2.5 m = 0.4): soil climbs the wall by that.
 - **Sealed**: `warded` (instance uniform, `CaveModel.build(body, spawns)`) lights the stone at the runes. `gates.py way` / `ward` rewrite only
   the passages' picture / the ward. If `gates.webp` is imported while it is being written, its import settings are lost: git restore the .import.
-- **Third and fourth pass, Jan 1.** The keepers are bodies now (`gates.figure`: the distance field of `_keeper`, meshed, 9,000 triangles each, needs
-  `pip install scikit-image fast-simplification`), part of their gate's mesh, so the bake lights them; they stand in niches 0.47 m deep.
-  UV2.y = -1 marks them for the shader (`figure`). `art/cave/keepers.webp` (`gates.py keepers`) holds only what is finer than the body (8 layers:
-  four kinds, without and with the tablet; the formula for which stands where is in `gates.kind_of` and the shader, keep them alike). `BARE` (jambs
-  without a keeper, also a bit mask in the shader) and `ROBBED` (only feet left). Changing a keeper or a niche = new bake and new pictures.
-  Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
+- **The guardians' place**: part of their gate's mesh, so the bake lights them (needs `pip install scikit-image fast-simplification`); niches `gates.SUNK` deep. UV2.y = -1 minus 1.5 times the height over the niche's ground marks them for the shader (`figure`, `out_of`). `BARE` (jambs without one, also a bit mask in the shader), `ROBBED` (only feet left). Changing a guardian or a niche = gates.py, build.py, pack.gd. Four kinds of hood (`form` in `sheet`). The band behind the name is smoother and paler (`name_band`).
 - **The seal**: an inner arch stands out into every passage 1.5 m in (`STEP` in gates.py; `paced` counts its depth, so the picture isn't stretched on its
   front). On that front the outer runes are cut (`runes` in cave_rock, lit while `warded`), the wheel and the veil are `gate_seal`. `own` turns them
   differently at each gate. A second, plain arch stands 4.1 m in.
-- UV2.y of a keeper is -1 minus twice its height over the niche's ground in metres (`out_of`): dark gathers low behind them.
 - Combed streaks on rock came from lookups squeezed by the slant: `larger` lays the rock 2.6 times as large there, and `wall()` leaves out a plane that
   a face is turned more than about 65 degrees from. Don't blur instead: that looks like clay.
+- **Guardians from scans (Jan 2)**: `tools/cave/keepers.py` makes the eight who stand at the gates from free scans of real statues (makers in `models/cave/CREDITS.md`; fetched into /tmp/scans by `tools/sculpt/statues.py`), cut, worn, scaled; the lantern, antlers, slabs and pedestals are made there too. `python3 tools/cave/keepers.py [kinds]` writes /tmp/keepers/N.npz (body of 16,000 triangles and one picture seen from the front: normal RG, hollows B, depth A) and look.png; it must have run before `gates.py` (packs them into art/cave/keepers.webp) and `build.py`. 0 lantern bearer, 1 king with a keep, 2 antlered with a sword, 3 helmed with a banner; 4 veiled, 5 king with a banner, 6 antlered with keys, 7 with a lion: these four stand on a pedestal with the land's sign (`gates.sign`). Who stands where: `keepers.KIND`, mirrored by `TURNED`; `cave_rock.gdshader` repeats both formulas and `gates.BARE`. The shader takes the picture's normal where the body is seen from the front and its depth agrees, and models the faces with a light from the way. `out_way` (which way a gate faces) comes from cave.json `outs`. Close views: `tests/cave_shots.gd` c, d, q + gate number. Worn steps behind the seal at 5.5 m. Judged: 6 of 8 blind pairs won against PR 635, strict critic 6 to 7 before the last light on the faces. cave_walk_test needs `--fixed-fps 60` or it takes ten minutes.
 - Trap: the first pictures after a shader change can lack whole walls (sky shows). Shoot twice. Trap: stopping build.py leaves its helpers writing for a moment.
 - FLOW's own picture is no longer laid anywhere (it read as bark): broken stone in its colours. `slant`: seen at a slant the grain fades, else it looks
   combed. Crystals: dark garnet, `pure` in `cave_things`. Coloured light is paler (`LIGHT_IN`) and the cave darker away from lamps (`baked`).
@@ -178,19 +173,22 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
 - Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6, 6.5, 6, 6.5, 6, 6, 6.5 (a critic alone swings by about 1).
-- **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
-  each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
+- **The spikes are ridges of the Wall itself: `FANS` / `ridges()` in `shards.py`** (Jan 2; Noah: "like they are just rocks that were glued on. It should look like the natural formation of the wall, almost
+  inlayed"). Each is one long pyramid whose foot is buried some fifty metres out in the cliff and whose point is over the dark; it is cut along the pillars' own joints, each piece a hand's breadth further in or
+  out, and wears the slate of the pillar it crosses. A darker bundle behind each, short ones along the brim. Four traps: a flake's plane must be flatter than the ridge but still lean with it, or it takes the
+  whole root off and leaves a flat cut; the foot goes under the LOWEST rock round it (`deep`), or its end shows in a gap; nothing is worn along a joint (`worn(joints)`), or pale lines cross the spike; only some joints cut through, each a little askew, or it looks sliced. Tried
+  and dropped: pillars that bend over into the spikes (read as ribs or tentacles), bundles of loose plates (`fans()`, glued on). The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
-- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
-  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
-  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- Rock that lies at its foot wears `OutpostRock.fallen()` (`loose()` in the face's dark colour; `Rockfall.strew` and `build` where `beside(x) > 0`): in the town's stone it lay there like chalk.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (`seam()`, light .49 = black from afar).
 - The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
   edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
-Lily's shop kept by the real Lily, duels, quests) is not begun.
+Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, step 2, fighting together, and of step 3, sharing the town,
+trading, Lily's shelf and duels are built.** Still each player's own: townspeople, chests, quests.
 - **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
   the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
@@ -216,9 +214,18 @@ Lily's shop kept by the real Lily, duels, quests) is not begun.
 - `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
   it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
 - Quest and story monsters are seen and hit by both but count only for their owner.
-- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop` and `=fight,hand,leave`, each under ten minutes, one after the other;
+- **Trading** (`trade.gd`, page `trade_panel.gd`): "Talk / use" beside the other, or TRADE on the Friends page. Two piles; any change takes both yeses back. Once both
+  agree the guest's pile is put aside in its save, the host settles and saves, then the guest does. A line that breaks or a game shut at any moment neither loses nor
+  doubles anything: it is settled when the same two characters meet again (`met`). Quest things and favourites can't be given. What comes is checked by `pile_of`.
+- **Lily's shelf** (`shelf.gd`, `shelf_panel.gd`): at her counter the other sees the bottles on the real Lily's shelf (`Brewing`) at her price, and the gold goes to
+  her. On her Friends page she picks full price, half or a gift. The counter's own goods are one button further. The gold is put aside the same way until she has answered.
+- **Duels** (`net_duel.gd`): the usual key (G) while you look at them, or the Friends page. `RingDuel` in town (each game places only its own player; it begins once both
+  have chosen a weapon), on the spot beyond. Blows go over as a share of full health, so levels don't decide it, and land in the other's own game
+  (`Combat.from_their_game`); whoever falls says so. `Combat.call_off`: the line broke, nobody has lost.
+- A trade and a bottle bought are the only things from the other side that reach a save.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop`, `=share` (trade, shelf, duel) and `=fight,hand,leave`, each under ten minutes, one after the other;
   `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
-  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`). Never tried yet on two real computers.
+  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`), `tests/deal_page_shots.gd` (the two pages). Never tried yet on two real computers.
 
 ## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
 

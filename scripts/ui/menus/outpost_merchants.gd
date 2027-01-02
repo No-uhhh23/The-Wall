@@ -221,7 +221,7 @@ func _register(st: Dictionary) -> void:
 		reach,
 		func() -> String:
 			if stands_aside(st):
-				return "Trade at %s's counter" % shop.keeper
+				return "Look at %s's shelf" % get_node("/root/Together").friend_name()
 			if asleep(st):
 				return "Ring for %s" % shop.keeper
 			return "Trade with %s%s" % [shop.keeper, ", upgrade weapons" if shop.get("forge", false) else ""],
@@ -232,6 +232,8 @@ func _register(st: Dictionary) -> void:
 func open_shop(shop: Dictionary, st: Dictionary = {}) -> void:
 	if asleep(st):
 		await _wake(st)
+	if not st.is_empty() and stands_aside(st) and not await get_node("/root/Together").shelf.visit():
+		return      # what the real Lily sells was all you came for
 	var body = st.get("body")
 	if body and is_instance_valid(body) and _player:
 		TurnTo.face_point(body, _player.global_position)
