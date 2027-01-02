@@ -415,7 +415,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var d := Vector3(cos(a), 0, sin(a))
 			var o := d * 0.085 * sqrt(float(k) + 0.3) * (1.3 if far else 1.0)
 			var h := rng.randf_range(0.95, 1.75) * (1.0 - 0.10 * k)
-			var bow := rng.randf_range(0.04, 0.20)
+			var bow := rng.randf_range(0.08, 0.34)
 			var at_ := func(t: float) -> Vector3: return o + d * bow * t * t + Vector3(0, h * t - 0.03, 0)
 			swing_by = func(p: Vector3) -> float: return 0.10 * p.y * p.y
 			if far:
@@ -423,7 +423,14 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				for e: Array in [[(at_.call(0.0) as Vector3) - side, REED], [(at_.call(0.0) as Vector3) + side, REED], [at_.call(1.0), REED.lerp(HEM, 0.5)]]:
 					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
 			else:
-				cord(range(9).map(func(q: int) -> Vector3: return at_.call(1.06 * q / 8.0)), 0.0125, 0.0045, REED, 5)      # (close enough to at_ that its flags hang on it)
+				cord(range(9).map(func(q: int) -> Vector3: return at_.call(1.06 * q / 8.0)), 0.0155, 0.0055, REED, 6)      # (close enough to at_ that its flags hang on it)
+			for b in (0 if far else 5):      # below the flags it still wears the sheaths it grew out of, drying
+				var t := 0.10 + 0.085 * b + rng.randfn(0, 0.012)
+				var p: Vector3 = at_.call(t)
+				var a2 := a + b * 2.6
+				var out := Vector3(cos(a2), 0, sin(a2))
+				_sliver(p, (Vector3.UP * 1.0 + out * rng.randf_range(0.25, 0.75)).normalized(), out, rng.randf_range(0.13, 0.25), Color(0.47, 0.36, 0.25, 0.1).lerp(Color(0.33, 0.35, 0.24, 0.1), rng.randf()), 0.5)
+				cord([p - Vector3(0, 0.03, 0), p + Vector3(0, 0.012, 0)], 0.0185, 0.0165, shade(REED, 0.80), 6)
 			var flags: int = 4 if far else clampi(roundi(h * 4.0), 4, 6)
 			for b in flags:
 				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
@@ -432,7 +439,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					continue
 				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.42, 1.34)
 				if not far:      # its knot
-					var r0 := lerpf(0.0125, 0.0045, t / 1.06)
+					var r0 := lerpf(0.0155, 0.0055, t / 1.06)
 					var up: Vector3 = ((at_.call(t + 0.01) as Vector3) - p).normalized()
 					cord([p - up * 0.010, p - up * 0.003], r0 * 1.02, r0 * 1.34, shade(REED, 0.74), 6)
 					cord([p - up * 0.003, p + up * 0.007], r0 * 1.34, r0 * 1.0, shade(REED, 0.92), 6)
@@ -543,10 +550,11 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 
 	## Where a root was levered out: thrown earth and its withered top.
 	func butt_hole(_kind: int) -> void:
-		for k in (3 if far else 7):
+		heart = Vector3(0, -0.6, 0)
+		for k in (3 if far else 6):
 			var a := rng.randf() * TAU
-			var s := rng.randf_range(0.10, 0.24)
-			leaf(Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.05, 0.3) + Vector3(0, 0.03, 0), _out(a + rng.randfn(0, 0.8), 0.15), Vector3.UP, s, s * 0.24, Color(0.40, 0.33, 0.20, 0.0), 0.15, 0.2)
+			var s := rng.randf_range(0.10, 0.20)
+			leaf(Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.05, 0.3) + Vector3(0, 0.03, 0), _out(a + rng.randfn(0, 0.8), 0.15), Vector3.UP, s, s * 0.34, Color(0.60, 0.46, 0.29, 0.0).lerp(Color(0.50, 0.47, 0.30, 0.0), rng.randf()), 0.15, 0.2)
 
 	## The stump of a vine, its leaves dying back.
 	func butt_peg(_kind: int) -> void:
@@ -685,6 +693,28 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					var p: Vector3 = at_.call(0.5 + s * 0.11, 0.2 + k * 0.15 + rng.randfn(0, 0.02))
 					cord([p - Vector3(0, 0.02, 0), p + Vector3(s * 0.03, 0.02, 0), p + Vector3(s * 0.05 + rng.randfn(0, 0.02), 0.03 + pow(rng.randf(), 2.0) * 0.13, rng.randfn(0, 0.03))], 0.022, 0.010, Color(0.52, 0.45, 0.30, 0.3), 4)
 			return
+		# its prow: every root sends one pale scroll up out of its stem, as tall as its ribs and taller, and never leaves on it
+		for s: float in ([1.0] if kind != 2 else [1.0, -1.0]):
+			var p: Vector3 = at_.call(0.5, 0.5 + 0.42 * s)
+			var z := (high / 0.26) * rng.randf_range(0.92, 1.18) * (0.72 if s < 0.0 else 1.0)
+			var line := [p - Vector3(0, 0.06, 0.03 * s), p + Vector3(0.0, 0.16, 0.05 * s) * z, p + Vector3(0.01, 0.56, 0.15 * s) * z]
+			var turns := 1.45 if not far else 1.0
+			var many := 17 if not far else 6
+			for q in many + 1:
+				var f := float(q) / many
+				var a := f * turns * TAU
+				var rad := 0.135 * pow(1.0 - 0.80 * f, 1.15)
+				line.append(p + Vector3(0.01 + 0.05 * f * (1.0 if kind % 2 else -1.0), 0.86 + sin(a) * rad, (0.035 + cos(a) * rad) * s) * z)
+			var pale := Color(0.80, 0.70, 0.55, 0.20).lerp(Color(0.74, 0.52, 0.45, 0.3), rng.randf() * 0.6)
+			cord(line, 0.046 * z, 0.013 * z, pale, 9 if not far else 4, 0.0, 0.75, Color(0.46, 0.37, 0.31, 0.4))
+			if not far:
+				for q in 7:      # seed cases along the outside of its bow, like rivets
+					var f := 0.06 + q * 0.055
+					var a := f * turns * TAU
+					var rad := 0.135 * pow(1.0 - 0.80 * f, 1.15) + 0.030
+					var on := p + Vector3(0.01 + 0.05 * f * (1.0 if kind % 2 else -1.0), 0.86 + sin(a) * rad, (0.035 + cos(a) * rad) * s) * z
+					var out := Vector3(0, sin(a), cos(a) * s)
+					cord([on - out * 0.012, on + out * 0.006, on + out * 0.026, on + out * 0.036], 0.015 * z, 0.006, Color(0.44, 0.20, 0.17, 0.2), 5, 0.0, 0.5)
 		var pairs: int = ([5, 4, 6, 3][kind]) if not far else 3
 		for k in pairs:
 			var t := lerpf(-0.66, 0.66, (k + 0.5) / pairs)

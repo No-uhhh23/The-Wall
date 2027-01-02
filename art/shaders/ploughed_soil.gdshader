@@ -44,10 +44,10 @@ float relief(vec2 p, float near, out float which) {
 	vec3 big = clods(bent * 6.3);
 	which = sn_noise(p * 9.0 + 3.0);
 	float round_ = 1.0 - big.x * big.x;
-	float h = round_ * 0.50 * smoothstep(0.35, 0.95, big.z) + sn_fbm(p * 7.0) * 0.55;
+	float h = round_ * 0.50 * smoothstep(0.35, 0.95, big.z) * smoothstep(0.0, 0.30, big.y) + sn_fbm(p * 7.0) * 0.55;
 	if (near > 0.0) {
 		vec3 small = clods(bent * 21.0 + 7.3);
-		h += ((1.0 - small.x * small.x) * 0.26 * smoothstep(0.2, 0.8, small.z) + sn_noise(p * 52.0) * 0.20 + sn_noise(p * 117.0) * 0.12) * near;
+		h += ((1.0 - small.x * small.x) * 0.26 * smoothstep(0.2, 0.8, small.z) * smoothstep(0.0, 0.32, small.y) + sn_noise(p * 52.0) * 0.20 + sn_noise(p * 117.0) * 0.12) * near;
 	}
 	return h;
 }

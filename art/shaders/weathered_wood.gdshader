@@ -96,6 +96,7 @@ void fragment() {
 	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));
 	float runs = mix(sn_noise(vec2(v_w.x * 8.5 + 0.9 * spot, v_w.y * 0.8)), sn_noise(vec2(v_w.z * 8.5 + 31.0 + 0.9 * spot, v_w.y * 0.8)), sideways);
 	float run = smoothstep(0.52, 0.80, runs * 0.7 + spot * 0.38) * (1.0 - up);
+	run *= (0.15 + 0.85 * smoothstep(0.25, 0.75, sn_hash(vec2(id, 31.0)))) * smoothstep(0.30, 0.62, sn_noise(vec2(along * 1.3, across * 3.0) + own + 50.0));      // each board drinks it in its own way: one run down all of them looked thrown on by a lantern
 	float pool = smoothstep(0.50, 0.68, spot) * up;
 	c = mix(c, c * vec3(0.36, 0.34, 0.33), max(run * 0.72, pool) * 0.80 * age);
 	// damp: a green film on the shaded side and underneath, moss in the furrows on top

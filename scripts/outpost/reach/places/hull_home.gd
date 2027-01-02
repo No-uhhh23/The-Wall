@@ -101,6 +101,8 @@ static func _walls(tm: TownMesh, seed_value: int) -> void:
 				var key: String = ["wallstone", "wallstone_dark", "wallstone", "wallstone_dark", "wallstone_pale"][r.randi() % 5]
 				if y < 0.24 and r.randf() < 0.75:
 					key = "wallstone_low"
+				if y + tall > top - 0.16:
+					key = "wallstone_top"
 				var batter := 0.10 * (1.0 - clampf(y, 0.0, 1.2) / 1.2)
 				var out := Vector3(-d.z, 0, d.x).normalized()
 				if out.z < 0.0:
@@ -449,7 +451,7 @@ static func _sailcloth(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) 
 		for q: float in ropes:
 			near = minf(near, absf(x - q))
 		return 0.085 + 0.085 * smoothstep(0.02, 0.40, near) * (0.6 + 0.4 * sin(v * 9.0 + x * 2.0)) + 0.012 * sin(x * 23.0 + v * 5.0)
-	J.sheet(tm, 60, 34, "hessian", Vector3(0, 1, 0.6), Vector2(3.6, 4.6), func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 60, 34, "old_sail", Vector3(0, 1, 0.6), Vector2(3.6, 4.6), func(u: float, v: float) -> Vector3:
 		var x := lerpf(-2.15, 1.42, u) + 0.05 * sin(v * 8.0) + 0.10 * (v - 0.5) + smoothstep(0.75, 1.0, u) * (0.13 * sin(v * 11.0 + 1.0) + 0.06 * sin(v * 31.0))
 		var w := v * (0.965 + 0.035 * sin(u * 13.0) + 0.018 * sin(u * 41.0))
 		return on.call(x, w, belly.call(x, w) - 0.03 * smoothstep(0.06, 0.0, minf(u, 1.0 - u))), true)
@@ -458,6 +460,16 @@ static func _sailcloth(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) 
 			var x := float(e[0]) + (u - 0.5) * float(e[2]) + 0.03 * sin(v * 5.0)
 			var w := float(e[1]) + (v - 0.5) * float(e[3]) + 0.006 * sin(u * 7.0)
 			return on.call(x, w, belly.call(x, w) + 0.012), true)
+		for k in 44:      # each with its own clumsy stitches
+			var side := k / 11
+			var q := (k % 11 + 0.5 + r.randfn(0, 0.12)) / 11.0
+			var on_edge := func(out: float) -> Vector3:
+				var u: float = [q, 1.0 - out, q, out][side]
+				var v: float = [out, q, 1.0 - out, q][side]
+				var x := float(e[0]) + (u - 0.5) * float(e[2]) + 0.03 * sin(v * 5.0)
+				var w := float(e[1]) + (v - 0.5) * float(e[3]) + 0.006 * sin(u * 7.0)
+				return on.call(x, w, belly.call(x, w) + 0.017)
+			tm.tube([on_edge.call(-0.04 + r.randfn(0, 0.01)), on_edge.call(0.06 + r.randfn(0, 0.015))], [0.0045, 0.0035], "rope", 3)
 	for q in ropes.size():      # over her from side to side, and a stone at the end of each
 		var x: float = ropes[q]
 		var line := []
@@ -795,9 +807,6 @@ static func _store(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -> v
 	W.basket(tm, Vector3(-0.52, FLOOR, 1.50), "yarn", r, 0.95)
 	W.basket(tm, Vector3(1.62, FLOOR, 1.38), "yarn", r, 0.8)
 	W.bucket(tm, Vector3(1.52, FLOOR, -1.22), true)
-	for k in 9:      # wood for tonight
-		var q := Vector3(-0.78, FLOOR + 0.06 + 0.105 * (k / 3), -1.78 + 0.12 * (k % 3) + 0.05 * (k / 3))
-		Kit.limb(tm, [q - Vector3(0.20, 0, 0), q + Vector3(0.20, r.randfn(0, 0.01), 0)], 0.056, 0.05, "timber_fresh" if k % 3 else "timber_old", seed_value + 590 + k, 7, 0.14, 0.2)
 
 
 ## From the keelson and the clamps: herbs, a ham, a leaf of the harvest, pans, a net, the lamp.
@@ -843,7 +852,7 @@ const LAMP := Vector3(-1.62, 2.18, 0.0)
 
 static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y))
-	var fire := Bits.light(root, xf * Vector3(HEARTH.x, FLOOR + 0.65, HEARTH.y + 1.15), Color(1.0, 0.56, 0.26), 1.7, 5.5)
+	var fire := Bits.light(root, xf * Vector3(HEARTH.x, FLOOR + 0.65, HEARTH.y + 1.15), Color(1.0, 0.63, 0.35), 1.7, 5.5)
 	fire.set_meta("seed", seed_value)
-	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.74, 0.44), 1.7, 5.0)
+	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.82, 0.60), 1.7, 5.0)
 	Bits.smoke(root, xf * Vector3(HEARTH.x, 4.75, HEARTH.y + 0.2))

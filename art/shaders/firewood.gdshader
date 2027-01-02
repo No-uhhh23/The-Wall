@@ -22,7 +22,7 @@ void vertex() {
 // how high the bark stands: long scales, split from one another and broken across
 float scales(vec2 p, float px, out float own) {
 	p.x += 0.030 * (sn_noise(p * vec2(17.0, 3.0) + 50.0) - 0.5);      // broad scales beside narrow ones
-	p.x += 0.034 * (sn_noise(p * vec2(9.0, 7.0)) - 0.5) + 0.010 * (sn_noise(p * vec2(40.0, 26.0)) - 0.5);
+	p.x += 0.018 * (sn_noise(p * vec2(9.0, 5.0)) - 0.5) + 0.010 * (sn_noise(p * vec2(40.0, 26.0)) - 0.5);
 	float col = p.x / 0.027;
 	float i = floor(col);
 	float y = p.y / (0.11 + 0.10 * sn_hash(vec2(i, 8.0))) + 7.0 * sn_hash(vec2(i, 3.0));
@@ -43,7 +43,7 @@ float gone_at(vec2 p) {
 float bark_high(vec2 p, float px) {
 	float own;
 	float h = scales(p, px, own);
-	return mix(h, 0.30, smoothstep(0.705, 0.735, gone_at(p)));
+	return mix(h, 0.30, smoothstep(0.770, 0.790, gone_at(p)));
 }
 
 void fragment() {
@@ -60,8 +60,7 @@ void fragment() {
 		c = mix(furrow, plate * (0.78 + 0.44 * own), mix(0.74, 0.34 + 0.66 * h, near));
 		c *= 0.84 + 0.32 * mix(0.5, fibre, near);
 		float gone = gone_at(UV);
-		float bare = smoothstep(0.705, 0.735, gone);
-		c = mix(c, c * 1.15, smoothstep(0.675, 0.705, gone) * (1.0 - bare));
+		float bare = smoothstep(0.770, 0.790, gone);
 		c = mix(c, vec3(0.235, 0.187, 0.138) * (0.80 + 0.36 * sn_noise(UV * vec2(120.0, 7.0))), bare);
 		h = mix(h, 0.30, bare);
 		// worked out at the pixel itself: dFdx(h) is one number for four pixels, and bark came out in little squares

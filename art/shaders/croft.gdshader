@@ -5,7 +5,7 @@ shader_type spatial;
 // UV for 0, 1 and 2: metres along the wall and over the floor; the wall with the hearth in it lies about x = 100.
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
-uniform int kind = 0;      // (moss on a roof, which has holes in it, is roof_moss.gdshader)  0 limewash, 1 mud, 2 floor, 3 stone, 4 hessian
+uniform int kind = 0;      // (moss on a roof, which has holes in it, is roof_moss.gdshader)  0 limewash, 1 mud, 2 floor, 3 stone, 4 hessian, 8 an old sail
 uniform float moss = 1.0;      // (on stone)
 uniform float beasts = 0.0;      // (on limewash) rubbed greasy by their flanks, muck thrown up below
 uniform vec3 tone : source_color = vec3(0.70, 0.645, 0.54);
@@ -248,6 +248,24 @@ void fragment() {
 		shade = mix(0.6 + 0.4 * a, 0.9, far);
 		vec2 d = vec2(over > 0.5 ? f.x : f.x * 0.3, over > 0.5 ? f.y * 0.3 : f.y) * -1.1 * (1.0 - far);
 		NORMAL = lean(NORMAL, VERTEX, UV, d);
+	} else if (kind == 8) {
+		// canvas that has been to sea: cloths half an arm wide sewn edge to edge, gone grey, salt and rust and mildew in it
+		vec4 fine = texture(noise_tex, UV / 0.11);
+		vec4 spot = texture(noise_tex, UV / 0.83 + 0.2);
+		vec4 big = texture(noise_tex, UV / 2.9 + 0.6);
+		float cloth = UV.x / 0.46 + (spot.g - 0.5) * 0.05;
+		float which = h1(floor(cloth));
+		float seam = abs(fract(cloth) - 0.5) * 2.0;      // 1 at a seam
+		c = tone * (0.90 + 0.13 * which) * (0.78 + 0.44 * spot.r) * (0.88 + 0.24 * fine.g);
+		c = mix(c, vec3(0.30, 0.285, 0.25) * (0.7 + 0.5 * fine.r), smoothstep(0.42, 0.66, big.b * 0.65 + spot.b * 0.35) * 0.62);      // grey with weather
+		c = mix(c, vec3(0.27, 0.145, 0.065), smoothstep(0.60, 0.78, spot.g * 0.6 + big.r * 0.4) * 0.42);      // rust off an old ring
+		float runs = texture(noise_tex, vec2(UV.x / 1.1, UV.y / 4.4)).r;
+		c *= 1.0 - 0.20 * smoothstep(0.50, 0.75, runs);
+		c = mix(c, vec3(0.10, 0.11, 0.075), smoothstep(0.62, 0.72, fine.b * 0.45 + spot.r * 0.55) * 0.55);      // mildew in specks
+		c *= 1.0 - 0.24 * smoothstep(0.92, 0.96, seam);
+		float stitch = step(0.5, fract(UV.y / 0.021)) * smoothstep(0.80, 0.82, seam) * (1.0 - smoothstep(0.85, 0.87, seam));
+		c = mix(c, vec3(0.56, 0.50, 0.38), stitch * 0.16 * (1.0 - smoothstep(0.004, 0.012, fwidth(UV.y))));
+		shade = 0.9;
 	}
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = rough;

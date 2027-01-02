@@ -485,13 +485,13 @@ static func weeds(tm: TownMesh, h: Callable, pts: Array, seed_value: int, tint: 
 		var a: Vector2 = pts[k]
 		var b: Vector2 = pts[k + 1]
 		var side := (b - a).normalized().orthogonal()
-		for q in int(a.distance_to(b) * 2.6):
+		for q in int(a.distance_to(b) * 4.5):
 			var t := r.randf()
 			var x := drift + k * 7.0 + t * a.distance_to(b)
 			if sin(x * 0.9) + 0.6 * sin(x * 2.3) + r.randfn(0, 0.5) < 0.1:      # in beds, with gaps a boot has made
 				continue
 			var p := a.lerp(b, t) + side * r.randfn(0.0, 0.26)
-			tm.herb(["tussock", "meadow", "nettle", "dock", "meadow", "tussock", "spikes"][r.randi() % 7], Kit.on(h, p.x, p.y, -0.03), r.randf_range(0.45, 1.05), r.randf() * TAU, tint)
+			tm.herb(["tussock", "meadow", "nettle", "dock", "meadow", "tussock", "spikes"][r.randi() % 7], Kit.on(h, p.x, p.y, -0.03), r.randf_range(0.7, 1.6), r.randf() * TAU, tint)
 
 
 static func _hurdle(tm: TownMesh, w: float, tall: float, r: RandomNumberGenerator) -> void:
@@ -529,6 +529,8 @@ static func gate(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value:
 		var x := s * (wide * 0.5 + 0.10)
 		Kit.limb(tm, [Vector3(x, -0.5, 0), Vector3(x + r.randfn(0, 0.02), 0.8, 0), Vector3(x + r.randfn(0, 0.05), r.randf_range(1.5, 1.85), r.randfn(0, 0.04))], 0.115, 0.09, "timber_old", seed_value + int(s) + 2, 10, 0.07, 0.25)
 		tm.add_shape(TownMesh.cyl_shape(0.13, 1.6), Transform3D(Basis(), Vector3(x, 0.8, 0)), "timber")
+	for y: float in [0.56, 1.20]:      # the irons go round the post; the gate turns in them
+		W._hoop(tm, Vector3(-wide * 0.5 - 0.10, y - 0.03, 0), 0.126, 0.05, "iron_rust", 14)
 	tm.push_at(Vector3(-wide * 0.5 + 0.02, 0, 0), swing)
 	var l := wide - 0.06
 	for y: float in [0.22, 0.56, 0.92, 1.22]:
@@ -537,8 +539,7 @@ static func gate(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value:
 		J.beam(tm, Vector3(x, 0.10, 0.034), Vector3(x, 1.34 + r.randfn(0, 0.03), 0.034), 0.10, 0.036, "timber_old", seed_value + int(x * 9.0) + 80, {"arris": 0.008, "up": Vector3.BACK})
 	J.beam(tm, Vector3(0.10, 0.2, -0.034), Vector3(l - 0.1, 1.2, -0.034), 0.10, 0.034, "timber_old", seed_value + 91, {"arris": 0.008, "up": Vector3.BACK})
 	for y: float in [0.56, 1.20]:
-		W._hoop(tm, Vector3(-0.07, y - 0.03, 0), 0.115, 0.05, "iron", 12)
-		tm.box(Vector3(0.14, y, 0.022), Vector3(0.36, 0.045, 0.012), "iron", Vector3.ZERO, false)
+		tm.box(Vector3(0.14, y, 0.022), Vector3(0.40, 0.045, 0.012), "iron_rust", Vector3.ZERO, false)
 	W._hoop(tm, Vector3(l + 0.05, 1.18, 0), 0.10, 0.028, "rope", 12)
 	tm.add_shape(TownMesh.box_shape(Vector3(l, 1.25, 0.12)), Transform3D(Basis(), Vector3(l * 0.5, 0.7, 0)), "timber")
 	tm.pop()
@@ -655,12 +656,15 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
 		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 72, "tyre_rust")
+		var was := tm.aged
+		tm.aged = {}      # (old wood wanders: six bent pieces would not meet)
 		for k in 6:      # its rim: six bent pieces, butted together under the tyre
 			var felloe := PackedVector3Array()
-			for q in 13:
-				var a := TAU * (k + 0.004 + 0.992 * q / 12.0) / 6.0 + 0.2 * s
+			for q in 17:
+				var a := TAU * (k + 0.004 + 0.992 * q / 16.0) / 6.0 + 0.2 * s
 				felloe.append(Vector3(cos(a) * 0.536, 0.56 + sin(a) * 0.536, s * 0.76))
-			J.sweep(tm, felloe, 0.072, 0.066, "timber_old", seed_value + 60 + k + int(s) * 7, {"arris": 0.007, "up": Vector3.BACK})
+			J.sweep(tm, felloe, 0.072, 0.066, "weathered" if k % 3 else "weathered_dark", seed_value + 60 + k + int(s) * 7, {"arris": 0.006, "rough": 0.0007, "up": Vector3.BACK})
+		tm.aged = was
 		J.beam(tm, Vector3(-1.05, 0.66, s * 0.42), Vector3(2.35, 0.70, s * 0.36), 0.085, 0.10, "timber_old", seed_value + int(s), {"arris": 0.016, "taper": 0.7})
 		for k in 2:
 			if k == 1 and s > 0.0 and seed_value % 3 == 0:

@@ -195,6 +195,7 @@ func _cast(n: PackedFloat64Array) -> void:
 				print("CAST %s: %d hits, %s to %s" % [root.get_path_to(gi), hits.size(), hits[0], hits[-1]])
 
 
+var _hour := -1.0
 func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	var up: String = v.get_slice(":", 1).get_slice(",", 2)
 	var n := v.get_slice(":", 1).replace("=", "").split_floats(",")
@@ -224,11 +225,11 @@ func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	var t := Time.get_ticks_msec()
 	root.disable_3d = false
 	root.scaling_3d_scale = 0.25      # the sky's light takes a few frames: drawn small, they cost little
-	for i in 10:
+	for i in (3 if _hour == n[5] else 10):      # (the same hour as the last picture: the light is there already)
 		await process_frame
+	_hour = n[5]
 	root.scaling_3d_scale = 1.0
-	for i in 2:
-		await process_frame
+	await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.offset = Vector2(9999, 0)          # (the clock shows itself again if hidden)
 	await process_frame

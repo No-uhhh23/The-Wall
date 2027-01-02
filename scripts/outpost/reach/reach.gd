@@ -662,7 +662,7 @@ static func lift(mesh: ArrayMesh, graves := false) -> void:
 			mesh.surface_set_material(i, own)
 const LIFTED := ["boulder", "stone", "stone_warm", "stone_dark", "ancient", "slab_stone", "walls", "paving", "setts", "ancient_cut", "ancient_smooth", "ancient_statue", "stone_cut", "stone_dark_cut", "stone_warm_cut",
 	"weathered", "weathered_dark", "weathered_new", "weathered_red", "hand_straw", "hand_straw_new", "hand_reed", "straw_old", "reed_mauve", "reed_grey", "reed_brown", "hessian", "clay_daub", "rope_old", "iron_rust",
-	"bark", "bark_pale", "bark_felled", "wallstone", "wallstone_dark", "wallstone_pale", "wallstone_low", "log_bark", "log_cleft", "split_wood", "log_end", "log_end_split", "log_end_stack"]
+	"bark", "bark_pale", "bark_felled", "wallstone", "wallstone_dark", "wallstone_pale", "wallstone_low", "wallstone_top", "old_sail", "log_bark", "log_cleft", "split_wood", "log_end", "log_end_split", "log_end_stack"]
 
 
 func _place(n: String) -> void:

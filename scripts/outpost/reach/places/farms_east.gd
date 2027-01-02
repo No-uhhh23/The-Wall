@@ -110,6 +110,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	for e: Array in _homes(k):
 		if e[3] == "hull":
 			HullHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"porch": k == 3})
+			_by_the_fire(_rooms[k], h, e[0], e[1], e[2])
 		else:
 			for w: Array in DeckHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"afloat": e[3] == "afloat", "loft": k == 2}):
 				_note(k, w[0], w[1])
@@ -235,6 +236,20 @@ static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: floa
 	tm.pop()
 
 
+## Wood for tonight, beside the hearth of an upturned ship: split and round, as it came in.
+static func _by_the_fire(room: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value: int) -> void:
+	var r := J.dice(seed_value + 590)
+	room.push_at(Kit.on(h, at.x, at.y), yaw)
+	for q in 9:
+		var row: int = [0, 0, 0, 0, 1, 1, 1, 2, 2][q]
+		var p := Vector3(-0.84 + r.randfn(0, 0.02), HullHome.FLOOR + 0.05 + 0.098 * row, -1.84 + [0.0, 0.17, 0.34, 0.51, 0.08, 0.25, 0.42, 0.17, 0.33][q])
+		if q in [1, 4, 8]:
+			_round(room, p + Vector3(0, 0.015, 0), r.randfn(0, 0.06), 0.0, r.randf_range(0.19, 0.24), 0.070, r, q == 4)
+		else:
+			_billet(room, p, r.randfn(0, 0.07), r.randfn(0, 0.02), r.randf_range(0.19, 0.25), r.randf_range(0.095, 0.115), r.randfn(0, 0.10) + (PI if q == 6 else 0.0), r)
+	room.pop()
+
+
 ## What lies about in every yard and is never cleared away: a chopping block and its wood, a wheel nobody has mended, a coil of rope.
 const YARD := [[Vector2(5.2, -17.6), Vector2(7.6, -17.7)], [Vector2(5.6, -16.4), Vector2(8.3, -16.6)], [Vector2(8.0, -12.8), Vector2(10.6, -12.5)], [Vector2(3.4, -18.6), Vector2(6.0, -18.9)]]
 static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
@@ -345,7 +360,8 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			W.bucket(tm, at, false)
 			W.basket(tm, at + Vector3(0.7, 0, -0.3), "cloth", r, 1.2)
 	_nook(tm, h, k)
-	_sawhorse(tm, h, k, (YARD[k][0] as Vector2).lerp(YARD[k][1], 0.5) + [Vector2(0.3, 1.9), Vector2(-0.2, 1.7), Vector2(-0.6, 1.5), Vector2(0.5, 2.0)][k], 4990 + k * 20)
+	if k == 0:
+		_sawhorse(tm, h, k, (YARD[k][0] as Vector2).lerp(YARD[k][1], 0.5) + [Vector2(0.3, 1.9), Vector2(-0.2, 1.7), Vector2(-0.6, 1.5), Vector2(0.5, 2.0)][k], 4990 + k * 20)
 	for q in 4:      # stones and sticks the plough or a boot turned up
 		var p := _at(h, k, r.randf_range(-6.0, 8.0), r.randf_range(-19.0, -9.0), 0.02)
 		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * r.randf_range(0.35, 0.75)
@@ -359,7 +375,15 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 	var r := J.dice(5900 + k)
 	var c := ReachPlaces.at("farm_e%d" % k)
 	var line: Array = NOOK[k].map(func(p: Vector2) -> Vector2: return c + p)
-	Farm.wattle_fence(tm, h, line, 5910 + k, 1.25)
+	match k:
+		0:
+			Farm.wattle_fence(tm, h, line, 5910, 1.25)
+		1:
+			Farm.stone_fence(tm, h, line, 5911)
+		2:
+			_leaf_screen(tm, h, line)
+		3:
+			_sail_screen(tm, h, line)
 	Farm.weeds(tm, h, line.map(func(p: Vector2) -> Vector2: return p + Vector2(0, -0.35)), 5920 + k, TURF[k][0])
 	var on := func(t: float, out: float, up := 0.0) -> Vector3:      # t 0..2 along the hurdles, metres out from them on the yard's side
 		var a: Vector2 = line[mini(int(t), 1)]
@@ -368,7 +392,7 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 		var n := -(b - a).normalized().orthogonal()
 		return Kit.on(h, p.x + n.x * out, p.y + n.y * out, up)
 	# long things lean where there is something to lean on
-	for q in 4:
+	for q in ([4, 0, 0, 4][k] as int):
 		var t := 0.16 + 0.10 * q + r.randfn(0, 0.02)
 		var foot: Vector3 = on.call(t, 0.55 + r.randfn(0, 0.06), -0.02)
 		var head: Vector3 = on.call(t + r.randfn(0.05, 0.10), -0.02, r.randf_range(1.24, 1.34))
@@ -382,7 +406,7 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 	var a1: Vector3 = on.call(1.8, 0.32)
 	var d := (a1 - a0).normalized()
 	var yaw := atan2(-d.z, d.x) + PI * 0.5
-	for row in 5 if k != 1 else 3:
+	for row in ([5, 0, 0, 5][k] as int):
 		for q in 7:
 			if float(row) > 4.4 - 0.55 * absf(q - 2.5) + r.randfn(0, 0.3):
 				continue
@@ -396,19 +420,74 @@ static func _nook(tm: TownMesh, h: Callable, k: int) -> void:
 			W.sack(tm, on.call(0.66, 0.55), 20.0, "hessian", 1.0)
 			W.basket(tm, on.call(0.90, 0.62), "cloth", r, 1.3)
 		1:      # pegs and ropes for the gourds
+			var rail := [on.call(0.10, 0.62), on.call(0.78, 0.66)]      # tethers, washed and hung up by length
+			for q in 2:
+				Kit.limb(tm, [rail[q] - Vector3(0, 0.4, 0), rail[q] + Vector3(0.02, 0.8, 0), rail[q] + Vector3(r.randfn(0, 0.05), 1.72, 0)], 0.062, 0.046, "timber_old", 5961 + q, 10, 0.12, 0.3)
+			var ra: Vector3 = rail[0] + Vector3(0, 1.50, 0.06)
+			var rb: Vector3 = rail[1] + Vector3(0, 1.46, 0.06)
+			Kit.limb(tm, [ra - (rb - ra) * 0.10, ra.lerp(rb, 0.5) - Vector3(0, 0.03, 0), rb + (rb - ra) * 0.10], 0.034, 0.026, "timber_old", 5963, 8, 0.08, 0.2)
+			for q in 5:
+				W.hanging_coil(tm, ra.lerp(rb, 0.12 + 0.19 * q) + Vector3(0, -0.02, 0.05), [0.24, 0.17, 0.21, 0.14, 0.19][q])
 			W.rope_coil(tm, on.call(0.70, 0.60), 0.28, 6)
 			W.rope_coil(tm, on.call(0.94, 0.72), 0.20, 4)
 			for q in 9:
 				var p: Vector3 = on.call(1.0 + r.randfn(0, 0.07), 1.05 + r.randfn(0, 0.14), 0.03)
 				var s := Vector3.RIGHT.rotated(Vector3.UP, r.randfn(0.6, 0.5)) * 0.24
 				Kit.limb(tm, [p - s, p + s], 0.022, 0.012, "timber_old", 5970 + q, 6, 0.1)
-		2:      # yards for the next leaves
+		2:      # yards for the next leaves, one of them on the trestles
+			Things.horses(tm, on.call(1.30, 1.9), rad_to_deg(yaw) + 74.0, 5977)
 			Things.boards(tm, on.call(0.86, 1.05), rad_to_deg(yaw) + 90.0, 0.6, 2, 1.7, 5975)
 			W.rope_coil(tm, on.call(0.60, 0.62), 0.22, 5)
 		3:
 			F.barrel(tm, on.call(0.70, 0.55), false)
 			W.sack(tm, on.call(0.95, 0.52), -14.0, "hessian", 0.95)
 	Things.chips(tm, on.call(1.0, 1.5), 1.5, 70, 5980 + k)
+
+
+## The leaf-weaver's: a rail with great leaves hung on it to dry, edge over edge.
+static func _leaf_screen(tm: TownMesh, h: Callable, line: Array) -> void:
+	var r := J.dice(5941)
+	var tops := []
+	for p: Vector2 in line:
+		var at := Kit.on(h, p.x, p.y)
+		Kit.limb(tm, [at - Vector3(0, 0.4, 0), at + Vector3(0.03, 0.9, 0), at + Vector3(r.randfn(0, 0.04), 1.92, r.randfn(0, 0.04))], 0.070, 0.050, "timber_old", 5942 + tops.size(), 10, 0.10, 0.3)
+		tops.append(at + Vector3(0, 1.74, 0.07))
+	for k in 2:
+		var a: Vector3 = tops[k]
+		var b: Vector3 = tops[k + 1]
+		var d := (b - a).normalized()
+		Kit.limb(tm, [a - d * 0.25, a.lerp(b, 0.5) - Vector3(0, 0.05, 0), b + d * 0.25], 0.036, 0.028, "timber_old", 5946 + k, 8, 0.07, 0.2)
+		for e: Vector3 in [a, b]:
+			Stall.lash(tm, e - Vector3(0, 0, 0.05), Vector3.UP, 0.066, r, 3, 0.010, false)
+		for q in 4:
+			if k == 1 and q == 2:
+				continue      # one has been taken for the loom
+			var t := (q + 0.55) / 4.0
+			_note(2, "cutleaf", Transform3D(Basis(Vector3.UP, -atan2(d.z, d.x) + PI * 0.5 + r.randfn(0, 0.10)).scaled(Vector3(1.0, r.randf_range(0.82, 1.0), 0.86)), a.lerp(b, t) - Vector3(0, 0.05 + 0.05 * sin(t * PI), 0)))
+
+
+## The root-washers': what is left of a mainsail, tied up between ship's ribs.
+static func _sail_screen(tm: TownMesh, h: Callable, line: Array) -> void:
+	var r := J.dice(5951)
+	var posts := []
+	for k in 5:
+		var t := k * 0.5
+		var p := (line[mini(int(t), 1)] as Vector2).lerp(line[mini(int(t), 1) + 1], t - mini(int(t), 1))
+		var at := Kit.on(h, p.x, p.y)
+		var tall := r.randf_range(1.55, 2.0)
+		Kit.limb(tm, [at - Vector3(0, 0.4, 0), at + Vector3(0, tall * 0.4, -0.16), at + Vector3(0, tall * 0.75, -0.14), at + Vector3(r.randfn(0, 0.05), tall, 0.0)], 0.092, 0.056, "timber_old", 5952 + k, 11, 0.13, 0.4, 0.2, 0.4)
+		posts.append(at + Vector3(0, 0, -0.03))
+	for face: float in [1.0]:
+		J.sheet(tm, 64, 16, "old_sail", Vector3(0, 0, face), Vector2(5.3, 1.45), func(u: float, v: float) -> Vector3:
+			var x := clampf(u * 4.0, 0.0, 3.999)
+			var k := int(x)
+			var f := x - k
+			var slack := sin(f * PI)
+			var low := 0.16 + 0.10 * sin(u * 17.0) + 0.06 * sin(u * 53.0) + 0.34 * smoothstep(0.80, 1.0, u)      # its foot is in rags
+			return (posts[k] as Vector3).lerp(posts[k + 1], f) + Vector3(0.0, lerpf(1.48 - 0.13 * slack, low, v), 0.10 * slack * (0.4 + sin(v * PI)) + 0.02 * sin(u * 40.0 + v * 3.0)), true)
+	for k in 5:
+		for y: float in [1.44, 0.62]:
+			Stall.lash(tm, (posts[k] as Vector3) + Vector3(0, y, -0.05), Vector3.UP, 0.098, r, 2, 0.009, false)
 
 
 ## Two crossed pairs of legs with a pole laid in them, half sawn through; what has come off it lies underneath.

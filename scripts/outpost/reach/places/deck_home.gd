@@ -940,8 +940,8 @@ static func _walls_inside(tm: TownMesh, seed_value: int, r: RandomNumberGenerato
 
 static func finish(root: Node3D, h: Callable, at: Vector2, yaw: float, o := {}) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Kit.on(h, at.x, at.y, lift(o)))
-	Bits.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.56, 0.26), 1.1, 3.6)
-	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.74, 0.44), 1.5, 4.6)
+	Bits.light(root, xf * (STOVE + Vector3(0, 0.55, 0.75)), Color(1.0, 0.63, 0.35), 1.1, 3.6)
+	Bits.light(root, xf * (LAMP + Vector3(0, -0.34, 0)), Color(1.0, 0.82, 0.60), 1.5, 4.6)
 	# what is indoors casts no shadow: nothing else keeps the lamplight from the ground under the floor
 	var dark := MeshInstance3D.new()
 	var box := BoxMesh.new()

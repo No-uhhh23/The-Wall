@@ -364,7 +364,7 @@ const STRAWS := {
 ## What the farms outside the town are made of (art/shaders/croft.gdshader): [kind, colour]
 const CROFT := {
 	"byre_wash": [0, Color(0.60, 0.53, 0.42)], "croft_wash": [0, Color(0.80, 0.715, 0.575)], "clay_daub": [1, Color(0.40, 0.325, 0.235)], "earth_floor": [2, Color(0.54, 0.40, 0.265)],
-	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "tilled": [7, Color(0.27, 0.19, 0.125)], "hessian": [4, Color(0.66, 0.54, 0.385)], "roof_moss": [5, Color(0.42, 0.50, 0.26)], "mound_turf": [6, Color(0.55, 0.52, 0.32)],
+	"field_stone": [3, Color(0.5, 0.5, 0.5)], "house_stone": [3, Color(0.42, 0.395, 0.36)], "tilled": [7, Color(0.27, 0.19, 0.125)], "hessian": [4, Color(0.66, 0.54, 0.385)], "old_sail": [8, Color(0.58, 0.515, 0.405)], "roof_moss": [5, Color(0.42, 0.50, 0.26)], "mound_turf": [6, Color(0.55, 0.52, 0.32)],
 }
 
 ## last year's flag reed, gone to hay: pale, in the furrows (firewood.gdshader)
@@ -396,6 +396,7 @@ const HEARTHS := {
 	"wallstone_dark": {"tone": Color(0.375, 0.352, 0.318), "other": Color(0.335, 0.338, 0.335), "grown": 0.9},
 	"wallstone_pale": {"tone": Color(0.520, 0.480, 0.410), "other": Color(0.475, 0.460, 0.420), "grown": 0.7},
 	"wallstone_low": {"tone": Color(0.375, 0.345, 0.300), "other": Color(0.335, 0.330, 0.315), "grown": 1.0, "mud": 0.55},
+	"wallstone_top": {"tone": Color(0.400, 0.372, 0.330), "other": Color(0.355, 0.352, 0.345)},      # its back shows indoors: nothing grows on it
 	"clay_joint": {"kind": 1, "tone": Color(0.300, 0.258, 0.205)},
 	"cast_iron": {"kind": 2, "tone": Color(0.190, 0.180, 0.172), "other": Color(0.27, 0.155, 0.095)},
 	"cast_rust": {"kind": 3, "tone": Color(0.225, 0.180, 0.150), "other": Color(0.31, 0.205, 0.135)},
