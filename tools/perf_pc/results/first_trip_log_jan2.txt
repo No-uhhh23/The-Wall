@@ -1,0 +1,110 @@
+First trip beyond the Wall on main b2efc070 (faster engine, no watcher, 2 January 2027 07:36), and trip 2 below it to compare.
+Whole logs, without the repeated "shader requires tangents" warnings. There are no LOAD, [first look], [shaders] or [main watch] lines in either log.
+
+Trip 1, the stop of 7850 ms (7830 ms of it in "drawing, graphics card, OS"):
+- Where: behind the loading screen ("loading screen up"), on the way beyond, 83.7 to 91.5 s after the start. The player was not placed yet ("Beyond at -").
+- Last built before it: the line of the stop names no piece. The last piece named before it is "wall: collision strip" (three stops earlier). The stop just before, 1125 ms, lists "pipelines made: surface 8". The next piece named after it is "place: small goods".
+- The stop itself lists no pipelines made.
+- Right before it stands a warning of the physics engine: "Jolt Physics job system exceeded the maximum number of jobs". Trip 2 has no such warning.
+- Pipeline store: 1,013,628,809 bytes before the trip, whole (48 + data_size = file length), the same 12 s into the start; 1,035,362,554 bytes after it, whole.
+
+Trip 2 began from a copy of the same folder, so with the same store (1,013,628,809 bytes, whole), and ended with 1,035,416,619 bytes. It had no such stop: the longest drawing part was 228 ms.
+So the pipeline store was not the difference. What differed is outside the game's folder; the graphics driver's own shader cache is one candidate, not proven (it was not cleared or looked at).
+
+Trip 1 also had two stops over 1 s in play, after the loading screen: 1524 ms (builders 1090 ms, "Mesh: material") and 1164 ms (builders 1141 ms, "town beyond: shape").
+The test folder of trip 1 is still on the PC.
+
+==== trip 1: godot.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window 2880x1620 in a window, 3D at 89 % (2560x1440), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver WASAPI, device 'Default', 48000 Hz, mood 'calm', playing true | Master -80.0dB MUTED peak -200.0, Music -3.1dB peak -29.5, Voice -4.0dB peak -200.0, SFX -1.7dB peak -200.0, Warning -1.7dB peak -200.0, Ambience -21.9dB peak -200.0, Air 0.0dB peak -200.0
+[stall] 753 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 744.4, scripts 3.6, physics 0.0, late 3.1, rest (drawing, graphics card, OS) 1.4 ms, last piece "scene: add", objects 9145, memory 0 MB
+[stall] 235 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 81.4, scripts 0.6, physics 0.0, late 2.7, rest (drawing, graphics card, OS) 150.2 ms, last piece "vista: terrain", pipelines made: surface 82, canvas 1, objects 9210, memory 0 MB
+[stall] 532 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 362.0, scripts 2.8, physics 0.0, late 2.8, rest (drawing, graphics card, OS) 164.3 ms, last piece "outpost: the Wall", pipelines made: surface 11, objects 9675, memory 0 MB
+[stall] 436 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 428.2, scripts 2.4, physics 0.0, late 2.9, rest (drawing, graphics card, OS) 2.3 ms, last piece "town mesh: square", objects 10216, memory 0 MB
+[stall] 490 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 365.7, scripts 1.8, physics 0.0, late 21.4, rest (drawing, graphics card, OS) 101.5 ms, last piece "cavern: solid rock", pipelines made: surface 53, objects 10399, memory 0 MB
+[stall] 258 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 250.8, scripts 1.5, physics 0.0, late 2.3, rest (drawing, graphics card, OS) 3.2 ms, objects 19708, memory 0 MB
+[stall] 223 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 209.0, scripts 2.0, physics 0.1, late 3.2, rest (drawing, graphics card, OS) 8.6 ms, pipelines made: mesh 26, objects 21604, memory 0 MB
+[stall] 340 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 331.6, scripts 2.5, physics 0.0, late 2.9, rest (drawing, graphics card, OS) 2.8 ms, objects 31583, memory 0 MB
+[stall] 238 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 222.8, scripts 0.6, physics 0.0, late 1.6, rest (drawing, graphics card, OS) 13.5 ms, objects 48640, memory 0 MB
+[stall] 207 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 202.5, scripts 0.5, physics 0.1, late 1.3, rest (drawing, graphics card, OS) 2.6 ms, objects 51861, memory 0 MB
+[stall] 208 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 195.0, scripts 2.3, physics 0.1, late 4.9, rest (drawing, graphics card, OS) 5.3 ms, last piece "main: townsperson", objects 51659, memory 0 MB
+[stall] 233 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 82.2, scripts 73.4, physics 9.1, late 9.9, rest (drawing, graphics card, OS) 58.4 ms, last piece "wall: collision strip", pipelines made: specialization 128, surface 4, objects 56226, memory 0 MB
+[stall] 260 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 243.6, scripts 4.2, physics 3.0, late 2.7, rest (drawing, graphics card, OS) 6.7 ms, last piece "manor: a plot nobody owns yet", objects 59930, memory 0 MB
+[stall] 677 ms in Beyond at - (loading screen up) | builders 26.9, scripts 0.7, physics 0.0, late 647.5, rest (drawing, graphics card, OS) 1.7 ms, objects 37271, memory 0 MB
+[frames] Beyond at -: 246 fps, 1% low 24 fps, worst 753 ms, 310 frames over 25 ms, 110 over 50 ms, 0 pipelines made while drawing, gpu 1.5 ms, 38 draws, 0 MB, video memory 2558 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 446 ms in Beyond at - (loading screen up) | builders 442.5, scripts 1.8, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 1.1 ms, last piece "wall: collision strip", objects 42120, memory 0 MB
+[stall] 396 ms in Beyond at - (loading screen up) | builders 17.2, scripts 1.3, physics 0.0, late 375.7, rest (drawing, graphics card, OS) 1.3 ms, objects 45144, memory 0 MB
+[stall] 1125 ms in Beyond at - (loading screen up) | builders 15.2, scripts 1.0, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 1107.4 ms, pipelines made: surface 8, objects 45315, memory 0 MB
+WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
+   at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:124)
+[stall] 7850 ms in Beyond at - (loading screen up) | builders 17.0, scripts 1.3, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 7830.4 ms, objects 45376, memory 0 MB
+[stall] 404 ms in Beyond at - (loading screen up) | builders 15.6, scripts 1.1, physics 0.0, late 385.3, rest (drawing, graphics card, OS) 1.5 ms, last piece "place: small goods", objects 48936, memory 0 MB
+[stall] 236 ms in Beyond at - (loading screen up) | builders 232.6, scripts 1.0, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 1.3 ms, last piece "beyond: gate sights", objects 50542, memory 0 MB
+[stall] 1199 ms in Beyond at - (loading screen up) | builders 1196.5, scripts 0.9, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 1.6 ms, last piece "scatter: meshes", objects 50806, memory 0 MB
+[stall] 1524 ms in Beyond at (-353.0, 16.0, -165.0) | builders 1090.4, scripts 8.7, physics 5.3, late 3.9, rest (drawing, graphics card, OS) 415.9 ms, last piece "Mesh: material", objects 70779, memory 0 MB
+[frames] Beyond at (-353.0, 16.0, -165.0): 48 fps, 1% low 15 fps, worst 7850 ms, 693 frames over 25 ms, 52 over 50 ms, 1 pipelines made while drawing, gpu 6.5 ms, 2815 draws, 0 MB, video memory 3579 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440)
+[stall] 420 ms in Beyond at (-353.0, 16.0, -165.0) | builders 15.3, scripts 5.9, physics 0.9, late 388.8, rest (drawing, graphics card, OS) 9.3 ms, objects 71512, memory 0 MB
+[stall] 1164 ms in Beyond at (-353.0, 16.0, -165.0) | builders 1141.3, scripts 3.5, physics 2.5, late 0.7, rest (drawing, graphics card, OS) 15.6 ms, last piece "town beyond: shape", objects 71516, memory 0 MB
+[closing] waited 1 ms for jobs, 16 ms for shaders
+[closing] saved; the game ends here, 196 ms after closing began
+
+==== trip 1: times seen by the test
+   11.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+   11.7 s  title is up
+   19.7 s  Continue pressed
+   21.7 s  stop of 752 ms, while loading
+   23.1 s  stop of 530 ms, while loading
+   40.7 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+   71.0 s  stop of 675 ms, on the way beyond
+   82.7 s  stop of 1124 ms, on the way beyond
+   91.5 s  stop of 7849 ms, on the way beyond
+  100.5 s  stop of 1200 ms, on the way beyond
+  121.4 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+  132.1 s  stop of 1516 ms, in the game
+  134.1 s  stop of 1166 ms, in the game
+  148.9 s  START PROBE done, 47 fps
+
+==== trip 2: godot.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window 2880x1620 in a window, 3D at 89 % (2560x1440), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver WASAPI, device 'Default', 48000 Hz, mood 'calm', playing true | Master -80.0dB MUTED peak -200.0, Music -3.1dB peak -26.5, Voice -4.0dB peak -200.0, SFX -1.7dB peak -200.0, Warning -1.7dB peak -200.0, Ambience -21.9dB peak -200.0, Air 0.0dB peak -200.0
+[stall] 481 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 474.9, scripts 2.5, physics 0.0, late 1.3, rest (drawing, graphics card, OS) 2.0 ms, last piece "scene: add", objects 9118, memory 0 MB
+[stall] 221 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 76.8, scripts 0.5, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 142.7 ms, last piece "vista: terrain", pipelines made: surface 82, canvas 2, objects 9208, memory 0 MB
+[stall] 374 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 369.1, scripts 2.6, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 1.1 ms, last piece "outpost: the Wall", objects 9691, memory 0 MB
+[stall] 464 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 459.8, scripts 1.9, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 1.7 ms, last piece "town mesh: square", objects 10231, memory 0 MB
+[stall] 433 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 375.2, scripts 2.1, physics 0.0, late 18.9, rest (drawing, graphics card, OS) 37.0 ms, last piece "cavern: solid rock", pipelines made: surface 62, objects 10414, memory 0 MB
+[stall] 264 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 258.7, scripts 1.4, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 3.1 ms, objects 19862, memory 0 MB
+[stall] 252 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 241.6, scripts 2.0, physics 0.1, late 0.9, rest (drawing, graphics card, OS) 7.2 ms, pipelines made: mesh 34, objects 21402, memory 0 MB
+[stall] 245 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 15.8, scripts 10.1, physics 0.2, late 0.8, rest (drawing, graphics card, OS) 218.4 ms, objects 29173, memory 0 MB
+[stall] 229 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 224.9, scripts 0.6, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 3.6 ms, last piece "meadow: plant", objects 48641, memory 0 MB
+[stall] 218 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 214.2, scripts 0.6, physics 0.1, late 0.4, rest (drawing, graphics card, OS) 2.4 ms, objects 51862, memory 0 MB
+[stall] 238 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 90.4, scripts 72.9, physics 7.0, late 9.6, rest (drawing, graphics card, OS) 58.3 ms, last piece "weapon model dagger", pipelines made: specialization 128, surface 4, objects 56182, memory 0 MB
+[stall] 272 ms in Main at (-79.0, 5.0, -93.0) (loading screen up) | builders 239.1, scripts 22.3, physics 2.4, late 2.4, rest (drawing, graphics card, OS) 6.0 ms, objects 60004, memory 0 MB
+[stall] 746 ms in Beyond at - (loading screen up) | builders 739.1, scripts 0.5, physics 0.0, late 3.5, rest (drawing, graphics card, OS) 3.1 ms, last piece "CastleFine: material", objects 39140, memory 0 MB
+[frames] Beyond at -: 209 fps, 1% low 22 fps, worst 746 ms, 297 frames over 25 ms, 107 over 50 ms, 0 pipelines made while drawing, gpu 1.8 ms, 141 draws, 0 MB, video memory 2763 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 252 ms in Beyond at - (loading screen up) | builders 17.2, scripts 3.5, physics 0.2, late 4.0, rest (drawing, graphics card, OS) 227.5 ms, pipelines made: surface 18, objects 42006, memory 0 MB
+[stall] 413 ms in Beyond at - (loading screen up) | builders 30.1, scripts 0.9, physics 0.0, late 378.2, rest (drawing, graphics card, OS) 3.6 ms, pipelines made: surface 3, objects 44640, memory 0 MB
+[stall] 232 ms in Beyond at - (loading screen up) | builders 15.2, scripts 15.6, physics 0.1, late 3.6, rest (drawing, graphics card, OS) 197.9 ms, last piece "way back: crag shape", objects 45106, memory 0 MB
+[stall] 237 ms in Beyond at - (loading screen up) | builders 15.4, scripts 0.7, physics 0.1, late 1.9, rest (drawing, graphics card, OS) 218.8 ms, pipelines made: surface 8, objects 45146, memory 0 MB
+[stall] 422 ms in Beyond at - (loading screen up) | builders 15.5, scripts 0.9, physics 0.0, late 403.3, rest (drawing, graphics card, OS) 2.0 ms, last piece "beyond: way back", objects 45206, memory 0 MB
+[stall] 1190 ms in Beyond at - (loading screen up) | builders 1184.2, scripts 0.7, physics 0.1, late 2.7, rest (drawing, graphics card, OS) 2.0 ms, last piece "scatter: meshes", objects 50621, memory 0 MB
+[stall] 228 ms in Beyond at - (loading screen up) | builders 17.5, scripts 40.4, physics 0.1, late 5.5, rest (drawing, graphics card, OS) 164.3 ms, pipelines made: surface 39, objects 51262, memory 0 MB
+[stall] 433 ms in Beyond at (-353.0, 16.0, -165.0) (loading screen up) | builders 16.0, scripts 400.7, physics 2.5, late 2.9, rest (drawing, graphics card, OS) 11.2 ms, objects 65230, memory 0 MB
+[stall] 414 ms in Beyond at (-353.0, 16.0, -165.0) (loading screen up) | builders 393.9, scripts 3.0, physics 1.1, late 2.4, rest (drawing, graphics card, OS) 13.2 ms, pipelines made: specialization 1, objects 66134, memory 0 MB
+[closing] waited 1 ms for jobs, 15 ms for shaders
+[closing] saved; the game ends here, 194 ms after closing began
+
+==== trip 2: times seen by the test
+   11.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+   11.7 s  title is up
+   19.6 s  Continue pressed
+   40.3 s  in the game: main.tscn at (-81.8, 2.233759, -92.0)
+   71.1 s  stop of 746 ms, on the way beyond
+   88.8 s  stop of 1189 ms, on the way beyond
+  101.0 s  in the game: beyond.tscn at (-355.7859, 14.09817, -166.9255)
+  126.0 s  START PROBE done, 45 fps
