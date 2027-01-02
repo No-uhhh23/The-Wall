@@ -975,7 +975,6 @@ const POOLS := {
 	&"old_root_grove": [0.48, 0.95, 0.0, Color(0.13, 0.13, 0.07), Color(0.50, 0.50, 0.32)],
 	&"frostpeak_ledge": [0.60, 0.72, 1.0, Color(0.05, 0.12, 0.24), Color(0.20, 0.36, 0.56)],
 	&"stonehorn_rise": [0.48, 1.0, 0.0, Color(0.10, 0.10, 0.13), Color(0.24, 0.28, 0.42)],
-	&"sunscar_mesa": [0.47, 0.95, 0.0, Color(0.30, 0.16, 0.11), Color(0.80, 0.42, 0.24)],
 	&"mirefen_shallows": [0.60, 0.95, 0.0, Color(0.06, 0.10, 0.07), Color(0.42, 0.46, 0.34)],
 	&"ashen_verge": [0.50, 0.62, 1.0, Color(0.02, 0.015, 0.02), Color(0.42, 0.12, 0.06)],      # black glass
 }
@@ -1442,10 +1441,10 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	var poles: Array[Transform3D] = []
 	var colours := Flags.new()
 	var wind := Vector3(0.86, 0.10, 0.30).rotated(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1]))
-	for i in range(13, turf.size(), 83):
+	for i in range(13, turf.size(), 41):
 		var at := turf[i].origin
 		var f := fposmod(i * 0.618, 1.0)
-		if swords.size() < 80:
+		if swords.size() < 190:
 			swords.append(Transform3D((Basis(Vector3.UP, i * 2.4) * Basis.from_euler(Vector3(0.5 * (f - 0.5), 0, 0.42 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * (1.7 + 1.1 * f)), at - Vector3.UP * 0.9))
 	for i in range(40, turf.size(), 211):
 		var at := turf[i].origin
