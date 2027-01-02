@@ -25,6 +25,8 @@ uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
 uniform float relief : hint_range(0.0, 3.0) = 1.0;
 // Finer relief for big bodies.
 uniform float fineness = 1.0;
+// A short, close coat that lies flat like satin and lets the muscles show (1), or shaggy (0).
+uniform float sleek : hint_range(0.0, 1.0) = 0.0;
 // Metres from the camera where the fine relief is gone.
 uniform float detail_end = 26.0;
 // 0 alive .. 1 dying: emission_color only shows in seams that tear open.
@@ -265,7 +267,7 @@ void fragment() {
 	float depth = 0.004;
 	if (near < 0.01) { s = vec3(0.5, 0.94, 0.1); }      // too far to see any of it
 	else if (kind < 0.5) { s = skin(q, v_obj, an); depth = 0.004; }
-	else if (kind < 1.5) { s = fur(q, 1.0 - smoothstep(4.0, 11.0, dist)); depth = 0.0085; }
+	else if (kind < 1.5) { s = fur(q, 1.0 - smoothstep(4.0, 11.0, dist)); depth = 0.0085; s = mix(s, vec3(0.5 + (s.x - 0.5) * 0.25, mix(1.0, s.y, 0.45), 0.05 + s.z), sleek); }
 	else if (kind < 2.5) { s = scales(q); depth = 0.011; }
 	else if (kind < 3.5) { s = chitin(q, v_obj, an); depth = 0.007; }
 	else if (kind < 4.5) { s = stone(q, pl, v_obj, an); depth = 0.013; }
@@ -303,7 +305,7 @@ void fragment() {
 		float drift = sn_triplanar(v_obj * 2.3 + 5.0, an) - 0.5;
 		float lum = dot(c, vec3(0.3, 0.6, 0.1));
 		c *= vec3(1.0) + vec3(0.30, 0.04, -0.26) * drift;
-		c *= 1.0 + 0.34 * (sn_triplanar(v_obj * 5.5, an) - 0.5);
+		c *= 1.0 + 0.34 * (1.0 - 0.6 * sleek) * (sn_triplanar(v_obj * 5.5, an) - 0.5);
 		vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 		c *= mix(0.80, 1.08, smoothstep(-0.7, 0.7, up.y));
 		float road = (kind > 8.5 ? 0.0 : v_face.y) * (1.0 - smoothstep(0.0, 0.26, v_obj.y + drift * 0.16));

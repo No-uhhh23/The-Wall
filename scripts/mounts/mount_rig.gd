@@ -222,6 +222,7 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 		else:
 			if look.has("sheen"):      # a black coat stays black
 				m.set_shader_parameter("sheen", look.sheen)
+			m.set_shader_parameter("sleek", float(look.get("sleek", 0.0)))
 			m.set_shader_parameter("fineness", 1.35)      # seen from the saddle, closer than any monster
 			m.next_pass = ArtStyle.outline(1.2)
 		mi.set_surface_override_material(i, m)
