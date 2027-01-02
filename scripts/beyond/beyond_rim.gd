@@ -289,7 +289,7 @@ func _by_rows(job: Callable, src: PackedFloat32Array) -> PackedFloat32Array:
 		_lock.lock()
 		made[zi] = row
 		_lock.unlock()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(run, rows, Pace.crew(), true, "beyond rim"))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(Pace.primed(run, rows, "beyond rim " + job.get_method()), rows, Pace.crew(), true, "beyond rim"))
 	var out := PackedFloat32Array()
 	for r: PackedFloat32Array in made:
 		out.append_array(r)

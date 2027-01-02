@@ -360,8 +360,9 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 		return
 	var left := [count]   # each job counts itself off (see on_worker on the pool's own answer)
 	var lock := Mutex.new()
+	var work := primed(job, count, name)
 	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		job.call(i)
+		work.call(i)
 		lock.lock()
 		left[0] -= 1
 		lock.unlock(), count, crew(), true, name)
@@ -442,8 +443,9 @@ static func background_group(job: Callable, count: int, name: String = "") -> vo
 	_bg_lock.lock()
 	_bg += 1
 	_bg_lock.unlock()
+	var work := primed(job, count, name)
 	WorkerThreadPool.add_group_task(func(i: int) -> void:
-		job.call(i)
+		work.call(i)
 		_bg_lock.lock()
 		left[0] -= 1
 		if left[0] == 0:
@@ -469,6 +471,40 @@ static var _bg_lock := Mutex.new()
 ## down): LoadingScreen.quit_safely() waits for a moment when this is false.
 static func busy() -> bool:
 	return jobs > 0 or _out > 0 or _bg > 0
+
+
+## For add_group_task(): `job` as it is, but the first time in a start that this kind
+## of job runs, one piece (from the middle) runs alone and the others wait for it.
+## Godot 4.8 notes in a script's own code which function an operator between values
+## without a type needs (==, <, +), the first time it is run, and says "noted" before
+## the address is written (gdscript_vm.cpp, OPCODE_OPERATOR). Workers that ran such a
+## line for the first time at the same moment called half an address: the crash on the
+## way beyond, Jan 2. Typed values don't have this; give them a type where you can.
+static func primed(job: Callable, count: int, name: String) -> Callable:
+	var kind := "%s/%s" % [name, job.get_method()]
+	_gates_lock.lock()
+	var gate: Array = _gates.get_or_add(kind, [Mutex.new(), false])
+	_gates_lock.unlock()
+	var lock: Mutex = gate[0]
+	lock.lock()
+	var open: bool = gate[1]
+	lock.unlock()
+	if open or count < 2:
+		return job
+	return func(i: int) -> void:
+		var at: int = (i + count / 2) % count
+		lock.lock()
+		var first: bool = not gate[1]
+		if first:
+			job.call(at)
+			gate[1] = true
+		lock.unlock()
+		if not first:
+			job.call(at)
+
+
+static var _gates := {}      # kind of job -> [its lock, has one piece run]
+static var _gates_lock := Mutex.new()
 
 
 ## How many workers a group job may take, for add_group_task()'s third argument.
