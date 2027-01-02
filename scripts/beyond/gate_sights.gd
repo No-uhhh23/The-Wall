@@ -911,7 +911,7 @@ const STAGE := {
 	&"mirefen_shallows": [0.62, 0.30, Vector2(2.1, 0.85), Color(0.62, 0.73, 0.66), 0.88],
 	&"stonehorn_rise": [0.55, 1.05, Vector2(4.2, 1.9), Color(0.17, 0.22, 0.34), 0.90, Color(0.085, 0.115, 0.205), 0.95],
 	&"ashen_verge": [0.9, 0.95, Vector2(3.3, 1.7), Color(1.0, 0.42, 0.18), 0.82],
-	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.13, 0.12, 0.30), 1.0, Vector4(0.165, -0.06, 0.16, 1.64)],      # a wall of blown sand
+	&"sunscar_mesa": [0.60, 1.15, Vector2(5.4, 3.3), Color(1.0, 0.50, 0.24), 0.95, Color(0.035, 0.14, 0.34), 1.0, Vector4(0.165, -0.06, 0.16, 1.64)],      # a wall of blown sand
 	&"old_root_grove": [0.95, 0.55, Vector2(2.3, 1.7), Color(0.90, 0.90, 0.60), 0.80],
 	&"verdant_gate": [0.62, 1.00, Vector2(4.0, 1.9), Color(0.37, 0.37, 0.43), 0.74, Color(0.085, 0.125, 0.225), 1.0],      # a storm behind him, and the last sun on his iron
 }
@@ -1511,7 +1511,9 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 			swords.append(Transform3D((Basis(Vector3.UP, i * 1.7) * Basis.from_euler(Vector3(0.34 * (f - 0.5), 0, 0.5 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * (5.0 + 2.5 * f)), at + Vector3(big * 0.9, -2.2, 0)))
 		if ribs.size() >= 15:
 			break
-	_lay(load(DIR % "wonder_crag"), ribs, _material("wonder_crag", "verdant"), "HisRock", SEEN)
+	var bare: ShaderMaterial = _material("wonder_crag", "verdant").duplicate()
+	bare.set_shader_parameter("buried", 0.0)      # (that is measured from the node, which lies far above or below a strewn rock)
+	_lay(load(DIR % "wonder_crag"), ribs, bare, "HisRock", SEEN)
 	var rock := StaticBody3D.new()
 	rock.name = "HisRockBody"
 	rock.set_meta("surface", "stone")

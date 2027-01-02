@@ -337,7 +337,7 @@ func _apply() -> void:
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
 		env.fog_aerial_perspective = lerpf(lerpf(lerpf(0.65, 0.95, night), 0.42, grey), 0.1, veil)
-		env.fog_sun_scatter = 0.20 * (1.0 - smoothstep(0.0, 0.45, night)) * (1.0 - 0.8 * grey)      # under a closed lid the sun does not set the air on fire
+		env.fog_sun_scatter = 0.20 * (1.0 - smoothstep(0.0, 0.45, night)) * (1.0 - 0.8 * grey) * clampf((_cur.warm as Color).r * 1.4, 0.0, 1.0)      # under a closed lid the sun does not set the air on fire
 		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night) * _evening())
 		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
 		var by_day := 1.0 - night
