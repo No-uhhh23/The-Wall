@@ -3891,6 +3891,14 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
   `Chronicle.attach` itself.
 
+## Loading screens, new toys (Jan 2, PAUSED: on branch claude/project-thread-xhm9ea, NOT merged)
+
+- Noah: make each of the 12 look better, more functional, more fun and calming. All 12 are written: every painting moves by its own `_art_shader()` (helpers in `ART_COMMON`: stream, twinkle, fbm, lit/lamp), each has a new toy, soft notes (`note()`, five-note scale) and hints that change as you play. Pictures checked in OpenGL and Vulkan.
+- Small sprites and sounds come from `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread (`LoadingVignette.read_bits`).
+- Also new: play with stick + A or arrows + Space (`steer`, `steer_press`), tips turn by themselves and with Q/E or LB/RB, a held toy keeps the curtain up. The old never-seen backdrop shaders are gone from most vignettes (still in git).
+- Pictures, quick: `tests/loading_play_shots.gd` (acts per screen, tick cost).
+- LEFT TO DO before merging: (1) `tests/loading_flow_test.gd`: its new part "played without a mouse" FAILS with errors at the `loading._input(e)` / `steer` lines, cause not looked into yet, test or game; (2) loading time and smoothness against main with `tests/load_stall_test.gd` (not measured; the title now also warms 12 small drawing programs off screen); (3) look for flashing or quick brightness changes in all 12 (not checked); (4) an outside critic's look; (5) `tools/playtest.sh`.
+
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
 - Every heavy scene hop goes through `LoadingScreen.go(tree, path, info)`: title -> intro/outpost (GameFlow), prologue -> outpost, outpost <-> beyond (BeyondTravel), game -> title. The title -> class select hop stays direct (it's instant). If the autoload is missing, `go()` falls back to `change_scene_to_file`.

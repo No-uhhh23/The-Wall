@@ -55,6 +55,14 @@ const BREATHE := 0.012
 const LEAN := 0.009          # of the screen height: the slow drift's reach
 
 static var _glow_tex: Texture2D
+## The small painted things the toys use (tools/loading_bits.py), 4 cells a row.
+enum Bit { LANTERN, BUD, LOTUS_HALF, LOTUS, DAISY, POPPY, BELLFLOWER, PETAL, CRYSTAL, TUFT, RING, CURTAIN, SUNFLOWER }
+const BIT_PX := 256.0
+static var _bits: Texture2D
+static var _sounds := {}     # bell, drop, breath, hum
+const VOICES := 10
+## Five notes an octave, so whatever is touched in whatever order sounds well.
+const SCALE := [0, 2, 4, 7, 9]
 static var _shaders := {}   # code -> Shader: each compiles once a game, not once a showing
 ## On while LoadingScreen warms the curtain on the title: paintings are not read.
 static var warming := false
@@ -175,12 +183,63 @@ vec3 finish(vec3 col, vec2 uv) {
 const ART_COMMON := """
 shader_type canvas_item;
 uniform float t = 0.0;
+uniform vec4 lamp = vec4(0.5, 0.5, 0.0, 6.0);      // a light on the painting: u, v, strength, how tight
+uniform vec3 lamp_color = vec3(1.0);
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
 }
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+	return noise(p) * 0.55 + noise(p * 2.07 + vec2(5.3, 11.7)) * 0.29 + noise(p * 4.3 + vec2(1.7, 3.1)) * 0.16;
+}
+// 1 inside the box from a to b, fading over `soft`
+float within(vec2 uv, vec2 a, vec2 b, vec2 soft) {
+	vec2 k = smoothstep(a - soft, a + soft, uv) * (1.0 - smoothstep(b - soft, b + soft, uv));
+	return k.x * k.y;
+}
+// The painting itself moving along `way` without end: two copies drift and take turns.
+vec3 stream(sampler2D tex, vec2 uv, vec2 way, float phase) {
+	float a = fract(phase);
+	float b = fract(phase + 0.5);
+	return mix(texture(tex, uv - way * (a - 0.5)).rgb, texture(tex, uv - way * (b - 0.5)).rgb, abs(a * 2.0 - 1.0));
+}
+// Painted stars, each twinkling in its own time.
+// A star is a speck brighter than what lies around it.
+vec3 twinkle(sampler2D tex, vec3 col, vec2 uv, float where_to) {
+	if (where_to <= 0.0) { return col; }
+	vec2 e = vec2(0.0016, 0.0028);
+	vec3 round_it = texture(tex, uv + vec2(e.x, 0.0)).rgb + texture(tex, uv - vec2(e.x, 0.0)).rgb
+			+ texture(tex, uv + vec2(0.0, e.y)).rgb + texture(tex, uv - vec2(0.0, e.y)).rgb;
+	float star = smoothstep(0.07, 0.26, dot(col - round_it * 0.25, vec3(0.3333))) * where_to;
+	float own = noise(uv * vec2(190.0, 107.0)) * 40.0;
+	return col * (1.0 + star * (0.10 + 0.80 * sin(t * 1.5 + own)));
+}
+vec3 lit(vec3 col, vec2 uv) {
+	float d = length((uv - lamp.xy) * vec2(1.7778, 1.0));
+	return col * (1.0 + lamp_color * lamp.z * exp(-d * lamp.w)) + lamp_color * lamp.z * 0.035 * exp(-d * lamp.w * 1.6);
+}
 """
+
+
+## Reads the toys' pictures and sounds (LoadingScreen does it on its start-up thread).
+static func read_bits() -> void:
+	_bits = load("res://art/loading/bits.png")
+	for n in ["bell", "drop", "breath", "hum"]:
+		_sounds[n] = load("res://audio/ui/loading/%s.wav" % n)
+
+
+## The drawing code this screen needs, to get it ready ahead (LoadingScreen._warm_curtain).
+func art_code() -> String:
+	var code := _art_shader()
+	return ART_COMMON + code if code != "" else ""
 
 
 ## The one Shader for this code (kept, so it is compiled once).
@@ -326,6 +385,9 @@ func _process(delta: float) -> void:
 		bg_material.set_shader_parameter("mouse", Vector2(mouse.x / maxf(size.x, 1.0), 1.0 - mouse.y / maxf(size.y, 1.0)))
 	if art_material:
 		art_material.set_shader_parameter("t", t)
+	if mouse_down and not _steering and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _real_press:
+		mouse_down = false       # let go outside the window
+		_on_release(mouse)
 	# breathe and drift slowly (the painting and its particles together). It no
 	# longer leans after the mouse: clicking around shifted the whole picture,
 	# and with the world building behind it the shift came in jerks (Noah, Dec 23).
@@ -339,7 +401,42 @@ func _process(delta: float) -> void:
 
 ## Seconds since the player last pressed or dragged on the toy (huge if never).
 func busy_for() -> float:
-	return t - _touched_at
+	return 0.0 if mouse_down and (_real_press or _steering) else t - _touched_at
+
+
+var _real_press := false     # the left button itself, not a test or a touch
+var _steering := false       # a controller's (or the keyboard's) button holds the toy
+var steered := false         # the pointer is being moved without a mouse: show where it is
+
+
+## Moves the pointer without a mouse. `dir` is the stick or the arrow keys, 0..1.
+func steer(dir: Vector2, delta: float) -> void:
+	if dir.length() < 0.05:
+		return
+	steered = true
+	var rel := dir * size.y * 0.62 * delta
+	var to := (mouse + rel).clamp(size * 0.02, size * 0.98)
+	rel = to - mouse
+	mouse = to
+	if mouse_down:
+		_touched_at = t
+	_on_move(mouse, rel)
+
+
+## The controller's A (or Space): press and let go where the pointer is.
+func steer_press(down: bool) -> void:
+	if down == mouse_down:
+		return
+	steered = true
+	_steering = down
+	_real_press = false
+	mouse_down = down
+	_touched_at = t
+	if down:
+		interacted = true
+		_on_press(mouse)
+	else:
+		_on_release(mouse)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -354,11 +451,14 @@ func _gui_input(e: InputEvent) -> void:
 			or (e is InputEventMouseMotion and mouse_down):
 		_touched_at = t
 	if e is InputEventMouseMotion:
+		steered = false
 		mouse = e.position
 		_on_move(e.position, e.relative)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		mouse = e.position
 		mouse_down = e.pressed
+		_steering = false
+		_real_press = e.pressed and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		if e.pressed:
 			interacted = true
 			_on_press(e.position)
@@ -433,6 +533,51 @@ static func glow_texture() -> Texture2D:
 		tex.height = 128
 		_glow_tex = tex
 	return _glow_tex
+
+
+## One of the small painted things, `px` tall (and wide), turned by `rot`.
+## `foot` puts its bottom edge at p instead of its middle.
+func bit(ci: CanvasItem, which: Bit, p: Vector2, px: float, rot := 0.0, col := Color.WHITE, foot := false, squash := Vector2.ONE) -> void:
+	if _bits == null:
+		return
+	ci.draw_set_transform(p, rot, squash)
+	ci.draw_texture_rect_region(_bits, Rect2(-px * 0.5, -px if foot else -px * 0.5, px, px),
+			Rect2(Vector2(which % 4, which / 4) * BIT_PX + Vector2(1, 1), Vector2(BIT_PX - 2.0, BIT_PX - 2.0)), col)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+var _voices: Array[AudioStreamPlayer] = []
+
+
+## A soft sound. `step` walks up the five-note scale (0 = the sound as it is).
+func note(what := "bell", step := 0, db := -17.0) -> void:
+	var s: AudioStream = _sounds.get(what)
+	if s == null or warming or not is_inside_tree():
+		return
+	if _voices.is_empty():
+		for i in VOICES:
+			var p := AudioStreamPlayer.new()
+			p.bus = &"SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else &"Master"
+			add_child(p)
+			_voices.append(p)
+	var v: AudioStreamPlayer = _voices.pop_front()
+	_voices.append(v)
+	v.stream = s
+	v.volume_db = db
+	v.pitch_scale = pow(2.0, (floorf(step / 5.0) * 12.0 + SCALE[posmod(step, 5)]) / 12.0)
+	v.play()
+
+
+## The step of the scale for a place on the screen: higher up sounds higher.
+func step_at(pos: Vector2) -> int:
+	return int(lerpf(7.0, -3.0, clampf(pos.y / maxf(size.y, 1.0), 0.0, 1.0)))
+
+
+## Lights the painting round a stage point (screens with an _art_shader that uses lit()).
+func set_lamp(pos: Vector2, strength: float, tight := 6.0) -> void:
+	if art_material:
+		var at := art_uv(pos)
+		art_material.set_shader_parameter("lamp", Vector4(at.x, at.y, strength, tight))
 
 
 ## A soft round light of radius r (use on the additive layer).
