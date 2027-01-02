@@ -666,7 +666,7 @@ static func _material(what: String, region: String) -> Material:
 	if region == "verdant" and what in ["wonder_crag", "wonder_keep"]:      # grey beds, green on every ledge
 		if not _stones.has("ledges"):
 			var grey: ShaderMaterial = stone(region).duplicate()
-			for k: Array in [["base", Color(0.21, 0.215, 0.215)], ["band", Color(0.115, 0.12, 0.125)], ["deep", Color(0.025, 0.028, 0.022)], ["dust", Color(0.17, 0.25, 0.06)], ["dust_amount", 1.0], ["carved", 0.8], ["cracked", 0.0], ["bed_size", 2.4], ["eroded", 0.55], ["lichen", 0.12], ["tint", 0.5], ["form", 0.5], ["buried", 3.0], ["rock", 0.9], ["rock_size", Vector2(9.0, 2.6)], ["weathered", 0.7]]:
+			for k: Array in [["base", Color(0.21, 0.215, 0.215)], ["band", Color(0.115, 0.12, 0.125)], ["deep", Color(0.025, 0.028, 0.022)], ["dust", Color(0.17, 0.25, 0.06)], ["dust_amount", 1.0], ["carved", 0.8], ["cracked", 0.0], ["bed_size", 2.4], ["eroded", 0.55], ["lichen", 0.12], ["tint", 0.5], ["form", 0.5], ["buried", 0.7], ["rock", 0.9], ["rock_size", Vector2(9.0, 2.6)], ["weathered", 0.7]]:
 				grey.set_shader_parameter(k[0], k[1])
 			_stones["ledges"] = grey
 		return _stones["ledges"]
@@ -771,6 +771,9 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		if not is_inside_tree():
 			return
 	if spawn == &"verdant_gate":
+		await _overgrow(pieces)
+		if not is_inside_tree():
+			return
 		await _spring(pieces, gen)
 		if not is_inside_tree():
 			return
@@ -1064,7 +1067,7 @@ const LIGHT := {
 	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(2.4, 1.6, -0.9), Vector3(0.11, 0.14, 0.24), Vector3(0.92, 1.06, 1.38), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.11, 0.065, 0.06), Vector3(1.10, 0.74, 0.50), Vector4(0.42, 0.095, 0.018, 0.20)],
-	&"sunscar_mesa": [Vector3(-2.38, 1.2, -0.77), Vector3(0.13, 0.11, 0.17), Vector3(1.30, 0.98, 0.66), Vector4(0.34, 0.165, 0.065, 0.26)],
+	&"sunscar_mesa": [Vector3(-1.45, 1.0, -2.15), Vector3(0.13, 0.11, 0.17), Vector3(1.30, 0.98, 0.66), Vector4(0.34, 0.165, 0.065, 0.26)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
 	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.13, 0.18, 0.30), Vector3(1.55, 1.42, 1.18), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
@@ -1170,7 +1173,7 @@ const INNER := {
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(-0.232, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(-0.252, 0.838, -0.084), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(0.10, 0.45, -0.75), 1.1, Color(1.0, 0.84, 0.60), 2.5], [Vector3(-0.85, 0.75, -0.45), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.74, 0.46), 19.0],
-	"wonder_sand_lion": [[[Vector3(-0.039, 0.913, -0.547), 0.040, Color(1.0, 0.58, 0.18), 3.4, false], [Vector3(-0.264, 0.912, -0.496), 0.040, Color(1.0, 0.58, 0.18), 3.4, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
+	"wonder_sand_lion": [[[Vector3(-0.112, 0.893, -0.585), 0.030, Color(1.0, 0.58, 0.18), 3.4, false], [Vector3(-0.262, 0.887, -0.515), 0.030, Color(1.0, 0.58, 0.18), 3.4, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
 }
 
@@ -1190,7 +1193,7 @@ func _gate_light(gen: BeyondWorldGen, spawn: StringName) -> void:
 		lamp.distance_fade_begin = 90.0
 		lamp.distance_fade_length = 40.0
 		add_child(lamp)
-		var much := float(l[2]) * (2.2 if spawn == &"old_root_grove" else 1.0)      # (the crowns shut out the sky there)
+		var much := float(l[2]) * (2.2 if spawn == &"old_root_grove" else 1.7 if spawn == &"mirefen_shallows" else 1.0)      # (the crowns shut out the sky there)
 		_by_hour.append([lamp, much, much * 0.8])
 
 
@@ -1490,7 +1493,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	var ribs: Array[Transform3D] = []      # the hill's own rock breaks out of the turf, and the blades of giants stand by it
 	for i in range(5, turf.size(), 17):
 		var at := turf[i].origin
-		var near := Vector2(at.x - it.origin.x, at.z - it.origin.z).length() < 34.0
+		var near := Vector2(at.x - (it * Vector3(-0.38, 0, 0)).x, at.z - (it * Vector3(-0.38, 0, 0)).z).length() < 48.0      # (not before his feet)
 		for o in ribs:
 			near = near or Vector2(o.origin.x - at.x, o.origin.z - at.z).length() < 27.0
 		if near or Trails.near_trail(at.x, at.z, 11.0):
@@ -1582,8 +1585,8 @@ func _overgrow(pieces: Array) -> void:
 	for i in spots.size():
 		var tall := 0.20 + 0.26 * pow(fposmod(i * 0.618, 1.0), 1.5)
 		if knight:
-			tall *= 2.1
-		wood.add("pine" if i % 4 == 1 else "oak", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), it * spots[i] + Vector3.DOWN * 0.5), Color(0.20, 0.29, 0.15) if i % 4 == 1 else Color(0.27, 0.38, 0.12))
+			tall *= 2.8
+		wood.add("pine" if i % 4 == 1 else "oak", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), it * spots[i] + Vector3.DOWN * 0.5), Color(0.20, 0.29, 0.15) if i % 4 == 1 else Color(0.15, 0.21, 0.07) if knight else Color(0.27, 0.38, 0.12))
 	await wood.finish()
 	if not is_inside_tree():
 		return

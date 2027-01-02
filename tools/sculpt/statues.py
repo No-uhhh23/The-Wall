@@ -419,7 +419,7 @@ def sleeper():
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -5.).any(1)])
     body = lambda m: (m[:, 1] > g + 1.6).astype(float) * (1 - .8 * (m[:, 1] > g + 7.6))      # moss hangs in beards from his arms, his skirts and the hilt
-    B, K = icicles(P, I, 300, 11, .35, 1.9, .075, body, face=-.35); P, I = join((P, I), (B, K)); hung = man; man = len(P)
+    B, K = join(icicles(P, I, 620, 11, .30, 1.7, .030, body, face=-.30), icicles(P, I, 110, 12, .9, 2.6, .034, body, face=-.45)); P, I = join((P, I), (B, K)); hung = man; man = len(P)
     P, I = join((P, I), (Q, J)); P = P / 9.6
     P, N, I, cav = done(P, I); cav = np.minimum(cav, .92); cav[:hung] = np.minimum(cav[:hung], deep); cav[hung:man] = .34; cav[-len(Q):] = 1.      # by this the shader (monument.gdshader, `knoll`) knows the hill from the man
     return P * [1, 1, -1], N * [1, 1, -1], I[:, ::-1], cav      # (the bake turns z about: what was made toward -z is seen from the gate)
