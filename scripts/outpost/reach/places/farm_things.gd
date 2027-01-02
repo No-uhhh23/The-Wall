@@ -463,7 +463,9 @@ static func gate(tm: TownMesh, h: Callable, at: Vector2, yaw: float, seed_value:
 # ---------------------------------------------------------------- what stands about
 
 ## A rick: straw built up round a pole, its shoulders rained smooth, its foot pulled out by whoever was hungry, roped down.
-static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "straw_old") -> void:
+static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "straw_old") -> Vector3:      # -> the top of its pole. mat "reed_mauve": of flag reeds
+	var reeds := mat == "reed_mauve"
+	var pale := "reed_grey" if reeds else "straw"
 	var r := J.dice(seed_value)
 	tm.push_at(at, r.randf() * 360.0)
 	var ph := r.randf() * TAU
@@ -475,7 +477,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		rad *= 1.0 - 0.30 * exp(-pow(angle_difference(a, bite) / 0.55, 2.0)) * smoothstep(0.55, 0.2, t)      # eaten into on one side
 		rad *= 1.0 + 0.035 * sin(a * 2.0 + t * 9.0 + ph) * (1.0 - t)
 		return Vector3(cos(a) * rad + 0.10 * t * t * s, t * tall - 0.04, sin(a) * rad)
-	_shell(tm, at_, 30, 18, "hand_straw", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
+	_shell(tm, at_, 30, 18, "hand_reed" if reeds else "hand_straw", Vector2(7.0 * s, 2.4 * s), Vector3(0, tall * 0.45, 0))
 	for k in int(1500 * s):      # the straw itself, combed down by the rain: wisp upon wisp
 		var a := r.randf() * TAU
 		var t := lerpf(0.10, 0.99, pow(r.randf(), 1.35))
@@ -484,7 +486,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		var p: Vector3 = at_.call(a, t)
 		var q: Vector3 = at_.call(a2, t2)
 		var out := Vector3(cos(a), 0.35, sin(a))
-		tm.tube([p + out * 0.004, p.lerp(q, 0.55) + out * r.randf_range(0.02, 0.065), q + out * r.randf_range(0.01, 0.13)], [0.010, r.randf_range(0.014, 0.032), 0.004], ["straw", mat, mat, "wood", mat][r.randi() % 5], 3, true)
+		tm.tube([p + out * 0.004, p.lerp(q, 0.55) + out * r.randf_range(0.02, 0.065), q + out * r.randf_range(0.01, 0.13)], [0.010, r.randf_range(0.014, 0.032), 0.004], [pale, mat, mat, "straw_old" if reeds else "wood", mat][r.randi() % 5], 3, true)
 	for ring in 3:      # laid in three courses, each hanging over the next like a shaggy coat
 		for k in int(150 * s):
 			var a := TAU * k / (150.0 * s) + r.randfn(0, 0.03)
@@ -492,7 +494,7 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 			var p: Vector3 = at_.call(a, t)
 			var out := Vector3(cos(a), 0.0, sin(a))
 			var l := r.randf_range(0.20, 0.42) * s
-			tm.tube([p - out * 0.02, p + out * r.randf_range(0.05, 0.09) - Vector3(0, l * 0.4, 0), p + out * r.randf_range(0.05, 0.15) - Vector3(0, minf(l, p.y + 0.02), 0)], [0.016, 0.020, 0.003], "straw" if r.randf() < 0.35 else mat, 3)
+			tm.tube([p - out * 0.02, p + out * r.randf_range(0.05, 0.09) - Vector3(0, l * 0.4, 0), p + out * r.randf_range(0.05, 0.15) - Vector3(0, minf(l, p.y + 0.02), 0)], [0.016, 0.020, 0.003], pale if r.randf() < 0.35 else mat, 3)
 	for k in int(60 * s):      # loose stalks standing off it, and a skirt of them on the ground
 		var a := r.randf() * TAU
 		var t := pow(r.randf(), 1.6) * 0.96
@@ -500,12 +502,12 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 		var out := Vector3(cos(a), 0, sin(a))
 		var l := r.randf_range(0.16, 0.42) * s
 		var d := (out * r.randf_range(0.4, 1.0) + Vector3(r.randfn(0, 0.4), r.randf_range(-1.0, 0.25), r.randfn(0, 0.4))).normalized()
-		tm.tube([p - out * 0.04, p + d * l * 0.55, p + d * l + Vector3(0, -0.10 * l, 0)], [0.010, 0.008, 0.004], "straw" if r.randf() < 0.45 else mat, 3)
+		tm.tube([p - out * 0.04, p + d * l * 0.55, p + d * l + Vector3(0, -0.10 * l, 0)], [0.010, 0.008, 0.004], pale if r.randf() < 0.45 else mat, 3)
 	for k in int(70 * s):
 		var a := r.randf() * TAU
 		var p := Vector3(cos(a), 0, sin(a)) * (1.05 + absf(r.randfn(0, 0.35))) * s + Vector3(0, 0.015 + 0.03 * r.randf(), 0)
 		var b := r.randf() * TAU
-		tm.tube([p, p + Vector3(cos(b), 0.08, sin(b)) * r.randf_range(0.1, 0.2), p + Vector3(cos(b), 0.0, sin(b)) * r.randf_range(0.24, 0.4)], [0.008, 0.008, 0.004], "straw" if r.randf() < 0.5 else mat, 3)
+		tm.tube([p, p + Vector3(cos(b), 0.08, sin(b)) * r.randf_range(0.1, 0.2), p + Vector3(cos(b), 0.0, sin(b)) * r.randf_range(0.24, 0.4)], [0.008, 0.008, 0.004], pale if r.randf() < 0.5 else mat, 3)
 	Kit.limb(tm, [Vector3(0.06 * s, tall * 0.7, 0), Vector3(0.09 * s, tall, 0), Vector3(0.14 * s, tall + 0.55, 0.03)], 0.045, 0.03, "timber_old", seed_value + 3, 7, 0.08, 0.1)
 	for k in 3:      # ropes over its shoulders, a stone at either end of each
 		var a := ph + k * 1.05
@@ -520,7 +522,28 @@ static func rick(tm: TownMesh, at: Vector3, s: float, seed_value: int, mat := "s
 			Stones.block(tm, e - Vector3(0, 0.46, 0), Vector3(0.24, 0.26, 0.2), "boulder", Vector3(r.randfn(0, 12), r.randf() * 90.0, r.randfn(0, 12)), 4, 0.2)
 			W._hoop(tm, e - Vector3(0, 0.48, 0), 0.135, 0.02, "rope", 10)
 	tm.add_shape(TownMesh.cyl_shape(1.05 * s, tall * 0.9), Transform3D(Basis(), Vector3(0, tall * 0.45, 0)), "straw")
+	if reeds:      # rags of their flags still on them
+		for q in int(150 * s):
+			var a := r.randf() * TAU
+			var t := r.randf_range(0.06, 0.9)
+			var p: Vector3 = at_.call(a, t)
+			var out := Vector3(cos(a), 0, sin(a))
+			var along := Vector3(-out.z, 0, out.x) * r.randf_range(0.03, 0.06)
+			var l := r.randf_range(0.14, 0.30)
+			var w0 := p + out * 0.05
+			var w1 := w0 + out * r.randf_range(0.02, 0.07) - Vector3(0, l * 0.55, 0) + along * r.randfn(0, 0.6)
+			var w2 := w1 + out * r.randf_range(0.0, 0.05) - Vector3(0, l * 0.5, 0)
+			var dye: String = ["reed_grey", "reed_mauve", "paint_red", "reed_grey"][r.randi() % 4]
+			for face: float in [1.0, -1.0]:
+				var n := [out * face, out * face, out * face, out * face]
+				var quad := [w0 - along, w0 + along, w1 + along * 0.9, w1 - along * 0.8] if face > 0.0 else [w1 - along * 0.8, w1 + along * 0.9, w0 + along, w0 - along]
+				tm.quad(quad[0], quad[1], quad[2], quad[3], dye, [], n)
+				tm.tri(w1 - along * 0.8 if face > 0.0 else w1 + along * 0.9, w1 + along * 0.9 if face > 0.0 else w1 - along * 0.8, w2 + along * 0.3, dye, [], [out * face, out * face, out * face])
+	var tip := Vector3(0.128 * s, tall + 0.44, 0.024)
+	W._bound(tm, tip, 0.036, 4, "rope", 0.013)
+	tip = tm.xf * tip
 	tm.pop()
+	return tm.xf.affine_inverse() * tip
 
 
 ## A closed round skin: at_.call(angle, 0..1) -> Vector3.
@@ -629,7 +652,10 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 	for s: float in [-1.0, 1.0]:
 		for q in 2:
 			Stones.block(tm, Vector3(s * long * 0.36, 0.09 + q * 0.17, 0), Vector3(0.34 - q * 0.05, 0.19, 0.34), "boulder", Vector3(0, r.randf() * 40.0, 0), 4, 0.16)
-	J.beam(tm, Vector3(-long * 0.5, 0.40, 0), Vector3(long * 0.5, 0.40 + r.randfn(0, 0.015), 0), 0.44, 0.085, "timber_old", seed_value, {"arris": 0.024, "up": Vector3.UP})
+	for e: Array in [[-0.125, 0.235, -0.50, 0.535, 0.0], [0.118, 0.215, -0.545, 0.48, 0.008]]:      # two old boards of a deck, sagged and split at the ends
+		var bow := r.randf_range(0.012, 0.026)
+		var was := Vector3.ZERO
+		J.sweep(tm, [Vector3(e[2] * long, 0.392 + e[4] + bow, e[0]), Vector3(e[2] * long * 0.4, 0.392 + e[4], e[0] + 0.004), Vector3(e[3] * long * 0.4, 0.390 + e[4], e[0] - 0.004), Vector3(e[3] * long, 0.396 + e[4] + bow * 0.6, e[0])], e[1], 0.062, "timber_old", seed_value + int(e[1] * 1000.0))
 	for k in n:
 		var wide: float = [0.25, 0.185, 0.225, 0.165, 0.24][(k + seed_value) % 5] * r.randf_range(0.95, 1.06)      # no two woven by the same hand
 		var high: float = [0.40, 0.44, 0.31, 0.37, 0.50][(k + seed_value) % 5] * r.randf_range(0.94, 1.06)
@@ -682,10 +708,38 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 					return c + Vector3(cos(b) * here, hh * high, sin(b) * here))
 		tm.blob(c + Vector3(0, 0.045, wide - 0.004), Vector3(0.042, 0.032, 0.02), "coal", 8, 4)      # the way in
 		if k % 3 == 1:      # a rag against the rain, a stone to hold it
-			J.sheet(tm, 8, 8, "hessian", Vector3.UP, Vector2(0.5, 0.5), func(u: float, v: float) -> Vector3:
-				var q := Vector2(u - 0.5, v - 0.5) * 0.46
-				var d := q.length()
-				return c + Vector3(q.x, high + 0.055 - 1.15 * maxf(d - 0.05, 0.0) * (0.75 + 0.15 * sin(atan2(q.y, q.x) * 3.0)), q.y) * Vector3(1.0, 1.0, 1.0), true)
+			var fall := []      # down over the top of it and along its side: how far out, how high
+			for q in 15:
+				var t := 1.0 - q / 14.0
+				fall.append(Vector2(wide * pow(maxf(1.0 - pow(t, 2.6), 0.0), 0.55) + 0.030, high * t + 0.038))
+			var drape := func(x: float, z: float) -> Vector3:
+				var w := atan2(z, x)
+				var left := Vector2(x, z).length()
+				var at2 := Vector2(0.0, high + 0.046)
+				var on := Vector2(1, 0)
+				for q in range(1, 15):
+					var step_: Vector2 = (fall[q] as Vector2) - at2
+					var d := step_.length()
+					on = step_ / maxf(d, 0.0001)
+					if d >= left:
+						break
+					left -= d
+					at2 = fall[q]
+				at2 += on * left
+				var loose := smoothstep(0.10, 0.34, Vector2(x, z).length())      # it hangs in folds lower down
+				at2.x += loose * (0.016 + 0.020 * sin(w * 7.0 + 1.0) + 0.010 * sin(w * 12.0 + 2.0))
+				return c + Vector3(cos(w) * at2.x, maxf(at2.y, 0.01) + 0.006 * sin(w * 3.0), sin(w) * at2.x)
+			J.sheet(tm, 22, 22, "hessian", Vector3.UP, Vector2(0.62, 0.62), func(u: float, v: float) -> Vector3:
+				var q := Vector2(u - 0.5, v - 0.5) * 0.60
+				var hem := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
+				q *= 1.0 - 0.07 * smoothstep(0.85, 1.0, hem) * (0.5 + 0.5 * sin(atan2(q.y, q.x) * 23.0)) - 0.10 * smoothstep(0.5, 1.0, hem) * (0.5 + 0.5 * sin(atan2(q.y, q.x) * 3.0 + 1.0))
+				return drape.call(q.x, q.y), true)
+			for q in 34:      # its hem comes apart
+				var on_side := r.randf_range(-0.28, 0.28)
+				var edge: Vector2 = [Vector2(on_side, 0.285), Vector2(on_side, -0.285), Vector2(0.285, on_side), Vector2(-0.285, on_side)][q % 4]
+				var p: Vector3 = drape.call(edge.x, edge.y)
+				var p2: Vector3 = drape.call(edge.x * 1.12, edge.y * 1.12)
+				tm.tube([p, p2 + Vector3(r.randfn(0, 0.008), 0, r.randfn(0, 0.008))], [0.0022, 0.0012], "hessian", 3)
 			tm.blob(c + Vector3(0, high + 0.075, 0), Vector3(0.06, 0.03, 0.05), "boulder", 8, 5)
 		tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(long, 0.85, 0.45)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "straw")

@@ -11,17 +11,17 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const SHADER := preload("res://art/shaders/farm_crops.gdshader")
 const VARIANTS := {"liftgourd": 4, "sailleaf": 4, "pennon": 3, "keelroot": 4,
-	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
+	"gourd": 4, "cutleaf": 4, "sheaf": 3, "keel": 4, "butt_reed": 3, "butt_hole": 3, "butt_peg": 3, "wild_tuft": 2, "shingle": 2, "wisp": 3}      # picked: a gourd on its rope's end, a leaf to hang by its head, a bound sheaf, a root without its leaves
 const DYES := {      ## the instance's own colour, from .. to
 	"liftgourd": [Color(0.80, 0.93, 0.86), Color(0.90, 0.60, 0.66)], "sailleaf": [Color(0.62, 0.80, 0.66), Color(0.86, 0.62, 0.50)],
 	"pennon": [Color(0.62, 0.78, 0.88), Color(0.94, 0.62, 0.62)], "keelroot": [Color(0.80, 0.74, 0.70), Color(0.74, 0.78, 0.74)],
-	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)]}
+	"wild_tuft": [Color.WHITE, Color.WHITE], "shingle": [Color(0.66, 0.66, 0.67), Color(0.90, 0.84, 0.76)], "wisp": [Color(0.72, 0.62, 0.60), Color(1.0, 0.94, 0.82)]}
 const LOOK := {
 	"liftgourd": {"mottle": 0.26, "veins": 0.55, "translucency": 1.0, "translucency_color": Color(0.86, 0.90, 0.66), "supple": 0.25},
 	"sailleaf": {"mottle": 0.35, "veins": 0.8, "translucency": 1.5, "translucency_color": Color(0.86, 0.96, 0.48), "supple": 0.12},
 	"pennon": {"mottle": 0.34, "translucency": 0.9, "translucency_color": Color(0.95, 0.78, 0.66), "supple": 2.2},
 	"keelroot": {"mottle": 0.6, "translucency": 0.35, "supple": 0.8}, "wild_tuft": {"mottle": 0.25, "translucency": 0.8, "translucency_color": Color(0.85, 0.90, 0.45), "supple": 1.2},
-	"shingle": {"mottle": 0.7, "supple": 0.0}}
+	"shingle": {"mottle": 0.7, "supple": 0.0}, "wisp": {"mottle": 0.4, "supple": 0.0}}
 
 const FROM := {"butt_reed": "pennon", "butt_hole": "keelroot", "butt_peg": "liftgourd", "gourd": "liftgourd", "cutleaf": "sailleaf", "sheaf": "pennon", "keel": "keelroot"}
 
@@ -473,6 +473,18 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				return p + turn * (Vector3(cos(b) * cos(h) * long * lump, (sin(h) - 0.15) * flat, sin(b) * cos(h) * lump) * s),
 				func(_u: float, w: float) -> Color: return shade(tone, 1.0 + 0.45 * w), 0.0, p - Vector3(0, s, 0))
 
+	## What the wind leaves in a yard: broken straw, a twig or two, lying where it fell.
+	func wisp(kind: int) -> void:
+		var drawn := rng.randf() * TAU
+		for k: int in ([16, 9, 12][kind] if not far else 6):
+			var a := drawn + rng.randfn(0, 0.7)
+			var way := Vector3(cos(a), 0, sin(a))
+			var mid := Vector3(rng.randfn(0, 0.13), rng.randf_range(0.005, 0.022), rng.randfn(0, 0.13))
+			var long := rng.randf_range(0.05, 0.16) * (1.5 if k == 0 else 1.0)
+			var side := way.cross(Vector3.UP)
+			var col := Color(0.58, 0.48, 0.29, 1.0).lerp([Color(0.45, 0.33, 0.24, 1.0), Color(0.48, 0.38, 0.37, 1.0), Color(0.68, 0.60, 0.42, 1.0)][rng.randi() % 3], rng.randf())
+			cord([mid - way * long, mid + side * rng.randfn(0, 0.02) + Vector3(0, 0.006, 0), mid + way * long + Vector3(0, rng.randf_range(0.0, 0.03), 0)], 0.0036 * (2.0 if far else 1.0), 0.0022 * (2.0 if far else 1.0), col, 3)
+
 	func butt_reed(_kind: int) -> void:
 		for k in (3 if far else 5):
 			var a := k * 2.4 + rng.randf()
@@ -623,9 +635,12 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var t := lerpf(-0.66, 0.66, (k + 0.5) / pairs)
 			var size := (0.46 + 0.16 * sin((t * 0.5 + 0.5) * PI)) * (high / 0.26) * rng.randf_range(0.85, 1.12)
 			for s: float in [-1.0, 1.0]:
-				if rng.randf() < 0.17:
+				if rng.randf() < 0.20:
+					if not far:      # one that the wind has taken: its stump
+						var p: Vector3 = at_.call(0.5 + s * 0.11, clampf(t * 0.5 + 0.5 + rng.randfn(0, 0.05), 0.08, 0.92))
+						cord([p - Vector3(s * 0.03, 0.05, 0), p + Vector3(s * 0.03, 0.02, 0), p + Vector3(s * 0.09, 0.05 + rng.randf() * 0.05, rng.randfn(0, 0.02))], 0.052, 0.021, Color(0.50, 0.41, 0.34, 0.4), 7)
 					continue
-				_rib(at_.call(0.5 + s * 0.11, clampf(t * 0.5 + 0.5 + rng.randfn(0, 0.03), 0.08, 0.92)), s, size * rng.randf_range(0.72, 1.18), t)
+				_rib(at_.call(0.5 + s * 0.11, clampf(t * 0.5 + 0.5 + rng.randfn(0, 0.055), 0.08, 0.92)), s, size * rng.randf_range(0.62, 1.22), t)
 
 	## Pulled and washed, its ribs cut short.
 	func keel(kind: int) -> void:
@@ -647,7 +662,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			pts[0] = at + Vector3(s * 0.004, 0.006, 0)
 			pts.push_front(at.lerp(deep, 0.35))
 			pts.push_front(deep)
-			cord(pts, 0.066, 0.005, skin_, 8, 0.0, 0.42, Color(0.50, 0.41, 0.34, 0.25))
+			cord(pts, rng.randf_range(0.050, 0.076), 0.005, skin_, 8, 0.0, 0.42, Color(0.50, 0.41, 0.34, 0.25))
 			pts.pop_front()
 			pts.pop_front()
 		else:

@@ -208,10 +208,18 @@ void fragment() {
 		float stones = 0.25 + dents * 0.25 + crumb * 0.22 * near_d;
 		if (open_land > 0.0 && close > 0.01) {      // a yard: trodden flat, scuffed by feet, dried and cracked where nobody walks
 			vec3 foot_ = voronoi(xz * 2.1 + sn_noise(xz * 1.3) * 0.8);
-			float print_ = (1.0 - smoothstep(0.16, 0.30, foot_.x)) * step(0.52, fract(foot_.z * 5.3));
+			vec2 lie = xz * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+			vec3 sole = voronoi(lie * vec2(3.9, 1.9) + sn_noise(xz * 1.1) * 0.5);      // where boots have gone, longer than they are wide
+			float print_ = max((1.0 - smoothstep(0.16, 0.30, foot_.x)) * step(0.52, fract(foot_.z * 5.3)), (1.0 - smoothstep(0.20, 0.30, sole.x)) * step(0.62, fract(sole.z * 9.7)));
+			float baked = smoothstep(0.54, 0.64, sn_fbm(xz * 0.33 + 47.0)) * (1.0 - smoothstep(0.5, 0.7, sn_noise(xz * 0.9 + 70.0)));      // dried mud, cracked into plates
+			vec2 wry = xz * 3.1 + (vec2(sn_noise(xz * 5.0), sn_noise(xz * 5.0 + 31.0)) - 0.5) * 0.55;
+			vec3 plate = voronoi(wry);
+			float crack = baked * (1.0 - smoothstep(0.02, 0.10 + 0.05 * crumb, plate.y - plate.x));
+			dc *= mix(1.0, (1.0 + 0.12 * baked) * (1.0 - 0.55 * crack), close * open_land);
+			stones += (0.16 * baked - 0.75 * crack) * close * open_land;
 			float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.55 + sn_noise(xz * 61.0) * 0.45;
-			dc *= mix(1.0, (0.72 + 0.56 * scuff) * (1.0 - 0.20 * print_), close * open_land);
-			stones += (scuff * 0.30 - print_ * 0.35) * close * open_land;
+			dc *= mix(1.0, (0.72 + 0.56 * scuff) * (1.0 - 0.30 * print_), close * open_land);
+			stones += (scuff * 0.30 - print_ * 0.50) * close * open_land;
 		}
 		if (dirt > 0.01) {
 			// chips of stone, washed out of the wheel tracks and thrown to the sides

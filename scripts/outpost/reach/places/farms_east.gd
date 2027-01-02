@@ -112,7 +112,7 @@ static func finish(root: Node3D, k: int) -> void:
 	for e: Array in _plots(k):
 		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
-		var small: bool = e[0] in ["wild_tuft", "shingle"]
+		var small: bool = e[0] in ["wild_tuft", "shingle", "wisp"]
 		Farm.set_out(root, e[1], Crops.meshes(e[0]), 66.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
 	_later.erase(k)
 	for e: Array in _homes(k):
@@ -169,7 +169,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		for i in range(1, 9):
 			var p: Vector3 = rows[end][i]
 			var p2: Vector3 = rows[end][i + 1]
-			tm.tri(hub, p, p2, "log_end", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
+			tm.tri(hub, p, p2, "log_end_split", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
 	for side: Array in [[1, -1.0], [9, 1.0]]:      # the two split faces: torn along the grain, splinters standing off
 		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
 		if away.z * float(side[1]) < 0.0:
@@ -182,6 +182,35 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 			var torn := 0.55 * sin(v * 17.0 + 2.5 * sin(u * 2.2 + ph)) + 0.45 * sin(v * 31.0 + u * 2.0 + ph * 3.0)
 			return a.lerp(b, v) + away * rad * (0.03 * sin(u * 3.0 + ph) + 0.075 * torn) * sin(v * PI))
 	tm.aged = old
+	tm.pop()
+
+
+## Firewood too thin to split: a round of a branch.
+static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, r: RandomNumberGenerator) -> void:
+	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)), at + Vector3(0, rad * 0.55, 0)))
+	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
+	var ph := r.randf() * TAU
+	var bend := r.randfn(0, 0.12) * rad
+	var rows := []
+	for q in 4:
+		var t := q / 3.0
+		var row := []
+		for i in 11:
+			var a := TAU * i / 10.0
+			var own := rad * lerpf(1.0, 0.88, t) * (1.0 + 0.06 * sin(a * 2.0 + ph) + 0.04 * sin(a * 3.0 + t * 4.0))
+			row.append(Vector3(lerpf(-half, half, t), cos(a) * own + bend * sin(t * PI), sin(a) * own))
+		rows.append(row)
+	for q in 3:
+		for i in 10:
+			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
+			tm.quad(face[0], face[1], face[2], face[3], "bark_felled", [], face.map(func(p: Vector3) -> Vector3: return Vector3(0, p.y, p.z).normalized()))
+	for end: int in [0, 3]:
+		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
+		var hub := Vector3(lerpf(-half, half, end / 3.0), 0, 0)
+		for i in 10:
+			var p: Vector3 = rows[end][i]
+			var p2: Vector3 = rows[end][i + 1]
+			tm.tri(hub, p, p2, "log_end_split", [page, page + Vector2(p.z, p.y), page + Vector2(p2.z, p2.y)], [n, n, n])
 	tm.pop()
 
 
@@ -227,7 +256,12 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			for q in 9:
 				if float(row) > 7.6 - 3.4 * smoothstep(6.5, 2.0, q + r.randfn(0, 0.5)):
 					continue
-				_billet(tm, Vector3((q - 4.0 + 0.5 * (row % 2) - 0.25) * 0.212 + r.randfn(0, 0.012), 0.05 + row * 0.100 + r.randfn(0, 0.006), r.randfn(0, 0.035)), PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.20, 0.27), r.randf_range(0.108, 0.135), r.randfn(0, 0.14) + (PI if r.randf() < 0.22 else 0.0), r, false)
+				var p := Vector3((q - 4.0 + 0.5 * (row % 2) - 0.25) * 0.212 + r.randfn(0, 0.012), 0.05 + row * 0.100 + r.randfn(0, 0.006), r.randfn(0, 0.055))
+				if r.randf() < 0.30:
+					for two: float in [-1.0, 1.0] if r.randf() < 0.4 else [0.0]:
+						_round(tm, p + Vector3(two * 0.052, 0, 0), PI * 0.5 + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.31), 0.050 if two else r.randf_range(0.062, 0.086), r)
+				else:
+					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.19, 0.30), r.randf_range(0.095, 0.14), r.randfn(0, 0.14) + (PI if r.randf() < 0.22 else 0.0), r, false)
 		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
 		tm.pop()
 	c = YARD[k][1]
@@ -262,7 +296,7 @@ static func _edges(k: int, h: Callable) -> void:
 	var drift := FastNoiseLite.new()
 	drift.seed = 77 + k
 	drift.frequency = 0.16
-	var n := [0, 0]
+	var n := [0, 0, 0]
 	for q in 21000:
 		var p := c + Vector2(r.randf_range(-24.0, 26.0), r.randf_range(-27.0, 16.0))
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
@@ -276,6 +310,9 @@ static func _edges(k: int, h: Callable) -> void:
 		if bare < 0.62 and n[0] < 2400 and r.randf() < 0.62 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
+		elif bare > 0.25 and n[2] < 420 and r.randf() < 0.10 + 0.9 * smoothstep(0.10, 0.32, drift.get_noise_2d(p.x * 1.7 + 90.0, p.y * 1.7)):      # straw blown together, twigs, rags of flags
+			n[2] += 1
+			_note(k, "wisp", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.4)), at + Vector3(0, 0.004, 0)))
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
 			n[1] += 1
 			_note(k, "shingle", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.7, 1.5)), at - Vector3(0, 0.004, 0)))
@@ -297,7 +334,13 @@ static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: flo
 	var away := rad_to_deg(atan2(-(from.z - z), from.x - x))
 	var ring := Farm.anchor(tm, foot, away, 0.9, seed_value) if not staked else Farm.stake(tm, foot, away, seed_value)
 	Kit.rope(tm, from, ring, 0.05, 0.016, "rope", 8)
-	Kit.rope(tm, ring, ring + Vector3(0.05, -0.42, 0.10), 0.0, 0.014, "rope", 3)
+	var back := Vector3(ring.x - from.x, 0, ring.z - from.z).normalized()
+	W._bound(tm, ring, 0.022, 3, "rope", 0.014)
+	var tail := [ring, ring + back * 0.04 - Vector3(0, 0.16, 0)]      # what is left over hangs down and lies in the grass
+	for q in 6:
+		var p := ring + back * (0.06 + 0.11 * q) + back.cross(Vector3.UP) * (0.07 * sin(q * 1.5 + seed_value))
+		tail.append(Kit.on(h, p.x, p.z, 0.03))
+	tm.tube(tail, tail.map(func(_p: Vector3) -> float: return 0.014), "rope", 5)
 
 
 static func _stook(k: int, at: Vector3, h: Callable, r: RandomNumberGenerator) -> void:      # sheaves set up leaning on each other
@@ -318,8 +361,7 @@ static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
 	var r := J.dice(4100)
 	for e: Array in [[1.6, -6.6, 1.0, 1], [5.4, -1.4, 0.82, 2]]:
 		var at := _at(h, 0, e[0], e[1])
-		Farm.rick(tm, at, e[2], 4100 + e[3])
-		var top := at + Vector3(0.08, 2.35 * e[2] + 0.40, 0)
+		var top := Farm.rick(tm, at, e[2], 4100 + e[3], "reed_mauve")
 		_tie_down(tm, h, top, at.x + 2.5, at.z - 1.5, 4110 + e[3], e[3] == 2)
 	for p: Array in [[-3.2, -12.6], [-6.4, -13.3], [-9.3, -12.2], [-12.6, -13.0], [-5.0, -15.4], [-10.8, -15.1]]:
 		_stook(0, _at(h, 0, p[0] + r.randfn(0, 0.2), p[1] + r.randfn(0, 0.2)), h, r)
@@ -484,8 +526,8 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 		var a := r.randf() * TAU
 		var p := _at(h, 3, 1.4 + cos(a) * d, -9.0 + sin(a) * d)
 		_note(3, "keel", _turned(p + Vector3(0, 0.06 + 0.42 * maxf(0.0, 1.0 - d / 0.85), 0), r.randf() * 360.0, r.randf_range(0.55, 0.8), Vector2(r.randfn(0, 16), r.randfn(0, 16))))
-	Farm.rick(tm, _at(h, 3, 20.0, -4.6), 0.72, 4431)
-	_tie_down(tm, h, _at(h, 3, 20.05, -4.6, 2.35 * 0.72 + 0.35), ReachPlaces.at("farm_e3").x + 22.0, ReachPlaces.at("farm_e3").y - 6.2, 4432)
+	var top := Farm.rick(tm, _at(h, 3, 20.0, -4.6), 0.72, 4431, "reed_mauve")
+	_tie_down(tm, h, top, ReachPlaces.at("farm_e3").x + 22.0, ReachPlaces.at("farm_e3").y - 6.2, 4432)
 	for p: Array in [[20.6, -9.4], [22.6, -11.0], [20.3, -12.6]]:
 		_stook(3, _at(h, 3, p[0], p[1]), h, r)
 	Farm.skeps(tm, _at(h, 3, -3.0, -11.6), 176.0, 4, 4440)

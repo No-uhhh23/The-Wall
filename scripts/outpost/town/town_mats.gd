@@ -160,6 +160,8 @@ const SURFACES := {
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"muck": [P.PLASTER, Color(0.31, 0.215, 0.12), Color(0.18, 0.12, 0.07), Vector2(0.5, 0.5), {"crack_amount": 0.0, "patch_amount": 0.0, "moss_amount": 0.0, "streak_amount": 0.0, "grime": 0.5, "bump_strength": 1.8}],
 	"straw_old": [P.THATCH, Color(0.40, 0.29, 0.14), Color(0.25, 0.18, 0.09), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],
+	"reed_mauve": [P.THATCH, Color(0.41, 0.31, 0.275), Color(0.25, 0.185, 0.165), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],      # last year's flag reed, gone to hay
+	"reed_grey": [P.THATCH, Color(0.385, 0.39, 0.375), Color(0.24, 0.245, 0.24), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],
 	"straw": [P.THATCH, Color(0.67, 0.53, 0.30), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],
 	"rug_red": [P.PLAIN, Color(0.6, 0.18, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rug_blue": [P.PLAIN, Color(0.2, 0.3, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -349,6 +351,7 @@ const FOLIAGE := {
 const STRAWS := {
 	"hand_straw": {},
 	"hand_straw_in": {"soot": 0.35, "moss": 0.0, "fresh": Color(0.42, 0.33, 0.19), "old": Color(0.30, 0.25, 0.17)},      # seen from under the roof
+	"hand_reed": {"moss": 0.1, "fresh": Color(0.45, 0.33, 0.31), "old": Color(0.35, 0.33, 0.33), "dark": Color(0.15, 0.12, 0.12)},      # flag reed in the rick
 	"hand_hay": {"moss": 0.0, "fresh": Color(0.50, 0.52, 0.30), "old": Color(0.47, 0.41, 0.27), "dark": Color(0.20, 0.19, 0.11)},      # herbs hung up to dry
 	"hand_straw_new": {"moss": 0.0, "fresh": Color(0.68, 0.54, 0.29), "old": Color(0.52, 0.43, 0.27)},      # this year's
 }
@@ -531,9 +534,12 @@ static func get_mat(key: String) -> Material:
 		cm.set_shader_parameter("normal_rough", load(NatureMats.TERRAIN_NRM))
 		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 		m = cm
-	elif key == "log_end":      # a trunk's sawn face (Kit.trunk)
+	elif key in ["log_end", "log_end_split"]:      # a trunk's sawn face (Kit.trunk); this winter's firewood, still pale
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://art/shaders/log_end.gdshader")
+		if key == "log_end_split":
+			for e: Array in [["heart", Color(0.50, 0.35, 0.22)], ["sap", Color(0.69, 0.565, 0.40)], ["grey", Color(0.50, 0.455, 0.385)]]:
+				lm.set_shader_parameter(e[0], e[1])
 		m = lm
 	elif key in ["bark", "bark_pale", "bark_felled"]:
 		# the Heart Tree's bark, on smaller limbs
