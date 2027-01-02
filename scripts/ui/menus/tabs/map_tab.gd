@@ -199,10 +199,6 @@ func _set_mode(m: String) -> void:
 				_status.text = "Sketching the Outpost..."
 				await MapCharts.capture_outpost(self)
 				_status.text = ""
-			if MapCharts.side_textures.is_empty():
-				_status.text = "Sketching the Outpost..."
-				await MapCharts.capture_sides(self)
-				_status.text = ""
 			if _mode == "outpost":
 				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true, MapCharts.side_textures)
 	if _view.texture and first:
@@ -655,6 +651,7 @@ class MapView extends Control:
 		_paper = TextureRect.new()
 		_paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_paper.stretch_mode = TextureRect.STRETCH_SCALE
+		_paper.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
 		m.shader = load(MapTabPaths.PAPER)
@@ -703,14 +700,17 @@ class MapView extends Control:
 		for s in _sides:
 			s.queue_free()
 		_sides.clear()
+		(_paper.material as ShaderMaterial).set_shader_parameter("edge_burn", 0.0 if not sides.is_empty() else 0.55)      # one sheet, not three
 		for k in sides.size():
 			var s := _paper.duplicate() as TextureRect
 			s.texture = sides[k]
+			s.material = _paper.material.duplicate()      # the paper's grain runs on from sheet to sheet
+			(s.material as ShaderMaterial).set_shader_parameter("grain_pos", (MapCharts.SIDE_RECTS[k].position - rect.position) / rect.size)
+			(s.material as ShaderMaterial).set_shader_parameter("grain_size", MapCharts.SIDE_RECTS[k].size / rect.size)
 			add_child(s)
 			move_child(s, _paper.get_index() + 1)
 			_sides.append(s)
 			world_rect = world_rect.merge(MapCharts.SIDE_RECTS[k])
-		(_paper.material as ShaderMaterial).set_shader_parameter("edge_burn", 0.0 if not sides.is_empty() else 0.55)      # one sheet, not three
 		if not sides.is_empty():      # far wider than it is deep: opened as close as the town alone would be
 			_close = world_rect.size.x / rect.size.x
 		reset_view()
