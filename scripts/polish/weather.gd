@@ -15,8 +15,10 @@ const BY_BIOME := ["rain", "rain", "blizzard", "sandstorm", "rain", "ashfall", "
 ## "veil": a storm so thick that after dark it hides the land as it does by day, in air of its own colour, "night_air"
 ## (linear, times the veil), and "glow" is what that air adds to the light on the ground: snow under a moon, ash over
 ## embers. The others melt into the night sky behind them.
+## "depth": grey rain air, darker than the sky's bright edge and not set alight by a low sun, so that ridges stand one behind
+## the other instead of in one flat wash, and the ground near you stays readable (BeyondAtmosphere).
 const KINDS := {
-	"rain": {"gloom": 1.0, "lid": Vector3(0.54, 0.58, 0.52), "fog": 0.0032, "tint": Color(0.62, 0.68, 0.73), "sun": 0.38, "ambient": 0.92, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
+	"rain": {"gloom": 1.0, "lid": Vector3(0.54, 0.58, 0.52), "fog": 0.0014, "tint": Color(0.44, 0.56, 0.72), "sun": 0.46, "ambient": 1.18, "depth": 1.0, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
 		"say": "Rain comes in. It hides your steps, and theirs."},
 	"blizzard": {"gloom": 0.35, "lid": Vector3(1.0, 1.0, 0.95), "fog": 0.026, "tint": Color(1.12, 1.10, 1.04), "sun": 0.45, "ambient": 0.95, "cloud": 1.0, "wind": 2.6, "sight": 0.55, "rain": 0.0, "gale": 1.0,
 		"veil": 1.0, "night_air": Vector3(0.042, 0.070, 0.165),
@@ -152,7 +154,7 @@ func _process(delta: float) -> void:
 	var a := smoothstep(0.0, 1.0, amount)
 	_lightning(delta, at, a)
 	atmosphere.set("weather", {"fog": float(k.fog) * a * a, "tint": k.tint, "sun": lerpf(1.0, k.sun, a) + _flash * 2.5, "ambient": lerpf(1.0, k.ambient, a) + _flash,
-			"cloud": k.cloud, "gloom": float(k.gloom) * a, "lid": k.lid * (1.0 + _flash * 2.0), "amount": a,
+			"cloud": k.cloud, "depth": float(k.get("depth", 0.0)) * a, "gloom": float(k.gloom) * a, "lid": k.lid * (1.0 + _flash * 2.0), "amount": a,
 			"veil": float(k.get("veil", 0.0)) * a, "night_air": k.get("night_air", Vector3.ZERO) * a, "glow": float(k.get("glow", 0.0)) * a})
 	_fx.drive(_mix, at, a * (1.0 - _cover * 0.92), _air_light(), delta)
 	_sound(_rain, float(k.rain) * a, -9.0)

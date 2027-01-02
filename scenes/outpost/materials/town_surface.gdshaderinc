@@ -1051,6 +1051,10 @@ void fragment() {
 		if (pattern == 2) s *= 1.0 - 0.9 * smoothstep(0.0008, 0.0032, px);
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * s, det));
 	}
+	// In shade and by night the light comes from the open sky, above and away from the Wall: what faces there is
+	// brighter than what looks down or at the rock. One even light from all round left statues and walls flat.
+	AO = mix(0.42, 1.0, smoothstep(-0.55, 0.85, dot(NORMAL, (VIEW_MATRIX * vec4(-0.30, 0.74, 0.60, 0.0)).xyz)));
+	AO_LIGHT_AFFECT = 0.0;
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	SPECULAR = reflectivity;

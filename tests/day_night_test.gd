@@ -118,7 +118,7 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	var night_fog := we.environment.fog_light_color
 	ok(night_fog.get_luminance() < day_fog.get_luminance() * 0.3, "night fog is dark")
-	ok(sun.light_energy < 0.5 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
+	ok(sun.light_energy < 0.8 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
 	ok(sun.global_transform.basis.z.dot(WorldTime.moon_direction()) > 0.99, "at night the light comes from the moon")
 	ok(float(dn.sky_mat.get_shader_parameter("star_amount")) > 0.9, "stars out at night")
 	ok(lamp.light_energy > lamp_day * 2.0, "lamps brighter at night (%.2f vs %.2f)" % [lamp.light_energy, lamp_day])

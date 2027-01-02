@@ -607,15 +607,19 @@ func _sync_with_scene() -> void:
 	var haze := haze_color
 	var sun := Vector3(0.35, 0.7, 0.6)
 	var sun_light := Vector3.ONE
+	# Only what lights this very world. While a scene is being changed there is no current one, and the first found
+	# in the whole tree were the bag's own (inventory_tab.gd): kept, they left the land white all night.
 	var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
+	var here := get_world_3d()
 	# Searching the whole scene (20k nodes in town) took ~25 ms: a hitch every
 	# second. The environment and suns are found in the first few seconds
 	# (while the scene finishes building) and then kept.
 	_rescans -= 1
 	if _rescans >= 0 or _seen_env == null or not is_instance_valid(_seen_env) or _seen_suns.any(func(l): return not is_instance_valid(l)):
 		var envs := root.find_children("*", "WorldEnvironment", true, false)
+		envs = envs.filter(func(e: Node) -> bool: return e.get_viewport().find_world_3d() == here)
 		_seen_env = envs[0] if envs.size() > 0 else null
-		_seen_suns = root.find_children("*", "DirectionalLight3D", true, false)
+		_seen_suns = root.find_children("*", "DirectionalLight3D", true, false).filter(func(l: Node) -> bool: return (l as Node3D).get_world_3d() == here)
 	if match_sky_haze:
 		if _seen_env:
 			var env: Environment = _seen_env.environment
@@ -633,7 +637,8 @@ func _sync_with_scene() -> void:
 		if l.visible:
 			sun = (l as DirectionalLight3D).global_transform.basis.z.normalized()
 			var c: Color = l.light_color.srgb_to_linear() * (l.light_energy / 1.25)
-			sun_light = Vector3(c.r, c.g, c.b) * smoothstep(-0.02, 0.12, sun.y)
+			# The moon only brushes it: the same light as on the grass beside you turned the clouds white against a black sky.
+			sun_light = Vector3(c.r, c.g, c.b) * smoothstep(-0.02, 0.12, sun.y) * lerpf(1.0, 0.30, WorldTime.night_amount())
 			break
 	# The sky's share, against what it is at noon.
 	var hz := haze.srgb_to_linear()

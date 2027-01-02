@@ -468,7 +468,7 @@ static func finish_kindled(root: Node3D, reach: Reach) -> void:
 	reach.set_graves(root, list)
 	candles.commit(root, "Candles", false)
 	var from := Vector2(c.x + 12.0, c.y - 13.5)
-	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's\nRow", true), "Kindled's Row", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.old_stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.16, from.y), 140.0, "kindled"), "Kindled's Row", Vector3(c.x, 0, c.y))
 	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 11.0, c.y), Color(1, 0.58, 0.26), 15.0, 42.0)
 
 
@@ -538,7 +538,7 @@ static func _strip(tm: TownMesh, at: Vector3, along: Vector3, dye: String, long:
 static func finish_cairns(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("cairns")
 	var p := Vector2(c.x + 9.0, c.y - 30.0)
-	Carving.place(Carving.stone(root, Vector3(p.x, ReachShape.ground(p.x, p.y) - 0.05, p.y), 160.0, "Those Who\nNearly Made It", true), "Climbers' Cairns", Vector3(c.x, 0, c.y))
+	Carving.place(Carving.old_stone(root, Vector3(p.x, ReachShape.ground(p.x, p.y) - 0.16, p.y), 160.0, "cairns"), "Climbers' Cairns", Vector3(c.x, 0, c.y))
 
 
 # ---------------------------------------------------------------- the keeper of the rows
@@ -745,7 +745,7 @@ static func finish_barrow_4(root: Node3D, _reach: Reach) -> void: _door_light(ro
 static func finish_barrow_2(root: Node3D, reach: Reach) -> void:
 	_door_light(root, 2)
 	var c := Vector2(-1120.0, ReachShape.road(-1120.0) + 5.0)
-	Carving.place(Carving.stone(root, Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.05, c.y), 90.0, "The Five Crowns", true), "The Five Crowns", Vector3(-1272, 0, ReachShape.road(-1272.0)))
+	Carving.place(Carving.old_stone(root, Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.16, c.y), 90.0, "crowns"), "The Five Crowns", Vector3(-1272, 0, ReachShape.road(-1272.0)))
 
 
 # ---------------------------------------------------------------- the lantern willows

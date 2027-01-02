@@ -18,8 +18,8 @@ extends Node
 const TownHours := preload("res://scripts/outpost/town/town_hours.gd")
 const SKY_SHADER := preload("res://scenes/time/day_night_sky.gdshader")
 const MOON_LIGHT := Color(0.58, 0.68, 1.0)
-const MOON_ENERGY := 0.42
-const MOON_SHADOW := 0.64      # how dark the moon's shadows are: under trees you still see where you tread
+const MOON_ENERGY := 0.72
+const MOON_SHADOW := 0.70      # how dark the moon's shadows are: under trees you still see where you tread
 const GOLDEN_ENV := "env_golden_hour"
 
 ## Lamps and lit windows: multiplier on their built energy by day / by night.
@@ -45,14 +45,14 @@ const LOOKS := {
 	"night": {
 		"zenith": Color(0.018, 0.028, 0.075), "horizon": Color(0.07, 0.09, 0.17), "haze": Color(0.09, 0.11, 0.2),
 		"sky_sun": Color(0.5, 0.55, 0.8), "cloud": Color(0.17, 0.19, 0.28), "cloud_shade": Color(0.05, 0.06, 0.1),
-		"ambient": Color(0.34, 0.42, 0.66), "ambient_energy": 0.62, "sky_contrib": 0.2,
+		"ambient": Color(0.34, 0.42, 0.64), "ambient_energy": 0.60, "sky_contrib": 0.2,
 		"fog": Color(0.07, 0.09, 0.16), "fog_mult": 1.0, "light": MOON_LIGHT, "light_mult": 1.0,
 		"stars": 1.0, "haze_strength": 0.35, "saturation": 0.92,
 	},
 	"dawn": {
 		"zenith": Color(0.13, 0.17, 0.36), "horizon": Color(0.6, 0.46, 0.54), "haze": Color(0.82, 0.56, 0.52),
 		"sky_sun": Color(1.0, 0.62, 0.5), "cloud": Color(0.86, 0.6, 0.64), "cloud_shade": Color(0.3, 0.27, 0.44),
-		"ambient": Color(0.46, 0.43, 0.64), "ambient_energy": 0.62, "sky_contrib": 0.55,
+		"ambient": Color(0.46, 0.46, 0.62), "ambient_energy": 1.10, "sky_contrib": 0.55,
 		"fog": Color(0.48, 0.42, 0.52), "fog_mult": 1.35, "light": Color(1.0, 0.6, 0.45), "light_mult": 0.8,
 		"stars": 0.25, "haze_strength": 0.5, "saturation": 1.05,
 	},
@@ -86,7 +86,13 @@ const LOOKS := {
 		"stars": 0.45, "haze_strength": 0.45, "saturation": 1.0,
 	},
 }
-const BETWEEN_LIGHTS := 1.3    # more ambient light while sun and moon are both low
+const BETWEEN_LIGHTS := 1.1    # more ambient light while sun and moon are both low
+## The bright sky where the sun has just gone down (or will come up) still lights one side of
+## everything: without it the hour between sun and moon was one flat dark colour.
+const AFTERGLOW := 0.62
+const AFTERGLOW_COLOR := Color(1.0, 0.73, 0.64)
+const AFTERGLOW_ENDS := -0.20     # height of the sun where it is gone and the moon's light begins
+const LOWEST := 0.11              # no light comes flatter than this: shadows nine times as long as what throws them
 const DAY_DEFAULTS := {
 	"zenith": Color(0.22, 0.42, 0.78), "horizon": Color(0.7, 0.82, 0.92), "haze": Color(0.95, 0.92, 0.86),
 	"sky_sun": Color(1.0, 0.94, 0.8), "cloud": Color(1.0, 0.98, 0.95), "cloud_shade": Color(0.62, 0.66, 0.8),
@@ -109,6 +115,7 @@ var _base := {}
 ## 0..1: how far a place holds the sky at midnight whatever the hour (the
 ## Nightfold; BeyondAtmosphere sets it).
 var gloom := 0.0
+var moon_energy := MOON_ENERGY      # BeyondAtmosphere has its own
 var _light_energy := 1.25
 var _light_day_color := Color(1, 0.95, 0.86)
 var _lamps: Array = []     # [Light3D, base energy]
@@ -303,8 +310,10 @@ func update_now() -> void:
 	var k := sample(h)
 	var sun := WorldTime.sun_direction(h)
 	var moon := WorldTime.moon_direction(h)
-	var sun_up := sun.y > -0.06
-	var light_dir := sun if sun_up else moon
+	var sun_up := sun.y > AFTERGLOW_ENDS
+	var light_dir := Vector3(sun.x, maxf(sun.y, LOWEST), sun.z).normalized() if sun_up else moon
+	var after := smoothstep(AFTERGLOW_ENDS, -0.07, sun.y)
+	var moonrise := smoothstep(AFTERGLOW_ENDS, AFTERGLOW_ENDS - 0.13, sun.y) * smoothstep(-0.04, 0.2, moon.y)
 	if gloom > 0.0:
 		k = _blend(k, LOOKS["night"], gloom)
 		if gloom > 0.5:
@@ -332,7 +341,7 @@ func update_now() -> void:
 		env.ambient_light_energy = float(k["ambient_energy"]) * float(_base.get("ambient_energy", 1.0)) / maxf(float(_day_look.get("ambient_energy", 1.0)), 0.01)
 		# Between sunset and moonrise (and again before dawn) neither one lights the
 		# ground; without this it was darker at 19:00 than at midnight.
-		var lit := smoothstep(-0.06, 0.2, sun.y) if sun_up else smoothstep(-0.06, -0.2, sun.y) * smoothstep(-0.04, 0.2, moon.y)
+		var lit := maxf(smoothstep(-0.06, 0.2, sun.y), after * 0.6) if sun_up else moonrise
 		env.ambient_light_energy *= 1.0 + BETWEEN_LIGHTS * (1.0 - lit) * (1.0 - gloom)
 		env.ambient_light_sky_contribution = float(k["sky_contrib"])
 		env.fog_light_color = k["fog"]
@@ -344,13 +353,13 @@ func update_now() -> void:
 	if light and is_instance_valid(light):
 		var energy: float
 		if sun_up:
-			energy = _light_energy * smoothstep(-0.06, 0.2, sun.y) * float(k.get("light_mult", 1.0))
-			light.light_color = k["light"]
+			energy = maxf(_light_energy * smoothstep(-0.06, 0.2, sun.y) * float(k.get("light_mult", 1.0)), AFTERGLOW * after)
+			light.light_color = (k["light"] as Color).lerp(AFTERGLOW_COLOR, smoothstep(0.05, -0.05, sun.y))
 		else:
-			energy = MOON_ENERGY * smoothstep(-0.06, -0.2, sun.y) * smoothstep(-0.04, 0.2, moon.y)
+			energy = moon_energy * moonrise
 			light.light_color = MOON_LIGHT
 		if gloom > 0.5:      # the sun has gone, a moon stands in for it
-			energy = MOON_ENERGY * (gloom * 2.0 - 1.0) if sun_up else MOON_ENERGY
+			energy = moon_energy * (gloom * 2.0 - 1.0) if sun_up else moon_energy
 			light.light_color = MOON_LIGHT
 		elif gloom > 0.0 and sun_up:
 			energy *= 1.0 - gloom * 2.0
