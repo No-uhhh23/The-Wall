@@ -1417,8 +1417,10 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				var l := _rng.randf_range(0.4, 1.6)
 				tm.lathe(Vector3(x, y - l, z), [Vector2(0, 0), Vector2(0.12, l * 0.8), Vector2(0.14, l)], 5, "g_ice")
 			for sx: float in [-1.0, 1.0]:
-				tm.blob(Vector3(sx * (hw + 3.6), 0.0, 3.0), Vector3(2.2, 0.55, 1.6), "g_snow", 8, 4)
-				tm.blob(Vector3(sx * (hw + 9.5), 0.0, 6.2), Vector3(1.8, 0.45, 1.4), "g_snow", 8, 4)
+				if hewn == &"":
+					tm.blob(Vector3(sx * (hw + 3.6), 0.0, 3.0), Vector3(2.2, 0.55, 1.6), "g_snow", 8, 4)
+				if hewn == &"":
+					tm.blob(Vector3(sx * (hw + 9.5), 0.0, 6.2), Vector3(1.8, 0.45, 1.4), "g_snow", 8, 4)
 				for k in 5:
 					var p := Vector3(sx * (hw + _rng.randf_range(2.4, 4.5)), 0.0, _rng.randf_range(0.8, 2.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-25, 25), 0, _rng.randf_range(-25, 25)))
@@ -1427,7 +1429,8 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 		"sunscar":
 			# sand drifted against the gate, a broken obelisk half buried
 			for sx: float in [-1.0, 1.0]:
-				tm.blob(Vector3(sx * (hw + 3.0), -0.1, 2.4), Vector3(3.0, 0.75, 2.0), "g_sand", 9, 4)
+				if hewn == &"":
+					tm.blob(Vector3(sx * (hw + 3.0), -0.1, 2.4), Vector3(3.0, 0.75, 2.0), "g_sand", 9, 4)
 			if hewn != &"":
 				return
 			var ox := (-1.0 if gate_seed % 2 == 1 else 1.0) * (hw + 12.0)
@@ -1439,7 +1442,8 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 		"ashen":
 			# black glass shards and drifts of ash
 			for sx: float in [-1.0, 1.0]:
-				tm.blob(Vector3(sx * (hw + 3.2), -0.05, 2.6), Vector3(2.4, 0.35, 1.6), "g_ash", 8, 4)
+				if hewn == &"":
+					tm.blob(Vector3(sx * (hw + 3.2), -0.05, 2.6), Vector3(2.4, 0.35, 1.6), "g_ash", 8, 4)
 				for k in (6 if hewn == &"" else 0):
 					var p := Vector3(sx * (hw + _rng.randf_range(2.5, 11.0)), 0.0, _rng.randf_range(1.0, 8.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-30, 30), 0, _rng.randf_range(-30, 30)))
