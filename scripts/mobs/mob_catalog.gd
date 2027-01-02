@@ -1422,8 +1422,8 @@ const MOBS := {
 	# The two that keep Moonfall shut (scripts/beyond/places/moonfall.gd); when one falls the other goes wild.
 	&"orrun": {
 		"name": "Orrun, Keeper of the Shell", "plan": "quadruped", "biomes": [6], "size": 3.7, "boss": true,
-		"health": 2100.0, "walk": 2.2, "run": 6.0, "aggro": 0.0, "leash": 90.0,
-		"temperament": "passive", "poise": 420.0, "pack": [1, 1], "weight": 0.0,
+		"health": 2100.0, "walk": 2.2, "run": 6.0, "aggro": 27.0, "leash": 60.0,
+		"temperament": "aggressive", "poise": 420.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.19, 0.185, 0.235), "belly": Color(0.26, 0.25, 0.30), "detail": Color(0.26, 0.225, 0.29), "sheen": Color(0.16, 0.20, 0.34, 1.0),
 			"shell": Color(0.76, 0.745, 0.74), "eye": Color(0.72, 0.86, 1.0), "glow": Color(0.56, 0.74, 1.0)},
 		"shape": {"body": Vector3(0.33, 0.36, 0.66), "leg_len": 0.86, "leg_r": 0.125,
@@ -1440,8 +1440,8 @@ const MOBS := {
 	},
 	&"vael": {
 		"name": "Vael, the Needle", "plan": "arachnid", "biomes": [6], "size": 2.9, "boss": true,
-		"health": 1250.0, "walk": 3.4, "run": 11.0, "aggro": 0.0, "leash": 90.0,
-		"temperament": "passive", "poise": 170.0, "pack": [1, 1], "weight": 0.0, "agile": 0.35, "deaths": ["crumple"],
+		"health": 1250.0, "walk": 3.4, "run": 11.0, "aggro": 27.0, "leash": 60.0,
+		"temperament": "aggressive", "poise": 170.0, "pack": [1, 1], "weight": 0.0, "agile": 0.35, "deaths": ["crumple"],
 		"colors": {"skin": Color(0.17, 0.165, 0.215), "belly": Color(0.22, 0.21, 0.27), "detail": Color(0.28, 0.25, 0.33), "sheen": Color(0.16, 0.20, 0.34, 1.0),
 			"shell": Color(0.80, 0.79, 0.79), "eye": Color(0.72, 0.86, 1.0), "glow": Color(0.56, 0.74, 1.0)},
 		"shape": {"pairs": 2, "thorax": 0.2, "abdomen": Vector3(0.11, 0.11, 0.5), "hip_h": 0.95, "leg_r": 0.034, "femur": 0.72},
@@ -1455,6 +1455,24 @@ const MOBS := {
 				"hold": 0.4, "recover": 0.6, "cooldown": 6.0, "type": &"slash", "knockback": 7.0, "stagger": true},
 		],
 		"loot": [["moonshell_plate", 1.0], ["shimmer_shard", 1.0], ["shimmer_shard", 1.0]],
+	},
+	&"ulune": {
+		"own_mob": "res://scripts/bosses/hatchling/hatch_mob.gd", "own_body": "res://scripts/bosses/colossus/mother_rig.gd",
+		"name": "Ulune, the Unhatched", "plan": "biped", "biomes": [6], "size": 1.0, "boss": true,
+		"health": 3000.0, "walk": 0.0, "run": 0.0, "aggro": 0.0, "leash": 30.0,
+		"temperament": "passive", "poise": 200.0, "pack": [1, 1], "weight": 0.0,
+		"colors": {"skin": Color(0.62, 0.60, 0.64), "belly": Color(0.5, 0.45, 0.52),
+			"detail": Color(0.3, 0.28, 0.38), "eye": Color(0.72, 0.86, 1.0), "glow": Color(0.56, 0.74, 1.0)},
+		"shape": {}, "features": [],
+		"attacks": [
+			{"id": "palm", "anim": "smash", "kind": "palm", "damage": 38.0, "radius": 2.9, "range": 42.0, "windup": 1.25, "strike": 0.15,
+				"hold": 1.2, "recover": 0.6, "cooldown": 1.6, "type": &"blunt", "knockback": 10.0, "stagger": true, "weight": 1.5},
+			{"id": "rake", "anim": "swipe", "kind": "rake", "damage": 34.0, "range": 42.0, "windup": 1.15, "strike": 0.55,
+				"hold": 0.7, "recover": 0.6, "cooldown": 6.0, "type": &"slash", "knockback": 12.0, "stagger": true, "unblockable": true},
+			{"id": "swoop", "anim": "swipe", "kind": "swoop", "damage": 46.0, "radius": 2.6, "range": 42.0, "windup": 1.7, "strike": 0.85,
+				"hold": 1.5, "recover": 0.8, "cooldown": 10.0, "type": &"blunt", "knockback": 17.0, "stagger": true, "unblockable": true},
+		],
+		"loot": [["moonshell_plate", 1.0], ["moonshell_plate", 1.0], ["shimmer_shard", 1.0], ["shimmer_shard", 1.0]],
 	},
 	&"ashmaw": {
 		"name": "Ashmaw, the Cinder Drake", "plan": "quadruped", "biomes": [5], "size": 3.6, "boss": true,

@@ -338,6 +338,8 @@ static func effects_text(fx: Dictionary) -> String:
 		parts.append("Chills: half speed for %.1fs." % float(fx.chill))
 	if fx.has("rootburst"):
 		parts.append("Heavy blows call up roots: whoever stands by takes %d%% of it." % roundi(float(fx.rootburst) * 100.0))
+	if fx.has("moonfall"):
+		parts.append("Heavy blows hang a small moon over whoever they strike: it draws foes in, then bursts for %d%% of the blow." % roundi(float(fx.moonfall) * 100.0))
 	return " ".join(parts)
 
 
@@ -799,6 +801,10 @@ static func _weapons() -> void:
 		"A seed out of the Leafmother's breast, shut in a fist of her roots. It beats, slowly. She let you take it, and you will never be sure why.",
 		{"metal": "bark", "haft": "bark", "trim": "bark", "gem": "dragon", "variant": "iron"},
 		{"hidden": true, "affinity": "life", "dt": "blunt", "stats": {"x_poise": 1.2}, "effects": {"rootburst": 0.4, "lifesteal": 0.04}})
+	_w("first_crescent", "The First Crescent", "greataxe", 5, "legendary",
+		"A horn of the thing that never hatched, grown almost into a ring. The splinter in the middle touches nothing. Let go of it, and for a moment it forgets to fall.",
+		{"metal": "silver", "haft": "darkwood", "trim": "silver", "gem": "frost", "variant": "crescent"},
+		{"hidden": true, "affinity": "frost", "dt": "slash", "stats": {"x_poise": 1.1}, "effects": {"moonfall": 0.5, "armor_pierce": 0.15}})
 
 static func _shields() -> void:
 	_w("buckler", "Buckler", "shield", 1, "common",

@@ -5,9 +5,9 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
-uniform vec3 pale : source_color = vec3(0.66, 0.64, 0.66);
+uniform vec3 pale : source_color = vec3(0.70, 0.66, 0.65);
 uniform vec3 deep : source_color = vec3(0.10, 0.10, 0.17);
-uniform vec3 blush : source_color = vec3(0.40, 0.27, 0.36);
+uniform vec3 blush : source_color = vec3(0.34, 0.24, 0.32);
 uniform vec3 light : source_color = vec3(0.56, 0.74, 1.0);
 uniform float dark_to = -9.0;      // the hide turns dark from here ...
 uniform float dark_from = -3.0;    // ... to here, along `dark_way` (rest metres): hands and tail
@@ -45,8 +45,8 @@ void fragment() {
 	float see = smoothstep(0.16, 0.02, px);
 	float pore = mix(0.5, tri(o * 13.0, w), see);
 	float end = smoothstep(dark_from, dark_to, dot(v_o, dark_way) + (big - 0.5) * 1.6);
-	float into = smoothstep(0.62, 0.22, cav + (mid - 0.5) * 0.22);
-	vec3 c = mix(pale, blush, smoothstep(0.46, 0.72, mid) * 0.55);
+	float into = smoothstep(0.80, 0.34, cav + (mid - 0.5) * 0.16);      // drawn over the bone: pale on the ridge, night between
+	vec3 c = mix(pale, blush, smoothstep(0.25, 0.85, mid * 0.6 + big * 0.4) * 0.60);
 	c *= 0.80 + 0.34 * big + (pore - 0.5) * 0.22;
 	c = mix(c, deep * (0.8 + 0.7 * mid), clamp(max(into * 0.92, end * 0.94), 0.0, 1.0));
 	// Veins: where two slow noises cross, dark under the pale hide and lit near the heart.

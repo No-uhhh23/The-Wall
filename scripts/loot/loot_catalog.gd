@@ -99,6 +99,7 @@ const ITEMS := {
 	&"tarnished_sigil": ["Tarnished Sigil", "treasure", "rare", 45, 0.2, "sigil", "#8a7a58", "#4a4434", "", [], "A Warden's badge of rank, gone green. Someone carried it to the end.", {}],
 	&"prism_shard": ["Prism Shard", "gem", "rare", 52, 0.4, "crystal", "#bfa8ff", "#7058c0", "#e0d0ff", [6], "Broken off the Glasswarden. Light inside it moves on its own.", {}],
 	# Parts the Dec 18 monsters dropped before they had an entry of their own.
+	&"moonshell_plate": ["Moonshell Plate", "material", "epic", 60, 2.0, "scale", "#bdb8c0", "#6f7690", "#9fc4ff", [6], "A piece of Moonfall. Cratered outside, smooth inside, and it weighs a little less than it should.", {}],
 	&"mossback_scute": ["Mossback Scute", "material", "common", 8, 1.2, "scale", "#5a5a3c", "#4e7a34", "", [0, 4], "A shield-sized plate of shell. The moss on it is still growing.", {}],
 	&"thornkin_twig": ["Thornkin Twig", "material", "common", 5, 0.2, "log", "#5a4228", "#4e7a34", "", [0, 1], "Snap it and it swears at you, very quietly.", {}],
 	&"dusk_membrane": ["Dusk Membrane", "material", "common", 8, 0.2, "pelt", "#2e2638", "#5a4a70", "", [1, 4, 7], "Bat wing, thin as paper and tougher than sailcloth.", {}],

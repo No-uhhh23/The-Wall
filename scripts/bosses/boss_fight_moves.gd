@@ -220,6 +220,31 @@ const FIGHTS := {
 			{"id": "fan", "stage": 3},
 		],
 	},
+	&"ulune": {
+		"stages": [
+			{"at": 1.0, "rest": [0.8, 1.4]},
+			{"at": 0.68, "name": "The ground lets go", "open": "cry", "tempo": 0.93, "rest": [0.6, 1.1],
+				"ambient": {"every": 9.0, "count": 4, "area": 7.0, "gap": 0.25, "delay": 1.3, "drop_radius": 2.3, "damage": 18.0, "type": &"blunt", "spike": "shell"}},
+			{"at": 0.34, "name": "It tears its cord", "open": "swoop", "tempo": 0.84, "rest": [0.35, 0.8],
+				"ambient": {"every": 7.5, "count": 5, "area": 7.5, "gap": 0.2, "delay": 1.25, "drop_radius": 2.3, "damage": 19.0, "type": &"blunt", "spike": "shell"}},
+		],
+		"moves": [
+			{"id": "palm", "combo": "palm_two", "combo_stage": 1, "combo_chance": 0.5, "delay": [0.25, 0.4]},
+			{"id": "palm_two", "anim": "smash", "kind": "palm", "other": true, "follow_only": true, "damage": 34.0, "radius": 2.9, "range": 42.0, "windup": 1.2,
+				"strike": 0.15, "hold": 1.1, "recover": 0.7, "cooldown": 1.0, "type": &"blunt", "knockback": 10.0, "stagger": true,
+				"combo": "rake", "combo_stage": 2, "combo_chance": 0.5},
+			{"id": "swoop", "s3": {"strike": 0.7, "windup": 1.3}, "combo": "clap", "combo_stage": 3, "combo_chance": 0.5},
+			{"id": "clap", "anim": "smash", "kind": "clap", "damage": 48.0, "radius": 4.6, "range": 42.0, "windup": 1.7, "strike": 0.16, "hold": 1.7,
+				"recover": 0.8, "cooldown": 11.0, "type": &"blunt", "knockback": 14.0, "stagger": true, "unblockable": true,
+				"wave": {"air": true, "damage": 20.0, "speed": 10.0, "reach": 20.0}, "s3": {"wave": {"air": true, "damage": 20.0, "speed": 11.0, "reach": 24.0, "count": 2, "gap": 0.7}}},
+			{"id": "shellfall", "anim": "alert", "kind": "rain", "count": 7, "area": 8.0, "gap": 0.2, "delay": 1.2, "drop_radius": 2.4, "damage": 24.0, "range": 60.0,
+				"windup": 0.9, "recover": 0.8, "cooldown": 11.0, "type": &"blunt", "spike": "shell"},
+			{"id": "cry", "anim": "alert", "kind": "cry", "damage": 22.0, "range": 60.0, "windup": 1.5, "strike": 0.3, "hold": 2.0, "recover": 0.7, "cooldown": 17.0, "type": &"magic",
+				"unblockable": true, "stage": 2, "float": 10.0, "wave": {"air": true, "damage": 22.0, "speed": 9.0, "reach": 30.0, "count": 4, "gap": 1.15}},
+			{"id": "moonlight", "anim": "breath", "kind": "beam", "dur": 2.6, "arc": 110.0, "damage": 30.0, "range": 34.0, "windup": 1.5, "strike": 0.2, "recover": 1.0,
+				"cooldown": 14.0, "type": &"magic", "unblockable": true, "stage": 2},
+		],
+	},
 	# Moonfall's two keepers: made to be fought together. Orrun holds the ground, Vael never stays on it.
 	&"orrun": {
 		"stages": [

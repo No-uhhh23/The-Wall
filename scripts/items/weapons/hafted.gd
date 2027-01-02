@@ -214,6 +214,50 @@ func worldsplitter() -> float:
 	return 1.25
 
 
+func first_crescent() -> float:
+	# What is left of Ulune (scripts/beyond/places/moonfall.gd): the tip of a horn that had grown nearly round,
+	# tied to one of its own long bones with the cord it hung by. A splinter of its heart hangs in the middle and touches nothing.
+	haft("plain:bone", -0.34, 1.02, 0.0205, {"wob": 0.0025, "n": 24, "swell": [[0, 1.55], [0.07, 1.0], [0.45, 0.88], [0.86, 1.05], [1, 1.5]]})
+	var c := Vector2(0.055, 1.185)
+	var moon := PackedVector2Array()
+	for i in 41:
+		var a := lerpf(-4.25, 1.02, i / 40.0)
+		moon.append(c + Vector2(cos(a), sin(a)) * (0.222 + 0.004 * sin(i * 2.1)))
+	for i in range(1, 40):
+		var t := 1.0 - i / 40.0
+		var a := lerpf(-4.25, 1.02, t)
+		moon.append(c + Vector2(cos(a), sin(a)) * (0.222 - 0.088 * pow(sin(PI * clampf(t, 0.0, 1.0)), 0.62)))
+	plate("plain:bone", moon, 0.021, {"bev": 0.007, "e": 0.010, "hone": X2, "hw": 0.030})
+	orn("plain:bone", "hammer", {"scale": 30.0})
+	for i in 15:          # the rings it grew by, closer toward the points
+		var t := 0.07 + 0.86 * i / 14.0
+		var a := lerpf(-4.25, 1.02, t)
+		var w := 0.088 * pow(sin(PI * t), 0.62)
+		var d := Vector2(cos(a), sin(a))
+		both_z(func():
+			tb("plain:bone", [Vector3(c.x + d.x * (0.222 - w * 0.96), c.y + d.y * (0.222 - w * 0.96), 0.0165), Vector3(c.x + d.x * (0.222 - w * 0.6), c.y + d.y * (0.222 - w * 0.6), 0.0225), Vector3(c.x + d.x * (0.222 - w * 0.30), c.y + d.y * (0.222 - w * 0.30), 0.0165)], [[0, 0.0012], [0.5, 0.0052], [1, 0.0010]], {"sides": 6}))
+	# The splinter of its heart.
+	loft("glow_frost", [[1.125, c.x, 0, 0.001, 0.001], [1.155, c.x, 0, 0.021, 0.017], [1.190, c.x, 0, 0.031, 0.025], [1.222, c.x, 0, 0.019, 0.016], [1.262, c.x, 0, 0.001, 0.001]], 6, 2.0, true)
+	for k in 4:           # strings that went with it
+		var a := k * PI * 0.5 + 0.55
+		var d := Vector3(cos(a), sin(a), 0)
+		tb("silver", [Vector3(c.x, c.y + 0.004, 0) + d * 0.036, Vector3(c.x, c.y, 0.006 * (k % 2 * 2 - 1)) + d * 0.085, Vector3(c.x, c.y, 0) + d * 0.142], [[0, 0.0007], [1, 0.0022]], {"sides": 5})
+	# Its cord, wound over horn and bone.
+	for k in 2:
+		coil("cloth_midnight", 0.80, 1.035, 0.0265, 7.0, 0.0062, {"a": k * PI, "sides": 6, "res": 18})
+	for q: Array in [[0.0, 0.012], [0.9, 0.0], [-0.8, -0.01]]:
+		tb("cloth_midnight", [Vector3(-0.030, 0.965, 0.016), Vector3(0.02 + q[1], 0.985, 0.034), Vector3(0.075, 1.0 + 0.02 * q[0], 0.022), Vector3(0.06, 1.03, -0.022), Vector3(-0.01, 1.0, -0.032), Vector3(-0.032, 0.97, -0.008)], 0.0058, {"sides": 6})
+	for i in 3:
+		var z := 0.012 * (i - 1)
+		tb("cloth_midnight", [Vector3(-0.026, 0.83, z), Vector3(-0.045 - 0.006 * i, 0.77, z * 1.6), Vector3(-0.036, 0.69 - 0.03 * i, z * 2.2)], [[0, 0.005], [1, 0.0014]], {"sides": 5})
+	grip("strap", -0.28, -0.13, 0.0225, "cloth_midnight", "silver", Vector2.ONE)
+	grip("strap", -0.08, 0.12, 0.0215, "cloth_midnight", "silver", Vector2.ONE)
+	both_x(func(): ball("plain:bone", Vector3(0.0145, -0.345, 0), 0.0225, 10, Vector3(0.95, 1.1, 0.9)))
+	mark("Tip", Vector3(0.276, 1.17, 0))
+	mark("OffGrip", Vector3(0, -0.22, 0))
+	return 1.20
+
+
 func winters_jaw() -> float:
 	# Two crescents of old ice closing like jaws, silver gums, teeth inside.
 	haft("darkwood", -0.34, 1.12, 0.0225, {"wob": 0.0015, "n": 20})
