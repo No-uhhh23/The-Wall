@@ -44,12 +44,12 @@ void stamped(inout vec3 col, vec2 w, float cell, float show, int which) {
 		vec2 at = on_sheet(c * cell);
 		vec4 m = textureLod(marks, at, 0.0);
 		float roll = hash(id + 19.7);
+		if (m.r < 0.506) continue;      // nothing stands in the water
 		if (which == 0 ? roll > m.g : (roll > 0.20 * m.a || m.g > 0.25)) continue;
 		float big = which == 0 ? 1.55 + 0.45 * hash(id + 3.1) : 1.0;
 		vec2 p = (q - c) / big;
 		p = vec2(p.x + 0.5, p.y + 0.94);      // 0..1 in the drawing
 		if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99) continue;
-		if (which == 0 && r.x > 0.5) p.x = p.x;
 		float k = floor(textureLod(kind, at, 0.0).r * 255.0 + 0.5);
 		float n = floor(hash(id + 77.0) * 3.999) + (which == 0 ? 0.0 : 4.0);
 		float lod = max(log2(160.0 * mpp / (cell * big)) - 0.35, 0.0);
@@ -97,7 +97,7 @@ void fragment() {
 	vec3 dye = vec3(0.0);
 	for (int i = 0; i < 4; i++) dye += textureLod(land, on_sheet(w + bleed + 26.0 * vec2(i < 2 ? -1.0 : 1.0, i % 2 == 0 ? -1.0 : 1.0)), 0.0).rgb * 0.25;
 	float l = dot(dye, vec3(0.3, 0.59, 0.11));
-	vec3 tint = dye / max(l, 0.10);
+	vec3 tint = mix(dye / max(l, 0.10), vec3(1.0), 0.15);
 	float wash = 0.30 + 0.24 * (blot2 - 0.5);
 	vec3 col = paper * mix(vec3(1.0), tint, wash) * mix(0.70, 1.10, smoothstep(0.05, 0.75, l));
 	// bare rock shows where it is steep: cold grey-brown

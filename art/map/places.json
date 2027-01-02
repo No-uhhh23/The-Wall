@@ -13,9 +13,9 @@
   "x": 270.0,
   "z": 410.0,
   "left": -54.67,
-  "top": -38.91,
+  "top": -37.81,
   "wide": 107.68,
-  "high": 74.84
+  "high": 73.76
  },
  "Duskhold": {
   "file": "duskhold",
@@ -347,7 +347,7 @@
   "z": 1514.0,
   "left": -17.96,
   "top": -20.96,
-  "wide": 36.21,
+  "wide": 36.08,
   "high": 35.12
  },
  "The Quiet Under the Ash": {
@@ -473,8 +473,8 @@
   "z": -5800.0,
   "left": -30.05,
   "top": -29.51,
-  "wide": 58.58,
-  "high": 119.38
+  "wide": 58.53,
+  "high": 38.0
  },
  "Windfall Farm": {
   "file": "windfall_farm",

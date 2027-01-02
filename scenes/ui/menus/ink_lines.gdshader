@@ -3,6 +3,7 @@ shader_type canvas_item;
 uniform float mpp = 0.3;         // metres a pixel
 uniform float ui = 1.0;          // pixels a unit of the pen
 uniform sampler2D stamps : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D houses : filter_linear_mipmap_anisotropic, repeat_disable;      // art/map/town.webp
 const vec3 INK = vec3(0.17, 0.115, 0.085);
 varying vec2 at;
 varying float fills;
@@ -36,7 +37,9 @@ void fragment() {
 		float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
 		COLOR.rgb = mix(COLOR.rgb, vec3(0.855, 0.775, 0.615) * (0.25 + l), 0.30) * (0.90 + 0.18 * pool);
 	}
-	if (UV.x > 50.0) {
+	if (UV.x > 150.0) {
+		COLOR = texture(houses, UV - 200.0);
+	} else if (UV.x > 50.0) {
 		vec3 s = texture(stamps, UV - 100.0).rgb;
 		COLOR = vec4(mix(COLOR.rgb * (0.42 + 0.72 * s.b), INK, s.r), max(s.g, s.r) * COLOR.a);
 	} else COLOR.a *= thin;

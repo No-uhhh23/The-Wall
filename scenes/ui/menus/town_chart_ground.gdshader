@@ -14,6 +14,7 @@ uniform float cliff_z = 40.0;
 uniform float side = 9000.0;    // where the Wall's end comes round (none in the town's own chart)
 uniform sampler2D brink : filter_linear, repeat_disable;     // z of the edge from west to east, where it is no straight line
 uniform bool has_brink = false;
+uniform bool melt = false;       // lies on the town's own sheet and comes out from under it softly (x 270 to 300)
 
 uniform float grid = 1.0;       // metres between the heights' samples
 uniform float mpp = 0.3;        // metres a pixel
@@ -94,5 +95,5 @@ void fragment() {
 		c = mix(mix(vec3(0.64, 0.55, 0.43), cloud, smoothstep(1.0, 17.0, past)), INK, strokes * 0.6);
 	}
 	c = mix(c, INK, 0.9 * (over((abs(past) / px - 0.9) * ui)) * step(into, 0.0));
-	COLOR = vec4(c * (0.972 + 0.05 * noise(FRAGCOORD.xy / vec2(3.1, 1.3) / ui)), 1.0);
+	COLOR = vec4(c * (0.972 + 0.05 * noise(FRAGCOORD.xy / vec2(3.1, 1.3) / ui)), melt ? smoothstep(270.0, 299.0, abs(w.x) + (rough(w / 9.0) - 0.5) * 6.0) : 1.0);
 }

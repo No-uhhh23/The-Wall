@@ -2,11 +2,13 @@ extends SceneTree
 ## Step 1 of the map's drawings of castles, towns and places: looks at each real one from the south and above, and keeps
 ## its colours, its faces' directions and its depth for tools/map/draw_places.py to draw in ink. About 5 minutes:
 ##   LOAD_PACE=0 XDG_DATA_HOME=/tmp/shoot xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tools/map/shoot_places.gd -- --out=DIR [--only=Duskhold,Candlewake]
-## With --town the houses of the Outpost instead (and the Heart Tree, the Duel Ring...), for art/map/town/; 2 minutes.
+##     --script res://tools/map/shoot_places.gd -- --no-first-look --out=DIR [--only=Duskhold,Candlewake]
+## With --town the houses of the Outpost instead and the Duel Ring, for art/map/town.webp; 2 minutes.
 var pitch := 42.0        # degrees down; the town's sheet is a plan, so its houses are seen from higher up
 const MOST := 1400       # pixels, the longer side
 const LAYER := 1 << 19
+const PlantField := preload("res://scripts/plants/plant_field.gd")
+const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 
 var out := "/tmp/places"
 var only := PackedStringArray()
@@ -34,24 +36,49 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	if "--town" in OS.get_cmdline_user_args():
 		pitch = 52.0
-		SaveGame.new_game("metal", "male")
-		SaveGame.intro_done = true
-		root.get_node("Journey").set("intro_pending", false)
-		scene = load("res://scenes/main.tscn").instantiate()
+		await process_frame
+		scene = Node3D.new()
 		root.add_child(scene)
-		current_scene = scene
-		var outpost: Node = scene.find_child("Outpost", true, false)
-		while not outpost.is_built:
-			await process_frame
-		for i in 60:
-			await process_frame
 		_ready_to_shoot()
-		for h: Dictionary in MapCharts.TownChart.read(outpost).houses:
-			var n := outpost.find_child(h.name, true, false) as Node3D
-			if n:
-				await _shoot(h.name, n, Vector3(h.at.x, n.global_position.y, h.at.y))
-			else:
-				_say("no node for " + h.name)
+		var town := TownBuilder.new()
+		scene.add_child(town)
+		await town.lay_out([0.0])
+		await town._build_ground()
+		for d: Dictionary in town.standing_specs:
+			if not only.is_empty() and not d.name in only:
+				continue
+			var b: Dictionary = await TownBuilding.build(town, d)
+			if d.name == "Windmill":      # its sails come with the district
+				town.anim = TownAnim.new()
+				town.add_child(town.anim)
+				town.buildings = [b]
+				await town._build_districts()
+				town.buildings = []
+			await process_frame
+			await process_frame
+			await _shoot(d.name, b.node, b.node.global_position)
+			index[String(d.name).to_lower()].as = [d.w, d.w if d.get("round", false) else d.d, d.yaw]      # built otherwise, it is no longer this drawing
+			b.node.queue_free()
+		if only.is_empty() or "HeartTree" in only:
+			if town.anim == null:
+				town.anim = TownAnim.new()
+				town.add_child(town.anim)
+			await town._build_plaza()
+			var at := Vector3(HeartRoots.AT.x, town._gy(HeartRoots.AT.x, HeartRoots.AT.y), HeartRoots.AT.y)
+			await TownProps.grow(town, town._plants.filter(func(x: Array) -> bool: return String(x[0]).begins_with("heart")))
+			await process_frame
+			var shrine := town.find_child("ShrineOfAccord", true, false) as Node3D
+			await _shoot("Shrine", shrine, shrine.global_position)
+			shrine.hide()
+			await _shoot("HeartTree", town, at, 8.0)
+		if only.is_empty() or "DuelRing" in only:
+			var ring := town.find_child("DuelArena", true, false) as Node3D
+			if ring == null:
+				TownBuilder.DuelArena.raise(town, town._gy)
+				ring = town.find_child("DuelArena", true, false)
+			for i in 4:
+				await process_frame
+			await _shoot("DuelRing", ring, ring.global_position)
 		_finish()
 		return
 	BeyondTravel.pending_spawn = &"verdant_gate"
@@ -92,6 +119,8 @@ func _run() -> void:
 		p.global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
 		var life: Node = scene.get_node("Towns")
 		await create_timer(6.0).timeout
+		while not life.bodies.has(id) or not life.bodies[id].ready_to_use:
+			await process_frame
 		await _shoot(nm, life.bodies[id], BeyondTowns.frame(id).origin)
 	_finish()
 
@@ -111,7 +140,7 @@ func _ready_to_shoot() -> void:
 	facing.shader = Shader.new()
 	facing.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, fog_disabled;" + lines % "(INV_VIEW_MATRIX * vec4(normalize(FRONT_FACING ? NORMAL : -NORMAL), 0.0)).xyz * 0.5 + 0.5"
 	depth.shader = Shader.new()
-	depth.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, fog_disabled; uniform float reach = 400.0;" + lines % "vec3(floor(clamp(-VERTEX.z / reach, 0.0, 1.0) * 255.0) / 255.0, fract(clamp(-VERTEX.z / reach, 0.0, 1.0) * 255.0), 1.0)"
+	depth.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, fog_disabled; uniform float reach = 400.0;" + lines % "vec3(floor(clamp(-VERTEX.z / reach, 0.0, 0.999) * 64.0) / 63.0, fract(clamp(-VERTEX.z / reach, 0.0, 0.999) * 64.0), 1.0)"
 	vp.transparent_bg = true
 	vp.world_3d = root.world_3d
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -128,18 +157,24 @@ func _ready_to_shoot() -> void:
 	cam.current = true
 
 
-func _shoot(nm: String, place: Node, at: Vector3) -> void:
+func _shoot(nm: String, place: Node, at: Vector3, near := 110.0) -> void:
 	var tilt := Basis.from_euler(Vector3(deg_to_rad(-pitch), 0, 0))
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
 	var parts: Array = []
+	for f: Node in place.find_children("*", "", true, false):
+		if f.get_script() == PlantField:      # plants are only there for whoever stands near
+			f.follow(at + Vector3(0, 9, 4))
 	for g: GeometryInstance3D in place.find_children("*", "GeometryInstance3D", true, false):
 		if g is GPUParticles3D or g is CPUParticles3D or g is Label3D or not g.is_visible_in_tree() or g.visibility_range_begin > 0.0:
 			continue
 		if g is MeshInstance3D and g.skeleton != NodePath("") and g.get_node_or_null(g.skeleton) is Skeleton3D:
 			continue      # people
+		var look: Material = g.material_override if g.material_override else (g.get_active_material(0) if g is MeshInstance3D and g.mesh and g.mesh.get_surface_count() > 0 else null)
+		if look is ShaderMaterial and look.shader and (look.shader.code.contains("blend_add") or look.shader.resource_path.contains("glow") or look.shader.resource_path.contains("smoke")):
+			continue      # light, not a thing
 		var box: AABB = g.global_transform * g.get_aabb()
-		if box.size.length() < 0.05 or box.size.length() > 420.0 or Vector2(box.get_center().x - at.x, box.get_center().z - at.z).length() > 110.0:
+		if box.size.length() < 0.05 or box.size.length() > 420.0 or Vector2(box.get_center().x - at.x, box.get_center().z - at.z).length() > near:
 			continue
 		parts.append([g, g.layers, g.visibility_range_end, g.material_override])
 		for i in 8:
@@ -150,7 +185,7 @@ func _shoot(nm: String, place: Node, at: Vector3) -> void:
 		_say("%s: nothing stands there" % nm)
 		return
 	lo = lo.max(Vector2(-110, -110)) - Vector2.ONE
-	hi = hi.min(Vector2(110, 130)) + Vector2.ONE
+	hi = hi.min(Vector2(110, 240)) + Vector2.ONE
 	var wide := hi - lo
 	var k := minf(MOST / maxf(wide.x, wide.y), 24.0)
 	vp.size = Vector2i((wide * k).ceil())
@@ -183,15 +218,12 @@ func _shoot(nm: String, place: Node, at: Vector3) -> void:
 	_say("%s: %d pieces, %d x %d" % [nm, parts.size(), vp.size.x, vp.size.y])
 
 
+## Leaves (banners, nets and ivied walls have holes too, but are drawn like any other thing).
 static func _cut_out(g: GeometryInstance3D) -> bool:
 	var mats: Array = [g.material_override]
 	var mesh: Mesh = g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
 	if mesh and g.material_override == null:
 		for i in mesh.get_surface_count():
-			mats.append(g.get_surface_override_material(i) if g is MeshInstance3D and g.get_surface_override_material(i) else mesh.surface_get_material(i))
-	for m: Material in mats:
-		if m is BaseMaterial3D and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-			return true
-		if m is ShaderMaterial and m.shader and (m.shader.code.contains("ALPHA_SCISSOR") or m.shader.code.contains("discard")):
-			return true
-	return false
+			mats.append(mesh.surface_get_material(i))
+	return mats.any(func(m: Material) -> bool:
+		return m is ShaderMaterial and m.shader and (m.shader.code.contains("plant_card_body") or m.shader.resource_path.contains("leaf") or m.shader.resource_path.contains("foliage")))

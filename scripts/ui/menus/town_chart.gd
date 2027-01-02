@@ -29,7 +29,10 @@ const WALLS := {"stone": Color(0.78, 0.72, 0.62), "plaster": Color(0.93, 0.87, 0
 const STAMP_OF := {"oak": [0, 0], "spreading": [0, 1], "elm": [0, 2], "aspen": [8, 0], "poplar": [8, 2], "spruce": [1, 0], "fir": [1, 2], "pine": [1, 3], "willow": [4, 0], "cherry": [0, 1], "blossom": [0, 3], "maple": [0, 0], "mossy": [0, 2]}
 const TREES := {"oak": 1.0, "spreading": 1.25, "aspen": 0.8, "spruce": 0.8, "fir": 0.8, "willow": 1.2, "cherry": 1.0, "maple": 1.1}
 
+const DRAWN := "res://art/map/town.json"
+
 var plan := {}
+var _book := {}
 var pen := Pen.new()
 const UNITS := 1.5      # how wide a stroke of the pen is for every metre it was once drawn with
 const UP := 0.62         # how far up the sheet a metre of height goes
@@ -239,9 +242,7 @@ func _disc(at: Vector2, r: float, fill: Color, line := 0.6, ink := 0.8) -> void:
 	pen.ring(at, r, Color(INK, ink), line * UNITS)
 
 
-func _places() -> void:
-	# the duel ring: seats round the sand, and crossed blades
-	var ring := Vector2(-58, -112)
+func _old_ring(ring: Vector2) -> void:
 	_disc(ring, 17.0, Color(0.74, 0.68, 0.56))
 	_disc(ring, 14.6, Color(0.69, 0.62, 0.50), 0.4, 0.5)
 	_disc(ring, 12.2, Color(0.90, 0.80, 0.58))
@@ -259,6 +260,13 @@ func _places() -> void:
 			for k in 6:
 				bit.append(ring + Vector2.from_angle(TAU * i / 9.0 + r + k * 0.07) * r)
 			pen.line(bit, Color(INK, 0.5), 0.4, 0.8)
+
+
+func _places() -> void:
+	# the duel ring: seats round the sand, and crossed blades
+	var ring := Vector2(-58, -112)
+	if not _drawn("DuelRing", ring, []):
+		_old_ring(ring)
 	# the training yard
 	_disc(Vector2(-120, -16), 11.0, Color(0.82, 0.70, 0.50), 0.5, 0.5)
 	for p: Vector2 in [Vector2(-125, -19), Vector2(-120, -21), Vector2(-115, -19)]:
@@ -275,10 +283,13 @@ func _places() -> void:
 	# the Moonwell and the shrine's fountain
 	_disc(Vector2(68, -178), 7.0, Color(0.80, 0.78, 0.72))
 	_disc(Vector2(68, -178), 4.2, Color(0.48, 0.74, 0.80))
-	_disc(Vector2(10, -92), 6.4, Color(0.95, 0.92, 0.84), 0.7)
-	_disc(Vector2(10, -92), 4.4, Color(0.40, 0.68, 0.72), 0.5)
-	_disc(Vector2(10, -92), 1.5, Color(0.96, 0.82, 0.42), 0.5)
-	for w: Array in [[Vector2(68, -178), 4.2, 7.0], [Vector2(10, -92), 4.4, 6.4]]:      # the stones of their kerbs, light on the water
+	var rims := [[Vector2(68, -178), 4.2, 7.0]]
+	if not _drawn("Shrine", Vector2(10, -92), []):
+		_disc(Vector2(10, -92), 6.4, Color(0.95, 0.92, 0.84), 0.7)
+		_disc(Vector2(10, -92), 4.4, Color(0.40, 0.68, 0.72), 0.5)
+		_disc(Vector2(10, -92), 1.5, Color(0.96, 0.82, 0.42), 0.5)
+		rims.append([Vector2(10, -92), 4.4, 6.4])
+	for w: Array in rims:      # the stones of their kerbs, light on the water
 		for i in 22:
 			var d := Vector2.from_angle(TAU * i / 22.0)
 			pen.stroke(w[0] + d * w[1], w[0] + d * w[2], Color(INK, 0.6), 0.41)
@@ -327,6 +338,8 @@ func _tree(t: Array) -> void:
 
 func _heart_tree() -> void:
 	var at: Vector2 = HeartRoots.AT
+	if _drawn("HeartTree", at, []):
+		return
 	_disc(at, 6.5, COBBLE.lightened(0.05), 0.5, 0.5)
 	pen.stamp(at + Vector2(0, 3.0), 30.0, 0, 0, Color(0.96, 0.66, 0.68))
 	for i in 9:      # its lanterns
@@ -395,6 +408,20 @@ func _stall(at: Vector2, yaw: float, c: Color) -> void:
 			_side(at, yaw, q, c if i % 2 == 0 else PAPER, 0.4)
 
 
+## The drawing of a house as it really stands (tools/map/draw_places.py), if it is still built as it was drawn.
+func _drawn(nm: String, at: Vector2, like: Array) -> bool:
+	if _book.is_empty() and FileAccess.file_exists(DRAWN):
+		_book = JSON.parse_string(FileAccess.get_file_as_string(DRAWN))
+	var e: Dictionary = _book.get(nm, {})
+	if e.is_empty():
+		return false
+	for i in like.size():
+		if absf(float(like[i]) - float(e["as"][i])) > 0.3:
+			return false
+	pen.picture(Rect2(at + Vector2(e.left, e.top), Vector2(e.wide, e.high)), Rect2(Vector2(e.on[0], e.on[1]) / Vector2(_book.sheet[0], _book.sheet[1]), Vector2(e.on[2], e.on[3]) / Vector2(_book.sheet[0], _book.sheet[1])))
+	return true
+
+
 func _house(h: Dictionary) -> void:
 	var c: Color = ROOFS.get(h.kind, HOME)
 	c = c.lerp(Color(0.74, 0.63, 0.46), 0.34)      # thin colour on old paper
@@ -403,10 +430,17 @@ func _house(h: Dictionary) -> void:
 	var yaw: float = h.yaw
 	var tall: float = h.get("walls", 3.8)
 	var wall: Color = h.get("wall", PAPER)
+	var like := [half.x * 2.0, half.y * 2.0, rad_to_deg(yaw)]
 	if h.round:
+		if _book.has(h.name):
+			pen.disc(at + Vector2(1.6, 0.9), half.x, Color(0.2, 0.15, 0.1, 0.34))
+		if _drawn(h.name, at, like):
+			return
 		_tower(at, half.x, tall, c, wall, h.name == "Windmill")
 		return
 	pen.fill(_corners(at + Vector2(1.4, 0.7), half + Vector2(0.4, 0.4), yaw), Color(0.2, 0.15, 0.1, 0.34))
+	if _drawn(h.name, at, like):
+		return
 	if h.kind == "cathedral":      # a long nave, two arms, and a tower with its spire
 		_block(at + Vector2(0, -half.y * 0.25).rotated(-yaw), Vector2(half.x * 1.1, half.x * 0.42), yaw, 8.0, 5.0, c, wall, h, false)
 		_block(at, Vector2(half.x * 0.58, half.y), yaw, 11.0, 7.0, c, wall, h, true)

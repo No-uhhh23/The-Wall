@@ -91,6 +91,8 @@ static func lay_out(sheet: Dictionary, mpp: float, ui: float) -> Array:
 	var ink := MeshInstance2D.new()
 	ink.mesh = sheet.mesh
 	ink.material = _mat(LINES)
+	if sheet.has("houses"):
+		(ink.material as ShaderMaterial).set_shader_parameter("houses", sheet.houses)
 	for n: CanvasItem in [g, ink]:
 		(n.material as ShaderMaterial).set_shader_parameter("stamps", load(STAMPS))
 		(n.material as ShaderMaterial).set_shader_parameter("mpp", mpp)
@@ -108,6 +110,7 @@ func show_outpost() -> void:
 	for s: Dictionary in [MapCharts.outpost_sheet] + MapCharts.side_sheets:
 		var two := lay_out(s, 1.0, 1.0)
 		_world.add_child(two[0])
+		(two[0].material as ShaderMaterial).set_shader_parameter("melt", s != MapCharts.outpost_sheet)
 		ink.append(two[1])
 		for n: CanvasItem in two:
 			_inked.append(n.material)

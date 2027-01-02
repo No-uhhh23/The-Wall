@@ -4,7 +4,7 @@ extends RefCounted
 ## between them in the order they were drawn. Plain data until mesh() is called, so a worker can draw.
 ##
 ## In the mesh: UV is how far a corner is pushed aside, in units of the pen (a stroke one unit wide is a fine line on
-## any screen). A UV past 50 is a place in the stamps' picture instead.
+## any screen). A UV past 50 is a place in the stamps' picture instead, past 150 one in the houses'.
 
 const FINE := 0.42      # strokes thinner than this fade out when the sheet is small (the shader knows them by it)
 const STAMP_ROWS := 12.0
@@ -117,6 +117,14 @@ func stamp(at: Vector2, tall: float, row: int, col: int, leaf: Color, flip := fa
 	var b := v.size()
 	for q: Vector2 in [Vector2(0.01, 0.01), Vector2(0.99, 0.01), Vector2(0.99, 0.99), Vector2(0.01, 0.99)]:
 		_corner(at + Vector2(q.x - 0.5, q.y - 0.94) * tall, Vector2(100.0 + (col + (1.0 - q.x if flip else q.x)) / 8.0, 100.0 + (row + q.y) / STAMP_ROWS), leaf)
+	idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+
+
+## One of the drawings on the sheet of houses: `over` in the world, `on` from 0 to 1 on that sheet.
+func picture(over: Rect2, on: Rect2) -> void:
+	var b := v.size()
+	for q: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]:
+		_corner(over.position + over.size * q, Vector2(200, 200) + on.position + on.size * q, Color.WHITE)
 	idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 
 

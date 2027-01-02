@@ -1,16 +1,17 @@
 """Step 2 of the map's drawings: turns what tools/map/shoot_places.gd saw of each castle, town and place into a small
 drawing in ink and thin colour, art/map/places/<name>.webp, and writes art/map/places.json (where each stands).
-Run: python3 tools/map/draw_places.py DIR_OF_SHOTS [name ...]     (needs numpy, scipy, pillow)
+Run: python3 tools/map/draw_places.py DIR_OF_SHOTS [--town] [name ...]     (needs numpy, scipy, pillow)
+With --town: the Outpost's houses, all on one sheet, art/map/town.webp, and where each lies on it, art/map/town.json.
 """
 import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-SRC = sys.argv[1]; ONLY = sys.argv[2:]
+TOWN = "--town" in sys.argv; SRC = sys.argv[1]; ONLY = [a for a in sys.argv[2:] if a != "--town"]
 OUT = "art/map/places"; os.makedirs(OUT, exist_ok=True)
 PAPER = np.array([.855, .775, .615]); INK = np.array([.16, .105, .08])
-DOT = {"art": 8.0, "most": 1000, "least": 260}      # pixels a metre in the drawing, and its size
+DOT = {"art": 8.0, "most": 1000, "least": 260, "dye": .32} if not TOWN else {"art": 18.0, "most": 760, "least": 40, "dye": .5}      # pixels a metre in the drawing, and its size
 
 
 def noise(shape, size, seed):
@@ -31,9 +32,9 @@ def draw(name, info):
     size = np.clip(max(H, W) / k * DOT["art"], DOT["least"], DOT["most"])
     s = size / max(H, W)      # from the shot to the drawing
     u = 1 / s                 # a pixel of the drawing, in pixels of the shot
-    solid = fac[..., 3] > .5
+    solid = (fac[..., 3] > .5) & (col[..., 3] > .35)      # the holes of leaves and nets are holes
     n = fac[..., :3] * 2 - 1
-    d = (np.round(dep[..., 0] * 255) + dep[..., 1]) / 255 * 400
+    d = (np.round(dep[..., 0] * 63) + dep[..., 1]) / 64 * 400
     d = np.where(solid, d, 420.)
     # the hand trembles: everything is looked up a little beside where it is
     sx, sy = (noise((H, W), 26 * u, 1) - .5) * 1.7 * u, (noise((H, W), 26 * u, 2) - .5) * 1.7 * u
@@ -76,7 +77,7 @@ def draw(name, info):
     wt = nd.gaussian_filter(m.astype(float), 1.6 * u)[..., None]; own = own / np.maximum(wt, .05)
     l = (own @ [.3, .59, .11])[..., None]
     tint = np.clip(own / np.maximum(l, .07), .35, 2.1)
-    wash = PAPER * (1 + (tint - 1) * .32) * (.66 + .46 * soft(l, .02, .62))
+    wash = PAPER * (1 + (tint - 1) * DOT["dye"]) * (.66 + .46 * soft(l, .02, .62))
     tone = 1.16 - .22 * soft(dark, .38, .50) - .20 * soft(dark, .62, .74) - .12 * soft(dark, .84, .95)
     wash = wash * tone[..., None] * (.95 + .1 * noise((H, W), 40 * u, 6))[..., None]
     # leaves: soft heaps of foliage, lit from above, with curls of ink
@@ -86,19 +87,34 @@ def draw(name, info):
         b = max(1, int(1.6 * u))
         leaf = nd.gaussian_filter(nd.binary_opening(leaf, iterations=max(1, int(.5 * u))).astype(float), b) > .33
         if leaf.sum() > 400 * u * u:
-            g = np.where(leaf, lum, 0); w8 = leaf.astype(float)
-            big = nd.gaussian_filter(g, 7 * u) / np.maximum(nd.gaussian_filter(w8, 7 * u), .05)
-            hills = noise((H, W), 15 * u, 11) * .6 + noise((H, W), 34 * u, 12) * .4
-            gy, gx = np.gradient(nd.gaussian_filter(hills, 2 * u)); slope = (-gx * .6 - gy) * 15 * u      # lit from above and the left
-            inner = nd.gaussian_filter(w8, 9 * u); iy, ix = np.gradient(inner); slope = slope + (ix * .6 + iy) * 22 * u
-            tone = np.where(slope > .35, 1.12, np.where(slope > -.5, .98, .80))
-            lw = np.stack([nd.gaussian_filter(np.where(leaf, col[..., i], 0), 9 * u) for i in range(3)], -1); ll = (lw @ [.3, .59, .11])[..., None]
-            green = PAPER * (1 + (np.clip(lw / np.maximum(ll, .03), .4, 1.9) - 1) * .42) * .84 * tone[..., None]
-            curl = np.abs((hills * 9 + noise((H, W), 5 * u, 13) * 1.1) % 1 - .5) < .055
-            curl = curl & (slope < .25) & (noise((H, W), 9 * u, 14) > .42)
-            edge = leaf & ~nd.binary_erosion(leaf, iterations=max(1, int(1.2 * u)))
-            wash = np.where(leaf[..., None], green, wash)
-            line = np.where(leaf, np.maximum(nd.gaussian_filter(curl.astype(float), .4 * u) * 1.1, nd.gaussian_filter(edge.astype(float), .4 * u) * 1.3) * press, line)
+            # one clump over the other from the back to the front, each round, lit from above and inked beneath
+            own = np.stack([nd.gaussian_filter(np.where(leaf, col[..., i], 0), 14 * u) + 1e-6 for i in range(3)], -1)
+            ll = (own @ [.3, .59, .11])[..., None]; near = nd.gaussian_filter(leaf.astype(float), 14 * u) + 1e-5; body = nd.gaussian_filter(leaf.astype(float), 30 * u); by, bx = np.gradient(body); round_ = np.clip(1 - 26 * u * (-by - .5 * bx), .84, 1.1)
+            green = PAPER * (1 + (np.clip(own / np.maximum(ll, 1e-5), .5, 1.55) - 1) * .25) * .76
+            bright = np.clip((ll[..., 0] / np.maximum(near, .1)) / max(np.median(ll[leaf]), .01), .88, 1.12)
+            r0 = np.clip(np.sqrt(nd.label(leaf)[1] and leaf.sum() / max(1, sum(x > 300 * u * u for x in np.bincount(nd.label(leaf)[0].ravel())[1:]))) / 8.5, 5 * u, 26 * u)
+            dice = np.random.default_rng(7); deepin = nd.distance_transform_edt(leaf)
+            spots = [(y, x) for y in np.arange(0, H, r0 * .62) for x in np.arange(0, W, r0 * .95)]
+            spots = [(y + dice.normal() * r0 * .2, x + dice.normal() * r0 * .3 + (int(y / (r0 * .62)) % 2) * r0 * .47) for y, x in spots]
+            crown = np.zeros((H, W), bool)
+            for y, x in sorted(spots):
+                iy, ix = int(y), int(x)
+                if not (0 <= iy < H and 0 <= ix < W) or deepin[iy, ix] < r0 * .35: continue
+                r = r0 * dice.uniform(.85, 1.25); R = int(r * 1.35) + 2
+                y0, y1, x0, x1 = max(iy - R, 0), min(iy + R, H), max(ix - R, 0), min(ix + R, W); q = np.s_[y0:y1, x0:x1]
+                dy, dx = (yy[q] - y) / r, (xx[q] - x) / r
+                ang = np.arctan2(dy, dx); far = np.hypot(dx, dy * 1.12)
+                edge = 1 + .085 * np.abs(np.sin(ang * dice.integers(4, 6) + dice.uniform(0, 6))) * 1.6 - .07 + .03 * np.sin(ang * 13 + x)
+                inn = far < edge; up = (-dy * .8 - dx * .45)
+                t = np.where(up > .42, 1.17, np.where(up > -.12, 1.0, np.where(up > -.55, .83, .70)))
+                wash[q] = np.where(inn[..., None], (green[iy, ix] * bright[iy, ix] * round_[iy, ix]) * t[..., None], wash[q])
+                rimmed = np.clip(1 - np.abs(far - edge) * r / (1.35 * u), 0, 1) * (.45 + .7 * soft(-up, -.25, .5))
+                leafs = (np.abs(np.hypot((dx * 3.1 + dy) % 1 - .5, (dy * 4.2) % 1 - .25) - .34) < .075 * 1.0) & ((dy * 4.2) % 1 > .38) & (up < .05) & (noise(far.shape, 7 * u, iy) > .45) & (far < .86)
+                line[q] = np.where(inn, np.maximum(rimmed, leafs * .6), line[q] * (far > edge) + rimmed * (far <= edge + .1))
+                crown[q] |= inn
+            outer = crown & ~nd.binary_erosion(crown, iterations=max(1, int(1.0 * u)))
+            line = np.maximum(line, nd.gaussian_filter(outer.astype(float), .35 * u) * 1.3)
+            leaf = crown
             m = m | leaf
     a = nd.gaussian_filter(m.astype(float), .35 * u)
     ln = np.clip(line, 0, 1)[..., None] * .93
@@ -108,6 +124,8 @@ def draw(name, info):
     rgb = np.where((alpha > .02)[..., None], rgb, INK)
     im = np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)])
     small = Image.fromarray((im * 255).astype("uint8"), "RGBA").resize((max(8, int(W * s)), max(8, int(H * s))), Image.LANCZOS)
+    if TOWN:
+        return small
     small.save(f"{OUT}/{name}.webp", quality=86, method=6, exact=True)
     return small.size
 
@@ -116,6 +134,21 @@ if __name__ == "__main__":
     from multiprocessing import Pool
     index = json.load(open(f"{SRC}/index.json"))
     todo = [(n, i) for n, i in index.items() if not ONLY or n in ONLY]
+    if TOWN:      # one sheet: rows of houses, the tallest first
+        with Pool(3) as pool:
+            made = sorted(zip(todo, pool.starmap(draw, todo, 1)), key=lambda e: -e[1].height)
+        sheet = Image.new("RGBA", (4096, 4096)); x = y = row = 0; book = {}
+        for (name, info), im in made:
+            if x + im.width + 8 > sheet.width: x, y, row = 0, y + row, 0
+            row = max(row, im.height + 8)
+            sheet.paste(im, (x + 4, y + 4))
+            book[info["name"]] = {"on": [x + 4, y + 4, im.width, im.height]} | {k: round(info[k], 2) for k in ("left", "top", "wide", "high")} | {"as": info.get("as")}
+            x += im.width + 8
+        sheet = sheet.crop((0, 0, 4096, -(-(y + row) // 64) * 64)); print(len(book), "houses on", sheet.size)
+        sheet.save("art/map/town.webp", quality=86, method=6, exact=True)
+        book["sheet"] = sheet.size
+        json.dump(dict(sorted(book.items())), open("art/map/town.json", "w"), indent=1)
+        sys.exit()
     book = json.load(open("art/map/places.json")) if os.path.exists("art/map/places.json") else {}
     with Pool(3) as pool:
         print(pool.starmap(draw, todo, 1))
