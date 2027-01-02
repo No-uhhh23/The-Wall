@@ -15,6 +15,15 @@ var _at_note := 0
 var _woken := 0
 
 
+## Cut with a straight chisel: strokes in a box from -1 to 1.
+const GLYPHS := [
+	[[[-.4, 1], [-.4, -1], [.5, -.4], [-.4, .2]]], [[[0, 1], [0, -1]], [[-.6, -.5], [0, -1], [.6, -.5]]],
+	[[[-.5, 1], [-.5, -1], [.5, 1], [.5, -1]]], [[[0, 1], [0, -1]], [[-.6, .1], [.6, -.5]]],
+	[[[-.5, 1], [-.5, -1]], [[-.5, -1], [.5, -.5]], [[-.5, -.2], [.5, .3]]], [[[-.6, -.9], [.6, .9]], [[.6, -.9], [-.6, .9]]],
+	[[[0, -1], [.6, 0], [0, 1], [-.6, 0], [0, -1]]], [[[-.5, 1], [-.5, -.5], [0, -1], [.5, -.5], [.5, 1]], [[-.5, .1], [.5, .1]]],
+	[[[-.2, 1], [-.2, -1]], [[-.2, -.3], [.5, -.9]], [[-.2, .2], [.5, .8]]]]
+
+
 func _init() -> void:
 	super()
 	title = "The Sleeping Relic"
@@ -60,19 +69,11 @@ func _setup() -> void:
 	_center = art(0.5, 0.45)   # the painted arch
 	_radius = art_rect.size.y * 0.27
 	var n := rng.randi_range(6, 8)
+	var glyphs := GLYPHS.duplicate()
+	glyphs.shuffle()
 	for i in n:
-		var strokes: Array = []
-		var count := rng.randi_range(2, 4)
-		for s in count:
-			var pts := PackedVector2Array()
-			var segs := rng.randi_range(2, 3)
-			var pt := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-			pts.append(pt)
-			for k in segs:
-				pt = (pt + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))).clamp(Vector2(-1, -1), Vector2(1, 1))
-				pts.append(pt)
-			strokes.append(pts)
-		_runes.append({"i": i, "ring": -9.0, "ang": -PI * 0.5 + TAU * i / n, "glyph": strokes, "lit": false, "glow": 0.0, "hover": 0.0})
+		var strokes: Array = glyphs[i]
+		_runes.append({"i": i, "ring": -9.0, "ang": lerpf(-PI - 0.38, 0.38, float(i) / (n - 1)), "glyph": strokes, "lit": false, "glow": 0.0, "hover": 0.0})
 	for i in 70:
 		_dust.append({"pos": Vector2(rng.randf() * size.x, rng.randf() * size.y), "seed": rng.randf() * 30.0})
 
@@ -93,7 +94,7 @@ func _tick(delta: float) -> void:
 			lit_count += 1
 	var all_lit := lit_count == _runes.size()
 	_awake = lerpf(_awake, 1.0 if all_lit else 0.0, 1.0 - exp(-delta * (1.2 if all_lit else 3.0)))
-	_spin += delta * 0.16 * _awake
+	_spin = 0.035 * sin(t * 0.5) * _awake      # awake, the whole ring stirs in the arch
 	if art_material:
 		art_material.set_shader_parameter("awake", _awake)
 		art_material.set_shader_parameter("sung", lerpf(0.0, float(lit_count) / _runes.size(), 1.0))
@@ -162,13 +163,13 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 			for stroke in r.glyph:
 				var pts := PackedVector2Array()
 				for q in stroke:
-					pts.append(p + q * 15.0 * sc)
+					pts.append(p + Vector2(q[0], q[1]) * 15.0 * sc)
 				for q in pts.size():
 					pts[q] += Vector2(1.2, 1.6) * sc
 				ci.draw_polyline(pts, Color(0, 0, 0, 0.6), 3.4 * sc, true)
 				for q in pts.size():
 					pts[q] -= Vector2(1.2, 1.6) * sc
-				ci.draw_polyline(pts, base, 2.8 * sc, true)
+				ci.draw_polyline(pts, base, 3.3 * sc, true)
 		# the relic: a cut crystal, turning a little as it hangs
 		var c := _center + Vector2(0, sin(t * 1.2) * 6.0 * sc)
 		var a := Color(0.62, 0.52, 0.46).lerp(Color.WHITE, clampf(_awake + 0.35 * _song(), 0.0, 1.0))

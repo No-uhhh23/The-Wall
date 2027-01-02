@@ -233,8 +233,8 @@ func _draw_spectrum(ci: CanvasItem, beam: Dictionary, sc: float) -> void:
 		var c1 := _band_colour(hues[i + 1], i + 1)
 		var d0 := Vector2.from_angle(angles[i])
 		var d1 := Vector2.from_angle(angles[i + 1])
-		var a := 0.4 * shimmer
-		var white := Color(1, 0.98, 1, 0.3 * shimmer)
+		var a := 0.5 * shimmer * pow(sin(PI * (i + 0.5) / BANDS), 0.8)      # no hard edge to the fan
+		var white := Color(1, 0.98, 1, 0.3 * shimmer * sin(PI * (i + 0.5) / BANDS))
 		# near the glass: from one white point into the colours
 		ci.draw_polygon(PackedVector2Array([x, x + d1 * near, x + d0 * near]),
 				PackedColorArray([white, Color(c1, a), Color(c0, a)]))
@@ -282,7 +282,7 @@ func _draw_crystals(ci: CanvasItem, sc: float) -> void:
 		ci.draw_polygon(PackedVector2Array([tip, neck + n * 0.8, foot + n, foot - n, neck - n * 0.8]),
 				PackedColorArray([Color(1, 1, 1, 0.34 * g), Color(col, 0.22 * g), Color(col, 0.0), Color(col, 0.0), Color(col, 0.22 * g)]))
 		glow(ci, tip.lerp(foot, 0.3), w * 7.0, Color(col, 0.16 * g))
-		_star(ci, tip, 30.0 * sc * g, Color(1, 1, 1, 0.8 * g))
+		_star(ci, tip, 18.0 * sc * g, Color(1, 1, 1, 0.55 * g))
 		var age: float = t - _crystals[i].hit
 		if age < 1.6:
 			var k := age / 1.6

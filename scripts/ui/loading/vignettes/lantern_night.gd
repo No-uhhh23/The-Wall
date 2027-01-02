@@ -110,6 +110,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		var fl := 0.9 + 0.1 * sin(l.age * 7.0 + l.phase * 3.0) * sin(l.age * 3.1)
 		var fade := clampf(l.age * 1.5 + (0.6 if l.mine else 0.0), 0.0, 1.0)
 		if additive:
+			glow(ci, l.pos, px * 4.2, Color(1.0, 0.50, 0.22, 0.13 * fl * fade))      # its light on the rock and the air
 			glow(ci, l.pos, px * 1.7, Color(1.0, 0.46, 0.18, 0.34 * fl * fade))
 			glow(ci, l.pos + Vector2(0, px * 0.18), px * 0.62, Color(1.0, 0.72, 0.38, 0.42 * fl * fade))
 		else:
