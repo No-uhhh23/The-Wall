@@ -53,6 +53,10 @@ void fragment() {
 	float r2 = sn_noise(vec2(along * 4.6, across * 140.0) + own * 2.0);
 	float r3 = sn_noise(vec2(along * 15.0, across * 420.0));
 	float ridge = r1 * 0.46 + mix(0.5, r2, near) * 0.37 + mix(0.5, r3, fine) * 0.17;
+	// kept indoors the pores stay sharp: thin dark hairs along the grain, in bands where a year grew fast
+	float kept = 1.0 - smoothstep(0.25, 0.45, age);
+	float hair = smoothstep(0.56, 0.74, sn_noise(vec2(along * 5.5 + 9.0, across * 330.0) + own)) * smoothstep(0.30, 0.62, sn_noise(vec2(along * 1.1, across * 27.0) + own + 11.0));
+	float clear_ = 1.0 - smoothstep(0.0022, 0.0062, px);
 	// splits: long, dark, opening and closing
 	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
 	float open_ = smoothstep(0.40, 0.75, sn_noise(vec2(along * 0.8, across * 4.0) + own + 60.0));
@@ -70,6 +74,8 @@ void fragment() {
 	// an old coat of paint, hanging on where the wood is smooth
 	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
 	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
+	c *= mix(1.0, 1.10 - 0.46 * hair, kept * clear_);
+	c *= mix(1.0, 0.88 + 0.24 * smoothstep(0.35, 0.65, r1), kept * near);
 	// water: runs down upright faces, stands on level ones
 	// (by the nearer axis: a slant of the face times a thousand metres from the origin would put stripes on every uneven board)
 	float sideways = smoothstep(0.42, 0.58, abs(v_wn.x) / (abs(v_wn.x) + abs(v_wn.z) + 1e-4));

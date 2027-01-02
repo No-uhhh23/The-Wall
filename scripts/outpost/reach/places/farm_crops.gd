@@ -513,7 +513,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var n_: Vector3 = ((f[1] as Vector3) - f[0]).cross((f[2] as Vector3) - f[0]).normalized()
 				if n_.dot((f[0] as Vector3) - p + Vector3(0, s * 0.3, 0)) < 0.0:
 					n_ = -n_
-				n_ = n_.lerp(Vector3.UP, 0.35).normalized()
+				n_ = n_.lerp(((f[0] as Vector3) + f[1] + f[2] - p * 3.0).normalized() + Vector3(0, 0.5, 0), 0.55).normalized()
 				var col := shade(tone, rng.randf_range(0.84, 1.06))
 				for e: Vector3 in f:
 					put(e, n_, shade(col, 0.70 if e.y < p.y else 1.0), 0.0, 0.0)

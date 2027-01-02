@@ -900,10 +900,10 @@ static func cask(tm: TownMesh, pos: Vector3, r: float, h: float, rng: RandomNumb
 	tm.pop()
 
 
-static func wheel(tm: TownMesh, at: Vector3, r: float, rng: RandomNumberGenerator) -> void:
+static func wheel(tm: TownMesh, at: Vector3, r: float, rng: RandomNumberGenerator, round_ := 16) -> void:
 	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, rng.randf()), at))
-	tm.lathe(Vector3.ZERO, [Vector2(r - 0.075, -0.03), Vector2(r - 0.012, -0.034), Vector2(r - 0.012, 0.034), Vector2(r - 0.075, 0.03), Vector2(r - 0.075, -0.03)], 16, "timber")
-	tm.lathe(Vector3.ZERO, [Vector2(r - 0.014, -0.036), Vector2(r, -0.034), Vector2(r, 0.034), Vector2(r - 0.014, 0.036)], 16, "iron")
+	tm.lathe(Vector3.ZERO, [Vector2(r - 0.075, -0.03), Vector2(r - 0.012, -0.034), Vector2(r - 0.012, 0.034), Vector2(r - 0.075, 0.03), Vector2(r - 0.075, -0.03)], round_, "timber")
+	tm.lathe(Vector3.ZERO, [Vector2(r - 0.014, -0.036), Vector2(r, -0.034), Vector2(r, 0.034), Vector2(r - 0.014, 0.036)], round_, "iron")
 	tm.lathe(Vector3(0, -0.09, 0), [Vector2(0, 0), Vector2(0.05, 0), Vector2(0.075, 0.04), Vector2(0.075, 0.13), Vector2(0.05, 0.19), Vector2(0.03, 0.2), Vector2(0, 0.2)], 10, "timber")
 	for k in 10:
 		var a := TAU * k / 10.0

@@ -106,14 +106,14 @@ static func hearth(tm: TownMesh, at: Vector3, back: Callable, top: float, seed_v
 	tm.box(Vector3(0, 0.03, 0.28), Vector3(0.92, 0.06, 0.62), SOOT, Vector3.ZERO, false)
 	# one course: stones side by side over the front, each running back into the wall, in clay
 	var course := func(x0: float, x1: float, y: float, high: float, z0: float, z1: float) -> void:
-		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.062, high + 0.01, z1 - z0 - 0.060), CLAY, Vector3.ZERO, false)
+		tm.box(Vector3((x0 + x1) * 0.5, y + high * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0 - 0.050, high + 0.01, z1 - z0 - 0.050), CLAY, Vector3.ZERO, false)
 		var x := x0
 		while x < x1 - 0.02:
 			var long := r.randf_range(0.20, 0.40)
 			if x1 - x - long < 0.15:
 				long = x1 - x
-			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), (z0 + z1) * 0.5 + r.randfn(0, 0.008)), Vector3(long - 0.012, high - 0.010, z1 - z0),
-				keys[r.randi() % keys.size()], Vector3(r.randfn(0, 1.0), r.randfn(0, 1.2), r.randfn(0, 0.9)), 4, 0.055)
+			Stones.block(tm, Vector3(x + long * 0.5, y + high * 0.5 + r.randfn(0, 0.004), (z0 + z1) * 0.5 + r.randfn(0, 0.008)), Vector3(long - 0.012, high + 0.004, z1 - z0),
+				keys[r.randi() % keys.size()], Vector3(r.randfn(0, 1.0), r.randfn(0, 1.2), r.randfn(0, 0.9)), 4, 0.040)
 			x += long
 		# behind its joints a second skin, half a course higher, so that nothing but stone shows between two stones
 		x = x0 + 0.022

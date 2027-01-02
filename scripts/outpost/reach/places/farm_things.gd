@@ -571,7 +571,7 @@ static func cart(tm: TownMesh, at: Vector3, yaw: float, seed_value: int, load :=
 	tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(-tip)), Vector3(0, 0.56, 0)))
 	tm.push_at(Vector3(0, -0.56, 0))
 	for s: float in [-1.0, 1.0]:
-		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r)
+		Stall.wheel(tm, Vector3(0, 0.56, s * 0.76), 0.58, r, 32)
 		J.beam(tm, Vector3(-1.05, 0.66, s * 0.42), Vector3(2.35, 0.70, s * 0.36), 0.085, 0.10, "timber_old", seed_value + int(s), {"arris": 0.016, "taper": 0.7})
 		for k in 2:
 			if k == 1 and s > 0.0 and seed_value % 3 == 0:

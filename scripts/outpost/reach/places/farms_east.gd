@@ -155,6 +155,7 @@ static func finish(root: Node3D, k: int) -> void:
 
 ## A split log: two faces torn along the grain, the third still in its bark.
 static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator, fine := true, half_round := false) -> void:
+	var fresh := fine
 	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)) * Basis(Vector3.RIGHT, roll), at + Vector3(0, rad * 0.35, 0)))
 	var wide := 2.95 if half_round else r.randf_range(1.8, 2.9)      # a half or a third of the log
 	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
@@ -190,7 +191,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		for i in range(1, 9):
 			var p: Vector3 = rows[end][i]
 			var p2: Vector3 = rows[end][i + 1]
-			tm.tri(hub, p, p2, "log_end_split", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
+			tm.tri(hub, p, p2, "log_end_split" if fresh else "log_end_stack", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
 	for side: Array in [[1, -1.0], [9, 1.0]]:      # the two split faces: torn along the grain, splinters standing off
 		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
 		if away.z * float(side[1]) < 0.0:
@@ -207,7 +208,7 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 
 
 ## Firewood too thin to split: a round of a branch.
-static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, r: RandomNumberGenerator) -> void:
+static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, r: RandomNumberGenerator, fresh := true) -> void:
 	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)), at + Vector3(0, rad * 0.55, 0)))
 	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
 	var ph := r.randf() * TAU
@@ -231,7 +232,7 @@ static func _round(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: floa
 		for i in 10:
 			var p: Vector3 = rows[end][i]
 			var p2: Vector3 = rows[end][i + 1]
-			tm.tri(hub, p, p2, "log_end_split", [page, page + Vector2(p.z, p.y), page + Vector2(p2.z, p2.y)], [n, n, n])
+			tm.tri(hub, p, p2, "log_end_split" if fresh else "log_end_stack", [page, page + Vector2(p.z, p.y), page + Vector2(p2.z, p2.y)], [n, n, n])
 	tm.pop()
 
 
@@ -305,15 +306,15 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 	elif k == 1:      # a winter's wood stacked between two stakes, and not yet finished
 		tm.push_at(at, 62.0)
 		for s: float in [-1.0, 1.0]:
-			Kit.limb(tm, [Vector3(s * 0.98, -0.3, 0), Vector3(s * 1.04, 0.5, 0.02), Vector3(s * 1.10, 1.02, 0)], 0.045, 0.034, "timber_old", 4970 + int(s), 9, 0.14, 0.5, 0.0, 0.3)
+			Kit.limb(tm, [Vector3(s * 0.98, -0.3, 0), Vector3(s * 1.10, 0.5, 0.03), Vector3(s * 1.10, 1.02, 0)], 0.062, 0.046, "timber_old", 4970 + int(s), 11, 0.20, 0.5, 0.0, 0.5)
 		for row in 8:      # laid close, bark up and bark down by turns, lower where they have been taking from it
 			for q in 9:
 				if float(row) > 7.6 - 3.4 * smoothstep(6.5, 2.0, q + r.randfn(0, 0.5)):
 					continue
 				var p := Vector3((q - 4.0 + 0.5 * (row % 2) - 0.25) * 0.212 + r.randfn(0, 0.012), 0.05 + row * 0.100 + r.randfn(0, 0.006), r.randfn(0, 0.055))
-				if r.randf() < 0.30:
+				if r.randf() < 0.46:
 					for two: float in [-1.0, 1.0] if r.randf() < 0.4 else [0.0]:
-						_round(tm, p + Vector3(two * 0.052, 0, 0), PI * 0.5 + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.31), 0.050 if two else r.randf_range(0.062, 0.086), r)
+						_round(tm, p + Vector3(two * 0.052, 0, 0), PI * 0.5 + r.randfn(0, 0.05), r.randfn(0, 0.03), r.randf_range(0.18, 0.31), 0.050 if two else r.randf_range(0.062, 0.086), r, false)
 				else:
 					_billet(tm, p, PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.19, 0.30), r.randf_range(0.095, 0.14), r.randfn(0, 0.14) + (PI if r.randf() < 0.22 else 0.0), r, false)
 		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
@@ -408,10 +409,10 @@ static func _edges(k: int, h: Callable) -> void:
 			if not ends:
 				p = Vector2((1.0 if r.randf() < 0.5 else -1.0) * (plot.half.x + r.randf_range(-1.2, 0.8)), r.randf_range(-1.0, 1.0) * plot.half.y)
 			var in_ := Farm._inside(plot, p)
-			if in_ > 0.62 or r.randf() > (0.42 if in_ > 0.0 else 0.22):
+			if in_ > 0.62 or r.randf() > (0.44 if in_ > 0.14 else 0.03):
 				continue
 			var w := Farm._in(plot, p)
-			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) + 0.008, w.y)))
+			_note(k, "clod", Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.55, 1.35)), Vector3(w.x, h.call(w.x, w.y) - 0.006, w.y)))
 		for q in 60:      # and what has seeded itself outside the rows
 			var s := 1.0 if r.randf() < 0.5 else -1.0
 			var p := Vector2(r.randf_range(-1.0, 1.0) * plot.half.x, s * (plot.half.y + r.randf_range(0.5, 1.7))) if r.randf() < 0.6 else Vector2(s * (plot.half.x + r.randf_range(0.3, 1.0)), r.randf_range(-0.9, 0.9) * plot.half.y)

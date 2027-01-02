@@ -375,13 +375,13 @@ static func _chimney(tm: TownMesh, seed_value: int) -> void:
 	while y < 4.35:
 		var high := r.randf_range(0.17, 0.26)
 		var s := lerpf(1.08, 0.86, smoothstep(2.4, 4.3, y))
-		var shy := 0.15 if y < under(c.x, 1.42) - 0.02 else 0.0      # behind the breast of the hearth, which is seen from within
+		var shy := 0.15 if y < under(c.x, 1.42) + 0.16 else 0.0      # behind the breast of the hearth, which is seen from within
 		if shy > 0.0:
 			s *= 0.80
 		tm.box(Vector3(c.x, y + high * 0.5, c.y - shy * 0.5), Vector3(1.02 * s, high + 0.02, 0.70 * s - shy), "stone_smoked", Vector3.ZERO, false)      # bedded in clay and soot
 		for e: Array in [[-0.27, 0.19, 0.52], [0.27, 0.19, 0.52], [-0.27, -0.19, 0.5], [0.27, -0.19, 0.5]]:
 			var shift := (0.10 if int(y * 7.0) % 2 else -0.10)
-			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s - (shy if float(e[1]) > 0.0 else 0.0)), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
+			Stones.block(tm, Vector3(c.x + (float(e[0]) + shift * 0.4) * s, y + high * 0.5, c.y + float(e[1]) * s - (shy if float(e[1]) > 0.0 else 0.0)), Vector3((float(e[2]) + shift * signf(e[0])) * s * 1.03, high * 1.04, 0.39 * s), ["ancient_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 3] if y > under(c.x, 1.42) + 0.45 else ["fieldstone", "fieldstone_dark", "fieldstone_sooty"][r.randi() % 3], Vector3(r.randfn(0, 2), r.randfn(0, 3), r.randfn(0, 2)), 4, 0.13)
 		y += high
 	for e: Vector2 in [Vector2(-0.30, 0), Vector2(0.30, 0)]:      # two stones and a slab keep the rain out
 		Stones.block(tm, Vector3(c.x + e.x, y + 0.10, c.y), Vector3(0.2, 0.24, 0.5), "stone_cut", Vector3(0, r.randfn(0, 6), 0), 4, 0.12)
@@ -484,11 +484,12 @@ static func _inside(tm: TownMesh, seed_value: int) -> void:
 		for q in 11:
 			var mat: String = ["timber_old", "wood_dark", "timber_old", "wood"][r.randi() % 4]
 			var cuts := [0.0, 0.25 + 0.09 * (q % 3) + r.randfn(0, 0.02), 0.62 + 0.07 * ((q + 1) % 3) + r.randfn(0, 0.02), 1.0]      # no plank was ever as long as she is
+			var lies := 0.045 + r.randf() * 0.010
 			for k in 3:
-				var deep := 0.045 + r.randf() * 0.012
+				var deep := lies + r.randf() * 0.003
 				var own := mat if r.randf() < 0.6 else ["timber_old", "wood_dark", "wood"][r.randi() % 3] as String
 				J.sheet(tm, 9, 2, own, Vector3(0, -0.5, -s), Vector2(8.8 * (cuts[k + 1] - cuts[k]), 0.3), func(u: float, v: float) -> Vector3:
-					var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, lerpf(cuts[k] + 0.0006, cuts[k + 1] - 0.0006, u)))
+					var p := _hull(clampf((q + v * 1.06) / 11.0, 0.0, 1.0), lerpf(-1.0, 1.0, lerpf(cuts[k] + 0.0001, cuts[k + 1] - 0.0001, u)))
 					return Vector3(p.x, p.y - deep - 0.014 * v, maxf(p.z - deep - 0.014 * v, 0.0) * s), false, Vector2(TownMesh.SOLID_WOOD + 64.0 * r.randi_range(1, 50), r.randf() * 20.0))
 		J.sheet(tm, 30, 9, "ancient_dark", Vector3(0, -0.5, -s), Vector2(8.8, 3.0), func(u: float, v: float) -> Vector3:      # tar between her two skins: no daylight at the seams
 			var p := _hull(clampf(v * 1.02 - 0.01, 0.0, 1.0), lerpf(-1.0, 1.0, u))

@@ -570,11 +570,15 @@ static func get_mat(key: String) -> Material:
 		cm.set_shader_parameter("normal_rough", load(NatureMats.TERRAIN_NRM))
 		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 		m = cm
-	elif key in ["log_end", "log_end_split"]:      # a trunk's sawn face (Kit.trunk); this winter's firewood, still pale
+	elif key in ["log_end", "log_end_split", "log_end_stack"]:      # a trunk's sawn face (Kit.trunk); this winter's firewood, still pale
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://art/shaders/log_end.gdshader")
-		if key == "log_end_split":
+		if key != "log_end":
 			lm.set_shader_parameter("bold", 1.0)
+		if key == "log_end_stack":      # a season in the stack
+			for e: Array in [["heart", Color(0.37, 0.26, 0.165)], ["sap", Color(0.54, 0.435, 0.31)], ["grey", Color(0.42, 0.385, 0.33)]]:
+				lm.set_shader_parameter(e[0], e[1])
+		elif key == "log_end_split":
 			for e: Array in [["heart", Color(0.50, 0.35, 0.22)], ["sap", Color(0.69, 0.565, 0.40)], ["grey", Color(0.50, 0.455, 0.385)]]:
 				lm.set_shader_parameter(e[0], e[1])
 		m = lm
