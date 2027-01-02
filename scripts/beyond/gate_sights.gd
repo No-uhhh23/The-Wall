@@ -129,7 +129,7 @@ const OWN := {
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
 	# One who lay down on the plain and was grown over. The hill breathes.
-	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
+	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 118.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true],
 		["wonder_onlooker1", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
 		["wonder_onlooker3", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
@@ -175,7 +175,7 @@ const OWN := {
 		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true],      # on the crest of the hill, above the village
 		["rim_colonnade", 104.0, -150.0, 1.1, 50.0, Vector2(2, -4), 0.0, -2.0, true]],
 	# A lion the size of a mesa, the serpent still under its paw.
-	&"sunscar_mesa": [["wonder_sand_lion", 138.0, 8.0, 62.0, -21.0, Vector2.ZERO, 0.0, -2.1, true],
+	&"sunscar_mesa": [["wonder_sand_lion", 134.0, 17.0, 50.0, -4.0, Vector2.ZERO, 0.0, 15.5, true],
 		["wonder_dead_city", 158.0, 130.0, 62.0, -30.0, Vector2.ZERO, 0.0, -2.0, true],      # drowned in the sand, where the sun goes down
 		["wonder_onlooker0", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["wonder_onlooker1", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
@@ -625,7 +625,7 @@ static func _material(what: String, region: String) -> Material:
 		if not _stones.has(what):
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
-				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["metal", 0.92], ["sound", 1.0], ["form", 0.9], ["base", Color(0.36, 0.43, 0.53)], ["band", Color(0.17, 0.105, 0.070)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.16], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.0], ["weathered", 0.3], ["breath", 1.0]],
+				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["metal", 0.92], ["sound", 1.0], ["form", 0.9], ["base", Color(0.36, 0.43, 0.53)], ["band", Color(0.17, 0.105, 0.070)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.22], ["tint", 0.5], ["rock_size", Vector2(13.0, 3.6)], ["cracked", 0.0], ["weathered", 0.3], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 1.0], ["rock_size", Vector2(8.0, 2.4)], ["cracked", 0.7], ["weathered", 0.5]],
 				"wonder_sand_lion": [["carved", 1.0], ["eroded", 0.30], ["sound", 0.45], ["tint", 0.55], ["base", Color(0.72, 0.66, 0.58)], ["band", Color(0.46, 0.36, 0.30)], ["deep", Color(0.045, 0.014, 0.010)], ["dust", Color(0.74, 0.52, 0.30)], ["dust_amount", 0.25], ["bed_size", 4.5], ["buried", 2.0], ["rock", 0.90], ["rock_size", Vector2(9.0, 2.6)], ["cracked", 0.35], ["weathered", 0.9]]}[what]
 			for k: Array in of:
@@ -991,7 +991,7 @@ const LIGHT := {
 	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(-2.4, 1.3, -1.3), Vector3(0.20, 0.26, 0.42), Vector3(1.95, 1.55, 1.15), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.16, 0.10, 0.09), Vector3(1.50, 1.05, 0.72), Vector4(0.42, 0.095, 0.018, 0.40)],
-	&"sunscar_mesa": [Vector3(-2.6, 1.0, 0.55), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
+	&"sunscar_mesa": [Vector3(-2.62, 1.0, -0.24), Vector3(0.20, 0.15, 0.17), Vector3(1.55, 1.22, 0.86), Vector4(0.34, 0.165, 0.065, 0.40)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
 	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.15, 0.19, 0.30), Vector3(1.95, 1.60, 1.12), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
@@ -1055,11 +1055,14 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 		(load("res://art/materials/water_lake.tres") as ShaderMaterial).set_shader_parameter("burnt", Vector3(it.origin.x, it.origin.z, 520.0))
 	if spawn == &"verdant_gate":      # lanterns climb to him
 		var he := it
+		var lamps: Array[Transform3D] = []
 		for q: Vector3 in [Vector3(0.973, -0.492, -0.868), Vector3(0.896, -0.439, -0.817), Vector3(0.699, -0.362, -0.765), Vector3(0.453, -0.299, -0.713), Vector3(0.270, -0.260, -0.662), Vector3(0.212, -0.221, -0.610),
 				Vector3(0.242, -0.169, -0.558), Vector3(0.255, -0.119, -0.507), Vector3(0.160, -0.087, -0.455), Vector3(-0.051, -0.058, -0.403), Vector3(-0.294, -0.038, -0.352), Vector3(-0.460, -0.010, -0.300)]:
-			var at := he * q + Vector3.UP * 2.2
-			_gleam(at, 5.0, Color(1.0, 0.62, 0.24), 0.7)
-			_gleam(at, 1.7, Color(1.0, 0.86, 0.55), 4.0)
+			lamps.append(Transform3D(Basis(Vector3.UP, q.x * 40.0).scaled_local(Vector3.ONE * 2.0), he * q))
+			_gleam((lamps.back() as Transform3D) * Vector3(0.68, 2.36, 0), 5.0, Color(1.0, 0.62, 0.24), 0.6)
+		var wrought := ShaderMaterial.new()
+		wrought.shader = load("res://art/shaders/fen_hut.gdshader")
+		_lay(load("res://models/beyond/fen_huts.res").get_meta("post")[0], lamps, wrought, "HisLamps", SEEN)
 	if spawn == &"sunscar_mesa":
 		for p: Array in pieces:
 			if (p[0] as String).begins_with("wonder_onlooker"):
@@ -1074,7 +1077,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.172, 1.245, -0.085), 0.034, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.232, 0.838, -0.060), 0.016, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(-0.266, 0.838, -0.100), 0.016, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.232, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(-0.252, 0.838, -0.084), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(0.10, 0.45, -0.75), 1.1, Color(1.0, 0.84, 0.60), 2.5], [Vector3(-0.85, 0.75, -0.45), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(-0.294, 1.048, -0.432), 0.026, Color(1.0, 0.58, 0.18), 2.6, false], [Vector3(-0.414, 1.048, -0.235), 0.026, Color(1.0, 0.58, 0.18), 2.6, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -1504,7 +1507,7 @@ func _stare(delta: float) -> void:
 		e[2] = (e[2] as Vector2).lerp(want, 1.0 - exp(-delta * 1.7))
 		var m: ShaderMaterial = e[1]
 		m.set_shader_parameter("look", e[2])
-		m.set_shader_parameter("shut", shut)
+		m.set_shader_parameter("shut", lerpf(0.20, 1.0, shut))      # the lower lid always covers the foot of the ball
 		m.set_shader_parameter("wide", lerpf(0.25, 1.0, WorldTime.night_amount(WorldTime.hour())))
 
 
@@ -3330,8 +3333,9 @@ func _dune(on: Transform3D, gen: BeyondWorldGen) -> void:
 			var z := (j - AROUND.y * 0.5) * STEP + 0.15 * size
 			var q := on.origin + turn * Vector3(x, 0, z)
 			var e := Vector2(x / (0.50 * size), (z - 0.15 * size) / (0.62 * size)).length()
-			# The sand stands to its wrists before it, and climbs its haunches behind.
-			var bank := on.origin.y + size * (-0.17 + 0.20 * smoothstep(-0.25, 0.75, z / size)) + 0.9 * sin(x * 0.13 + z * 0.06) + 0.5 * sin(x * 0.19 - z * 0.13) - maxf(e - 0.85, 0.0) * size * lerpf(0.20, 0.42, smoothstep(0.85, 1.6, e))
+			# The sand stands to its wrists before it, and climbs its haunches behind (it looks along -x -z).
+			var back := (x + z) * 0.707
+			var bank := on.origin.y + size * (-0.255 + 0.15 * smoothstep(-0.15, 0.75, back / size)) + 0.9 * sin(x * 0.13 + z * 0.06) + 0.5 * sin(x * 0.19 - z * 0.13) - maxf(e - 0.85, 0.0) * size * lerpf(0.20, 0.42, smoothstep(0.85, 1.6, e))
 			q.y = gen.drawn_height_at(q.x, q.z) - 0.5
 			q.y = maxf(q.y, bank) + 1.4 * exp(-absf(q.y - bank) * 0.5) * smoothstep(-14.0, 0.0, bank - q.y)
 			verts.append(q)

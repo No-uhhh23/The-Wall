@@ -142,6 +142,16 @@ void fragment() {
 		c = mix(c, vec3(0.62, 0.43, 0.15), gilt * 0.7);
 		shine = mix(shine, 0.8, gilt);
 		rough = mix(rough, 0.42, gilt);
+		// Across each plate runs an engraved border: two cords wound round each other between two raised lines, gilt where it lasted.
+		float along_ = mix(v_m.x, v_m.z, step(w.z, w.x));
+		float at_b = (fract(v_m.y * 6.3 + 0.10 * sin(along_ * 9.0) + 0.2) - 0.5) * 11.0;      // -1..1 across the border
+		float in_b = smoothstep(1.25, 1.10, abs(at_b)) * see_mid * metal_ * (1.0 - smoothstep(0.55, 0.9, w.y));
+		float wave_ = 0.62 * sin(along_ * 165.0);
+		float cords = smoothstep(0.34, 0.14, min(abs(at_b - wave_), abs(at_b + wave_)));
+		float lines_ = smoothstep(0.16, 0.06, abs(abs(at_b) - 1.02));
+		float worn_ = smoothstep(0.62, 0.35, rust * 0.7 + 0.3 * mid);
+		c = mix(c, mix(c * 0.28, mix(c * 1.7 + 0.03, vec3(0.60, 0.42, 0.15), 0.75 * worn_), max(cords, lines_)), in_b * 0.9);
+		rough = mix(rough, mix(0.75, 0.38, max(cords, lines_)), in_b);
 		c *= mix(1.0, smoothstep(0.10, 0.80, cav) * 0.85 + 0.15, metal_);
 	}
 
