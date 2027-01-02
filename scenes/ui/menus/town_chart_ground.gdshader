@@ -67,11 +67,11 @@ void fragment() {
 	c = mix(c, paper * mix(vec3(0.84, 0.88, 0.68), vec3(0.64, 0.71, 0.55), clamp(smoothstep(edge_z, wall_z, w.y) + (rough(w / 30.0) - 0.5) * 0.9, 0.0, 1.0)), wood);
 	float shady = smoothstep(0.12, 0.62, kept.g + (rough(w / 6.0) - 0.5) * 0.40);      // and wherever trees stand close
 	c = mix(c, paper * vec3(0.60, 0.69, 0.50), shady * mix(0.62, 0.80, wood));
-	c *= 0.80 + 0.28 * shade;
+	c *= 0.83 + 0.15 * shade + 0.09 * smoothstep(0.60, 0.66, shade + (rough(w / 3.0) - 0.5) * 0.10);      // a brush with an edge
 	// strokes down the slopes, in sizes that double as you go closer
-	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
+	float lv = log2(px * 6.5), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
 	vec2 hand = (vec2(rough(w / (px * 26.0)), rough(w / (px * 26.0) + 17.0)) - 0.5) * px * 7.0;      // not as a comb lays them
-	float ink = (turn < 1.0 ? strokes(w + hand, near, 1.25) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0, 1.25) * turn : 0.0);
+	float ink = (turn < 1.0 ? strokes(w + hand, near, 1.05) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0, 1.05) * turn : 0.0);
 	ink *= smoothstep(0.22, 0.52, noise(w / (px * 21.0)));
 	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
 	ink = max(ink, (1.0 - foot) * ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
@@ -103,9 +103,8 @@ void fragment() {
 	float past = w.y - (has_brink ? textureLod(brink, vec2(UV.x, 0.5), 0.0).r : cliff_z) + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
 	past = max(past, -end);
 	if (past > 0.0 && into < 0.0) {
-		float strokes = smoothstep(0.52, 0.72, noise(vec2(w.x / 1.5, past / 34.0))) * smoothstep(26.0 + 12.0 * noise(vec2(w.x / 2.3, 9.0)), 2.0, past);
 		vec3 cloud = mix(vec3(0.90, 0.86, 0.77), vec3(0.80, 0.77, 0.70), rough(w / vec2(46.0, 13.0)));
-		c = mix(mix(vec3(0.64, 0.55, 0.43), cloud, smoothstep(1.0, 17.0, past)), INK, strokes * 0.6);
+		c = mix(mix(rock, vec3(0.64, 0.55, 0.43), 0.35), cloud, smoothstep(2.0, 24.0, past + (rough(w / vec2(9.0, 15.0)) - 0.5) * 16.0));      // crags that go down into cloud
 	}
 	c = mix(c, INK, 0.9 * (over((abs(past) / px - 0.9) * ui)) * step(into, 0.0));
 	COLOR = vec4(c * (0.972 + 0.05 * noise(FRAGCOORD.xy / vec2(3.1, 1.3) / ui)), melt ? smoothstep(270.0, 299.0, abs(w.x) + (rough(w / 9.0) - 0.5) * 6.0) : 1.0);

@@ -103,7 +103,7 @@ void fragment() {
 	vec3 col = paper * mix(vec3(1.0), tint, wash) * mix(0.70, 1.10, smoothstep(0.05, 0.75, l));
 	// bare rock shows where it is steep: cold grey-brown
 	float rocky = smoothstep(0.55, 1.1, steep);
-	col = mix(col, paper * vec3(0.80, 0.76, 0.72), rocky * 0.55);
+	col = mix(col, paper * vec3(0.80, 0.76, 0.72), rocky * mix(0.55, 0.15, afar));
 	// the brush has an edge: a lit side and a dark one, meeting along the ridge
 	shade = mix(shade, 0.46 * smoothstep(0.10, 0.20, shade) + 0.14 * smoothstep(0.32, 0.42, shade) - 0.40 * smoothstep(0.08, 0.20, -shade), 0.50 + 0.35 * afar);
 	col *= 1.0 - 0.38 * clamp(shade, 0.0, 1.0) - 0.16 * (1.0 - 0.8 * afar) * clamp(shade_fine, 0.0, 1.0);

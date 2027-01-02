@@ -204,6 +204,11 @@ func _flags() -> void:
 		var n := int(f * 62.0)
 		for k in n:
 			var a := TAU * (k + dice.randf() * 0.5) / n
+			if dice.randf() < 0.30:      # here and there a darker stone, or a paler one
+				var a2 := a + TAU * 0.75 / n
+				var g := minf(f + 1.0 / 15.0, 0.995)
+				pen.fill(PackedVector2Array([edge.call(a) * f, edge.call(a2) * f, edge.call(a2) * g, edge.call(a) * g].map(func(q: Vector2) -> Vector2: return q + Vector2(0, -96))),
+						[Color(0.62, 0.52, 0.40, 0.35), Color(0.56, 0.54, 0.44, 0.32), Color(0.98, 0.94, 0.82, 0.5)][dice.randi() % 3])
 			pen.stroke(Vector2(0, -96) + edge.call(a) * f, Vector2(0, -96) + edge.call(a) * minf(f + 1.0 / 15.0, 0.995), Color(INK, 0.62), dice.randf_range(0.36, 0.66))
 
 
@@ -371,6 +376,12 @@ func _tree(t: Array) -> void:
 
 func _heart_tree() -> void:
 	var at: Vector2 = HeartRoots.AT
+	for i in 7:      # its shade on the paving
+		var oval := PackedVector2Array()
+		for k in 40:
+			var d := Vector2.from_angle(TAU * k / 40.0)
+			oval.append(at + Vector2(4.0, 1.5) + d * Vector2(23.0, 8.5) * (1.0 - i * 0.05) * (1.0 + 0.05 * sin(k * 2.3)))
+		pen.fill(oval, Color(0.30, 0.22, 0.20, 0.07))
 	if _drawn("HeartTree", at, []):
 		return
 	_disc(at, 6.5, COBBLE.lightened(0.05), 0.5, 0.5)
