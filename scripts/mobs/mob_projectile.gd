@@ -82,6 +82,14 @@ func _build() -> void:
 			add_child(q)
 			SpellArt.trail(self, Color(0.30, 0.27, 0.24), 0.7, 0.03)
 			return
+		"sliver":      # a splinter off Vael's own arms
+			var s := MeshInstance3D.new()
+			s.mesh = SpellArt.missile_mesh("shard")
+			s.material_override = MobFx.moonshell()
+			s.scale = Vector3(0.8, 0.8, 2.2)
+			add_child(s)
+			SpellArt.trail(self, Color(0.62, 0.76, 1.0), 2.0, 0.07)
+			return
 		"leaf":
 			var leaf := MeshInstance3D.new()
 			leaf.mesh = _leaf()

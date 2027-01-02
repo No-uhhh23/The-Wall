@@ -148,6 +148,9 @@ Noah wants over 90 fps (a frame under 11.1 ms) in both on NoahsPC; the slow spot
 - **The desktop icon plays on Godot's engine for finished games** (Noah's yes, Jan 1; on the PC town 76 -> 81 fps, beyond 81 -> 90). `tools/windows/desktop-icon/Play The Wall.bat` still uses the editor engine to get a
   new version ready, then starts `TheWallFast.exe` from inside the game folder: that engine takes no `--path`, `--script` or `--import`. An empty file `old engine.txt` beside the bat goes back. It keeps printed lines
   back unless `run/flush_stdout_on_print` is on (project.godot; without it godot.log stays empty). Tests on it: `/mnt/project-files/perf/release_engine/README.md`.
+- **A node kept outside the scene must be freed when the game closes**, or it outlives the renderer: the engine for finished games then crashes on every close (the editor engine usually gets away with it).
+  `VrmBody` keeps the people read from files that way; `VrmBody.let_go()`, called as Journey leaves the tree, frees them. To look for more: `godot --headless --verbose`, quit, and search for "Leaked instance" of
+  a MeshInstance3D or MultiMeshInstance3D, or print `Node.get_orphan_node_ids()` while playing. A `X.new()` followed by `continue`, or assigned over, leaks a node each time (reach.gd did, 3,600 of them). Still open: closing while scenery is being built leaves what the parked builder held (rare, the save is written before).
 - **The land below the cliff is in pieces.** `CliffVista._in_parts` cuts the coarse land into NEAR, LEFT, RIGHT, SEAM and COVERED (node names `Terrain`, `TerrainLeft`, ...): COVERED is hidden once
   VistaFront's finer land stands, and only SEAM still cuts itself dot by dot (`vista_terrain_cut.gdshader`, same body as `vista_terrain.gdshader`). Everything else skips its work in the depth pass
   (FIRST_PASS), which a shader with `discard` cannot do. Before, this cost Noah's card about 1 ms at every town spot. Change the look in `vista_terrain_body.gdshaderinc`.
@@ -597,6 +600,15 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
 
 - **Round 42 (Jan 1), the giant a second time at one's feet.** `_pools()` and `POOLS` in `gate_sights.gd` lay a thin sheet over the land's own triangles before a gate; `gate_pool.gdshader` opens it where noise and level ground say so, for certain at the traveller's feet and a third of the way on. The mirror itself is `include/gate_mirror.gdshaderinc`: one look at the picture and one at its depth (no second drawing, no SSR). See-through things are not in that picture: the bank behind the giant (`STAGE`, its `disc` too) and the king's metal (`pour`) are worked out again in the shader, flames and gleams are missing. The first landing's rain uses it as the next pass of its flags (`sign_mirror`), the fen's water through `still` in `water_pbr`. The knight's harness (laps, gilt borders, rivets) is in `monument.gdshader` under `knoll > 0`; the ash rider's sword is one tall fire behind a black blade (`_burning`).
 - **Round 43 (Jan 1), the ground between the traveller and the giant.** The forge king's steps are real stones now (`TIERS` and `masonry()` in `tools/sculpt/statues.py`: each stone's own shade in COLOR.r, all but black inside the arches, where `monument.gdshader` `hewn`/`deep_in` lights the coals); his walkable shape gets the steps and the stair as plain blocks in `_pour_metal`, whatever the baked shape lost. The lion shows its flank (`sand_lion(turn, swing)`); a lift above 2 in `OWN` means "from the gate's height", under it "from the ground there", so a lift of -2.0 and -2.1 are 30 m apart. Ashen: `wonder_dead_city` with a fire behind it (`_stage`). Fen: `_village` also builds huts up the hill beside the toad, ruins on the crest. `gate_pool.gdshader`: on bare ice and glass the mirror shows the giant and little else (edges of hills in it read as seams). `tools/sculpt/bake_monuments.gd`: loose stones thin out to nothing at once, so a collision level under a quarter of the limit is not taken.
+- **Round 44 (Jan 2), the giants themselves. Merged.** Shapes in `tools/sculpt/statues.py`, looks in `monument.gdshader`, places in `gate_sights.gd` `OWN`.
+  - Vale: the knight kneels on his hill (`kneel()`, `sleeper()`), blue steel, rust in streaks, engraved borders (`knoll` block), lantern posts.
+  - Sunscar: a sitting lion (Pendl, Vienna) in profile against the dusk, head toward the sun; `_dune` round him; `_lions_seat()` in beyond_world_gen.gd cuts the mountain back behind him. `face_at`: the mane darker than the face.
+  - Stonehorn: bitten masonry; the king is old bronze lit by what runs from his beard (`molten` block). Ashen: the rider crowned, cloak in torn tongues.
+  - Critic: first 8.1, by night 8.6, Frostpeak 8.1, Stonehorn 7.8, Ashen 7.7, fen 7.5, Sunscar 7.3, Deepwood 7.2, vale 6.9: giants different enough, what stands BEHIND them is the weak part (flat hills, smeared clouds). Round 45 works on that: great baked clouds, ranks of things in the middle distance.
+- **Round 45 (Jan 2), what stands behind the giants.** `tools/sculpt/clouds.py` grows cloud volumes and bakes how they catch light from four sides into `art/textures/clouds/great_*.png`; `great_cloud.gdshader` lights them per land; `CLOUDS` in `gate_sights.gd` says which land has which (row: see its comment). The smeared clouds of the sky are halved in those lands (`cloud` in `beyond_atmosphere.gd`). `WOODS` = ranks of trees in Deepwood and the fen; giant swords on Stonehorn's hills; stair, lamps and golden grass on the knight's hill; sand wall behind the lion.
+  - The picture server (`tests/arrival_shots.gd --serve`) grows with every gate: at most 5 gates a run on 15 GB, then start it again.
+  - Critic: first 8.1, by night 8.5, Frostpeak 8.0, Ashen 8.0, fen 7.9, Sunscar 7.8, Stonehorn 7.5, vale 7.4, Deepwood 7.3. Next wish, for every land: each giant apart from what is behind it (dark front, one lit edge, pale gap behind the head), then crisp ground in the lower third; fewer repeated mourners, stumps and castles.
+  - The arrival picture server grows with every gate: at most five gates, then restart it, or the kernel kills it. Nothing else of 1 GB beside it.
 - **Round 41 (Jan 1), one great light for each giant.** `LIGHT` in `gate_sights.gd`: where the light comes from in the giant's own axes, its shade, its bright side, and the land's air (`haze` in `monument.gdshader`) that lies over its far parts and its foot. Keep the shade cool and the rim (`RIM`) on one side only. `STAGE` may have an 8th entry, `disc`: a low sun in the still air (where on the sheet, how large, how wide the sheet is for its height). The sleeper lies flat as on a tomb, visor up, feet up; his oaks find their own height on the sculpt. The king's steps (own height under 0.01) are stone blocks, not iron. Sparks fade out within 4.5 m of the eye.
 - **Round 40 (Jan 1), the ground and what stands on it.** `terrain_pbr`: a second, finger-sized layer of the ground's own photo within 26 m of the eye (`close_`), sharper mip choice in `ground_one`, 16x anisotropy in project.godot. `gate_sights.gd`: `_undergrowth` (`UNDERGROWTH`: clumps of ferns, heather, young trees beside the way) and `_ruins` (`RUINS`: columned halls with rubble, joined into 3 draws). `sight_glow`: a bank with `calm` and `above` (6th and 7th entry of `STAGE`) is still air, light low over the land, instead of smoke. `_sun_in_leaves` is gone again.
 - **Round 39 (Jan 1), the middle distance.** `wonder_crag` and `wonder_keep` (free scans, `crag()`/`keep()` in tools/sculpt/statues.py) stand at both sides of seven giants; in `GateSights.OWN` the second and third numbers are metres ahead and metres to the right, not degrees. Both go down well below the ground, so they can stand on slopes. Every land got a colour of its own for the evening (`DUSK` in beyond_atmosphere.gd, `STAGE`/`VEILS` in gate_sights.gd): a sandstorm behind the lion, cold slate behind the smith king so that lava is the only warmth, clean blue for the frost. New: `_host` (burned army), `_sun_in_leaves` (forest), a heap of sand under the lion's paws in `_dune`, `hangs` in flame.gdshader for fires on something in the air. The knight's feet are cut off under the turf on purpose and his waterfall is gone.
@@ -610,7 +622,7 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
 - **Round 37, Jan 1 (after PR 601).** Needs `pip install fast-simplification` beside the other Python tools.
   - `harness()` in statues.py: the sleeper lies in a real suit of armour (scan); `forge_king` wears a real helmet, its slits painted molten in helmet coordinates (`monument.gdshader`).
   - Godot's own thinning collapses scans with open edges (an armour went to 1,270 triangles): thin with `fast_simplification` in Python first.
-  - `sand_lion`: Fernkorn's body, its head cut off, a face from a Thames embankment lion turned toward the gate, a made ruff between the two. Eyes are two gleams (`INNER` table).
+  - `sand_lion`: Pendl's sitting lion from the Palace of Justice in Vienna, mirrored so that it looks into the setting sun, sunk in `_dune`. Eyes are two gleams (`INNER` table).
   - `_village` (huts and lanterns on the toad, 2 draws), `_burning` (flames along the horse's mane, 1 draw), `crag_` in `terrain_pbr.gdshader` (dark ribs and ice clefts on frozen cliffs).
   - Puddles show the sky of the gate visited before in a picture server: draw the first land and the fen first in a fresh one.
 
@@ -1357,6 +1369,21 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   430 ms at 21 of 24 shops. `tests/merchant_cost.gd` walks up to all of them (headless, 2 min, limit 60 ms). Until `visible` they are not in "merchants".
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
+
+## The mount shop: a stage for each animal, feet, hair (Jan 2)
+
+- `mount_shop.gd` is the page, `mount_stage.gd` the view behind it: painting (`art/mounts/<id>.webp`, made with SDXL, openrail++), a ledge of that country
+  (`models/mounts/ledge.res`, `tools/bake_mount_ledge.gd`), light and air from the table `SETS`. Drawn at 1.5 times the screen with 4x MSAA, only while open.
+  Paintings and bodies are read on loader threads; the last mount stays until the next is in. Winged ones hold their wings half open (`poses.wide`).
+- **Feet**: `Beast.toe()` in `tools/sculpt/beast.py`: knuckles, pad, a fold of skin and the claw out of it, cut finer than the body (`patch`). `talon()` for
+  hands and birds. Mounts (`rich`) get more of everything. All creatures with claws use it.
+- **Hair**: a lock with kind HAIR is a broad strip that `steed_hair.gdshader` cuts into single hairs (UV: root to tip, count + number; UV2.x across).
+  In the shader take widths from the plain coordinates: `fwidth` of a value that jumps from hair to hair draws dotted outlines.
+- Other new surfaces in `mob_hide.gdshader`: plate, wet eye (`wet_eye()`), feather. Wing veins: `veins` in `toon_cloth.gdshader` (set by the sculpt's meta).
+- Coats: `look.tint` and `look.sheen` in `mount_catalog.gd`. Paint under 0.002 stays pitch black (pupils): do not tint dark coats down, give them a `sheen`.
+- After a new body: `tests/mob_parts.gd -- --bake`, `tests/mob_distance.gd -- --bake` (with `--fixed-fps 60`), `tools/bake_tack.gd` if the back changed.
+  Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,feet`, `tests/feet_shots.gd`. Critics: 4.5, 5, 5.5 (scenes 7.5, drake's feet 8, animals 4.5); what
+  they still miss: muscle under the skin of legs and shoulders, the cats' skulls, finer fur, worn leather and stitching on the saddles.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
@@ -6209,6 +6236,16 @@ Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "f
 - **Pictures**: `tests/duel_ring_shots.gd` (the ring alone, Vulkan, 30 s), `tests/look.gd --scene=outpost --duel=2.5 --eye=duelA::...` (in the town, a name starting with `duel` stages a duel). The whole town in Vulkan runs out of memory in the cloud.
 - **Cost**: 30 draws, 250,000 triangles close by, 10 lights that fade out 48 m away. Not timed on a real graphics card.
 - **Critic**: 7.3, 7.3, 7.5, 7.6, 7.6. Left for more: more poses among the dragons, heads of the seal modelled for real instead of a relief, a higher broken back to the stands, grass and soil over the rim.
+
+## Moonfall: two keepers, a seal, and what hatched inside (Jan 2, thread "Turn giant landmarks into bosses")
+
+The broken sphere on the pale flats is shut by a living skin until its two keepers are dead: Orrun (huge, slow, in shell plates) and Vael (thin, fast). When one falls the other goes straight into its wild stage. Leave with one dead and both are back. Inside hangs Ulune the Unhatched; low gravity in the shell; in the last stage it tears its cord, crawls, and six wall plates burst out. It leaves `first_crescent` once (effect "moonfall": heavy blows call down a small moon).
+- `scripts/beyond/places/moonfall.gd`: keepers, seal, sleep, waking, felled, gift; `show_as("sealed|hang|crawl|cry|dead")` for pictures: `tests/place_shots.gd -- --place=moonfall --view=name:eye,at,hour,0.1:pose`.
+- `scripts/bosses/hatchling/`: `hatch_body.gd` (joints as springs, like the Leafmother), `hatch_bones.gd` (joints and weights; move with the sculpt), `hatch_mob.gd` (palm, clap, rake, swoop, cry). Sculpts: `tools/sculpt/hatch.py` (`bake_mother.sh --hatch [trunk skull jaw hand heart]`), keepers `tools/sculpt/beasts_moon.py` (`bake_mobs.sh orrun vael`).
+- Shaders `hatch_skin`, `hatch_heart`, `moon_caul` (the seal, with the sleeper's shadow on it).
+- New for everybody: `BossFight.force_stage`, catalog `"breaks"` (a slam tips the ground up and cracks it), shape `"lies"` (how high a plated body lies when dead), `MobFx.dust_ring/shells/shell_drop`, `PlayerCombatInput.giant_until` (the camera stands 45 % further back while a giant fights you).
+- Test: `tests/moonfall_test.gd` headless `--fixed-fps 60` (20 s). Film as for the Leafmother: `--moves=keepers | orrun,quake | vael,reap | palm,clap | stage3,cry,die`, 640 wide (the `--wide` ones take minutes).
+- Blind critics: 4.9, 5.7, 5.1, 5.3, 5.4. They like the creature inside; weakest: limbs still smooth, wind-up and hit look alike in stills, Orrun's face muddled, the weapon toy-like. Not timed on a real graphics card.
 
 ## Landmarks that fight back: the Leafmother (Jan 2, thread "Turn giant landmarks into bosses")
 

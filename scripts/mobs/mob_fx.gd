@@ -48,6 +48,46 @@ static func dust(parent: Node3D, at: Vector3, color: Color, spread: float, amoun
 	p.finished.connect(p.queue_free)
 
 
+## One low dense wave of dust that runs outward over the floor from a heavy blow.
+static func dust_ring(parent: Node3D, at: Vector3, color: Color, wide: float) -> void:
+	if parent == null:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 64
+	p.lifetime = 1.7
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = wide * 0.9
+	p.emission_ring_inner_radius = wide * 0.6
+	p.emission_ring_height = 0.2
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.1
+	p.gravity = Vector3.ZERO
+	p.radial_accel_min = wide * 5.0
+	p.radial_accel_max = wide * 7.0
+	p.damping_min = wide * 3.2
+	p.damping_max = wide * 4.2
+	p.scale_amount_min = wide * 0.42
+	p.scale_amount_max = wide * 0.72
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(0.25, 0.9))
+	curve.add_point(Vector2(1, 1.5))
+	p.scale_amount_curve = curve
+	p.mesh = _soft_mesh()
+	p.material_override = puff_mat(color, 0.5)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	parent.add_child(p)
+	p.global_position = at + Vector3(0, wide * 0.10, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
 static var _soft: Mesh
 static var _puffs := {}
 
@@ -256,6 +296,9 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 	if kind == "bough":     # roots as thick as a man, out of the Leafmother's hill
 		_boughs(parent, at, radius)
 		return
+	if kind == "shell":     # pieces of Moonfall
+		shells(parent, at, radius)
+		return
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.global_position = at
@@ -325,6 +368,59 @@ static func plume(parent: Node3D, at: Vector3, color: Color, wide: float, high: 
 		p.scale_amount_curve = grow
 	_burst(parent, at, {"amount": int(64 * share), "life": 1.5, "mesh": SpellArt.missile_mesh("shard"), "mat": splinter_mat(Color(0.40, 0.30, 0.20)), "vel": Vector2(high * 0.6, high * 1.5),
 		"spread": 38.0, "radius": wide * 0.5, "gravity": Vector3(0, -15.0, 0), "scale": Vector2(0.2, 0.9), "spin": 300.0})
+
+
+static func moonshell() -> Material:
+	return _mat("moonshell", func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.66, 0.65, 0.68)
+		m.albedo_texture = preload("res://art/textures/moonshell.webp")
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE * 0.55
+		m.roughness = 0.82
+		return m)
+
+
+## Broken pieces of Moonfall's shell thrown up round a blow: they tip over, lie a while and sink.
+static func shells(parent: Node3D, at: Vector3, radius: float, stay := 1.6) -> void:
+	if parent == null:
+		return
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.global_position = at
+	var n := clampi(int(radius * 3.2), 5, 16)
+	for i in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = MotherBody.slab(i % 4)
+		mi.material_override = moonshell()
+		var ang := TAU * i / n + randf_range(-0.25, 0.25)
+		var big := radius * randf_range(0.11, 0.20) * (1.0 if i % 3 else 1.8)
+		var turn := Basis(Vector3.UP, -ang - PI * 0.5) * Basis(Vector3.RIGHT, randf_range(0.3, 0.9)) * Basis(Vector3.BACK, randf_range(-0.4, 0.4))
+		mi.basis = turn * Basis.from_scale(Vector3(big * randf_range(0.8, 1.3), big * 0.6, big))
+		var r := radius * randf_range(0.45, 1.0)
+		mi.position = Vector3(cos(ang) * r * 0.6, -big, sin(ang) * r * 0.6)
+		holder.add_child(mi)
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "position", Vector3(cos(ang) * r, big * 0.10, sin(ang) * r), 0.13 + 0.07 * randf()).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(stay + randf() * 0.5)
+		tw.tween_property(mi, "position:y", -big * 1.3, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	dust(parent, at, Color(0.66, 0.65, 0.68), radius * 0.7, 9)
+	holder.get_tree().create_timer(stay + 1.7, false).timeout.connect(holder.queue_free)
+
+
+## A piece of the shell on its way down: it strikes `at` in `seconds`.
+static func shell_drop(parent: Node3D, at: Vector3, radius: float, seconds: float) -> void:
+	if parent == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = MotherBody.slab(randi() % 4)
+	mi.material_override = moonshell()
+	parent.add_child(mi)
+	mi.global_transform = Transform3D(Basis.from_euler(Vector3(randf(), randf() * TAU, randf())).scaled(Vector3.ONE * radius * 0.62), at + Vector3(randf_range(-2, 2), 21.0, randf_range(-2, 2)))
+	var tw := mi.create_tween().set_parallel()
+	tw.tween_property(mi, "global_position", at + Vector3(0, radius * 0.2, 0), seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(mi, "rotation", mi.rotation + Vector3(2.0, 1.0, 1.5), seconds)
+	tw.chain().tween_callback(mi.queue_free)
 
 
 ## The ground breaks where something huge comes down: slabs of it tip up round the blow, stay a while and sink back.

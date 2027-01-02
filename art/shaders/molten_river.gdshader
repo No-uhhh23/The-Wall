@@ -73,5 +73,5 @@ void fragment() {
 	EMISSION = mix(EMISSION, (mix(vec3(0.30, 0.012, 0.0), vec3(0.95, 0.17, 0.008), smoothstep(0.08, 0.60, hot)) * (0.20 + 0.65 * hot) + vec3(1.0, 0.46, 0.08) * pow(hot, 6.0) * 0.8) * strength, fall);
 	ROUGHNESS = mix(0.75, 0.35, hot);
 	SPECULAR = 0.3;
-	ALPHA = smoothstep(0.0, 0.12, COLOR.r + (grain - 0.5) * 0.15 - mix(0.16, 0.34, fall) * sn_noise(mix(UV * 1.3, vec2(UV.x * 0.3, UV.y * 0.28 - TIME * 0.5), fall) + 9.0));
+	ALPHA = smoothstep(0.0, 0.12, COLOR.r + (grain - 0.5) * 0.15 - mix(0.16, 0.13, fall) * sn_noise(mix(UV * 1.3, vec2(UV.x * 0.3, UV.y * 0.28 - TIME * 0.5), fall) + 9.0));
 }

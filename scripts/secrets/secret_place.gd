@@ -874,11 +874,10 @@ func _make_dig() -> void:
 
 func _make_crack() -> void:
 	var altar: Vector3 = anchors.altar
-	var sig := MeshInstance3D.new()
 	var tm := TownMesh.new()
 	tm.cyl(Vector3.ZERO, 0.16, 0.05, "sigil_gold", 6)
 	tm.cyl(Vector3(0, 0.05, 0), 0.08, 0.03, "rune", 6)
-	sig = _mesh(tm, self, "Sigil", false)
+	var sig := _mesh(tm, self, "Sigil", false)
 	sig.position = altar + Vector3(0, 0.02, 0)
 	sig.visible = not st.get("solved", false)
 	var tw := sig.create_tween().set_loops()
