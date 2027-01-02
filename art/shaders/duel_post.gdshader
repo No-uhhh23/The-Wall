@@ -30,7 +30,7 @@ void fragment() {
 	float skin = smoothstep(0.38, 0.58, (c.r - c.b) / max(c.r, 0.004)) * step(dye.r, 0.5);      // the black dragon's side: red lead there is soot and tar here
 	col = mix(col * mix(vec3(1.0), dye, step(0.5, dye.r)), dot(c.rgb, vec3(0.5, 0.35, 0.15)) * vec3(0.52, 0.60, 0.74), skin);
 	float t = mod(TIME, 1000.0);
-	float flick = 0.8 + 0.4 * sn_noise(vec2(t * 7.0, v_o.y * 2.0));
+	float flick = 0.9 + 0.2 * sn_noise(vec2(t * 3.0, v_o.y * 2.0));
 	// lit from its own jaws: what faces the mouth
 	vec3 to = vec3(0.86, 3.02, 0.0) - v_o;
 	float d2 = dot(to, to);
