@@ -59,7 +59,8 @@ func _run() -> void:
 				if i != 50:
 					continue
 				var veil := float(weather.KINDS[kind].get("veil", 0.0)) * night
-				ok(is_equal_approx(env.fog_aerial_perspective, lerpf(lerpf(0.65, 0.95, night), 0.1, veil)), "%02d h %s: takes %.2f of the sky's colour" % [hour, kind, env.fog_aerial_perspective])
+				var grey := float(weather.KINDS[kind].get("depth", 0.0)) * (1.0 - night)
+				ok(is_equal_approx(env.fog_aerial_perspective, lerpf(lerpf(lerpf(0.65, 0.95, night), 0.42, grey), 0.1, veil)), "%02d h %s: takes %.2f of the sky's colour" % [hour, kind, env.fog_aerial_perspective])
 				if kind == "blizzard":
 					ok(env.fog_density > 0.02, "   as thick as by day: %.4f" % env.fog_density)
 					var flake: Vector3 = (weather._fx._layers[kind][0].get_meta("mat") as ShaderMaterial).get_shader_parameter("light")

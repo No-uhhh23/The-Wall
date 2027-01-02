@@ -146,6 +146,7 @@ func _ready() -> void:
 	# The toys compile while the title is up, so the first one opens at once.
 	_toys = Thread.new()
 	_toys.start(func() -> Array:
+		LoadingVignette.read_bits()
 		return VIGNETTES.map(func(n: String) -> Resource: return load(VIGNETTE_DIR + n + ".gd")))
 	# Everything scenes compile and dress themselves with later is read now,
 	# while the title is up, so the first trip doesn't wait for it.
@@ -255,8 +256,8 @@ func _warm_curtain() -> void:
 	_warm_vp.transparent_bg = true
 	_warm_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_warm_vp)
-	# the vignettes that draw with shaders of their own, and a plain one
-	for n in ["sunscar_mesas", "floating_isles", "starfall"]:
+	# one whole curtain with birds and one without; then the drawing code of every painting, small
+	for n in ["floating_isles", "starfall"]:
 		if busy or _warm_vp == null:
 			break
 		LoadingVignette.warming = true
@@ -271,9 +272,38 @@ func _warm_curtain() -> void:
 			if _curtain == null:
 				break
 		_drop_warm_curtain()
+	await _warm_paintings()
 	if _warm_vp:
 		_warm_vp.queue_free()
 		_warm_vp = null
+
+
+## Every painting moves by drawing code of its own: each draws one tiny square
+## off screen on the title, the next trip's first, so none is new to the GPU later.
+func _warm_paintings() -> void:
+	var tree := get_tree()
+	while _toys and _toys.is_alive():
+		await tree.process_frame
+	var order := [_prepared] + VIGNETTES.filter(func(n: String) -> bool: return n != _prepared)
+	for n: String in order:
+		if busy or Pace.closing or _warm_vp == null:
+			return
+		if n == "":
+			continue
+		var v: LoadingVignette = load(VIGNETTE_DIR + n + ".gd").new()
+		var code := v.art_code()
+		v.free()
+		if code == "":
+			continue
+		var r := ColorRect.new()
+		r.size = Vector2(4, 4)
+		var m := ShaderMaterial.new()
+		m.shader = LoadingVignette.shader_for(code)
+		r.material = m
+		_warm_vp.add_child(r)
+		for i in 4:
+			await tree.process_frame
+		r.queue_free()
 
 
 func _drop_warm_curtain() -> void:
@@ -387,7 +417,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 
 	_phase("scene file read, scripts warm")
 	# 3. swap the scenes and build the new one, a slice per frame
-	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
+	_status = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
 	Pace.begin()
 	if packed == null or not Pace.active:
 		await tree.process_frame
@@ -651,6 +681,10 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_shown = lerpf(_shown, _progress, 1.0 - exp(-delta * 3.0))
 	_bar.queue_redraw()
+	_live(delta)
+	var said := "%s   %d%%" % [_status, roundi(clampf(_shown, 0.0, 1.0) * 100.0)]
+	if _status_label.text != said:
+		_status_label.text = said
 	if _prompt_label.visible:
 		_prompt_label.modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
 
@@ -666,16 +700,88 @@ func _input(e: InputEvent) -> void:
 				or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT)
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and e.double_click:
 			pressed = true
+		if _vignette and _vignette.steered and (_plays(e) or (e is InputEventKey and e.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN])):
+			pressed = false      # played with a controller or the keyboard: these move the toy, anything else moves on
 		if pressed:
 			_key_pressed = true
 			get_viewport().set_input_as_handled()
 			return
-	# a gamepad can play too: A pokes the vignette
-	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A and _vignette:
-		_vignette.poke_center()
+	# a gamepad and the keyboard can play too
+	if _vignette and _plays(e):
+		_vignette.steer_press(e.pressed)
+	elif e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		_turn_tip(-1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_Q, KEY_E]:
+		_turn_tip(-1 if e.physical_keycode == KEY_Q else 1)
 	# nothing behind the curtain should react while it's up
 	if not (e is InputEventMouse):
 		get_viewport().set_input_as_handled()
+
+
+const TIP_SECONDS := 9.0
+var _tips: Array = []
+var _tip_at := 0
+var _tip_age := 0.0
+var _tip_tween: Tween
+var _hint_tween: Tween
+var _pointer: Control
+var _status := ""          # what is being done; the percentage is put behind it
+
+
+## The toy's button without a mouse: A on a controller, Space or Enter on a keyboard.
+static func _plays(e: InputEvent) -> bool:
+	return (e is InputEventJoypadButton and e.button_index == JOY_BUTTON_A) \
+			or (e is InputEventKey and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER])
+
+
+## The stick or the arrow keys move the pointer, tips turn by themselves, and the
+## hint follows what the toy says next.
+func _live(delta: float) -> void:
+	if _vignette == null:
+		return
+	delta = minf(delta, 0.1)
+	var dir := Vector2(Input.get_axis(&"ui_left", &"ui_right"), Input.get_axis(&"ui_up", &"ui_down"))
+	for pad in Input.get_connected_joypads():
+		var s := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
+		if s.length() > maxf(dir.length(), 0.2):
+			dir = s
+	_vignette.steer(dir.limit_length(), delta)
+	_pointer.visible = _vignette.steered
+	if _pointer.visible:
+		_pointer.position = _vignette._stage.get_transform() * _vignette.mouse
+	_tip_age += delta
+	if _tip_age > TIP_SECONDS:
+		_turn_tip(1)
+	if _hint_label.text != _vignette.hint and (_hint_tween == null or not _hint_tween.is_running()):
+		_hint_tween = _hint_label.create_tween()
+		_hint_tween.tween_property(_hint_label, "modulate:a", 0.0, 0.35)
+		_hint_tween.tween_callback(func() -> void: _hint_label.text = _vignette.hint)
+		_hint_tween.tween_property(_hint_label, "modulate:a", 0.95, 0.6)
+
+
+## The last three words stay together, so no line is ever one word long.
+static func _tied(text: String) -> String:
+	var words := text.split(" ")
+	if words.size() < 6:
+		return text
+	return " ".join(words.slice(0, -3)) + " " + "\u00a0".join(words.slice(-3))
+
+
+## Tied once the keys are filled in, as the keys' own sentence may end the tip.
+func _say_tip(text: String) -> void:
+	Controls.say(_tip_label, text)
+	_tip_label.text = _tied(_tip_label.text)
+
+
+func _turn_tip(by: int) -> void:
+	_tip_age = 0.0
+	if _tips.size() < 2 or (_tip_tween and _tip_tween.is_running()):
+		return
+	_tip_at = posmod(_tip_at + by, _tips.size())
+	_tip_tween = _tip_label.create_tween()
+	_tip_tween.tween_property(_tip_label, "modulate:a", 0.0, 0.25)
+	_tip_tween.tween_callback(func() -> void: _say_tip(_tips[_tip_at]))
+	_tip_tween.tween_property(_tip_label, "modulate:a", 1.0, 0.35)
 
 
 # --- building the curtain ------------------------------------------------------
@@ -735,7 +841,7 @@ func _build(path: String, info: Dictionary) -> void:
 	# a band of shade along the bottom for the text
 	var band := TextureRect.new()
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.025, 0.05, 0.0), Color(0.03, 0.025, 0.05, 0.82)])
+	grad.colors = PackedColorArray([Color(0.03, 0.025, 0.05, 0.0), Color(0.03, 0.025, 0.05, 0.90)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_from = Vector2(0, 0)
@@ -750,8 +856,17 @@ func _build(path: String, info: Dictionary) -> void:
 	band.anchor_right = 1
 	band.anchor_top = 1
 	band.anchor_bottom = 1
-	band.offset_top = -300 * s
+	band.offset_top = -380 * s
 	_curtain.add_child(band)
+	# and a lighter one along the top for the hint
+	var brow := band.duplicate() as TextureRect
+	brow.flip_v = true
+	brow.modulate.a = 0.42
+	brow.anchor_top = 0
+	brow.anchor_bottom = 0
+	brow.offset_top = 0
+	brow.offset_bottom = 260 * s
+	_curtain.add_child(brow)
 
 	var dest: String = info.get("destination", "")
 	if dest == "" and info.has("spawn"):
@@ -771,7 +886,7 @@ func _build(path: String, info: Dictionary) -> void:
 	left.add_theme_constant_override("separation", int(4 * s))
 	_curtain.add_child(left)
 
-	var over := _label("heading", 17 * s, TitleTheme.GOLD, "TRAVELLING TO" if path != TITLE_SCENE else "RETURNING TO")
+	var over := _label("heading", 20 * s, TitleTheme.GOLD, "TRAVELLING TO" if path != TITLE_SCENE else "RETURNING TO")
 	over.add_theme_constant_override("outline_size", 0)
 	left.add_child(over)
 	_dest_label = _label("heading_bold", 50 * s, TitleTheme.IVORY, dest)
@@ -782,25 +897,30 @@ func _build(path: String, info: Dictionary) -> void:
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(rule)
-	_title_label = _label("heading", 22 * s, TitleTheme.GOLD_BRIGHT, _vignette.title)
+	_title_label = _label("heading", 27 * s, TitleTheme.GOLD_BRIGHT, _vignette.title)
 	left.add_child(_title_label)
-	_lore_label = _label("italic", 22 * s, TitleTheme.IVORY_DIM, _vignette.lore)
+	_lore_label = _label("italic", 26 * s, TitleTheme.IVORY, _vignette.lore)
 	_lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lore_label.custom_minimum_size.x = 900 * s
 	left.add_child(_lore_label)
 
-	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, "")
-	Controls.say(_tip_label, TIPS.filter(func(t: String) -> bool: return Controls.can_say(t)).pick_random())
+	_tip_label = _label("body", 24 * s, TitleTheme.IVORY, "")
+	_tips = TIPS.filter(func(t: String) -> bool: return Controls.can_say(t))
+	_tips.shuffle()
+	_tip_at = 0
+	_tip_age = 0.0
+	_tip_tween = null      # the last showing's, cut off with its label, would count as running for ever
+	_say_tip(_tips[0])
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tip_label.anchor_left = 1
 	_tip_label.anchor_right = 1
 	_tip_label.anchor_top = 1
 	_tip_label.anchor_bottom = 1
-	_tip_label.offset_left = -640 * s
+	_tip_label.offset_left = -720 * s
 	_tip_label.offset_right = -72 * s
-	_tip_label.offset_top = -190 * s
-	_tip_label.offset_bottom = -110 * s
+	_tip_label.offset_top = -230 * s
+	_tip_label.offset_bottom = -116 * s
 	_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_curtain.add_child(_tip_label)
 
@@ -810,26 +930,27 @@ func _build(path: String, info: Dictionary) -> void:
 	_bar.anchor_right = 1
 	_bar.anchor_top = 1
 	_bar.anchor_bottom = 1
-	_bar.offset_left = -560 * s
+	_bar.offset_left = -720 * s
 	_bar.offset_right = -72 * s
-	_bar.offset_top = -96 * s
-	_bar.offset_bottom = -56 * s
+	_bar.offset_top = -108 * s
+	_bar.offset_bottom = -68 * s
 	_bar.draw.connect(_draw_bar.bind(s))
 	_curtain.add_child(_bar)
 
-	_status_label = _label("heading", 18 * s, TitleTheme.MUTED, "Gathering the road ahead")
+	_status_label = _label("heading", 20 * s, TitleTheme.IVORY_DIM, "Gathering the road ahead")
+	_status = "Gathering the road ahead"
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_label.anchor_left = 1
 	_status_label.anchor_right = 1
 	_status_label.anchor_top = 1
 	_status_label.anchor_bottom = 1
-	_status_label.offset_left = -560 * s
-	_status_label.offset_right = -110 * s
-	_status_label.offset_top = -60 * s
+	_status_label.offset_left = -470 * s
+	_status_label.offset_right = -72 * s
+	_status_label.offset_top = -66 * s
 	_status_label.offset_bottom = -30 * s
 	_curtain.add_child(_status_label)
 
-	_hint_label = _label("italic", 20 * s, TitleTheme.IVORY, _vignette.hint)
+	_hint_label = _label("body", 28 * s, TitleTheme.IVORY, _vignette.hint)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint_label.anchor_left = 1
 	_hint_label.anchor_right = 1
@@ -837,13 +958,39 @@ func _build(path: String, info: Dictionary) -> void:
 	_hint_label.offset_right = -56 * s
 	_hint_label.offset_top = 40 * s
 	_hint_label.offset_bottom = 80 * s
+	_hint_label.add_theme_constant_override("shadow_outline_size", 0)
+	_hint_label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.06, 0.45))
+	_hint_label.add_theme_constant_override("outline_size", int(5 * s))
 	_hint_label.modulate.a = 0.0
 	_curtain.add_child(_hint_label)
 	var ht := _hint_label.create_tween()
 	ht.tween_interval(1.0)
-	ht.tween_property(_hint_label, "modulate:a", 0.85, 1.2)
+	ht.tween_property(_hint_label, "modulate:a", 0.95, 1.2)
+	_hint_tween = ht
 
-	_prompt_label = _label("heading", 20 * s, TitleTheme.GOLD_BRIGHT, "PRESS ANY KEY TO CONTINUE")
+	var turn := _label("body", 20 * s, TitleTheme.IVORY_DIM, "LB and RB: more tips" if Controls.on_pad else "Q and E: more tips")
+	turn.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	turn.anchor_left = 1
+	turn.anchor_right = 1
+	turn.anchor_top = 1
+	turn.anchor_bottom = 1
+	turn.offset_left = -720 * s
+	turn.offset_right = -480 * s
+	turn.offset_top = -66 * s
+	turn.offset_bottom = -30 * s
+	_curtain.add_child(turn)
+
+	_pointer = Control.new()
+	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer.visible = false
+	var pr := _pointer
+	pr.draw.connect(func() -> void:
+		pr.draw_arc(Vector2.ZERO, 17.0 * s, 0.0, TAU, 40, Color(0, 0, 0, 0.45), 5.0 * s, true)
+		pr.draw_arc(Vector2.ZERO, 17.0 * s, 0.0, TAU, 40, Color(1, 0.95, 0.82, 0.95), 2.2 * s, true)
+		pr.draw_circle(Vector2.ZERO, 2.6 * s, Color(1, 0.95, 0.82, 0.95)))
+	_curtain.add_child(pr)
+
+	_prompt_label = _label("heading", 20 * s, TitleTheme.GOLD_BRIGHT, "READY WHEN YOU ARE.  PLAY ON, OR PRESS B" if Controls.on_pad else "READY WHEN YOU ARE.  PLAY ON, OR PRESS ANY KEY")
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_label.anchor_left = 0
 	_prompt_label.anchor_right = 1
@@ -864,7 +1011,7 @@ func _label(kind: String, px: float, col: Color, text: String) -> Label:
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.add_theme_constant_override("shadow_outline_size", int(6))
+	l.add_theme_constant_override("shadow_outline_size", clampi(int(px * 0.16), 2, 6))
 	return l
 
 
@@ -876,9 +1023,9 @@ func _draw_bar(s: float) -> void:
 	var gold := TitleTheme.GOLD
 	var x0 := 0.0
 	var x1 := w
-	_bar.draw_line(Vector2(x0, y), Vector2(x1, y), Color(gold, 0.25), maxf(1.0, 1.2 * s), true)
+	_bar.draw_line(Vector2(x0, y), Vector2(x1, y), Color(gold, 0.35), maxf(1.5, 2.4 * s), true)
 	var xp := lerpf(x0, x1, clampf(_shown, 0.0, 1.0))
-	_bar.draw_line(Vector2(x0, y), Vector2(xp, y), Color(TitleTheme.GOLD_BRIGHT, 0.95), maxf(1.5, 2.2 * s), true)
+	_bar.draw_line(Vector2(x0, y), Vector2(xp, y), Color(TitleTheme.GOLD_BRIGHT, 1.0), maxf(2.0, 4.0 * s), true)
 	for x in [x0, x1]:
 		var d := 5.0 * s
 		_bar.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), Color(gold, 0.8))

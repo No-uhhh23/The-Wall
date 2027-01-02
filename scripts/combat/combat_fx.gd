@@ -144,6 +144,8 @@ static func duel_ring(parent: Node3D, center: Vector3, radius: float) -> Node3D:
 	root.name = "DuelRing"
 	parent.add_child(root)
 	root.global_position = center
+	if preload("res://scripts/outpost/town/duel_arena.gd").holds(center):      # the Duel Ring has a line, and fire, of its own
+		return root
 	var line := Decal.new()
 	line.name = "Line"
 	line.size = Vector3(radius * 2.0, 5.0, radius * 2.0) / 0.97

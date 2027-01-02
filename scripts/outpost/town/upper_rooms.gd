@@ -110,9 +110,14 @@ func _shell() -> void:
 			var trade: String = b.spec.get("trade_look", "")
 			Rails.build(tm, e[0], e[1], "baker" if trade == "" and b.spec.get("kind", "") == "bakery" else trade, absi(hash(String(b.spec.name))) % 97)
 	var up: Dictionary = b.flights[f - 1]
+	var shelf := Rect2()
 	if b.jetty > 0.2 and f == 1:
 		_ledge(up.hole)
-	_windows()
+		shelf = Rect2(up.hole.position.x - 0.03, area.position.y, up.hole.size.x + 0.06, up.hole.position.y - area.position.y)
+	if f == 2 and b.spec.get("kind", "") == "inn":      # where _inn_top will put its partitions
+		for k in [1, 2]:
+			b.wall_ends.append(Vector3(area.position.x + k * area.size.x / 3.0, y + high * 0.5, area.end.y))
+	_windows(shelf)
 	await Pace.rest("house: windows inside")
 
 
@@ -152,13 +157,14 @@ func _under_the_roof() -> void:
 	tm.pop()
 
 
-## Behind the stairwell the jetty leaves a strip nobody can reach: boxed in, waist high, with a top to put things on.
+## Behind the stairwell the jetty leaves a strip nobody can reach: boxed in as high as the
+## windowsills, its top the sill of the windows over it, with things on it between them.
 func _ledge(hole: Rect2) -> void:
 	var z0 := area.position.y
 	var deep := hole.position.y - z0
 	if deep < 0.15:
 		return
-	var h := 0.82
+	var h := 0.945      # its top level with a sill, and up to the rail of a panelled wall
 	var n := roundi(hole.size.x / 0.24)
 	for k in n:
 		J.plank(tm, Vector3(hole.position.x + (k + 0.5) * hole.size.x / n, y - 0.06 + h * 0.5, hole.position.y - 0.014), Vector3(hole.size.x / n - 0.004, h + 0.12, 0.026), "wood", 300 + k, {"arris": 0.006, "parts": 2})
@@ -168,6 +174,14 @@ func _ledge(hole: Rect2) -> void:
 	tm.add_shape(TownMesh.box_shape(Vector3(hole.size.x + 0.06, h + 1.0, deep)), Transform3D(Basis(), Vector3(hole.get_center().x, y + h * 0.5 + 0.5, z0 + deep * 0.5)), "wood")
 	var x := hole.position.x + 0.35
 	while x < hole.end.x - 0.25:
+		var clear := true
+		for wx: float in windows.get("back", []):
+			if absf(x - wx) < 0.97:      # its curtains, and what stands on its sill
+				x = wx + 0.98
+				clear = false
+				break
+		if not clear:
+			continue
 		var at := Vector3(x, y + h + 0.043, z0 + deep * 0.55)
 		match rng.randi() % 5:
 			0: W.jar(tm, at, ["clay", "stone_warm"][rng.randi() % 2], rng.randf_range(0.8, 1.2))
@@ -178,10 +192,10 @@ func _ledge(hole: Rect2) -> void:
 
 
 ## Fittings.windows draws b.inner_windows: lent this floor's for a moment.
-func _windows() -> void:
+func _windows(shelf: Rect2) -> void:
 	var kept: Array = b.inner_windows
 	b.inner_windows = b.upper_windows.get(f, [])
-	Fittings.windows(b)
+	Fittings.windows(b, shelf)
 	b.inner_windows = kept
 
 
@@ -327,14 +341,21 @@ func _in(at: Variant, draw: Callable) -> bool:
 
 # ---------------------------------------------------------------- pieces most rooms have
 
-## Its head to the wall. The first one is the owner's.
+const SILL := 0.27      # how far a windowsill reaches past the head of a bed against the wall
+
+## Its head to the wall, beside the windows where there is room, or else drawn out
+## clear of the sill (SILL). o.under: under the window in any case. The first one is the owner's.
 func bed(blanket: String, wide := false, o := {}) -> bool:
 	var half := 0.83 if wide else 0.58
 	if o.has("curtains"):
 		half += 0.06
 		o["high"] = true
 	o.merge({"sides": ["front", "right", "left"], "at": ["", "end"][rng.randi() % 2], "walk": 0.55})
-	var at = wall(half, 2.2, o)
+	var at = null if o.get("under", false) else wall(half, 2.2, o.merged({"high": true}, true))
+	if at == null and not o.has("curtains"):
+		at = wall(half, 2.2 + SILL, o)
+		if at != null:
+			at = (at as Transform3D).translated_local(Vector3(0, 0, SILL))
 	if at == null and o.has("curtains"):      # no wall is free of windows
 		o.erase("curtains")
 		o.erase("high")
@@ -682,7 +703,7 @@ func _up_tavern() -> void:
 	area = Rect2(Vector2(px + 0.09, whole.position.y), Vector2(whole.end.x - px - 0.09, whole.size.y))
 	b.private_rooms.append([f, area])
 	soft.append(Rect2(px, door_z - 0.7, 1.2, 1.4))
-	bed("rug_green", true, {"sides": ["front", "right"]})
+	bed("rug_green", true, {"sides": ["front"], "under": true})      # a narrow room: along it, not across
 	desk(func() -> void:
 		W.ledger(tm, Vector3(-0.2, 0, 0), 5, rng)
 		W.coins(tm, Vector3(0.3, 0, -0.1), rng, 4)

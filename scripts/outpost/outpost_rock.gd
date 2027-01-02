@@ -59,6 +59,18 @@ static func loose() -> ShaderMaterial:
 	return _looks["loose"]
 
 
+## The same for what broke off the Wall round the fissure: dark as the face it fell from, or it lay there like chalk.
+static func fallen() -> ShaderMaterial:
+	if not _looks.has("fallen"):
+		var m: ShaderMaterial = loose().duplicate()
+		m.set_shader_parameter("stone", Color(0.25, 0.258, 0.27))
+		m.set_shader_parameter("own", 0.96)
+		m.set_shader_parameter("moss", 0.62)
+		TheWall._follow_light(m)
+		_looks["fallen"] = m
+	return _looks["fallen"]
+
+
 ## A rock or more of one shape as a MultiMeshInstance3D that knows its ground. seats: one seat() for each.
 static func lay(mesh: Mesh, at: Array, seats: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()

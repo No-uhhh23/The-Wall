@@ -228,29 +228,35 @@ const STUFFS := ["fresh_orange", "fresh_green", "fresh_blue", "cloth_oat", "fres
 ## One window's worth, in a frame whose +Z is the room and whose middle is the
 ## window's. style: 0 tied back, 1 short ones on rings, 2 one long one swept
 ## aside under a valance, 3 a blanket hooked up at one corner, 4 shutters.
-static func curtains(tm: TownMesh, ww: float, wh: float, house: int, n: int) -> void:
+## They all end a finger above the windowsill, which reaches further into the
+## room than they hang; the short ones hang between the casings.
+static func curtains(tm: TownMesh, ww: float, wh: float, house: int, n: int, blocked := 0.0) -> void:
 	var style := house % 5
 	var cloth: String = STUFFS[(house / 5) % STUFFS.size()]
 	var weave: int = [5, 1, 0, 2, 5, 4][(house / 35) % 6]
-	J.stamp(tm, "curtain/%d/%s/%d/%.2f" % [style, cloth, weave, wh], Transform3D.IDENTITY, n, _draw_curtains.bind(ww, wh, style, cloth, weave))
+	J.stamp(tm, "curtain/%d/%s/%d/%.2f/%d" % [style, cloth, weave, wh, int(blocked)], Transform3D.IDENTITY, n, _draw_curtains.bind(ww, wh, style, cloth, weave, blocked))
 
 
-static func _pole(t: TownMesh, reach: float, y: float, z: float) -> void:
-	t.tube([Vector3(-reach, y - 0.004, z), Vector3(-reach * 0.3, y + 0.004, z + 0.003), Vector3(reach * 0.4, y - 0.003, z), Vector3(reach, y + 0.003, z)], [0.014, 0.0155, 0.0145, 0.013], "bark", 7)
+static func _pole(t: TownMesh, reach: float, y: float, z: float, blocked := 0.0) -> void:
+	t.tube([Vector3(-reach if blocked >= 0.0 else -0.6, y - 0.004, z), Vector3(-reach * 0.3, y + 0.004, z + 0.003), Vector3(reach * 0.4, y - 0.003, z), Vector3(reach if blocked <= 0.0 else 0.6, y + 0.003, z)], [0.014, 0.0155, 0.0145, 0.013], "bark", 7)
 	for sx: float in [-1.0, 1.0]:
+		if sx == blocked:      # it ends in the partition
+			continue
 		J.turned(t, Vector3(sx * reach, y - 0.026, z), [Vector2(0, 0), Vector2(0.018, 0.008), Vector2(0.025, 0.026), Vector2(0.018, 0.044), Vector2(0, 0.052)], 8, "wood_dark")
 		t.tube([Vector3(sx * (reach - 0.09), y - 0.05, 0.012), Vector3(sx * (reach - 0.09), y - 0.045, z * 0.7), Vector3(sx * (reach - 0.09), y - 0.018, z)], [0.008, 0.008, 0.006], "iron", 6)
 
 
-static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth: String, weave: int) -> void:
+static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth: String, weave: int, blocked: float) -> void:
 	var top := wh * 0.5 + 0.22
-	var foot := -wh * 0.5 - 0.3
+	var foot := -wh * 0.5 + 0.016
 	var reach := ww * 0.5 + 0.3
 	match style:
 		0:
-			_pole(t, reach, top, 0.19)
+			_pole(t, reach, top, 0.19, blocked)
 			for sx: float in [-1.0, 1.0]:
-				var low := foot + (0.05 if sx > 0.0 else 0.0)
+				if sx == blocked:
+					continue
+				var low := foot + (0.012 if sx > 0.0 else 0.0)
 				var at_v := 0.60 if sx > 0.0 else 0.66
 				J.cloth(t, 18, 7, cloth, weave, Vector2(0.95, top - low), func(u: float, v: float) -> Vector3:
 					var y := lerpf(top + 0.012, low, v)
@@ -266,18 +272,20 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 					t.tube([Vector3(sx * (reach - 0.10), ty - 0.01, 0.268), Vector3(sx * (reach - 0.10) + (k - 2) * 0.005, ty - 0.06, 0.274), Vector3(sx * (reach - 0.10) + (k - 2) * 0.009, ty - 0.115, 0.268)], [0.006, 0.0045, 0.003], "rope", 4)
 		1:      # half the window, so that light still comes in over it
 			var y0 := 0.10
-			_pole(t, ww * 0.5 + 0.12, y0, 0.12)
+			var z0 := 0.084
+			var end := ww * 0.5 + 0.01
+			t.tube([Vector3(-end, y0, z0), Vector3(-end * 0.3, y0 + 0.003, z0), Vector3(end * 0.4, y0 - 0.002, z0), Vector3(end, y0, z0)], [0.0105, 0.0115, 0.011, 0.0105], "bark", 7)
 			for sx: float in [-1.0, 1.0]:
 				var w := ww * (0.46 if sx > 0.0 else 0.38)
-				var x0 := ww * 0.5 + 0.03
+				var x0 := ww * 0.5 - 0.012
 				J.cloth(t, 18, 4, cloth, weave, Vector2(w * 1.7, y0 - foot), func(u: float, v: float) -> Vector3:
 					var a := (u if sx > 0.0 else 1.0 - u)
-					return Vector3(sx * (x0 - a * w), lerpf(y0 - 0.03, foot + 0.10, v) - 0.012 * absf(sin(a * PI * 5.0)) * (1.0 - v), 0.13 + (0.014 + 0.014 * v) * sin(a * PI * 10.0 + v * 1.4) + 0.006 * sin(a * 9.0)))
+					return Vector3(sx * (x0 - a * w), lerpf(y0 - 0.03, foot, v) - 0.012 * absf(sin(a * PI * 5.0)) * (1.0 - v), z0 + 0.004 + (0.011 + 0.008 * v) * sin(a * PI * 10.0 + v * 1.4) + 0.004 * sin(a * 9.0)))
 				for k in 6:
 					var x := sx * (x0 - (k + 0.02) / 5.0 * w)
 					var ring := []
 					for i in 9:
-						ring.append(Vector3(x, y0 + sin(TAU * i / 8.0) * 0.022 - 0.006, 0.12 + cos(TAU * i / 8.0) * 0.022))
+						ring.append(Vector3(x, y0 + sin(TAU * i / 8.0) * 0.022 - 0.006, z0 + cos(TAU * i / 8.0) * 0.022))
 					t.tube(ring, [0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003], "brass", 5)
 		2:      # one long one swept aside, a scalloped valance over it
 			_pole(t, reach, top, 0.17)
@@ -287,7 +295,7 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 				if v > 0.7:
 					wide = lerpf(0.16, 0.34, smoothstep(0.7, 1.0, v))
 				var x := -reach + 0.06 + u * wide
-				return Vector3(x, lerpf(top, foot, v) - 0.10 * u * sin(v * PI), 0.175 + 0.018 * sin(u * 30.0 + v * 2.0) + 0.02 * sin(u * 11.0) * v))
+				return Vector3(x, lerpf(top, foot, v) - 0.10 * u * sin(v * PI) * (1.0 - smoothstep(0.6, 1.0, v)), 0.175 + 0.018 * sin(u * 30.0 + v * 2.0) + 0.02 * sin(u * 11.0) * v))
 			J.cloth(t, 36, 3, "cloth_oat" if cloth != "cloth_oat" else "cloth_rust", 0, Vector2(1.7, 0.24), func(u: float, v: float) -> Vector3:
 				var x := lerpf(-reach + 0.03, reach - 0.03, u)
 				var scallop := 0.17 + 0.055 * absf(sin(u * PI * 5.0))
@@ -299,13 +307,14 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 			J.cloth(t, 18, 12, cloth, weave if weave != 0 else 4, Vector2(ww + 0.3, top - foot), func(u: float, v: float) -> Vector3:
 				# the free corner is drawn up toward the left-hand nail
 				var x := lerpf(-ww * 0.5 - 0.14, ww * 0.5 + 0.14, u)
-				var y := lerpf(top - 0.01, foot + 0.05, v)
+				var y := lerpf(top - 0.01, foot, v)
 				var sag := 0.03 * absf(sin(u * PI * 4.0)) * (1.0 - v)
 				var pull := smoothstep(0.0, 1.0, u) * smoothstep(0.12, 1.0, v)
 				var to := Vector3(-ww * 0.5 - 0.02, -0.12, 0.22)
 				var p := Vector3(x, y - sag, 0.125 + 0.016 * sin(u * 16.0 + v * 5.0))
 				p = p.lerp(to, pull * 0.88)
 				p.z += 0.05 * sin((u - v) * 14.0) * pull * (1.0 - pull) * 2.0 + 0.06 * pull * (1.0 - pull)
+				p.z = maxf(p.z, 0.128)      # clear of the casing
 				return p, "lrtb")
 			t.tube([Vector3(-ww * 0.5 - 0.06, -0.07, 0.03), Vector3(-ww * 0.5 - 0.05, -0.09, 0.2), Vector3(-ww * 0.5 + 0.0, -0.12, 0.27), Vector3(-ww * 0.5 + 0.03, -0.08, 0.25)], [0.007, 0.008, 0.008, 0.004], "iron", 6)
 		4:      # painted boards folded back against the wall

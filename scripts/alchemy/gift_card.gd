@@ -7,6 +7,8 @@ const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 
 signal done
 
+var is_open := true        # for the other menus ("modal_ui")
+
 var _root: Control
 var _rays: Control
 var _t := 0.0

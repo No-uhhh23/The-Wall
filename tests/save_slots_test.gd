@@ -66,7 +66,7 @@ func _initialize() -> void:
 	PlayerData.add_gold(11)
 	var title := await _title()
 	ok(SaveGame.peek(0).gold == 511 and SaveGame.peek(1).class_id == "water", "leaving the outpost saves the right slot")
-	ok(_labels(title) == ["Continue", "Load Journey", "New Journey", "Settings", "Quit"], "title entries")
+	ok(_labels(title) == ["Continue", "Load Journey", "New Journey", "Play Together", "Settings", "Quit"], "title entries")
 	await _shot("saves_title")
 	title._on_load_journey()
 	await create_timer(0.5).timeout
