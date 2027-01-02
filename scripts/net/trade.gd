@@ -37,6 +37,7 @@ var _their_turn := -1
 var _asked := 0              # msec until which my question stands
 var _was_asked := 0          # and theirs
 var _binding := 0            # host: the number the guest is putting its pile aside for
+var _holding := 0            # guest: the number of the trade that is open now, once my pile is put aside
 var _panel: CanvasLayer
 
 
@@ -83,6 +84,7 @@ func asked() -> bool:
 func _begin() -> void:
 	open = true
 	_binding = 0
+	_holding = 0
 	_asked = 0
 	_was_asked = 0
 	_their_turn = -1
@@ -277,6 +279,7 @@ func _hold(no: int, host: String, my_turn: int, their_turn: int) -> void:
 	if not open or not i_agree or my_turn != _turn or their_turn != _their_turn or can(mine, theirs) != "":
 		net._send(net.Kind.TRADE, ["no", no])
 		return
+	_holding = no
 	_take(mine)
 	SaveGame.extra[HELD] = SaveGame.extra.get(HELD, []) + [{"no": no, "host": host, "give": mine.duplicate(true), "get": theirs.duplicate(true)}]
 	save()
@@ -306,8 +309,11 @@ func _resolve(no: int, done: bool) -> void:
 	_put(all[which]["get" if done else "give"])
 	all.remove_at(which)
 	save()
-	if done:
+	if done and open and no == _holding:
 		_done()
+	elif done:
+		UiSfx.play("coin")
+		Notices.tell("Your last trade with %s is settled. You have what you were promised." % net.friend_name())
 	else:
 		if open:
 			_tell()

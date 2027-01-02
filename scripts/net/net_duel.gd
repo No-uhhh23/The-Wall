@@ -51,6 +51,11 @@ func ask() -> void:
 	net._send(net.Kind.DUEL, ["ask"])
 
 
+## Called off before it began.
+func is_off() -> bool:
+	return _called_off
+
+
 func answer(yes: bool) -> void:
 	_they_are_ready = false
 	_called_off = false

@@ -194,6 +194,8 @@ func _let_be(on: bool) -> void:
 func _choose() -> void:
 	_set = PlayerData.active_set
 	_hands = PlayerData.hands_of(_set).duplicate()
+	if _afar() and _net().duel.is_off():
+		return
 	var arms := weapons()
 	if arms.size() < 2:
 		await get_tree().create_timer(1.0, false).timeout      # a breath, to see where you are
