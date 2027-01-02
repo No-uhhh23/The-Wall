@@ -315,15 +315,15 @@ func _brink(side: float, k: int) -> void:
 		await _wall_pieces()
 	var out := [[], []]
 	await Pace.on_worker(func() -> void:
-		var x := S.FROM + k * S.PIECE - (3.0 if k == 0 else 0.0)
+		var x := S.FROM + k * S.PIECE - (10.6 if k == 0 else 0.0)      # (from the end of the town's own wall, CliffWall.RUNS)
 		var end := minf(S.FROM + (k + 1) * S.PIECE, S.TIP - 70.0)
 		while x < end:
-			var a := Vector2(side * x, ReachShape.edge(side * x) - 2.4)
+			var a := Vector2(side * x, ReachShape.edge(side * x) - 2.4 + smoothstep(S.FROM + 1.0, S.FROM - 9.0, x))      # (the town's own stands a metre further out)
 			var step := 2.95 / sqrt(1.0 + pow(ReachShape.edge(side * (x + 1.5)) - ReachShape.edge(side * (x - 0.5)), 2.0) * 0.25)
 			x += step
-			var b := Vector2(side * x, ReachShape.edge(side * x) - 2.4)
-			var pa := Vector3(a.x, S.ground(a.x, a.y), a.y)
-			var pb := Vector3(b.x, S.ground(b.x, b.y), b.y)
+			var b := Vector2(side * x, ReachShape.edge(side * x) - 2.4 + smoothstep(S.FROM + 1.0, S.FROM - 9.0, x))      # (the town's own stands a metre further out)
+			var pa := Vector3(a.x, _level(a.x, a.y), a.y)
+			var pb := Vector3(b.x, _level(b.x, b.y), b.y)
 			var along := (pb - pa) / 3.0
 			if side < 0.0:
 				along = -along

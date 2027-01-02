@@ -74,6 +74,8 @@ func _water() -> void:
 	_line(pts, 1.6, DEEP)
 
 
+## Roads that leave the town: reach_chart.gd draws each in one stroke from end to end of the land.
+const RUN_ON := ["ring_road", "cliff_walk"]
 ## Everything one walks on: [points, width, colour, how much wider its ink, (how wide where the town ends)]. The land beside the town adds its own.
 func _lanes() -> Array:
 	var out: Array = []
@@ -84,7 +86,7 @@ func _lanes() -> Array:
 		out.append([t, 3.4, DIRT, 1.2])
 	for kind: String in ["dirt", "cobble"]:
 		for r: String in plan.roads:
-			if plan.roads[r].kind == kind:
+			if plan.roads[r].kind == kind and not r in RUN_ON:
 				out.append([plan.roads[r].pts, float(plan.roads[r].w), DIRT if kind == "dirt" else COBBLE, 1.3])
 	return out
 
@@ -94,18 +96,18 @@ func _lane(l: Array, more: float, c: Color) -> void:
 	if l.size() < 5:
 		_line(l[0], l[1] + more, c)
 		return
-	var pts: PackedVector2Array = l[0]      # one shape, its two edges drawing together
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
+	var pts: PackedVector2Array = l[0]
+	var none := Color(c, 0.0)
+	var was: Array = []      # across the lane at every point: soft edge, lane, soft edge (as wide as draw_polyline's)
 	for i in pts.size():
 		var n := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal()
-		n *= 0.5 * (lerpf(l[4], l[1], clampf((absf(pts[i].x) - ReachShape.FROM) / TAPER, 0.0, 1.0)) + more)
-		left.append(pts[i] + n)
-		right.append(pts[i] - n)
-	right.reverse()
-	left.append_array(right)
-	draw_colored_polygon(left, c)
-	draw_polyline(left, Color(c, c.a * 0.6), 0.2, true)      # (soft edges)
+		var half := 0.5 * (lerpf(l[4], l[1], clampf((absf(pts[i].x) - ReachShape.FROM) / TAPER, 0.0, 1.0)) + more)
+		var now := [pts[i] - n * (half + 0.6), pts[i] - n * (half - 0.65), pts[i] + n * (half - 0.65), pts[i] + n * (half + 0.6)]
+		if i > 0:
+			for q: Array in [[0, none, c], [1, c, c], [2, c, none]]:
+				var k: int = q[0]
+				draw_primitive(PackedVector2Array([was[k], now[k], now[k + 1], was[k + 1]]), PackedColorArray([q[1], q[1], q[2], q[2]]), PackedVector2Array())
+		was = now
 
 
 func _ways() -> void:

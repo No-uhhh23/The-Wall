@@ -7,6 +7,14 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## The outpost's map is one land, and so is the land (Jan 1, thread "Blend and load the whole outpost map")
+
+- **Map.** `reach_chart.gd` draws the whole outpost: the town (`town_chart.gd`, its base) and the land on both sides. Three sheets (`MapCharts.OUTPOST_RECT`, `SIDE_RECTS`) are three windows on that one drawing, at one sharpness (`OUTPOST_PX`), so nothing can differ where they meet. Nothing in it may ask which sheet it is on. Ground, wood edge and contour lines come from the place in the world alone (`town_chart_ground.gdshader`); the paper's grain runs on too (`grain_pos`, `grain_size` in `map_paper.gdshader`).
+- **It follows the land by itself**, on every start: heights from the baked grid (`ReachShape.grid`), brink, `ReachPlaces.SPOTS` and `WAYS`, trees from `Reach._scatter`. No picture to bake. A new kind of place needs its small drawing in `ReachChart._place()`.
+- **All three are there at once**, before the loading screen lifts: `MapCharts.capture_outpost()` reads the sides on a worker while the town is built, then prints the three and hands them out together. `capture_sides()` is gone. Test: `tests/map_load_test.gd` (prints the times). The sheets take about 100 MB of graphics memory.
+- **Land at x 272, both sides.** The wood's floor stopped 2 m short of Reach's land and the bare sheet under it shone through as a bright strip (`outpost_builder.gd`, `_forest_floor`). Ring road and Cliff Walk stopped 10 m short of the roads they run into (`TownBuilder._stamp_all`, its end; CACHE_VERSION 43). The town's wood goes on for `Reach.JOIN` metres and thins out (`Reach._join_wood`, dice of its own: no older tree moved).
+- Pictures: `tests/town_map_shots.gd -- --joins` (map), `tests/town_far_shots.gd` at x 272 and -272 (land, whole town needed).
+
 ## Hidden test menu, F3 (Jan 1, `scripts/testing/`)
 Press F3 on the title screen for a test journey; F3 again in the game opens its menu: gold, level, gear, any item, any story or side quest step,
 any person or place, hour, weather, gates.

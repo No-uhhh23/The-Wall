@@ -32,7 +32,7 @@ static func read_land() -> Dictionary:
 			Reach._scatter(side, a, list, [])
 			for e: Array in list:
 				if TREES.has(e[0]):
-					trees.append(tree(e[0], e[1], e[2]))
+					trees.append(tree(e[0], e[1], (e[2] as Color).srgb_to_linear()))      # (as PlantField keeps the town's)
 			a += Reach.WOODS
 	return {"north": north, "brink": brink, "land_trees": trees,
 		"west": ReachShape.grid(false).to_byte_array(), "east": ReachShape.grid(true).to_byte_array()}
@@ -96,15 +96,26 @@ func _lanes() -> Array:
 			if ReachPlaces.at(w[0]).x * side > 0.0:
 				ways.append([ReachPlaces.way(w), 2.0, DIRT, 1.3])
 		out.append_array(ways)
-		for e: Array in [["ring_road", ReachShape.wood_path, ReachShape.FORK_END, 2.6], ["cliff_walk", ReachShape.road, 2126.0, 4.2]]:
-			var from: PackedVector2Array = plan.roads[e[0]].pts
-			var pts := PackedVector2Array([from[-1] if from[-1].x * side > 0.0 else from[0]])
-			var wide: float = plan.roads[e[0]].w
+	var window := at_rect.grow(20.0)
+	for e: Array in [["ring_road", ReachShape.wood_path, ReachShape.FORK_END, 2.6], ["cliff_walk", ReachShape.road, 2126.0, 4.2]]:
+		var pts := PackedVector2Array()
+		for side: float in [-1.0, 1.0]:
+			var on := PackedVector2Array()
 			var a := ReachShape.FROM
 			while a < e[2]:
-				pts.append(Vector2(side * a, (e[1] as Callable).call(side * a)))
+				on.append(Vector2(side * a, (e[1] as Callable).call(side * a)))
 				a += 4.0 if a < ReachShape.FROM + TAPER else 8.0
-			out.append([pts, e[3], DIRT, 1.3, wide])
+			if side < 0.0:
+				on.reverse()
+				pts.append_array(on)
+				pts.append_array(plan.roads[e[0]].pts)
+			else:
+				pts.append_array(on)
+		var seen := PackedVector2Array()      # (they run from west to east: one stretch of them lies in this window)
+		for p: Vector2 in pts:
+			if p.x > window.position.x and p.x < window.end.x:
+				seen.append(p)
+		out.append([seen, e[3], DIRT, 1.3, plan.roads[e[0]].w])
 	out.append_array(super())
 	return out
 

@@ -52,8 +52,10 @@ void fragment() {
 	c = mix(c, mix(vec3(0.50, 0.55, 0.36), vec3(0.36, 0.41, 0.31), smoothstep(wood_z, WALL_Z, w.y)), wood);
 	c *= 0.62 + 0.52 * shade;
 	// contour lines every two metres
-	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(length(vec2(dFdx(h), dFdy(h))) , 0.002);
-	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood));
+	float climb = length(vec2(dFdx(h), dFdy(h)));
+	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(climb, 0.002);
+	float lies = smoothstep(0.004, 0.014, climb / m);      // level ground has none: along the joins it lies at 0 within a millimetre, which drew a line down them
+	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood) * lies);
 	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
 	float end = TIP - abs(w.x) + bite * 0.4;      // the mountain's end
