@@ -120,6 +120,12 @@ class Beast(Animal):
         super().add(bone, shape, k, mirror, cut, floor); s.paints.append((s.col, s.kind, s.crack, s.limb))
 
     # -- feet ------------------------------------------------------------------
+    @property
+    def rich(s):
+        """Mounts are looked at from a hand away; a pack of wolves is not."""
+        import beasts_mount
+        return s.name in beasts_mount.RECIPES or s.d.get("plan") == "steed"
+
     def toe(s, bone, b, d, q, ln, style, fat, low, claw, claws=1., back=False):
         """One toe from its root b (on the ground plan) along d: knuckles that stand up, a pad under it, and a claw that
         grows out of a fold of skin. q: size of the foot. style: 'claw' (a dragon's, long and jointed) or 'paw'."""
@@ -132,7 +138,7 @@ class Beast(Animal):
         s.use(tough, SKIN); s.add(bone, Ball(at(e[0] - .04, .13), (.84 * f, .17 * q, .34 * q)), k * .6, floor=True)                     # the pad under its end
         if style == "claw": s.add(bone, Ball(at(.50, .22), (.70 * f, .20 * q, .26 * q)), k, floor=True)
         s.use(low, kind)
-        if kind == SCALE:                                                    # broad plates over the top of it, each tucked under the one before
+        if kind == SCALE and s.rich:                                         # broad plates over the top of it, each tucked under the one before
             C = spline([(u, y, w * f / .33, r * q) for u, y, w, r in rows], 80); us = np.linspace(-.02, rows[-1][0] - .20, 8 if not back else 5); gap = us[1] - us[0]; an = np.radians((-66, -36, 0, 36, 66)); nu = (-.15, .45, 1.0, 1.25)
             def lay(us=us, gap=gap, C=C, at=at, x=x, d=d):                       # once the skin is cut and painted
                 from scipy.spatial import cKDTree
@@ -149,7 +155,12 @@ class Beast(Animal):
         s.use(dark(low, .35), CHITIN if kind == SCALE else SKIN); s.add(bone, L_([tuple(c0 - d * .16 * q) + (.235 * f / .33, .25 * q, .22 * q), tuple(c0 + d * .10 * q + V3(0, .045 * q, 0)) + (.255 * f / .33, .25 * q, .22 * q), tuple(c0 + d * .20 * q + V3(0, .055 * q, 0)) + (.20 * f / .33, .19 * q, .17 * q)]), .05 * q)      # the fold it grows from
         s.detail.update(range(n0, len(s.parts))); s.use(low, kind)
         y0 = c0[1]; g = lambda u, y: tuple(c0 + d * u * cl + V3(0, y - y0, 0)); w = .62 * f
-        s.tube([g(-.10, y0) + (w * .96,), g(.22, y0 + .11 * cl) + (w * .94,), g(.55, y0 + .05 * cl) + (w * .74,), g(.82, y0 * .62) + (w * .46,), g(1.00, .012 * q) + (.0012,)], bone, mix(claw, (.50, .41, .29), .22 if A(claw).mean() < .3 else .15), np.maximum(dark(claw, .35), .085), sides=10, n=12, flat=1.18, mirror=True)
+        s.tube([g(-.10, y0) + (w * .96,), g(.22, y0 + .11 * cl) + (w * .94,), g(.55, y0 + .05 * cl) + (w * .74,), g(.82, y0 * .62) + (w * .46,), g(1.00, .012 * q) + (.0012,)], bone, mix(claw, (.50, .41, .29), .22 if A(claw).mean() < .3 else .15), np.maximum(dark(claw, .35), .085), sides=10 if s.rich else 7, n=12 if s.rich else 8, flat=1.18, mirror=True)
+
+    def talon(s, at, d, down, r, ln, bone, claw, skin, sides=7):
+        """A curved claw on a finger or a bird's toe, out of a cuff of skin; down is the way it hooks."""
+        at, d, w = A(at), unit(d), unit(down); s.use(dark(skin, .30)); s.add(bone, L_([tuple(at - d * r * .9) + (r * 1.18,) * 3, tuple(at + d * r * .25) + (r * 1.22,) * 3]), r * .5); s.use(skin)
+        s.tube([tuple(at - d * r * .5) + (r * .98,), tuple(at + d * ln * .32 - w * ln * .05) + (r * .92,), tuple(at + d * ln * .68 + w * ln * .06) + (r * .62,), tuple(at + d * ln * .94 + w * ln * .34) + (.0010,)], bone, mix(claw, (.50, .41, .29), .15), np.maximum(dark(claw, .4), .05), sides=sides, n=8, flat=1.15, up=tuple(w) if abs(w @ d) < .9 else (1, 0, 0), mirror="*" in bone)
 
     def patch(s, lo, hi, h, tris, top):
         """Asks sculpt() to cut a small part (right side; the left is its mirror) again, far finer, below the height top."""
@@ -274,7 +285,7 @@ class Beast(Animal):
             b = {keys[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
             base = s.C[i] if col is None else A(col)[:3]
             s.tube([tuple(p - nn * rr * .6) + (rr,), tuple(e) + (rr * .72,), tuple(t) + (.0008,)], b, np.clip(base * sh * .85, 0, 1), np.clip((A(tip)[:3] if tip is not None else light(base, .18)) * sh, 0, 1), kind, sides=sides, n=seg, flat=flat, up=tuple(nn), open_=.95, surf='hair' if kind == FUR else 'extra')
-            if kind == FUR: q = s.solid['hair'][-1]; ns = s.lay[i] if getattr(s, 'lay', None) is not None else nn; f_ = .22 if ns is nn else .10; q['N'] = q['N'] * f_ + ns * (1 - f_); q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
+            if kind == FUR: q = s.solid['hair'][-1]; ns = s.__dict__['lay'][i] if s.__dict__.get('lay') is not None else nn; f_ = .22 if ns is nn else .10; q['N'] = q['N'] * f_ + ns * (1 - f_); q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
 
     def even(s, r=.09):
         """Light on the fur follows the body underneath, not every lump of it: no pale dashes where light turns to shade."""

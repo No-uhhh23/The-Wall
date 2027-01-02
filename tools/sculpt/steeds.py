@@ -210,6 +210,7 @@ class Steed(Beast):
                 s.tube(rows, "head", c, c, SKIN, sides=6, n=16, up=tuple(o), mirror=True)
 
     def finish(s, path, tris, at, legs=None):
+        s.last()
         if "wing" in s.solid: s.solid.setdefault("hair", []).extend(s.solid.pop("wing"))       # loose cloth moves like a mane
         s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}
         if getattr(s, "rein", None): s.meta["reins"] = s.rein

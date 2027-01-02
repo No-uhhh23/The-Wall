@@ -84,7 +84,7 @@ class Quad(Beast):
         for k in range(toes):
             u = k - mid; a = u * (.30 if style == "claw" else .13) * 4 / max(toes, 3); s.toe(foot, g + V3(u * gap * q, 0, (.72 - .07 * u * u) * q), V3(np.sin(a), 0, np.cos(a)), q, (1.72 if style == "claw" else 1.22) * (1 - .05 * u * u), style, fat, low, claw, cl)
         if toes > 2 and not s.o.get("squat"): s.toe(foot, g + V3(-.78 * q, 0, .12 * q), V3(-.80, 0, .55) if style == "claw" else V3(-.35, 0, 1.), q * .72, .95, style, fat * 1.05, low, claw, cl * .8, back=True)
-        w = (1.1 + gap * mid + 1.1) * q; s.patch((max(g[0] - w, .004), -.012, g[2] - 1.5 * q), (g[0] + w, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), max(q * .042, .0026), s.o.get("foot_tris", 2200), 1.0 * q)
+        w = (1.1 + gap * mid + 1.1) * q; s.patch((max(g[0] - w, .004), -.012, g[2] - 1.5 * q), (g[0] + w, max(1.35 * q, .5 * q + .05), g[2] + 3.9 * q), max(q * .042, .0026), 2200 if s.rich else 1300, 1.0 * q)
 
     # ------------------------------------------------------------------- heads
     def eye_at(s, t, u, x, r, out=(.80, .22, .55), brow=.8, pupil="slit", lid=None):
