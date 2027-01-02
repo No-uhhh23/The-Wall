@@ -1128,11 +1128,8 @@ func _notification(what: int) -> void:
 
 
 static var _quitting := false
-static var _last_word: Thread
-const LAST_WORD := 10000     # milliseconds; closing takes one to three seconds
 const WAIT_JOBS := 20000     # the most the hidden game waits for builders' jobs, in milliseconds
 const WAIT_SHADERS := 5.0    # and for the engine's slow lane, in seconds
-const SOONER := 4000         # LAST_WORD when that lane didn't empty: the engine would hardly get to its end
 
 
 ## Closes the game. The window goes at once and the mouse is free, whatever is still to be
@@ -1161,28 +1158,31 @@ static func quit_safely(tree: SceneTree) -> void:
 	# finds a task there which it may not take yet is never counted as done, and the engine waits
 	# for it for good (WorkerThreadPool::_handle_runlevel, 4.8). So draw no more, which would ask
 	# for new ones, and leave once a task put in last has had its turn. Not for long: what is
-	# left then is LAST_WORD's.
+	# left then ends with the process.
 	RenderingServer.render_loop_enabled = false
 	await Pace.shaders_compiled(WAIT_SHADERS)
 	var t2 := Time.get_ticks_msec()
 	print("[closing] waited %d ms for jobs, %d ms for shaders" % [t1 - t0, t2 - t1])
-	# The faster engine crashes as it closes, before its last save of the store: the one from play
-	# must be whole by then (two looks, the second cuts a file that kept its length).
+	# What the game keeps goes to disk here, and then the process ends itself: the engine's own
+	# taking down of a whole town took over 10 s on the PC, and every close from the town crashed
+	# (Jan 2: a timer thread of ours woke after the scripts were gone). TownAhead ends the same way.
+	if not tree.root.find_children("*", "GameMenu", true, false).is_empty():
+		PlayerData.save()
+	SaveGame.finish()
+	var together := tree.root.get_node_or_null(^"Together")
+	if together and together.has_method("close"):
+		together.close()
+	# The store of drawing programs must be whole: never ended in the middle of writing it, and
+	# cut to size if the engine saved it too long (two looks, the second cuts).
+	for i in 100:
+		if not PipelineStore.being_written():
+			break
+		OS.delay_msec(200)
 	PipelineStore.trim()
 	OS.delay_msec(150)
 	PipelineStore.trim()
-	var last := LAST_WORD if t2 - t1 < WAIT_SHADERS * 1000.0 else SOONER
-	# The save is written first thing as the tree closes. Should the engine never get to its end, this ends it.
-	_last_word = Thread.new()
-	_last_word.start(func() -> void:
-		OS.delay_msec(last)
-		# never in the middle of writing the store of pipelines: cut short, the next start throws it away
-		for i in 100:
-			if not PipelineStore.being_written():
-				break
-			OS.delay_msec(200)
-		OS.kill(OS.get_process_id()))
-	tree.quit()
+	print("[closing] saved; the game ends here, %d ms after closing began" % (Time.get_ticks_msec() - t0))
+	OS.kill(OS.get_process_id())
 
 
 ## The window goes, the sound stops, the mouse is let go, and nothing in the world can hurt you any more.
