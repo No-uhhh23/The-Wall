@@ -6,6 +6,7 @@ uniform float dot = 1.0;       // units of the pen a pixel of the drawing
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	c.rgb *= 1.0 - 0.20 * smoothstep(0.52, 0.86, dot(c.rgb, vec3(0.3, 0.59, 0.11)));      // one paper for all of them
 	if (afar > 0.0) {
 		float line = 0.0, quiet = 0.0;
 		for (int i = 0; i < 12; i++) {

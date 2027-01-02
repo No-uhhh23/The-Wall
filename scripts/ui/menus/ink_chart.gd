@@ -83,7 +83,7 @@ func show_beyond() -> void:
 static func _rose() -> ArrayMesh:
 	var pen := preload("res://scripts/ui/menus/ink_pen.gd").new()
 	var ink := Color(0.17, 0.115, 0.085)
-	var at := Vector2(-5400, -5800)
+	var at := Vector2(-5900, -5500)
 	for r: Array in [[700.0, 1.0], [655.0, 0.5], [330.0, 0.6]]:
 		pen.ring(at, r[0], Color(ink, 0.8), r[1])
 	for i in 72:
@@ -100,6 +100,21 @@ static func _rose() -> ArrayMesh:
 				pen.line(PackedVector2Array([at, at + d * long, side]), ink, 0.7)
 	var n := at + Vector2(0, -1240)
 	pen.line(PackedVector2Array([n + Vector2(-85, 110), n + Vector2(-85, -110), n + Vector2(85, 110), n + Vector2(85, -110)]), ink, 1.6)
+	# the sheet's border: two lines, and a measure of black and white between them
+	var b := MapCharts.world_rect().grow_individual(2050.0, -130.0, 2050.0, -130.0)
+	for r: Rect2 in [b, b.grow(-90.0)]:
+		pen.line(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]), Color(ink, 0.9), 1.1)
+	pen.line(PackedVector2Array([b.grow(-150.0).position, Vector2(b.end.x - 150.0, b.position.y + 150.0), b.end - Vector2.ONE * 150.0, Vector2(b.position.x + 150.0, b.end.y - 150.0), b.grow(-150.0).position]), Color(ink, 0.7), 0.5)
+	for side in 4:
+		var a := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)][side] as Vector2
+		var z := [Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y), b.position][side] as Vector2
+		var d := (z - a).normalized()
+		var inn := d.orthogonal() * (90.0 if d.orthogonal().dot(b.get_center() - a) > 0.0 else -90.0)
+		var steps := int(a.distance_to(z) / 500.0)
+		for i in range(0, steps, 2):
+			var p := a.lerp(z, float(i) / steps)
+			var q := a.lerp(z, float(i + 1) / steps)
+			pen.fill(PackedVector2Array([p, q, q + inn, p + inn]), Color(0.30, 0.21, 0.15))
 	return pen.mesh()
 
 
@@ -233,7 +248,7 @@ func look(centre: Vector2, zoom: float) -> void:
 		for d: Array in _drawings:      # as large as the place is, but never too small to know it by
 			if d[0].texture:
 				var e: Dictionary = d[1]
-				var big := maxf(1.0, 68.0 * ui / (maxf(e.wide, e.high) * k))
+				var big := maxf(1.0, minf(68.0, 30.0 + 190.0 * k / ui) * ui / (maxf(e.wide, e.high) * k))
 				d[0].scale = Vector2.ONE * (float(e.wide) / d[0].texture.get_width()) * big
 				(d[0].material as ShaderMaterial).set_shader_parameter("afar", smoothstep(1.0, 1.6, big))
 				(d[0].material as ShaderMaterial).set_shader_parameter("dot", float(e.wide) * big * k / d[0].texture.get_width() / ui)

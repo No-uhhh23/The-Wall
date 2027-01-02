@@ -34,7 +34,7 @@ float strokes(vec2 w, float cell, float tall) {
 		float s = length(g) * tall;
 		vec2 down = -g * tall / max(s, 0.001);
 		float shade = dot(down, TO_SHADE);
-		float force = smoothstep(0.34, 1.05, s * (1.0 + 0.45 * shade) + (r.x - 0.5) * 0.16);
+		float force = smoothstep(0.34, 1.05, s * (1.0 + 0.75 * shade) + (r.x - 0.5) * 0.16);
 		if (force <= 0.0) continue;
 		vec2 p = q - c;
 		float along = dot(p, down), across = dot(p, vec2(-down.y, down.x));

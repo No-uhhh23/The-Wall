@@ -32,7 +32,7 @@ float tufts(vec2 w, float cell, float show) {
 	float ink = 0.0;
 	for (int j = 0; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 id = base + vec2(float(i), float(j));
-		if (hash(id + 19.7) > 0.17) continue;
+		if (hash(id + 19.7) > 0.26) continue;
 		vec2 c = id + 0.5 + (hash2(id) - 0.5) * 0.8;
 		vec2 p = vec2(q.x - c.x + 0.5, q.y - c.y + 0.94);
 		if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99) continue;
@@ -70,12 +70,10 @@ void fragment() {
 	c *= 0.80 + 0.28 * shade;
 	// strokes down the slopes, in sizes that double as you go closer
 	float lv = log2(px * 9.0), k = floor(lv), turn = smoothstep(0.30, 0.70, lv - k), near = max(exp2(k), 0.25);
-	vec2 hand = (vec2(rough(w / (px * 26.0)), rough(w / (px * 26.0) + 17.0)) - 0.5) * px * 16.0;      // not as a comb lays them
+	vec2 hand = (vec2(rough(w / (px * 26.0)), rough(w / (px * 26.0) + 17.0)) - 0.5) * px * 7.0;      // not as a comb lays them
 	float ink = (turn < 1.0 ? strokes(w + hand, near, 1.25) * (1.0 - turn) : 0.0) + (turn > 0.0 ? strokes(w + hand, near * 2.0, 1.25) * turn : 0.0);
 	ink *= smoothstep(0.22, 0.52, noise(w / (px * 21.0)));
 	float gl = log2(px * 17.0), gk = floor(gl), gt = smoothstep(0.30, 0.70, gl - gk), g1 = max(exp2(gk), 1.0);
-	float blades = lush * smoothstep(0.60, 0.74, noise(vec2(w.x / max(px * 1.6, 0.16), w.y / max(px * 8.0, 0.8)))) * smoothstep(0.35, 0.6, noise(w / (px * 30.0)));
-	ink = max(ink, blades * 0.30);
 	ink = max(ink, (1.0 - foot) * ((gt < 1.0 ? tufts(w, g1, 1.0 - gt) : 0.0) + (gt > 0.0 ? tufts(w, g1 * 2.0, gt) : 0.0)) * 0.55);
 	c = mix(c, INK, ink * 0.85);
 	// rock: the Wall to the north

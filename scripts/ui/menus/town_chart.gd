@@ -178,9 +178,13 @@ func _ways() -> void:
 		pen.fill([a + side, z + side, z - side, a - side], Color(0.80, 0.75, 0.66) if b.stone else Color(0.62, 0.45, 0.29))
 		for s: float in [-1.0, 1.0]:
 			pen.stroke(a + side * s, z + side * s, INK, 0.7 * UNITS)
-		for i in range(1, 6):
-			var p := a.lerp(z, i / 6.0)
-			pen.stroke(p + side, p - side, Color(INK, 0.35), 0.3 * UNITS)
+		var n := maxi(6, int(a.distance_to(z) / 0.9))
+		for i in range(1, n):      # planks or courses, no two alike, and the posts of the rail
+			var p := a.lerp(z, (i + 0.18 * sin(i * 2.7)) / n)
+			pen.stroke(p + side, p - side, Color(INK, 0.55), 0.5 + 0.25 * sin(i * 1.9))
+			if i % 3 == 0:
+				for s: float in [-1.0, 1.0]:
+					pen.disc(p + side * s, 0.34, INK)
 
 
 ## Flagstones in rings round the plaza's middle, no two alike.

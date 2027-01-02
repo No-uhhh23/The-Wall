@@ -919,7 +919,7 @@ class Overlay extends Control:
 		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and not p.kind in ["quest", "fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
-		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
+		var big := clampf(7.6 * sqrt(z), 7.6, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
 		_dots = view.pins.filter(func(p): return p.kind == "place" and p.get("sign", "") == "").map(func(p): return view.to_screen(p.xz))
 		var stood: Array[Vector2] = []
 		var hidden := {}
@@ -951,6 +951,8 @@ class Overlay extends Control:
 				continue
 			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ") or view.aimed(p)
 			match p.kind:
+				"region" when z < 0.8 and not hl and (p.name.contains("LAKE") or p.name.ends_with("CAPE") or p.name.ends_with("HEADLANDS")):
+					continue      # the whole land in view: the great lands' names only
 				"region":
 					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
 					if view._wash.visible:      # the sheet is darkened: light ink
@@ -1012,6 +1014,8 @@ class Overlay extends Control:
 					_name_by(bf, s, big, p.name, int(clampf(13.0 * sqrt(sqrt(z)), 13, 17)) + (2 if hl else 0), hl or Signs.rank(p.sign) < 4)
 					if hl:
 						big /= 1.25
+				"place" when not hl and z < 1.3:
+					continue      # a stall or a bench says nothing from so far
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
