@@ -130,16 +130,23 @@ func setup(p_look: Dictionary) -> void:
 ## What the saddle of a beaten beast is made of.
 func _saddlery() -> Dictionary:
 	var c: Dictionary = look.get("colors", {})
+	var saddle: Color = c.get("saddle", Color(0.36, 0.21, 0.12))
 	return {
-		"cloth": _toon(c.get("cloth", Color(0.5, 0.15, 0.12)), 1.3, {"paint_strength": 0.25, "rim_strength": 0.25}),
-		"leather": _toon(c.get("saddle", Color(0.36, 0.21, 0.12)), 1.3, {"specular_strength": 0.3, "specular_glossiness": 24.0, "rim_strength": 0.3}),
-		"metal": _toon(c.get("metal", Color(0.66, 0.68, 0.72)), 1.5, {"specular_strength": 0.9, "specular_glossiness": 70.0, "rim_strength": 0.5}),
-		"trim": _toon(Color(0.86, 0.66, 0.28), 1.2, {"specular_strength": 0.9, "specular_glossiness": 60.0})}
+		"cloth": _stuff(c.get("cloth", Color(0.5, 0.15, 0.12))), "leather": _stuff(saddle), "edge": _stuff(saddle),
+		"metal": _stuff(c.get("metal", Color(0.66, 0.68, 0.72))), "trim": _stuff(Color(0.62, 0.46, 0.20)),
+		"thread": _stuff(Color(0.74, 0.64, 0.46))}
 
 
-func _toon(c: Color, outline: float, opts: Dictionary) -> ShaderMaterial:
-	var m := ArtStyle.toon(c, opts)
-	m.next_pass = ArtStyle.outline(outline)
+## The mesh says what each part is made of (tools/bake_tack.gd); this gives it its colour.
+func _stuff(c: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = MobBody.HIDE
+	m.set_shader_parameter("base_color", c)
+	m.set_shader_parameter("sheen", Color(0, 0, 0, 1.1))      # dyed deep: without it every dark colour comes up grey
+	m.set_shader_parameter("rim_strength", 0.25)
+	m.set_shader_parameter("shadow_fill", 0.34)
+	m.set_shader_parameter("specular_strength", 0.5)
+	m.set_shader_parameter("fineness", 1.2 * size)
 	return m
 
 
