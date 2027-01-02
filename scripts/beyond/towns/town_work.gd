@@ -396,7 +396,7 @@ static func _make(key: String) -> ArrayMesh:
 		"goods_sack":                       # a small sack of meal, tied at the neck
 			var flax := Color(0.62, 0.54, 0.40)
 			parts.append([BeyondShapes.lathe([[-0.09, 0.07, flax.darkened(0.2)], [-0.07, 0.115, flax.darkened(0.08)], [0.0, 0.13, flax], [0.07, 0.10, flax], [0.115, 0.035, flax.darkened(0.15)], [0.125, 0.032, ROPE], [0.16, 0.06, flax.lightened(0.05)]], 16, 4, 0.08, 7, 0.04, false), Vector3.ZERO, _paint()])
-		"carry_market":                     # apples in a basket
+		"carry_market", "carry_farm":       # apples in a basket; at the outpost's farms the flags off a cut reed
 			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.45)], [-0.04, 0.175, REED.darkened(0.35)], [0.05, 0.20, REED.darkened(0.35)], [0.10, 0.205, REED.darkened(0.3)], [0.115, 0.19, REED.darkened(0.4)]], 18, 5, 0.02, 0, 0.0, false), Vector3.ZERO, _paint()])
 			for row in 8:                     # withies in and out of the stakes, every row the other way about
 				var y := -0.092 + row * 0.027
@@ -414,6 +414,15 @@ static func _make(key: String) -> ArrayMesh:
 			for k in 13:
 				bow.append(Vector3(0, 0.10 + sin(k * PI / 12.0) * 0.20, -cos(k * PI / 12.0) * 0.205))
 			rod.call(bow, bow.map(func(_p: Vector3) -> float: return 0.011), REED.darkened(0.2), 7)
+			if key == "carry_farm":
+				for i in 26:
+					var a := i * 2.4
+					var q := 0.15 * sqrt(i / 26.0)
+					var at := Vector3(cos(a) * q, 0.10, sin(a) * q)
+					var d := Vector3(cos(a + 1.3), 0.0, sin(a + 1.3)) * 0.10
+					var dye := Color(0.33, 0.38, 0.46).lerp(Color(0.50, 0.29, 0.27), rng.randf())
+					rod.call([at - d, at + Vector3(0, 0.07, 0), at + d * 1.1 + Vector3(0, 0.035, 0), at + d * 1.9 + Vector3(0, -0.02, 0)], [0.010, 0.026, 0.021, 0.004], dye, 5)
+				return BeyondShapes.compose(parts)
 			for i in 17:
 				var a := i * 2.4
 				var q := 0.15 * sqrt(i / 17.0)

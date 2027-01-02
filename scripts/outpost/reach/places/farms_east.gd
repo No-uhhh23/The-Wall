@@ -133,6 +133,31 @@ static func finish(root: Node3D, k: int) -> void:
 
 # ---------------------------------------------------------------- what they share
 
+## A split log: two faces torn along the grain, the third still in its bark.
+static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator) -> void:
+	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)) * Basis(Vector3.RIGHT, roll), at + Vector3(0, rad * 0.35, 0)))
+	var wide := r.randf_range(1.0, 1.9)      # a third or a quarter of the log
+	var rim := []
+	for q in 5:
+		var a := (q / 4.0 - 0.5) * wide
+		rim.append(Vector3(0, cos(a) * rad - rad * 0.55, sin(a) * rad))
+	var heart := Vector3(0, -rad * 0.55, 0)
+	var x := Vector3(half, 0, 0)
+	for q in 4:
+		var n0 := ((rim[q] as Vector3) - heart).normalized()
+		var n1 := ((rim[q + 1] as Vector3) - heart).normalized()
+		tm.quad(rim[q] - x, rim[q + 1] - x, rim[q + 1] + x, rim[q] + x, "bark", [], [n0, n1, n1, n0])
+		for s: float in [-1.0, 1.0]:
+			tm.tri(heart + x * s, rim[q] + x * s, rim[q + 1] + x * s, "log_end", [], [x.normalized() * s, x.normalized() * s, x.normalized() * s])
+	for e: Array in [[rim[0], -1.0], [rim[4], 1.0]]:
+		var away := ((e[0] as Vector3) - heart).cross(Vector3.RIGHT).normalized()
+		if away.z * float(e[1]) < 0.0:
+			away = -away
+		J.sheet(tm, 6, 3, "timber_fresh", away, Vector2(half * 2.0, rad), func(u: float, v: float) -> Vector3:
+			return heart.lerp(e[0], v) + x * (u * 2.0 - 1.0) + away * 0.010 * sin(u * 9.0 + v * 5.0 + roll) * sin(v * PI))
+	tm.pop()
+
+
 ## What lies about in every yard and is never cleared away: a chopping block and its wood, a wheel nobody has mended, a coil of rope.
 const YARD := [[Vector2(5.2, -17.6), Vector2(-2.6, -18.8)], [Vector2(5.6, -16.4), Vector2(-4.4, -15.4)], [Vector2(8.0, -12.8), Vector2(-5.2, -13.0)], [Vector2(3.4, -18.6), Vector2(6.4, -17.4)]]
 static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
@@ -152,7 +177,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		var p := Vector3(cos(a) * d, 0.05 + 0.06 * float(q % 3 == 0), sin(a) * d)
 		var b := r.randf() * TAU
 		var l := r.randf_range(0.17, 0.26)
-		J.beam(tm, p - Vector3(cos(b), 0, sin(b)) * l, p + Vector3(cos(b), r.randfn(0, 0.12), sin(b)) * l, r.randf_range(0.07, 0.13), r.randf_range(0.05, 0.09), "timber_fresh" if q % 3 else "timber_old", 4920 + k * 20 + q, {"arris": 0.012})
+		_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.075, 0.12), r.randf() * TAU, r)
 	tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
 	tm.pop()
 	Things.chips(tm, at, 0.55, 46, 4930 + k)
@@ -370,7 +395,8 @@ static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
 	for e: Array in [[0.36, 0.415, 6], [0.68, 0.24, 5]]:      # in pairs of spars the roots lie as in a gutter, keel up
 		for q: int in e[2]:
 			for s: float in [-1.0, 1.0]:
-				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.45, 1.45, (q + 0.5) / e[2]) + r.randfn(0, 0.07), float(e[0]) + r.randf_range(0.045, 0.07), s * float(e[1])), 90.0 + (180.0 if r.randf() < 0.45 else 0.0) + r.randfn(0, 14.0), r.randf_range(0.36, 0.60), Vector2(r.randfn(0, 15), r.randfn(0, 10))))
+				var big := r.randf_range(0.40, 0.56)
+				_note(3, "keel", tm.xf * _turned(Vector3(lerpf(-1.45, 1.45, (q + 0.5) / e[2]) + r.randfn(0, 0.05), float(e[0]) + 0.018 + 0.055 * big, s * float(e[1])), 90.0 + (180.0 if r.randf() < 0.45 else 0.0) + r.randfn(0, 7.0), big, Vector2(r.randfn(0, 2.5), r.randfn(0, 2.5))))
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.95, 1.1)), Transform3D(Basis(), Vector3(0, 0.48, 0)), "timber")
 	tm.pop()
 	for q in 26:      # and a heap as they came
@@ -459,7 +485,7 @@ static func _old_boat(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) ->
 		var b: Vector3 = pool[q + 1]
 		tm.quad(a * Vector3(1, 1, -1), b * Vector3(1, 1, -1), b, a, "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	for s: float in [-1.0, 1.0]:      # shored up so that she does not roll
-		Kit.limb(tm, [Vector3(0.5 * s, -0.2, s * 1.05), Vector3(0.45 * s, 0.42, s * 0.66)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
+		Kit.limb(tm, [Vector3(0.5 * s, -0.25, s * 1.16), Vector3(0.48 * s, 0.25, s * 0.90), Vector3(0.45 * s, 0.62, s * 0.765)], 0.045, 0.04, "timber_old", seed_value + 30 + int(s), 7, 0.08)
 	for x: float in [-1.0, 0.9]:
 		Stones.block(tm, Vector3(x, -0.03, 0), Vector3(0.45, 0.24, 0.62), "boulder", Vector3(0, r.randf() * 30.0, 0), 4, 0.18)
 	tm.add_shape(TownMesh.box_shape(Vector3(4.0, 0.8, 1.35)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "timber")

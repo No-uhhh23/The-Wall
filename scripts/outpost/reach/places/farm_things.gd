@@ -625,9 +625,10 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 			Stones.block(tm, Vector3(s * long * 0.36, 0.09 + q * 0.17, 0), Vector3(0.34 - q * 0.05, 0.19, 0.34), "boulder", Vector3(0, r.randf() * 40.0, 0), 4, 0.16)
 	J.beam(tm, Vector3(-long * 0.5, 0.40, 0), Vector3(long * 0.5, 0.40 + r.randfn(0, 0.015), 0), 0.46, 0.055, "timber_old", seed_value, {"arris": 0.014, "up": Vector3.UP})
 	for k in n:
-		var c := Vector3((k - (n - 1) * 0.5) * 0.62 + r.randfn(0, 0.03), 0.43, r.randfn(0, 0.03))
-		var wide := r.randf_range(0.20, 0.245)
-		var high := r.randf_range(0.36, 0.48)
+		var wide: float = [0.25, 0.185, 0.225, 0.165, 0.24][(k + seed_value) % 5] * r.randf_range(0.95, 1.06)      # no two woven by the same hand
+		var high: float = [0.40, 0.44, 0.31, 0.37, 0.50][(k + seed_value) % 5] * r.randf_range(0.94, 1.06)
+		tm.push(Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.05), r.randfn(0, 0.5), r.randfn(0, 0.07))), Vector3((k - (n - 1) * 0.5) * 0.62 + r.randfn(0, 0.07), 0.425, r.randfn(0, 0.05))))
+		var c := Vector3.ZERO
 		var y := 0.0
 		while y < high:
 			var t := y / high
@@ -642,6 +643,13 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 			y += 0.036
 		tm.blob(c + Vector3(0, high, 0), Vector3(0.05, 0.045, 0.05), "straw_old", 8, 5)
 		tm.blob(c + Vector3(0, 0.045, wide - 0.004), Vector3(0.042, 0.032, 0.02), "coal", 8, 4)      # the way in
+		if k % 3 == 1:      # a rag against the rain, a stone to hold it
+			J.sheet(tm, 8, 8, "hessian", Vector3.UP, Vector2(0.5, 0.5), func(u: float, v: float) -> Vector3:
+				var q := Vector2(u - 0.5, v - 0.5) * 0.46
+				var d := q.length()
+				return c + Vector3(q.x, high + 0.055 - 1.15 * maxf(d - 0.05, 0.0) * (0.75 + 0.15 * sin(atan2(q.y, q.x) * 3.0)), q.y) * Vector3(1.0, 1.0, 1.0), true)
+			tm.blob(c + Vector3(0, high + 0.075, 0), Vector3(0.06, 0.03, 0.05), "boulder", 8, 5)
+		tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(long, 0.85, 0.45)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "straw")
 	tm.pop()
 

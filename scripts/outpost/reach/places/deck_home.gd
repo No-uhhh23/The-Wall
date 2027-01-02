@@ -36,6 +36,7 @@ static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: fl
 	tm.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	room.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	tm.weather()
+	tm.box(Vector3(0, -0.07, 0), Vector3(HX * 2.0 - 0.16, 0.03, HZ * 2.0 - 0.16), "wood_dark", Vector3.ZERO, false)      # the underside of her floor: no daylight through it
 	_frame(tm, seed_value)
 	_boards(tm, seed_value)
 	_roofing(tm, seed_value, o, laid)
@@ -434,7 +435,7 @@ static func _mended(tm: TownMesh, seed_value: int) -> void:
 			var z := lerpf(-HZ + 0.03, HZ - 0.03, k / 24.0)
 			arch.append(Vector3(s * (HX - 0.085), _roof(z) - 0.115, z))
 		J.sweep(tm, arch, 0.24, 0.030, "timber_old", seed_value + 1030 + int(s), {"arris": 0.008, "up": Vector3(s, 0, 0)})
-	for e: Array in [[-1.05, 0.72, 0.34, 0.20, 1], [1.55, -0.30, 0.44, 0.17, 0], [-0.60, -0.42, 0.26, 0.24, 1], [0.35, 1.30, 0.50, 0.16, 0]]:
+	for e: Array in [[-1.05, 0.72, 0.34, 0.20, 0], [1.55, -0.30, 0.44, 0.17, 0], [-0.60, -0.42, 0.30, 0.17, 0], [0.35, 1.30, 0.50, 0.16, 0]]:
 		var c := Vector3(e[0], 0.006, e[1])
 		var turn := r.randfn(0, 9.0)
 		tm.push_at(c, turn)
@@ -564,7 +565,7 @@ static func _box_bed(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) ->
 		return Vector3(x1 + 0.052 + 0.012 * sin(u * 41.0) * v, lerpf(p.y + 0.03, high - 0.035 - 0.012 * sin(u * 13.0), v), p.z), true)
 	J.cushion(tm, Vector3((x0 + x1) * 0.5, high + 0.15, -HZ + 0.46), Vector3(0.72, 0.17, 0.42), "cloth_cream", seed_value + 1220, 0.42)
 	J.cushion(tm, Vector3((x0 + x1) * 0.5 + 0.02, high + 0.25, -HZ + 0.36), Vector3(0.52, 0.14, 0.34), "cloth_rust", seed_value + 1221, 0.5)
-	J.beam(tm, Vector3(-HX + 0.15, 1.34, -0.9), Vector3(-HX + 0.15, 1.34, 1.1), 0.17, 0.026, "timber_old", seed_value + 1224, {"arris": 0.006, "up": Vector3.UP})
+	J.beam(tm, Vector3(-HX + 0.15, 1.34, -0.9), Vector3(-HX + 0.15, 1.33, 1.1), 0.20, 0.045, "timber_fresh", seed_value + 1224, {"arris": 0.006, "up": Vector3.UP})
 	for k in 3:      # three books, their backs to the room
 		W.book(tm, Vector3(-HX + 0.16 + 0.01 * k, 1.353 + 0.045 * k, -0.62 + 0.02 * (k % 2)), 180.0 + r.randfn(0, 9.0), ["leather", "book_green", "book_red"][k], Vector3(0.17 - 0.012 * k, 0.045, 0.25 - 0.03 * k))
 	W.candle(tm, Vector3(-HX + 0.16, 1.353, -0.24), 0.10)
@@ -783,7 +784,7 @@ static func _hammocks(tm: TownMesh, seed_value: int, r: RandomNumberGenerator) -
 					return p + Vector3(0, 0.030 + lift_ * pow(maxf(sin(u * PI) * sin(v * PI), 0.0), 0.45) + 0.05 * sin(PI * (j + v) / 5.0), 0))
 		var pillow: Vector3 = bed.call(0.81, 0.5)
 		tm.push(Transform3D(Basis(Vector3.RIGHT, -0.34), pillow + Vector3(0, 0.07, 0)))
-		J.cushion(tm, Vector3.ZERO, Vector3(0.46, 0.13, 0.30), "cloth_cream", seed_value + 640 + int(y * 9.0), 0.45)
+		J.cushion(tm, Vector3(0, 0.035, 0), Vector3(0.34, 0.12, 0.26), "cloth_cream", seed_value + 640 + int(y * 9.0), 0.45)
 		tm.pop()
 		for s: float in [-1.0, 1.0]:      # gathered on a ring, hung from a hook in her side
 			var ring := Vector3(x, y + 0.30, s * (HZ - 0.12))

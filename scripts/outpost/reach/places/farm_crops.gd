@@ -395,12 +395,12 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			var at_ := func(t: float) -> Vector3: return o + d * bow * t * t + Vector3(0, h * t - 0.03, 0)
 			swing_by = func(p: Vector3) -> float: return 0.10 * p.y * p.y
 			if far:
-				var side := Vector3(-d.z, 0, d.x) * 0.017
+				var side := Vector3(-d.z, 0, d.x) * 0.030
 				for e: Array in [[(at_.call(0.0) as Vector3) - side, REED], [(at_.call(0.0) as Vector3) + side, REED], [at_.call(1.0), REED.lerp(HEM, 0.5)]]:
 					put(e[0], (d * 0.5 + Vector3.UP * 0.7).normalized(), e[1], 0.0, 0.0)
 			else:
 				cord([at_.call(0.0), at_.call(0.35), at_.call(0.7), at_.call(1.06)], 0.0125, 0.0045, REED, 5)
-			var flags: int = 3 if far else clampi(roundi(h * 4.0), 4, 6)
+			var flags: int = 4 if far else clampi(roundi(h * 4.0), 4, 6)
 			for b in flags:
 				var t := lerpf(0.42, 1.0, (b + 0.5) / flags)
 				var p: Vector3 = at_.call(t)
@@ -409,7 +409,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				var big := sin(PI * lerpf(0.30, 0.94, (b + 0.5) / flags)) * rng.randf_range(0.55, 1.22)
 				if not far:      # its knot
 					cord([p - Vector3(0, 0.016, 0), p + Vector3(0, 0.016, 0)], 0.019, 0.015, REED.lerp(HEM, 0.35), 5)
-				_flag(p, 0.42 * big, 0.062 * big * (1.35 if far else 1.0), 0.10 * p.y * p.y)
+				_flag(p, 0.42 * big * (0.86 if far else 1.0), 0.062 * big * (1.75 if far else 1.0), 0.10 * p.y * p.y)
 		swing_by = Callable()
 
 	## The butts of cut reeds, a torn flag or two trodden in beside them.
@@ -458,7 +458,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	## Laid downwind by the shader: wide where it is tied, drawn in, and forked at the fly.
 	func _flag(at: Vector3, long: float, wide: float, sway: float) -> void:
 		var parts := 2 if far else 5
-		var k0 := rng.randf_range(0.80, 1.12) * (1.14 if far else 1.0)      # (from afar its own shade would swallow the colour)
+		var k0 := rng.randf_range(0.80, 1.12) * (0.88 if far else 1.0)      # (from afar its own shade would swallow the colour)
 		var half := func(t: float) -> float: return wide * (0.55 + 0.75 * sin(PI * minf(t * 0.62 + 0.16, 1.0)))
 		var torn := rng.randf_range(0.02, 0.26)      # how deep it forks; one half is often shorter
 		var torn2 := rng.randf_range(-0.9, 1.2)
@@ -548,18 +548,39 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 	func _rib(at: Vector3, s: float, size: float, t: float) -> void:
 		var lean := Vector3(0, 0, t * 0.35 + rng.randfn(0, 0.07))
 		var pts := []
-		var parts := 4 if far else 9
+		var parts := 4 if far else 10
+		var own := rng.randf() * TAU
+		var kink := 0.0 if far else rng.randf_range(0.02, 0.055)
 		for q in parts + 1:
 			var w := float(q) / parts
-			pts.append(at + Vector3(s * size * (0.78 * sin(w * 2.35)), size * (1.12 * w - 0.10 * sin(w * PI)) , 0) + lean * w * size)
+			pts.append(at + Vector3(s * size * (0.70 * sin(w * 2.5) + kink * sin(w * 7.0 + own)), size * (1.14 * pow(w, 1.35) + 0.5 * kink * sin(w * 9.0 + own * 2.0)), size * kink * 1.4 * sin(w * 5.5 + own)) + lean * w * size)
 		var skin_ := Color(0.50, 0.40, 0.40, 0.7)
-		cord(pts, 0.0165 if not far else 0.02, 0.005, skin_, 4 if not far else 3)
-		for q in range(2, parts + 1):
+		cord(pts, 0.023 if not far else 0.02, 0.004, skin_, 4 if not far else 3)
+		for q in range(1 if not far else 2, parts + 1):
 			var p: Vector3 = pts[q]
+			if not far and rng.randf() < 0.10:
+				continue      # eaten
 			var run: Vector3 = (p - (pts[q - 1] as Vector3)).normalized()
 			var w := float(q) / parts
 			for side: float in [-1.0, 1.0]:
 				var col := Color(0.34, 0.40, 0.27, 0.0).lerp(Color(0.58, 0.40, 0.27, 0.25), w * w * 0.95) * rng.randf_range(0.86, 1.12)
 				col.a = 0.2
 				var l := (0.19 if not far else 0.26) * size / 0.5 * (1.2 - 0.6 * w)
-				leaf(p, run * 0.7 + Vector3(s * 0.25, 0.1, side), Vector3(s, 0.8, 0), l, l * 0.38, col, 0.15, 0.3 + 0.6 * w)
+				if far:
+					leaf(p, run * 0.7 + Vector3(s * 0.25, 0.1, side), Vector3(s, 0.8, 0), l, l * 0.38, col, 0.15, 0.3 + 0.6 * w)
+				else:
+					_sliver(p, (run * rng.randf_range(0.45, 1.0) + Vector3(s * 0.25, rng.randf_range(-0.15, 0.3), side)).normalized(), Vector3(s, 0.8, 0), l * rng.randf_range(0.75, 1.35), col, 0.3 + 0.6 * w)
+
+	## A narrow pointed leaf, hollow along its rib and curled at the tip, brown where the wind has burnt it.
+	func _sliver(p: Vector3, dir: Vector3, up: Vector3, long: float, col: Color, loose: float) -> void:
+		var side := dir.cross(up).normalized()
+		var top := side.cross(dir).normalized()
+		var curl := rng.randf_range(0.10, 0.75)
+		var bend := rng.randf_range(-0.22, 0.22)
+		var wide := long * rng.randf_range(0.13, 0.20)
+		var burnt := Color(0.40, 0.27, 0.17, col.a)
+		var burn := rng.randf_range(0.2, 1.0)
+		skin(2, 3, func(u: float, w: float) -> Vector3:
+			var x := (u * 2.0 - 1.0) * wide * pow(maxf(sin(PI * pow(lerpf(0.06, 1.0, w), 0.72)), 0.0), 0.8)
+			return p + dir * long * (w - 0.25 * curl * w * w) + side * (x + bend * long * w * w) + top * (absf(x) * 0.6 - curl * long * 0.55 * w * w),
+			func(u: float, w: float) -> Color: return shade(col, 0.80 + 0.30 * absf(u * 2.0 - 1.0)).lerp(burnt, burn * smoothstep(0.5, 1.0, w)), loose, p - top * 3.0)

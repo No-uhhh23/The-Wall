@@ -30,7 +30,7 @@ void fragment() {
 	float ring = sin(r * 46.0 + sn_noise(p * 5.0 + own) * 5.0);
 	float wave = sn_fbm(p * 3.1 + own);
 	vec3 look = normalize(v_world - CAMERA_POSITION_WORLD);
-	look = normalize(look + vec3(eye.x, eye.y, eye.x) * ring * 0.07 + (wave - 0.5) * 0.35);
+	look = normalize(look + vec3(eye.x, eye.y, eye.x) * ring * 0.022 + (wave - 0.5) * 0.11);
 	float inside = step(0.0, dot(v_world - CAMERA_POSITION_WORLD, v_out));
 	float day = 1.0 - night_amount;
 

@@ -16,6 +16,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `places/farms_east.gd`: the four farms. Quirks: hen-house on gourds (`farm_sway.gd`), a clothes line held up by gourds, a cart that would fly off, a curing mast, a boat to wash roots in.
 - Homes, open to walk in: `hull_home.gd` (upturned ship), `deck_home.gd` (ship's cabin). Outside is drawn with `tm.weather()`, inside without. Options give each its own face: `porch` (half a boat over the door), `afloat` (on gourds, a stove bolted down), `loft` (the leaf-weaver: loom, box bed, pot-bellied stove, hutch on the roof).
 - `places/home_bits.gd`: `hearth`, and `pane`/`glaze`: every window pane of a farm is one MultiMesh (`home_pane.gdshader`: the land seen through old glass from inside, a dark room or a lamp from outside).
+- `home_bits.gd` `handle(tm)` turns all clean wood of a drawn piece into handled cabin wood (`cabin_wood`, `cabin_wood_dark`); called at the end of `farms_east.draw`. The leaf-weaver's own room (stove, box-bed, loom) is `_weaver` in `deck_home.gd`.
+- Plots can have a reaped corner with stubs (`reaped`) and a crooked side (`lean`); `_yard` puts chopping block, `_billet` split wood and odds and ends by each home. Farmhands carry cut reed (`carry_farm` in `town_work.gd`).
+- `open_land` (uniform in `town_ground` and `town_grass`, set to 1 by `reach.gd`, 0 in town): bare earth thins into the turf over metres. `bake_reach.gd` also runs the stamps of a farm's yard into one another and presses wheel ruts along TRODDEN ways.
 - `ReachPlaces.worked(x, z)` is true on trodden and ploughed ground (no grass or litter there); a home's insides show within `ROOM_SEEN`.
 - `weathered_wood.gdshader` (shared with shipyard and beacon): rain runs follow the nearer axis; before, boards far from the middle of the map wore a barcode of stripes.
 - Tests: `tests/farm_homes_test.gd` walks a body into every home; `tests/reach_test.gd` walks the whole Long Walk.
