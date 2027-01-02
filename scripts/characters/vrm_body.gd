@@ -432,6 +432,8 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 		m.shader = _shaders[key + defines]
 		m.set_shader_parameter("tex", std.albedo_texture)
 		m.set_shader_parameter("tint", std.albedo_color * Color(0.78, 0.78, 0.78))   # anime textures are pale; flat toon light would wash them out
+		if String(spec.get("name", "")).contains("FaceMouth"):      # darker inside than the skin round it, or an open mouth doesn't show from a few steps off
+			m.set_shader_parameter("tint", std.albedo_color * Color(0.56, 0.46, 0.47))
 		m.set_shader_parameter("uv_scale", Vector2(std.uv1_scale.x, std.uv1_scale.y))
 		m.set_shader_parameter("uv_offset", Vector2(std.uv1_offset.x, std.uv1_offset.y))
 		m.set_shader_parameter("cutoff", float(spec.get("alphaCutoff", 0.5)))
@@ -923,6 +925,8 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	g.lod_bias = 1.5
 	g.material_override = mat
 	if what == "Beard":
+		if face:
+			face.beard = mat
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # lost in the head's own
 		g.visibility_range_end = 45.0   # stubble alone from further off
 	if what == "Hair":
@@ -1591,9 +1595,13 @@ func _face_lod(delta: float) -> void:
 		_face_check = 12 + get_instance_id() % 7
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		var at := look.global_position + Vector3(0, 1.5, 0)
+		var near := VrmFace.NEAR_TALKING if face.talking() else VrmFace.NEAR
+		var was := _face_near
 		_face_near = cam != null and look.is_visible_in_tree() \
-				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR \
+				and cam.global_position.distance_squared_to(at) < near * near \
 				and (face.shut or cam.is_position_in_frustum(at))      # who sleeps lies down: the head isn't up there
+		if was and not _face_near:
+			face.hush()
 	if _face_near:
 		face.tick(delta)
 

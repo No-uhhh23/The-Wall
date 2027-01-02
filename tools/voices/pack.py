@@ -3,7 +3,7 @@
 audio/voices/<voice>.vpack, so Godot has ~30 files to track instead of 12,000
 (it doesn't import .vpack; PeopleVoice reads the clips straight out of it).
 
-Run after tools/voices/render.py. New loose clips are merged into the existing
+Run after tools/voices/render.py, and tools/voices/mouths.py (the lips) after this. New loose clips are merged into the existing
 pack (a loose clip replaces a packed one with the same hash), then the loose
 .ogg and .ogg.import files are deleted.
 
@@ -18,13 +18,13 @@ import sys
 BANK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "audio", "voices")
 
 
-def read_pack(path):
+def read_pack(path, kind=b"VPK1"):
     clips = {}
     if not os.path.exists(path):
         return clips
     with open(path, "rb") as f:
         data = f.read()
-    assert data[:4] == b"VPK1", path
+    assert data[:4] == kind, path
     (count,) = struct.unpack_from("<I", data, 4)
     for i in range(count):
         h, off, ln = struct.unpack_from("<16sII", data, 8 + i * 24)
@@ -32,10 +32,10 @@ def read_pack(path):
     return clips
 
 
-def write_pack(path, clips):
+def write_pack(path, clips, kind=b"VPK1"):
     keys = sorted(clips)
     head = 8 + len(keys) * 24
-    out = bytearray(b"VPK1" + struct.pack("<I", len(keys)))
+    out = bytearray(kind + struct.pack("<I", len(keys)))
     off = head
     for k in keys:
         out += struct.pack("<16sII", k.encode(), off, len(clips[k]))

@@ -338,6 +338,7 @@ func _place_name_plate() -> void:
 
 func _style_choice(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_constant_override("icon_max_width", 34)      # a small sign, however large the picture
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.16, 0.13, 0.11, 0.9)
 	normal.set_corner_radius_all(6)
