@@ -82,7 +82,7 @@ def keys_of(frames, loud):
     keys.sort(key=lambda k: k[0])
     out = []
     for at, shape in keys:
-        if out and (at == out[-1][0] or shape == out[-1][1] == 0):
+        if out and (at <= out[-1][0] or shape == out[-1][1] == 0):
             if shape == out[-1][1] or out[-1][1] == 0 or shape == 0:
                 if out[-1][1] == 0 and shape:
                     out[-1][1] = shape
