@@ -214,6 +214,12 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 ## can say "no" for ever (see on_worker), and a loading screen waiting on that never
 ## lifts (Noah, Dec 30: 20 minutes on the way beyond). Use with task_done/task_wait.
 static var _flags := {}
+## Each job's own Callable, until after it was waited for. The pool destroys its copy
+## with its lock held. When that was the last one, a mesh bound to it (far_folk.gd) died
+## there and asked for the renderer's lock, which a worker compiling a pipeline held
+## while it asked for the pool's: the town's loading screen stood still for good, one
+## first start in ten (Jan 2, tests/pool_lock_test.gd). Nothing may die in there.
+static var _kept := {}
 
 
 static func add_task(action: Callable, high := false, description := "") -> int:
@@ -222,6 +228,7 @@ static func add_task(action: Callable, high := false, description := "") -> int:
 		action.call()
 		done[0] = true, high, description)
 	_flags[id] = done
+	_kept[id] = action
 	return id
 
 
@@ -262,6 +269,7 @@ static func task_wait(id: int) -> void:
 		OS.delay_usec(100)
 	WorkerThreadPool.wait_for_task_completion(id)   # at most a moment; one "Invalid Task ID" line if the id is gone
 	_flags.erase(id)
+	_kept.erase(id)      # only now: see _kept
 
 
 ## Runs pure data work on a worker and waits for it without holding the frame.
