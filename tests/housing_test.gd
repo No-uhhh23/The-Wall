@@ -202,6 +202,8 @@ func _run() -> void:
 	player.get_node("PlayerController").set_physics_process(false)
 	# Nothing wild grows on a manor's land. (Headless keeps no MultiMesh places: ask the plan.)
 	var wild: Dictionary = load("res://scripts/outpost/town/places/meadow.gd").begin(main.get_node("Outpost/Town"))
+	while not wild.done:      # planned on a worker
+		await process_frame
 	var grown := [0, 0]
 	for beds: Dictionary in wild.plants.values():
 		for bed: Array in beds.values():
