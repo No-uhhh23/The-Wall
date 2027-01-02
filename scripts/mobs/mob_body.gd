@@ -9,6 +9,7 @@ extends Skeleton3D
 
 const DIR := "res://models/mobs/"
 const HIDE := preload("res://art/shaders/mob_hide.gdshader")
+const HAIR := preload("res://art/shaders/steed_hair.gdshader")
 
 ## The toon light lifts colours; the paint comes down to meet it.
 const BRIGHT := Color(0.86, 0.85, 0.84)
@@ -170,11 +171,13 @@ func _material(part: String) -> Material:
 			var w := ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.9, 0.9, 0.94),
 				"darkest": 0.07,      # dark cloth stays dark: the usual floor turned it pink and blue
 				"translucency": 0.12 if rig.plan == "biped" or rig.def.get("rags", false) else 0.7, "translucency_color": Color(1.0, 0.72, 0.5)})
+			if info.get("veins", false):
+				w.set_shader_parameter("veins", 1.0)
 			rig._flash_mats.append(w)
 			w.set_meta("rim", 0.35)
 			return w
 	var m := ShaderMaterial.new()
-	m.shader = HIDE
+	m.shader = HAIR if part == "hair" and info.has("strands") else HIDE      # "strands": its locks are cut into single hairs
 	m.set_shader_parameter("base_color", _tint(c) * (rig.def.get("tint", Color.WHITE) as Color))   # "tint": another kind in this one's skin
 	if part == "glow":            # "doused": its flames are out, charred ends
 		m.set_shader_parameter("base_color", Color(0.055, 0.045, 0.04))

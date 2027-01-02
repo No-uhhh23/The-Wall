@@ -107,12 +107,12 @@ class Man(Beast):
             u = (k - (fingers - 1) / 2) * 1.55 / fingers; a = W + d * 1.0 * q + x * u * q; w = 1.0 / fingers + .02
             if grip: e1, e2 = a + d * .28 * q + bk * .08 * q, a + d * .22 * q - bk * .50 * q; e3 = a - d * .12 * q - bk * .62 * q
             else: sp = x * u * .55; e1 = a + (d + sp * .5) * .55 * q * ln + bk * .10 * q; e2 = e1 + unit(d + sp * .4 - bk * .55) * .50 * q * ln; e3 = e2 + unit(d - bk * 1.3) * .34 * q * ln
-            s.add("hand_*", L([T(a - d * .2 * q, w, w), T(e1, w * .92, w * .92), T(e2, w * .82, w * .82), T(e3, w * .60, w * .60)]), .008)
-            if claw is not False: dd = unit(e3 - e2); s.spike(e3 - dd * .05 * q, dd, w * .50 * q, .62 * q * s.opt.get("claws", 1.), "hand_*", claw, dark(claw, .4), bend=tuple(-bk * .15 * q), mirror=True)
+            s.add("hand_*", L([T(a - d * .2 * q, w, w), T(a, w * 1.08, w * 1.10), T(lerp(a, e1, .55), w * .84, w * .84), T(e1, w * 1.02, w * 1.06), T(lerp(e1, e2, .55), w * .76, w * .76), T(e2, w * .90, w * .94), T(e3, w * .62, w * .62)]), .008)
+            if claw is not False: s.talon(e3, e3 - e2, -bk, w * .56 * q, .72 * q * s.opt.get("claws", 1.), "hand_*", claw, low)
         th = W + d * .35 * q - x * .62 * q; e1 = th + unit(d * .8 - x * .6 - bk * .3) * .55 * q; e2 = e1 + unit(d - bk * .5 + x * .1) * .45 * q
         if grip: e2 = e1 + unit(x * .9 - bk * .8) * .5 * q
         s.add("hand_*", L([T(th, .30, .30), T(e1, .27, .27), T(e2, .19, .19)]), .012)
-        if claw is not False and not grip: s.spike(e2, e2 - e1, .13 * q, .5 * q * s.opt.get("claws", 1.), "hand_*", claw, dark(claw, .4), mirror=True)
+        if claw is not False and not grip: s.talon(e2, e2 - e1, -bk, .15 * q, .55 * q * s.opt.get("claws", 1.), "hand_*", claw, low)
         s.palm = W + d * .85 * q - bk * .28 * q
 
     def shanks(s, bulk=1., low=None, toes=3, claw=None, foot=1., flat=False):
@@ -121,10 +121,12 @@ class Man(Beast):
         s.use(mix(c, low, .5)); s.add("knee_*", L([T(K, 1.0), T(lerp(K, A_, .35) + V3(0, 0, -.25 * r), 1.08 * b, 1.18 * b), T(lerp(K, A_, .75), .76), T(A_, .78)]), .03)
         s.use(low, s.surf, s.cr * .5, 1); q = r * foot; a = V3(A_[0], 0, A_[2]); s.add("foot_*", L([T(A_, .80), tuple(a + V3(0, .62 * q, .55 * q)) + (1.0 * q, .62 * q, .65 * q), tuple(a + V3(.08 * q, .42 * q, 1.6 * q)) + (1.18 * q, .42 * q, .48 * q)]), .025, floor=True); s.add("foot_*", Ball(a + V3(0, .45 * q, -.65 * q), (.66 * q, .60 * q, .55 * q)), .025, floor=True)
         if flat: return
+        if claw is False: claw = dark(low, .5)
+        style = s.opt.get("toes", "claw" if s.surf in (SCALE, BARK, STONE) else "paw"); tq = .86 * q; mid = (toes - 1) / 2; fat = min((1. / toes + .05) / .86, .44); cl = min(.62 * s.opt.get("claws", 1.) + .15, 1.15)
+        s.use(mix(dark(low, .55), (.10, .075, .065), .5), SKIN, 0., 1); s.add("foot_*", Ball(a + V3(.06 * q, .14 * q, 1.35 * q), (1.0 * q, .17 * q, .55 * q)), .03 * q, floor=True); s.detail.add(len(s.parts) - 1); s.use(low, s.surf, s.cr * .5)
         for k in range(toes):
-            u = (k - (toes - 1) / 2) * 2.0 / toes + .08; fw = 2.35 - .25 * abs(u); w = 1.0 / toes + .06
-            s.add("foot_*", L([tuple(a + V3(u * q, .42 * q, 1.4 * q)) + (w * q, .38 * q, .42 * q), tuple(a + V3(u * 1.15 * q, .44 * q, fw * q)) + (w * q, .36 * q, .4 * q), tuple(a + V3(u * 1.2 * q, .24 * q, (fw + .32) * q)) + (w * .8 * q, .22 * q, .24 * q)]), .008, floor=True)
-            if claw is not False: s.spike(a + V3(u * 1.2 * q, .28 * q, (fw + .42) * q), (u * .12, .05, 1), .18 * q, .75 * q, "foot_*", claw, dark(claw, .4), bend=(0, -.25 * q, 0), mirror=True)
+            u = k - mid; an = u * (.20 if style == "claw" else .12) * 4 / max(toes, 3) + .05; s.toe("foot_*", a + V3((u * 2.05 / toes + .08) * q, 0, (1.52 - .07 * u * u) * q), V3(np.sin(an), 0, np.cos(an)), tq, (1.45 if style == "claw" else 1.12) * (1 - .05 * u * u), style, fat, low, claw, cl)
+        s.patch((max(a[0] - 1.9 * q, .004), -.012, a[2] - 1.5 * q), (a[0] + 2.1 * q, max(1.35 * q, .5 * q + .05), a[2] + 4.4 * q), max(q * .042, .0026), 1300, 1.0 * q)
 
     # ------------------------------------------------------------------ heads
     def look(s, t, u, x, r, brow=.8, pupil="slit", socket=None, bone="head"):

@@ -1336,6 +1336,21 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 
+## The mount shop: a stage for each animal, feet, hair (Jan 2)
+
+- `mount_shop.gd` is the page, `mount_stage.gd` the view behind it: painting (`art/mounts/<id>.webp`, made with SDXL, openrail++), a ledge of that country
+  (`models/mounts/ledge.res`, `tools/bake_mount_ledge.gd`), light and air from the table `SETS`. Drawn at 1.5 times the screen with 4x MSAA, only while open.
+  Paintings and bodies are read on loader threads; the last mount stays until the next is in. Winged ones hold their wings half open (`poses.wide`).
+- **Feet**: `Beast.toe()` in `tools/sculpt/beast.py`: knuckles, pad, a fold of skin and the claw out of it, cut finer than the body (`patch`). `talon()` for
+  hands and birds. Mounts (`rich`) get more of everything. All creatures with claws use it.
+- **Hair**: a lock with kind HAIR is a broad strip that `steed_hair.gdshader` cuts into single hairs (UV: root to tip, count + number; UV2.x across).
+  In the shader take widths from the plain coordinates: `fwidth` of a value that jumps from hair to hair draws dotted outlines.
+- Other new surfaces in `mob_hide.gdshader`: plate, wet eye (`wet_eye()`), feather. Wing veins: `veins` in `toon_cloth.gdshader` (set by the sculpt's meta).
+- Coats: `look.tint` and `look.sheen` in `mount_catalog.gd`. Paint under 0.002 stays pitch black (pupils): do not tint dark coats down, give them a `sheen`.
+- After a new body: `tests/mob_parts.gd -- --bake`, `tests/mob_distance.gd -- --bake` (with `--fixed-fps 60`), `tools/bake_tack.gd` if the back changed.
+  Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,feet`, `tests/feet_shots.gd`. Critics: 4.5, 5, 5.5 (scenes 7.5, drake's feet 8, animals 4.5); what
+  they still miss: muscle under the skin of legs and shoulders, the cats' skulls, finer fur, worn leather and stitching on the saddles.
+
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
 Four animals asleep far from any trail. Find one, wake it, beat it; it lies down instead of dying, and E makes it your mount: the same body, now with a saddle.
