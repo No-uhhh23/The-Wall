@@ -173,12 +173,15 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
 - To look: `tests/town_far_shots.gd` serves pictures without a restart, with `hide=NAME`, `show=NAME`, `foot` (reload the baked pieces), `ray=x,y` (what lies under a point).
 - After moving rock: `way_out_test.gd -- --no-mobs --sets=town --at=0,-256,60` and `--at=-95,-275,24`. Two gaps it found are plugged in `carve_foot.py shards` and `SecretBuilder._crack`.
 - Critic (blind, against the painting), closeness: 5, 6, 6, 6, 6; Jan 1: 6, 6, 6.5, 6.5, 7, 6, 5.5, 6, 6.5, 6.5, 5.5, 6, 6, 6.5, 6, 6.5, 6, 6, 6.5 (a critic alone swings by about 1).
-- **The spikes are `FANS` / `fans()` in `shards.py` now** (Jan 1, evening): bundles of plates of one grain that lie along the cliff and come together in one point, a darker bundle behind
-  each, their beds stepping back into the pillars, short broken beds along the brim. The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
+- **The spikes are ridges of the Wall itself: `FANS` / `ridges()` in `shards.py`** (Jan 2; Noah: "like they are just rocks that were glued on. It should look like the natural formation of the wall, almost
+  inlayed"). Each is one long pyramid whose foot is buried some fifty metres out in the cliff and whose point is over the dark; it is cut along the pillars' own joints, each piece a hand's breadth further in or
+  out, and wears the slate of the pillar it crosses. A darker bundle behind each, short ones along the brim. Three traps: a flake's plane must be flatter than the ridge but still lean with it, or it takes the
+  whole root off and leaves a flat cut; the foot goes under the LOWEST rock round it (`deep`), or its end shows in a gap; nothing is worn along a joint (`worn(joints)`), or pale lines cross the spike. Tried
+  and dropped: pillars that bend over into the spikes (read as ribs or tentacles), bundles of loose plates (`fans()`, glued on). The older `SPIKES` ('giant', 'small', 'root') in `maw.py` are skipped in `build()`; they only remain
   because the teeth's and rows' chances follow on theirs: take them out together with the next new bake and run `way_out_test` after it.
-- **No seams** (Noah, Jan 1, night: "it looks pasted on"): `seam()` in `shards.py` lays broken stones in rings round the hole, each ring turned further from upright toward `turned()`; plates end `sunk`
-  into the cliff, pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
-  (wall_stone). Inside, small stones go on over the cave's edge (light .49 = black from afar).
+- Rock that lies at its foot wears `OutpostRock.fallen()` (`loose()` in the face's dark colour; `Rockfall.strew` and `build` where `beside(x) > 0`): in the town's stone it lay there like chalk.
+- **No seams** (Noah, Jan 1, night: "it looks pasted on"): pillars lean (`leaning()`), and one with nothing under it runs back into the rock (`hang`) instead of ending flat. `tall()` thins out and sinks from x 300 to 700, and the older rock darkens toward it
+  (wall_stone). Inside, small stones go on over the cave's edge (`seam()`, light .49 = black from afar).
 - The way in was pitch black for who stood in it: cave_rock's `face` (the Wall's look, sunk to 3 %) did not ask where the eye is. Now it and `from_town` both go by the camera's z (-254 to -282), `rim_of` greys the cave's
   edge, and wall_stone lifts what is painted black within 22 to 60 m (`painted`).
 - `shaft()` cuts the big spikes and always reaches its point; `slab()` lost the long middle piece of most giants for a while, which is why they never read as one. `SPIKES` in `maw.py`: pairs that aim into the hole.

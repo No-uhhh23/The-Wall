@@ -238,50 +238,8 @@ def build_tall(face):
 # side, height at the brim, half height of the bundle, how far over the hole its longest point reaches (0 brim, 1 middle)
 FANS = [(-1, 138., 9., 1.0), (1, 126., 10., 1.0), (-1, 102., 14., .95), (1, 88., 17., 1.0), (-1, 60., 20., .98), (1, 46., 16., .80), (-1, 26., 14., .74), (1, 14., 15., .78), (-1, 0., 10., .60), (1, -6., 9., .52)]
 
-def fans(face):
-    """The Wall itself, torn inward round the hole: bundles of thick plates, all of one grain, which lie along the cliff and come
-    together in one point over the dark; between them the same beds, broken off short. Gives (light, origin, direction, length, parts)."""
-    r = np.random.default_rng(611); out = []
-    def way(s, y, dy=0.):
-        q = np.array([-s, np.interp(y, [-5, 25, 58, 95, 135], [1.25, .55, .10, -.62, -1.45]) + dy, 0.]); return q / np.linalg.norm(q)
-    def brim(s, y): return float(maw.hole_mid(np.array(y))) + s * max(float(maw.hole_half(np.array(y))), 3.)
-    def deep(p, least=6.): return max(float(np.percentile(face(p[0] + np.array([-4., 0, 4, 0, 0]), p[1] + np.array([0., 4, 0, -4, 0])), 60)), least)
-    def frame(q, flat):
-        v = np.cross(q, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, q); u *= np.sign(u[2])
-        return v * np.cos(flat) + u * np.sin(flat), u * np.cos(flat) - v * np.sin(flat)
-    for s, y, T, reach in FANS:
-        q = way(s, y); b = np.array([brim(s, y), y, 0.]); over = max(float(maw.hole_half(np.array(y))), 14.) * reach / max(abs(q[0]), .55)
-        a = b - q * T * 1.1; a[2] = deep(a) - T * .15
-        tip = b + q * over; tip[2] = a[2] + (over + T) * .30 + 4.; L = np.linalg.norm(tip - a)
-        for row, (n, back, light) in enumerate(((9, 0., 1.), (6, -T * .75, .62))):      # a second, darker bundle behind the first
-            parts = []
-            for j in range(n):
-                t = (j - (n - 1) / 2) / ((n - 1) / 2) + r.uniform(-.10, .10); m = 1 - min(abs(t), 1.)
-                v, u = frame((tip - a) / L, 0.)
-                o = a + v * t * T * (1.25 if row else 1.) + np.array([0, 0, back + T * (.50 * m + r.uniform(-.16, .16))]) - q * r.uniform(0., .5) * T
-                aim = tip + v * t * T * (.55 if row else .30) + np.array([0, 0, back * .8]) - o; l = np.linalg.norm(aim); p = aim / l
-                l *= (1. if j == n // 2 and not row else r.uniform(.46, .84) * (.70 + .30 * m)) * (.82 if row else 1.)
-                v, u = frame(p, r.normal(0, .22)); hw = T * (.34 + .16 * m) * r.uniform(.85, 1.2) * (1.25 if j == n // 2 and not row else 1.)
-                parts.append((o, p, v, u, l, hw, hw * r.uniform(.45, .75), hw * r.uniform(-.5, .5), 1. if r.random() < .75 or j == n // 2 else r.uniform(.72, .88)))
-            out.append((light, a, (tip - a) / L, L, parts))
-        parts = []                                                           # its bed: wide plates, step on step back into the cliff
-        for j in range(7):
-            far = .95 - .30 * j; v, u = frame(q, 0.); p = way(s, y, r.normal(0, .08))
-            o = b - q * T * (far + .9) + v * T * r.uniform(-.95, .95); o[2] = deep(o) - T * .12 + r.uniform(-.6, 1.2)
-            e = o + p * T * 1.7; p = np.array([p[0], p[1], np.clip((deep(e) - deep(o)) / (T * 1.7) * .5 + .10, -.25, .35)]); p /= np.linalg.norm(p); v, u = frame(p, r.normal(0, .12)); hw = T * r.uniform(.42, .70)
-            parts.append((o, p, v, u, T * r.uniform(1.9, 2.7), hw, hw * r.uniform(.40, .6), hw * r.uniform(-.3, .3), r.uniform(.55, .85)))
-        out.append((1., a, q, L, parts))
-    for s in (-1, 1):                                                      # and all along the brim between them the beds end short
-        y = -6.
-        while y < 150.:
-            T = r.uniform(4., 7.5); y += T * 1.15; q = way(s, y, r.normal(0, .10)); b = np.array([brim(s, y), y, 0.]); o = b - q * r.uniform(14., 24.); o[2] = deep(o) - r.uniform(0., 4.)
-            p = q + np.array([0, 0, r.uniform(-.05, .28)]); p /= np.linalg.norm(p); v, u = frame(p, r.normal(0, .3))
-            out.append((r.uniform(.75, 1.), o, p, 20., [(o, p, v, u, r.uniform(15., 27.), T, T * r.uniform(.45, .7), T * r.uniform(-.6, .6), 1. if r.random() < .5 else r.uniform(.6, .85))])); y += T * .35
-    return out
-
 def seam(face, stones):
-    """Between the upright pillars and the plates that point into the hole the cliff is shattered: long broken stones lie flush in it,
-    in rings round the hole, each ring turned further from upright than the one outside it."""
+    """Where the cave begins: small broken stones go on over its edge, so that no line shows there."""
     r = np.random.default_rng(97); out = []; st = np.array([[o[0], o[1], o[2], w, h] for o, w, h, _, _, light, *_ in stones if light > 1])
     def deep(x, y):
         on = (np.abs(st[:, 0] - x) < st[:, 3]) & (np.abs(st[:, 1] - y) < st[:, 4]); return max(float(face(np.array([x]), np.array([y]))[0]), st[on, 2].max(initial=-9.))
