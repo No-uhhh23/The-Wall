@@ -22,4 +22,5 @@ static func bubble(node: Node3D, text: String, seconds := 3.2) -> void:
 	var cam := node.get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(node.global_position) > EARSHOT:
 		return
+	preload("res://scripts/characters/vrm_face.gd").mime(node, PeopleVoice.spoken_text(text))      # a recording of it takes over in say_at
 	Notices.shout(who, text, seconds)
