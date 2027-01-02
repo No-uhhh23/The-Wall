@@ -356,13 +356,13 @@ def azkar(d):
         for sg in (1, -1): m = lerp(s.T[i], s.T[i + 1], .75); dt = unit(s.T[i + 1] - s.T[i]); up = V3(0, dt[2], -dt[1]) * -1.; s.spike(m + up * -.055 + V3(sg * .03, 0, 0), dt * .7 - up + V3(sg * .4, 0, 0), .014, .10, "tail%d" % i, mix(ch, bn, i / 5.), light(bn, .2))
     wing.skin(.046, bone, web, V3(.44, .095, .040), V3(.30, .10, .07), ragged=.42, scallop=.30)
     s.shade(V3(.055, .036, .036), s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.45, 1., N[:, 1]) * .85); s.shade(b * .9, s.isin("head", "jaw") * ss(.0, -.6, (P - s.P0) @ s.up / hy) * .7)
-    g_ = s.hd.into(P); gx, gy, gz = g_.T; s.shade(c * .42, s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(.42, .12, P[:, 1]) * .75); s.shade(c * .55, s.isin("body") * ss(.5, 1., N[:, 1]) * .6); grown_cat_paint(s, V3(.050, .022, .020), V3(.36, .21, .12), V3(.022, .012, .012), V3(.34, .17, .13), lion=True)
+    g_ = s.hd.into(P); gx, gy, gz = g_.T; s.shade(mane * 1.1, s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(.42, .12, P[:, 1]) * .75); s.shade(c * .55, s.isin("body") * ss(.5, 1., N[:, 1]) * .6); grown_cat_paint(s, V3(.050, .022, .020), V3(.36, .21, .12), V3(.022, .012, .012), V3(.34, .17, .13), lion=True)
     rim_ = lambda g: .335 + .42 * ss(.60, .68, g[:, 1]) + .12 * ss(.0, -.14, g[:, 1]); s.shade(mix(mane, tip, .35), s.isin("head", "jaw", "neck") * ss(.05, -.05, gx - rim_(g_)) * .9)      # under the mane the skin is dark
     H_ = s.hd; on = np.where(((s.isin("head", "jaw") & (gx < rim_(g_)) & (gx > .0)) | (s.isin("neck") & (gx < rim_(g_))) | (s.isin("body", "fr_u") & (gx > -.72) & (gy > -.72) & (N[:, 1] > -.6) & (P[:, 2] > bz * (.34 + .26 * ss(.0, .6, N[:, 1]))))) & ~(s.isin("head") & (np.linalg.norm(g_ - A([.30, .74, .45]), axis=1) < .125)) & ~((gy > .56) & (gx > .36) & (N[:, 1] < -.15)))[0]; got = np.zeros((0, 3)); mid = s.P0 - s.fd * .02 - s.up * .02
     for i in r.permutation(on):                                                           # the mane: black at the root, and it ends like coals
-        if len(got) >= 1350: break
+        if len(got) >= 1080: break
         p, n = P[i], N[i]; front = ss(-.16, .0, gx[i] - rim_(g_[i:i + 1])[0]) * s.isin("head", "jaw", "neck")[i]
-        if len(got) and np.linalg.norm(got - p, axis=1).min() < (.0135 if front > .2 else .021): continue
+        if len(got) and np.linalg.norm(got - p, axis=1).min() < (.0135 if front > .2 else .024): continue
         got = np.vstack([got, p]); o = p - mid; o = o - s.fd * (o @ s.fd); o = unit(o + 1e-6); under = ss(.2, -.6, o @ s.up)
         f = unit(-s.fd * (.75 - .35 * under) + o * .55 * front + V3(0, -.42 - .55 * (1 - front), 0) * (1 - ss(.35, .9, o[1]) * .75) + V3(p[0] * 1.2, 0, 0)); top = s.isin("head")[i] * ss(.50, .62, gy[i]) * ss(.25, .40, gx[i]); f = lerp(f, unit(-s.fd * .85 + s.up * .55 + V3(p[0] * 2.2, 0, 0)), top); f = f - n * min(f @ n, 0) * 1.05; f = unit(f + r.normal(size=3) * .11 + n * (.28 + .25 * front))
         ln = r.uniform(.22, .33) * (1 - .42 * front) * (1 - .45 * front * ss(.45, .9, n[1] + .5 * (gy[i] > .62))); fall = V3(0, -ln * .34 * (1 - .6 * top) * (1 - ss(.5, 1., n[1]) * .6), 0); k = r.uniform(.8, 1.25); j = r.random()
