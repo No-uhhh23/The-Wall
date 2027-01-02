@@ -2967,7 +2967,8 @@ func _druses(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		await Pace.rest("gate sight: crystals")
 
 
-## The lake lies black and still about the hands, and their lights lie on it.
+## The lake lies black and still about the hands. What lies on it are lights one can see: those in the hands, and the lit
+## huts on the toad's back (1.6 tells the shader which).
 func _still_water(pieces: Array, gate: Vector3) -> void:
 	var lake: ShaderMaterial = load("res://art/materials/water_lake.tres")
 	lake.set_shader_parameter("fen", Vector3(gate.x, gate.z, 210.0))
@@ -2976,7 +2977,7 @@ func _still_water(pieces: Array, gate: Vector3) -> void:
 	for p: Array in pieces.slice(0, 4):
 		if p[0] != "giant_hand" and p[0] != "wonder_fen_toad":
 			continue
-		var at: Vector3 = (p[1] as Transform3D) * (Vector3(0.12, 0.0, -0.80) if p[0] == "wonder_fen_toad" else (glow[0] as Vector3))
+		var at: Vector3 = (p[1] as Transform3D) * (Vector3(0.06, 0.68, -0.22) if p[0] == "wonder_fen_toad" else (glow[0] as Vector3))
 		lights.append(Vector4(at.x, at.y, at.z, 1.6 if p[0] == "wonder_fen_toad" else 1.0))
 	while lights.size() < 4:
 		lights.append(Vector4(gate.x, 40.0, gate.z, 0.0))

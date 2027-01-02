@@ -60,9 +60,17 @@ void vertex() {
 		VERTEX = origin;
 	} else {
 		float size = length(MODEL_MATRIX[1].xyz);
+		float rest = VERTEX.y - origin.y;
 		VERTEX = plant_move(VERTEX, origin, size, UV2.x, UV2.y, flutter);
 		float far = plant_viewer.w > 0.5 ? smoothstep(shrink.x, shrink.y, distance(origin, plant_viewer.xyz)) : 0.0;
 		VERTEX = mix(VERTEX, origin, far);
+		// Reeds taller than the eye stand small where the camera is right among them, or a few blades fill the picture.
+		vec3 eye = CAMERA_POSITION_WORLD - origin;
+		float beside = push_ground * (1.0 - smoothstep(1.4, 3.0, length(eye.xz))) * step(0.0, eye.y);
+		if (beside > 0.0 && UV2.y > 0.01) {
+			float whole = rest * 0.5 / UV2.y;      // (PlantMesh.ground_from: UV2.y runs from 0 at the foot to 0.5 at the top)
+			VERTEX = mix(VERTEX, origin + (VERTEX - origin) * min(max(eye.y - 0.8, 0.6) / max(whole, 0.01), 1.0), beside);
+		}
 	}
 	v_at = VERTEX;
 }
