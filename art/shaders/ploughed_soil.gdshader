@@ -10,6 +10,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 uniform vec4 dry : source_color = vec4(0.47, 0.36, 0.25, 1.0);
+uniform vec4 yard : source_color = vec4(0.56, 0.45, 0.32, 1.0);      // dirt_color of town_ground.gdshader
 uniform vec4 damp : source_color = vec4(0.25, 0.175, 0.12, 1.0);
 
 varying vec3 v_world;
@@ -51,6 +52,17 @@ float relief(vec2 p, float near, out float which) {
 	return h;
 }
 
+// bare earth just as town_ground.gdshader paints it (its dirt with open_land at 1), so that the eye finds no seam
+vec3 yard_earth(vec2 xz, float near_d, float close) {
+	float dents = sn_noise(xz * 2.7 + 4.0) * 0.6 + sn_noise(xz * 6.3) * 0.4;
+	float crumb = sn_noise(mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * xz * 14.0) * 0.6 + sn_noise(mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * xz * 37.0) * 0.4;
+	vec3 dc = yard.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(xz * 0.28 + 21.0))) * (0.82 + 0.36 * dents);
+	dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
+	dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
+	float scuff = sn_noise(xz * 19.0 + sn_noise(xz * 5.0) * 3.0) * 0.55 + sn_noise(xz * 61.0) * 0.45;
+	return dc * mix(1.0, 0.72 + 0.56 * scuff, close);
+}
+
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -58,7 +70,7 @@ void vertex() {
 void fragment() {
 	vec2 p = v_world.xz;
 	// its rim falls apart into clods and crumbs over the headland
-	float ragged = sn_fbm(p * 1.3) * 0.34 + sn_noise(p * 5.1) * 0.34 + sn_noise(p * 21.0) * 0.20 + sn_noise(p * 97.0) * 0.12;
+	float ragged = sn_fbm(p * 1.3) * 0.26 + sn_noise(p * 5.1) * 0.20 + sn_noise(p * 21.0) * 0.20 + sn_noise(p * 61.0) * 0.34;
 	if (COLOR.a < smoothstep(0.28, 0.74, ragged) * 0.80) discard;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(9.0, 24.0, dist);
@@ -78,7 +90,8 @@ void fragment() {
 	c *= 0.84 + 0.32 * which;
 	c = mix(dry.rgb * vec3(1.16, 1.14, 1.10) * (0.72 + 0.50 * h), c, smoothstep(0.42, 1.0, COLOR.a + (h - 0.5) * 0.4));      // trodden into the headland
 	// where it runs out it has dried to the colour of the yard (town_ground.gdshader, dirt)
-	c = mix(vec3(0.290, 0.199, 0.116) * mix(0.60, 0.98, smoothstep(0.25, 0.7, sn_fbm(p * 0.28 + 21.0))) * (0.66 + 0.52 * h), c, smoothstep(0.45, 0.98, COLOR.a + (ragged - 0.5) * 0.4));
+	float out_ = smoothstep(0.45, 0.98, COLOR.a + (ragged - 0.5) * 0.4);
+	c = mix(yard_earth(p, 1.0 - smoothstep(7.0, 24.0, dist), 1.0 - smoothstep(20.0, 45.0, dist)), c, out_);
 	c = mix(c, c * vec3(1.10, 0.98, 0.84), smoothstep(0.45, 0.7, sn_noise(p * 0.7 + 9.0)));
 	if (near > 0.0) {
 		// stones the plough has turned up, and chopped stubble half buried

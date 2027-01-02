@@ -137,7 +137,7 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 					put(pts[e[1]][e[0]], nrm[e[1]][e[0]], cols[e[1]][e[0]], float(e[0]) / nu, loose * float(e[1]) / nv)
 
 	## A rope or a thick stem, round.
-	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0, quick := 1.0) -> void:
+	func cord(pts: Array, r0: float, r1: float, col: Color, sides := 5, lay := 0.0, quick := 1.0, foot := Color(0, 0, 0, -1)) -> void:      # foot: another colour where it starts
 		var rings := []
 		var long := 0.0
 		for k in pts.size():
@@ -153,9 +153,10 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 				ring.append([(pts[k] as Vector3) + o * lerpf(r0, r1, pow(float(k) / (pts.size() - 1), quick)) * (1.0 + (0.22 if lay > 0.0 and i % 2 else 0.0)), o])
 			rings.append(ring)
 		for k in pts.size() - 1:
+			var own := col if foot.a < 0.0 else foot.lerp(col, smoothstep(1.0, 5.0, float(k)))
 			for i in sides:
 				var i2 := (i + 1) % sides
-				var dark := shade(col, 0.78 if lay > 0.0 and i % 2 else 1.0)
+				var dark := shade(own, 0.78 if lay > 0.0 and i % 2 else 1.0)
 				for e: Array in [rings[k][i], rings[k + 1][i], rings[k + 1][i2], rings[k][i], rings[k + 1][i2], rings[k][i2]]:
 					put(e[0], e[1], shade(dark, 0.84 + 0.24 * (e[1] as Vector3).y) if lay == 0.0 and not far else dark, 0.0, 0.0)
 
@@ -642,12 +643,12 @@ class Crop extends "res://scripts/plants/herbs.gd".Grower:
 			pts.append(at + Vector3(s * size * (0.70 * sin(w * 2.5) + kink * sin(w * 7.0 + own)), size * (1.14 * pow(w, 1.35) + 0.5 * kink * sin(w * 9.0 + own * 2.0)), size * kink * 1.4 * sin(w * 5.5 + own)) + lean * w * size)
 		var skin_ := Color(0.50, 0.40, 0.40, 0.7)
 		if not far:      # out of the flesh of the root, thick where it leaves it
-			pts.push_front(at - Vector3(s * 0.035, 0.05, 0))
-			var first: Vector3 = ((pts[2] as Vector3) - at).normalized()
-			cord([at - first * 0.075, at + first * 0.012, at + first * 0.035], 0.050, 0.037, Color(0.42, 0.33, 0.27, 0.3), 7)      # the collar, and the scar of last year's beside it
-			if rng.randf() < 0.5:
-				cord([at + Vector3(0, -0.02, 0.07), at + Vector3(s * 0.02, 0.018, 0.075)], 0.030, 0.020, Color(0.62, 0.50, 0.36, 0.0), 6)
-			cord(pts, 0.034, 0.005, skin_, 7, 0.0, 0.55)
+			var deep := Vector3(at.x * 0.2, at.y * 0.25, at.z)
+			pts[0] = at + Vector3(s * 0.004, 0.006, 0)
+			pts.push_front(at.lerp(deep, 0.35))
+			pts.push_front(deep)
+			cord(pts, 0.066, 0.005, skin_, 8, 0.0, 0.42, Color(0.50, 0.41, 0.34, 0.25))
+			pts.pop_front()
 			pts.pop_front()
 		else:
 			cord(pts, 0.02, 0.005, skin_, 3)

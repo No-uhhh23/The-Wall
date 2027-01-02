@@ -35,7 +35,7 @@ static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: fl
 	var laid := []
 	tm.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
 	room.push_at(Kit.on(h, at.x, at.y, lift(o)), yaw)
-	tm.weather()
+	Farm.weather(tm)
 	tm.box(Vector3(0, -0.07, 0), Vector3(HX * 2.0 - 0.16, 0.03, HZ * 2.0 - 0.16), "wood_dark", Vector3.ZERO, false)      # the underside of her floor: no daylight through it
 	_frame(tm, seed_value)
 	_boards(tm, seed_value)
@@ -130,7 +130,7 @@ static func _boards(tm: TownMesh, seed_value: int) -> void:
 						var slope := 0.0 if inner else 0.020
 						J.beam(tm, place.call(q[0], mid, off), place.call(q[1], mid + r.randfn(0, 0.004), off), high * (1.16 if not inner else 1.0), 0.030, mat, seed_value + 100 + wall * 100 + row * 3 + int(inner) * 50, {"arris": 0.007, "up": (out + Vector3.UP * slope * 12.0).normalized()})
 						if inner:
-							tm.weather()
+							Farm.weather(tm)
 				y += high
 				row += 1
 

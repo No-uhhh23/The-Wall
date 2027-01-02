@@ -59,7 +59,7 @@ static func draw(tm: TownMesh, room: TownMesh, h: Callable, at: Vector2, yaw: fl
 	var o := Kit.on(h, at.x, at.y)
 	room.push_at(o, yaw)
 	tm.push_at(o, yaw)
-	tm.weather()
+	Farm.weather(tm)
 	_walls(tm, seed_value)
 	_ship(tm, seed_value)
 	_stern(tm, room, seed_value, how.get("porch", false))
@@ -398,7 +398,7 @@ static func _about(tm: TownMesh, seed_value: int) -> void:
 		var s: float = e[1]
 		var t := (x - BACK) / (FRONT - BACK) * 2.0 - 1.0
 		var foot := Vector3(x + r.randfn(0, 0.2), 0.04, s * (WIDE * _full(t) + 1.35))
-		var ring := Farm.anchor(tm, foot, -90.0 * s, 0.8, seed_value + 300 + int(e[2]))
+		var ring := Farm.anchor(tm, foot, -90.0 * s, 0.8, seed_value + 300 + int(e[2])) if int(e[2]) == 1 + seed_value % 2 * 2 else Farm.stake(tm, foot, -90.0 * s, seed_value + 300 + int(e[2]))
 		var line := [ring]      # up over her side to the keel
 		for k in 9:
 			var p := _hull(k / 8.0, t)

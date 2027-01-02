@@ -75,7 +75,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 	_later[k] = []
 	_rooms[k] = TownMesh.new()
 	_rooms[k].plants = []
-	tm.weather()
+	Farm.weather(tm)
 	for e: Array in _plots(k):
 		Farm.field_soil(tm, h, e[1])
 		Crops.meshes(e[0])
@@ -98,7 +98,7 @@ static func draw(tm: TownMesh, h: Callable, k: int) -> void:
 		else:
 			for w: Array in DeckHome.draw(tm, _rooms[k], h, e[0], e[1], e[2], {"afloat": e[3] == "afloat", "loft": k == 2}):
 				_note(k, w[0], w[1])
-	tm.weather()
+	Farm.weather(tm)
 	[_pennon_farm, _tether_farm, _reefleaf_farm, _farthing_farm][k].call(tm, h)
 	_yard(tm, h, k)
 	for e: Array in _later[k]:
@@ -113,7 +113,7 @@ static func finish(root: Node3D, k: int) -> void:
 		Farm.plant(root, e[1], Crops.meshes(e[0]), 260.0, {"mat": Crops.material(e[0]), "dyes": Crops.dyes(e[0]), "stubs": Crops.stubs(e[0]), "from": {"pennon": 20.0, "keelroot": 18.0, "liftgourd": 28.0}.get(e[0], 34.0)})
 	for e: Array in _later.get(k, []):
 		var small: bool = e[0] in ["wild_tuft", "shingle"]
-		Farm.set_out(root, e[1], Crops.meshes(e[0]), 48.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
+		Farm.set_out(root, e[1], Crops.meshes(e[0]), 66.0 if small else 160.0, {"mat": Crops.material(e[0]), "dyes": TURF[k] if e[0] == "wild_tuft" else Crops.dyes(e[0]), "from": 15.0 if small else 34.0, "cell": 16.0 if small else Farm.CELL}, 77 + k)
 	_later.erase(k)
 	for e: Array in _homes(k):
 		if e[3] == "hull":
@@ -140,7 +140,7 @@ static func finish(root: Node3D, k: int) -> void:
 ## A split log: two faces torn along the grain, the third still in its bark.
 static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: float, rad: float, roll: float, r: RandomNumberGenerator, fine := true) -> void:
 	tm.push(Transform3D(Basis.from_euler(Vector3(0, -yaw, tip)) * Basis(Vector3.RIGHT, roll), at + Vector3(0, rad * 0.35, 0)))
-	var wide := r.randf_range(1.0, 1.9)      # a third or a quarter of the log
+	var wide := r.randf_range(1.8, 2.9)      # a half or a third of the log
 	var page := Vector2(16.0 * r.randi_range(1, 50), 0.0)
 	var old := tm.aged
 	tm.aged = {}      # split this week: the wood is still pale
@@ -154,23 +154,23 @@ static func _billet(tm: TownMesh, at: Vector3, yaw: float, tip: float, half: flo
 		var fat := lerpf(1.0, thin, t)
 		var mid := Vector3(lerpf(-half, half, t), 0, 0) + bend * sin(t * PI)
 		var row := [mid + Vector3(0, -rad * (0.55 + 0.05 * sin(t * 4.0 + ph)) * fat, rad * 0.06 * sin(t * 4.0 + ph * 2.0))]
-		for i in 6:
-			var a := (i / 5.0 - 0.5) * wide
-			var own := rad * fat * (1.0 + 0.07 * sin(i * 2.3 + ph) + 0.05 * sin(t * 9.0 + i * 1.7 + ph))
+		for i in 9:
+			var a := (i / 8.0 - 0.5) * wide
+			var own := rad * fat * (1.0 + 0.07 * sin(i * 1.4 + ph) + 0.05 * sin(t * 9.0 + i * 1.1 + ph))
 			row.append(mid + Vector3(r.randfn(0, 0.006) if q in [0, long] else 0.0, cos(a) * own - rad * 0.55, sin(a) * own))
 		rows.append(row)
 	for q in long:
-		for i in range(1, 6):
+		for i in range(1, 9):
 			var face: Array = [rows[q][i], rows[q][i + 1], rows[q + 1][i + 1], rows[q + 1][i]]
 			tm.quad(face[0], face[1], face[2], face[3], "bark_felled", [], face.map(func(p: Vector3) -> Vector3: return (Vector3(0, p.y + rad * 0.55, p.z)).normalized()))
 	for end: int in [0, long]:
 		var n := Vector3(-1.0 if end == 0 else 1.0, 0, 0)
 		var hub: Vector3 = rows[end][0]
-		for i in range(1, 6):
+		for i in range(1, 9):
 			var p: Vector3 = rows[end][i]
 			var p2: Vector3 = rows[end][i + 1]
 			tm.tri(hub, p, p2, "log_end", [page, page + Vector2(p.z - hub.z, p.y - hub.y), page + Vector2(p2.z - hub.z, p2.y - hub.y)], [n, n, n])
-	for side: Array in [[1, -1.0], [6, 1.0]]:      # the two split faces: torn along the grain, splinters standing off
+	for side: Array in [[1, -1.0], [9, 1.0]]:      # the two split faces: torn along the grain, splinters standing off
 		var away: Vector3 = ((rows[0][side[0]] as Vector3) - (rows[0][0] as Vector3)).cross(Vector3.RIGHT).normalized()
 		if away.z * float(side[1]) < 0.0:
 			away = -away
@@ -204,7 +204,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		for q in 7:      # most of it thrown on a heap to one side
 			var up_ := [0, 0, 0, 0, 1, 1, 2][q] as int
 			var along := (q - 1.5) * 0.25 if q < 4 else (q - 4.5) * 0.27 if q < 6 else 0.05
-			_billet(tm, Vector3(1.05 + r.randfn(0, 0.05), 0.04 + 0.135 * up_, along), r.randfn(0, 0.22), r.randfn(0, 0.06), r.randf_range(0.18, 0.26), r.randf_range(0.095, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
+			_billet(tm, Vector3(1.05 + r.randfn(0, 0.05), 0.04 + 0.135 * up_, along), r.randfn(0, 0.22), r.randfn(0, 0.06), r.randf_range(0.18, 0.26), r.randf_range(0.095, 0.13), [0.0, 0.0, PI][r.randi() % 3] + r.randfn(0, 0.12), r)
 		for q in 40:      # the rest left where it fell, none of it inside another
 			var a := r.randf_range(1.3, 5.2)
 			var d := 0.42 + 1.2 * pow(r.randf(), 1.3)
@@ -215,7 +215,7 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			var p := Vector3(cos(a) * d, 0.04, sin(a) * d)
 			var b := r.randf() * TAU
 			var l := r.randf_range(0.17, 0.26)
-			_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 2.2, -2.2][r.randi() % 3] + r.randfn(0, 0.15), r)
+			_billet(tm, p, b, r.randfn(0, 0.12), l, r.randf_range(0.085, 0.13), [0.0, 0.0, PI][r.randi() % 3] + r.randfn(0, 0.12), r)
 		tm.add_shape(TownMesh.cyl_shape(0.25, 0.45), Transform3D(Basis(), Vector3(0, 0.22, 0)), "timber")
 		tm.pop()
 		Things.chips(tm, at, 0.55, 46, 4930 + k)
@@ -224,21 +224,21 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 		for s: float in [-1.0, 1.0]:
 			Kit.limb(tm, [Vector3(s * 0.98, -0.3, 0), Vector3(s * 1.04, 0.5, 0.02), Vector3(s * 1.10, 1.02, 0)], 0.045, 0.034, "timber_old", 4970 + int(s), 9, 0.14, 0.5, 0.0, 0.3)
 		for row in 8:      # laid close, bark up and bark down by turns, lower where they have been taking from it
-			for q in 13:
-				if float(row) > 7.6 - 3.4 * smoothstep(9.0, 3.0, q + r.randfn(0, 0.5)):
+			for q in 9:
+				if float(row) > 7.6 - 3.4 * smoothstep(6.5, 2.0, q + r.randfn(0, 0.5)):
 					continue
-				_billet(tm, Vector3((q - 6.0) * 0.153 + r.randfn(0, 0.012), 0.02 + row * 0.094 + r.randfn(0, 0.006), r.randfn(0, 0.035)), PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.20, 0.27), r.randf_range(0.115, 0.14), r.randfn(0, 0.22) + (PI if (q + row) % 2 else 0.0), r, false)
+				_billet(tm, Vector3((q - 4.0 + 0.5 * (row % 2) - 0.25) * 0.212 + r.randfn(0, 0.012), 0.05 + row * 0.100 + r.randfn(0, 0.006), r.randfn(0, 0.035)), PI * 0.5 + r.randfn(0, 0.07), r.randfn(0, 0.04), r.randf_range(0.20, 0.27), r.randf_range(0.108, 0.135), r.randfn(0, 0.14) + (PI if r.randf() < 0.22 else 0.0), r, false)
 		tm.add_shape(TownMesh.box_shape(Vector3(2.0, 0.85, 0.5)), Transform3D(Basis(), Vector3(0, 0.42, 0)), "timber")
 		tm.pop()
 	c = YARD[k][1]
 	at = _at(h, k, c.x, c.y)
 	match k:
 		0:
-			W.rope_coil(tm, at, 0.34, 6)
+			W.rope_coil(tm, at, 0.27, 5)
 			W.bucket(tm, at + Vector3(0.8, 0, 0.3), false)
 		1:
 			F.barrel(tm, at, false)
-			W.rope_coil(tm, at + Vector3(1.0, 0, -0.5), 0.26, 4)
+			W.rope_coil(tm, at + Vector3(1.0, 0, -0.5), 0.22, 4)
 		2:
 			W.basket(tm, at, "herbs", r, 1.3)
 			W.sack(tm, at + Vector3(0.7, 0, 0.25), 30.0, "hessian", 0.9)
@@ -263,7 +263,7 @@ static func _edges(k: int, h: Callable) -> void:
 	drift.seed = 77 + k
 	drift.frequency = 0.16
 	var n := [0, 0]
-	for q in 15000:
+	for q in 21000:
 		var p := c + Vector2(r.randf_range(-24.0, 26.0), r.randf_range(-27.0, 16.0))
 		var i := clampi(roundi(p.x - ReachShape.FROM), 1, _land.get_width() - 2)
 		var j := clampi(roundi(p.y - ReachShape.BACK), 1, _land.get_height() - 2)
@@ -273,7 +273,7 @@ static func _edges(k: int, h: Callable) -> void:
 		var thick := drift.get_noise_2d(p.x, p.y)
 		var at := Vector3(p.x, h.call(p.x, p.y), p.y)
 		var tilt := Basis.from_euler(Vector3(r.randfn(0, 0.06), r.randf() * TAU, r.randfn(0, 0.06)))
-		if bare < 0.62 and n[0] < 1500 and r.randf() < 0.62 + 1.4 * thick:
+		if bare < 0.62 and n[0] < 2400 and r.randf() < 0.62 + 1.4 * thick:
 			n[0] += 1
 			_note(k, "wild_tuft", Transform3D(tilt.scaled(Vector3.ONE * r.randf_range(0.6, 1.25) * (1.15 - 0.6 * bare)), at))
 		elif bare > 0.4 and n[1] < 260 and r.randf() < 0.9 * smoothstep(0.08, 0.35, -thick):
@@ -292,10 +292,10 @@ static func _clearing(tm: TownMesh, h: Callable, at: Vector3, seed_value: int) -
 
 
 ## A rope from up there to an anchor in the ground beside it.
-static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: float, seed_value: int) -> void:
+static func _tie_down(tm: TownMesh, h: Callable, from: Vector3, x: float, z: float, seed_value: int, staked := false) -> void:
 	var foot := Kit.on(h, x, z, 0.08)
 	var away := rad_to_deg(atan2(-(from.z - z), from.x - x))
-	var ring := Farm.anchor(tm, foot, away, 0.9, seed_value)
+	var ring := Farm.anchor(tm, foot, away, 0.9, seed_value) if not staked else Farm.stake(tm, foot, away, seed_value)
 	Kit.rope(tm, from, ring, 0.05, 0.016, "rope", 8)
 	Kit.rope(tm, ring, ring + Vector3(0.05, -0.42, 0.10), 0.0, 0.014, "rope", 3)
 
@@ -320,7 +320,7 @@ static func _pennon_farm(tm: TownMesh, h: Callable) -> void:
 		var at := _at(h, 0, e[0], e[1])
 		Farm.rick(tm, at, e[2], 4100 + e[3])
 		var top := at + Vector3(0.08, 2.35 * e[2] + 0.40, 0)
-		_tie_down(tm, h, top, at.x + 2.5, at.z - 1.5, 4110 + e[3])
+		_tie_down(tm, h, top, at.x + 2.5, at.z - 1.5, 4110 + e[3], e[3] == 2)
 	for p: Array in [[-3.2, -12.6], [-6.4, -13.3], [-9.3, -12.2], [-12.6, -13.0], [-5.0, -15.4], [-10.8, -15.1]]:
 		_stook(0, _at(h, 0, p[0] + r.randfn(0, 0.2), p[1] + r.randfn(0, 0.2)), h, r)
 	Farm.cart(tm, _at(h, 0, -15.8, -14.4), 24.0, 4121, func(t: TownMesh, _r: RandomNumberGenerator) -> void:
@@ -387,7 +387,7 @@ static func _tether_farm(tm: TownMesh, h: Callable) -> void:
 			tm.box(p + along * s * wide + Vector3(0, 0.005, 0.006), Vector3(0.018, 0.085, 0.026), "timber_fresh", Vector3(0, 0, r.randfn(0, 7)), false)
 		n += 1
 	W.basket(tm, _at(h, 1, 11.4, 1.1), "cloth", r, 1.2)
-	Farm.trough(tm, _at(h, 1, 1.2, -9.6), 76.0, 1.9, 4240)
+	Farm.trough(tm, _at(h, 1, 2.9, -12.0), 12.0, 1.9, 4240)
 	Farm.figurehead(tm, _at(h, 1, -22.4, 3.0), 60.0, 4250)
 	_clearing(tm, h, _at(h, 1, 4.6, 20.0), 4260)
 	# under the hen-house: its anchor, and what falls out of it
@@ -429,7 +429,7 @@ static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
 		var a := 0.5 + q * TAU / 4.0 + r.randfn(0, 0.12)
 		var foot := Kit.on(h, at.x + cos(a) * 5.2, at.z + sin(a) * 5.2)
 		var ring := foot
-		if q % 2:
+		if q == 1:
 			ring = Farm.anchor(tm, foot + Vector3(0, 0.06, 0), -rad_to_deg(a) + 180.0, 0.85, 4310 + q)
 		else:
 			Kit.limb(tm, [foot + Vector3(cos(a), 0, sin(a)) * -0.10 - Vector3(0, 0.4, 0), foot + Vector3(cos(a), 0, sin(a)) * 0.12 + Vector3(0, 0.45, 0)], 0.05, 0.04, "timber_old", 4310 + q, 7, 0.08)
@@ -448,7 +448,7 @@ static func _reefleaf_farm(tm: TownMesh, h: Callable) -> void:
 	Farm.plough(tm, _at(h, 2, -14.4, -8.8), 12.0, 4330)
 	_clearing(tm, h, _at(h, 2, 3.6, 15.6), 4350)
 	var coil := _at(h, 2, 7.4, -8.2)
-	W.rope_coil(tm, coil, 0.30, 5)
+	W.rope_coil(tm, coil, 0.25, 5)
 
 
 static func _farthing_farm(tm: TownMesh, h: Callable) -> void:
@@ -584,7 +584,7 @@ static func _hen_foot(h: Callable) -> Vector3:
 static func _hen_house() -> Array:      # drawn on the worker: [its mesh, where its gourds are]
 	var r := J.dice(4280)
 	var tm := TownMesh.new()
-	tm.weather()
+	Farm.weather(tm)
 	var floor_ := 1.45      # over the ring of its anchor
 	Kit.rope(tm, Vector3(0, -0.05, 0), Vector3(0, floor_ - 0.34, 0), 0.0, 0.019, "rope", 5)
 	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:      # the sling under it

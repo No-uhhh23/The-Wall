@@ -133,7 +133,7 @@ void fragment() {
 	float lane_side = 1.0;
 	float tuft = 0.0;
 	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
-	if (earth_here && open_land > 0.0) lane_dirt = mix(lane_dirt, smoothstep(0.16, 0.86, m.r + (edge_n - 0.5) * 0.7 + (n2 - 0.5) * 0.3), open_land * 0.8);
+	if (earth_here && open_land > 0.0) lane_dirt = mix(lane_dirt, smoothstep(0.16, 0.86, m.r + (edge_n - 0.5) * 0.7 + (n2 - 0.5) * 0.45 + (sn_noise(xz * 0.9 + 33.0) - 0.5) * 0.45), open_land * 0.9);
 	if (earth_here) {
 		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.66 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
 		into += open_land * ((sn_noise(xz * 2.3 + 51.0) - 0.5) * 0.50 + (sn_noise(xz * 9.0 + 17.0) - 0.5) * 0.34);

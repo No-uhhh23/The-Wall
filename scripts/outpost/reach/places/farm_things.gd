@@ -18,6 +18,11 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
+## Everything drawn after this is old, its ropes too.
+static func weather(tm: TownMesh) -> void:
+	tm.aged = TownMesh.AGED.merged({"rope": "rope_old"})
+
+
 const CELL := 9.0          ## plants are drawn in squares of this size, each coarser as it is further off
 
 static var _soil := {}     ## seed -> the field's mesh, from the worker to the main thread
@@ -624,11 +629,11 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 	for s: float in [-1.0, 1.0]:
 		for q in 2:
 			Stones.block(tm, Vector3(s * long * 0.36, 0.09 + q * 0.17, 0), Vector3(0.34 - q * 0.05, 0.19, 0.34), "boulder", Vector3(0, r.randf() * 40.0, 0), 4, 0.16)
-	J.beam(tm, Vector3(-long * 0.5, 0.40, 0), Vector3(long * 0.5, 0.40 + r.randfn(0, 0.015), 0), 0.46, 0.055, "timber_old", seed_value, {"arris": 0.014, "up": Vector3.UP})
+	J.beam(tm, Vector3(-long * 0.5, 0.40, 0), Vector3(long * 0.5, 0.40 + r.randfn(0, 0.015), 0), 0.44, 0.085, "timber_old", seed_value, {"arris": 0.024, "up": Vector3.UP})
 	for k in n:
 		var wide: float = [0.25, 0.185, 0.225, 0.165, 0.24][(k + seed_value) % 5] * r.randf_range(0.95, 1.06)      # no two woven by the same hand
 		var high: float = [0.40, 0.44, 0.31, 0.37, 0.50][(k + seed_value) % 5] * r.randf_range(0.94, 1.06)
-		tm.push(Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.05), r.randfn(0, 0.5), r.randfn(0, 0.07))), Vector3((k - (n - 1) * 0.5) * 0.62 + r.randfn(0, 0.07), 0.425, r.randfn(0, 0.05))))
+		tm.push(Transform3D(Basis.from_euler(Vector3(r.randfn(0, 0.05), r.randfn(0, 0.5), r.randfn(0, 0.07))), Vector3((k - (n - 1) * 0.5) * 0.58 + (0.13 if k >= n - 1 - seed_value % 2 else -0.05) + r.randfn(0, 0.05), 0.425, r.randfn(0, 0.05))))
 		var c := Vector3.ZERO
 		var dent_at := r.randf() * TAU
 		var lining := [Vector2(wide * 0.93, 0.0)]      # behind the coils, or one sees through between them
@@ -690,7 +695,14 @@ static func skeps(tm: TownMesh, at: Vector3, yaw: float, n: int, seed_value: int
 ## An anchor, most of it in the ground: what holds down whatever is lighter than it should be. `up`: how far its shank stands out.
 static func anchor(tm: TownMesh, at: Vector3, yaw: float, s: float, seed_value: int) -> Vector3:
 	var r := J.dice(seed_value)
-	tm.push_at(at + Vector3(0, 0.33 * s, 0), yaw, Vector3(r.randfn(0, 4.0), 0, 38.0))
+	tm.push_at(at, yaw)
+	var heap_by := r.randf() * TAU
+	for q in 9:      # stones and sods trodden in where it went down
+		var a := heap_by + q * 2.4
+		var d := 0.10 + 0.045 * q
+		Stones.block(tm, Vector3((0.34 + cos(a) * d * 1.2) * s, 0.02, sin(a) * d * s), Vector3(r.randf_range(0.12, 0.24), r.randf_range(0.10, 0.17), r.randf_range(0.11, 0.2)), "boulder", Vector3(r.randfn(0, 14), r.randf() * 180.0, r.randfn(0, 14)), 4, 0.2)
+	tm.pop()
+	tm.push_at(at + Vector3(0, 0.19 * s, 0), yaw, Vector3(r.randfn(0, 4.0), 0, 38.0))
 	var ring := Vector3(0, 1.10 * s, 0)
 	tm.tube([Vector3(0, -0.5 * s, 0), Vector3(0, 0.3 * s, 0), Vector3(0, 1.02 * s, 0)], [0.062 * s, 0.050 * s, 0.040 * s], "iron", 8)
 	for side: float in [-1.0, 1.0]:      # one arm in the earth, the other's fluke above it
@@ -698,6 +710,8 @@ static func anchor(tm: TownMesh, at: Vector3, yaw: float, s: float, seed_value: 
 		for q in 8:
 			var a := lerpf(0.0, 1.25, q / 7.0)
 			arm.append(Vector3(side * sin(a) * 0.64 * s, (-0.5 + 0.64 * (1.0 - cos(a))) * s, 0))
+		if side > 0.0:
+			continue      # this one is down in the earth
 		tm.tube(arm, [0.064 * s, 0.064 * s, 0.062 * s, 0.058 * s, 0.052 * s, 0.046 * s, 0.040 * s, 0.014 * s], "iron", 8)
 		var tip: Vector3 = arm[6]
 		var out := ((arm[7] as Vector3) - (arm[5] as Vector3)).normalized()
@@ -716,6 +730,17 @@ static func anchor(tm: TownMesh, at: Vector3, yaw: float, s: float, seed_value: 
 	tm.add_shape(TownMesh.box_shape(Vector3(0.4, 1.0, 0.8) * s), Transform3D(Basis(), Vector3(0, 0.45 * s, 0)), "iron")
 	tm.pop()
 	return tm.xf.affine_inverse() * world
+
+
+## A stout stake driven in aslant, for whoever has no anchor left. -> where the rope goes round it
+static func stake(tm: TownMesh, at: Vector3, yaw: float, seed_value: int) -> Vector3:
+	var r := J.dice(seed_value)
+	var away := Vector3(-1, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw))
+	var top := at + away * r.randf_range(0.10, 0.2) + Vector3(0, r.randf_range(0.48, 0.66), 0)
+	Kit.limb(tm, [at - away * 0.12 - Vector3(0, 0.4, 0), at.lerp(top, 0.5), top], 0.058, 0.046, "timber_old", seed_value, 10, 0.16, 0.5, 0.2, 0.3)
+	var ring := at.lerp(top, 0.62)
+	W._bound(tm, ring, 0.060, 4, "rope", 0.014)
+	return ring
 
 
 ## What the east has for a scarecrow: the head off some ship's stem on a pole, oars for arms, and the rags of her colours.
