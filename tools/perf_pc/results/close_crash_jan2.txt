@@ -80,3 +80,20 @@ WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that 
    at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
 WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
    at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+
+## Added later on Jan 2: more closes in the test folder. All through the old probe (quit() itself, not LoadingScreen.quit_safely).
+closed              | version  | engine  | result
+2027-01-02T01:15:48 | 22250792 | release | crash, ntdll.dll 10.0.26100.10248, c0000374, 0x112f75; store 1006357427 bytes, 48 + data_size 1006335403: 22024 too long
+2027-01-02T01:18:08 | 22250792 | release | crash, ntdll.dll, c0000374, 0x112f75; store 141911528, whole (so the 1 GB store before it was not kept)
+2027-01-02T01:22:53 | 226a8c5d | editor  | clean, exit 0; store 142568962, whole
+2027-01-02T01:47:59 | 5c874ab1 | editor  | clean, exit 0; "[pipeline store] cut" twice while loading: 1003296565 to 1003054849, 1006488717 to 1006335403
+2027-01-02T01:54:34 | 47f83f6d | editor  | clean, exit 0; store 1008197590, whole
+2027-01-02T01:58:15 | 47f83f6d | release | crash, TheWallFast.exe, c0000005, 0x446a483; store 1006488717, 48 + data_size 1006335403: 153314 too long
+2027-01-02T02:22:33 | 5c4586b  | editor  | clean, exit 0; store 142684113, whole
+2027-01-02T02:26:17 | 5c4586b  | release | crash, ntdll.dll, c0000374, 0x112f75; store 142414748, whole
+2027-01-02T02:34:32 | 75dcd213 | editor  | clean, exit 0; store 142655329, whole
+2027-01-02T02:44:52 | 75dcd213 | editor  | clean, exit 0; store 142507075, whole
+2027-01-02T02:48:33 | 75dcd213 | release | crash, ntdll.dll, c0000374, 0x112f75; store 141139412, whole
+Release engine: 9 closes on record, 9 crashes. Editor engine through the same probe: 6 closes, all clean, unlike Noah's sessions.
+Every "[closing] still out at exit" line seen (226a8c5d, 5c874ab1, 75dcd213): jobs 0, held 0, tasks 0, late probes 0, reading false, engine
+reads false, town ahead false. "Invalid Vulkan pipelines cache header" is in none of the kept logs.

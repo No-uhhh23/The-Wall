@@ -1,0 +1,320 @@
+# Start test of the desktop icon with Godot's engine for finished games (TheWallFast.exe, SHA256 582330ed...), Jan 1 and 2, local time.
+# Throwaway copy of the icon's folder, copies of the saves, sound off, nobody at the PC. "old"/TheWall.exe = editor engine.
+# full = copy of the whole user folder; empty = only saves and settings. The bat fetches the newest main, so the version differs per start.
+# full1, full2: 22250792. full_old, empty_old, empty_new, no_fast: 226a8c5d. A: 47f83f6d. B: 5c4586b. C: 75dcd213 (engines started directly).
+# Part D (1e34d844, three starts with the new probe) was skipped, because C froze once.
+
+## main test
+2027-01-02T01:11:56 find is C:\windows\system32\find.exe
+2027-01-02T01:12:42 == full1
+2027-01-02T01:13:19 full1: bat exit 0 after 29 s
+2027-01-02T01:13:23 full1: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T01:15:52 full1: game closed by itself, exit code 0xc0000374, open for 149 s
+2027-01-02T01:16:03      10.9 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:16:03      11.1 s  title is up
+2027-01-02T01:16:03      19.1 s  Continue pressed
+2027-01-02T01:16:03      21.6 s  stop of 1197 ms, while loading
+2027-01-02T01:16:03      23.0 s  stop of 613 ms, while loading
+2027-01-02T01:16:03      26.8 s  stop of 692 ms, while loading
+2027-01-02T01:16:03     113.2 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T01:16:03     143.2 s  START PROBE done, 72 fps
+2027-01-02T01:16:03   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1006357427 bytes, 48 + data_size = 1006335403, NOT EQUAL (magic 869)
+2027-01-02T01:16:03   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: file 10060043 bytes, 48 + data_size = 10060043, whole (magic 869)
+2027-01-02T01:16:03   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:16:03   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:16:06 real saves, settings and logs unchanged: True
+2027-01-02T01:16:52 == full2
+2027-01-02T01:16:54 full2: bat exit 0 after 2 s
+2027-01-02T01:16:58 full2: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T01:17:24 second click: bat exit 1, new processes: 0 
+2027-01-02T01:17:24   bat: The Wall is already open. Close it first, then click this again.
+2027-01-02T01:17:24   bat: Press any key to continue . . . 
+2027-01-02T01:18:12 full2: game closed by itself, exit code 0xc0000374, open for 74 s
+2027-01-02T01:18:23      10.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:18:23      10.6 s  title is up
+2027-01-02T01:18:23      18.6 s  Continue pressed
+2027-01-02T01:18:23      22.4 s  stop of 670 ms, while loading
+2027-01-02T01:18:23      37.9 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T01:18:23      67.9 s  START PROBE done, 73 fps
+2027-01-02T01:18:23   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 141911528 bytes, 48 + data_size = 141911528, whole (magic 869)
+2027-01-02T01:18:23   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: file 10060043 bytes, 48 + data_size = 10060043, whole (magic 869)
+2027-01-02T01:18:23   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:18:23   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:18:26 real saves, settings and logs unchanged: True
+2027-01-02T01:18:42 waiting: a Godot or game is open
+2027-01-02T01:20:58 == full_old
+2027-01-02T01:21:25 full_old: bat exit 0 after 27 s
+2027-01-02T01:21:29 full_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:22:53 full_old: game closed by itself, exit code 0x00000000, open for 83 s
+2027-01-02T01:23:04      19.3 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:23:04      19.4 s  title is up
+2027-01-02T01:23:04      27.4 s  Continue pressed
+2027-01-02T01:23:04      46.6 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T01:23:04      76.6 s  START PROBE done, 73 fps
+2027-01-02T01:23:04   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 142568962 bytes, 48 + data_size = 142568962, whole (magic 869)
+2027-01-02T01:23:04   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: file 10060043 bytes, 48 + data_size = 10060043, whole (magic 869)
+2027-01-02T01:23:04   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:23:04   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:23:07 real saves, settings and logs unchanged: True
+2027-01-02T01:23:53 == empty_old
+2027-01-02T01:23:55 empty_old: bat exit 0 after 2 s
+2027-01-02T01:23:59 empty_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:31:59 empty_old: FAIL, still open after 480 s
+2027-01-02T01:32:08 empty_old: helper still there, ended: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:32:11      19.6 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:32:11      19.7 s  title is up
+2027-01-02T01:32:11      27.8 s  Continue pressed
+2027-01-02T01:32:11      30.0 s  stop of 1023 ms, while loading
+2027-01-02T01:32:11      31.6 s  stop of 1561 ms, while loading
+2027-01-02T01:32:11      32.2 s  stop of 576 ms, while loading
+2027-01-02T01:32:11      37.2 s  stop of 2647 ms, while loading
+2027-01-02T01:32:11      39.9 s  stop of 717 ms, while loading
+2027-01-02T01:32:11     132.0 s  stop of 513 ms, while loading
+2027-01-02T01:32:11     132.9 s  stop of 566 ms, while loading
+2027-01-02T01:32:11     137.7 s  stop of 622 ms, while loading
+2027-01-02T01:32:11   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 96299594 bytes, 48 + data_size = 96299594, whole (magic 869)
+2027-01-02T01:32:11   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:32:11   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:32:14 real saves, settings and logs unchanged: True
+2027-01-02T01:33:00 == empty_new
+2027-01-02T01:33:02 empty_new: bat exit 0 after 2 s
+2027-01-02T01:33:06 empty_new: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T01:41:06 empty_new: FAIL, still open after 480 s
+2027-01-02T01:41:15 empty_new: helper still there, ended: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T01:41:18      10.4 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:41:18      10.5 s  title is up
+2027-01-02T01:41:18      18.5 s  Continue pressed
+2027-01-02T01:41:18      20.5 s  stop of 992 ms, while loading
+2027-01-02T01:41:18      22.1 s  stop of 1567 ms, while loading
+2027-01-02T01:41:18      23.3 s  stop of 1172 ms, while loading
+2027-01-02T01:41:18      24.0 s  stop of 750 ms, while loading
+2027-01-02T01:41:18      27.4 s  stop of 2583 ms, while loading
+2027-01-02T01:41:18      29.5 s  stop of 618 ms, while loading
+2027-01-02T01:41:18   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 94798250 bytes, 48 + data_size = 94798250, whole (magic 869)
+2027-01-02T01:41:18   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:41:18   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:41:21 real saves, settings and logs unchanged: True
+2027-01-02T01:42:07 == fast engine away
+2027-01-02T01:42:24 TheWallFast.exe away from engine and game: bat exit 0, running after 15 s: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:42:30 real saves, settings and logs unchanged: True
+2027-01-02T01:42:30 finished
+
+## 5c874ab1, old engine, full copy (cut short by a change of order after this start)
+2027-01-02T01:43:40 find is C:\windows\system32\find.exe
+2027-01-02T01:44:26 == now_old
+2027-01-02T01:45:03 now_old: bat exit 0 after 30 s
+2027-01-02T01:45:08 now_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:47:59 now_old: game closed by itself, exit code 0x00000000, open for 171 s
+
+## A and B
+2027-01-02T01:50:13 find is C:\windows\system32\find.exe
+2027-01-02T01:50:58 == A_old
+2027-01-02T01:51:37 A_old: bat exit 0 after 31 s
+2027-01-02T01:51:41 A_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T01:54:34 A_old: game closed by itself, exit code 0x00000000, open for 173 s
+2027-01-02T01:54:45      20.8 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:54:45      20.9 s  title is up
+2027-01-02T01:54:45      29.1 s  Continue pressed
+2027-01-02T01:54:45      31.7 s  stop of 1113 ms, while loading
+2027-01-02T01:54:45      33.2 s  stop of 610 ms, while loading
+2027-01-02T01:54:45      37.2 s  stop of 724 ms, while loading
+2027-01-02T01:54:45     133.4 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T01:54:45     163.4 s  START PROBE done, 72 fps
+2027-01-02T01:54:46   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1008197590 bytes, 48 + data_size = 1008197590, whole (magic 869)
+2027-01-02T01:54:46   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: file 10060043 bytes, 48 + data_size = 10060043, whole (magic 869)
+2027-01-02T01:54:46   Starting The Wall, version of Jan 02, 01:47 (47f83f6)
+2027-01-02T01:54:46   log: Town ahead: still waking up, the loading builds it
+2027-01-02T01:54:46   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:54:46   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:54:49 real saves, settings and logs unchanged: True
+2027-01-02T01:55:35 == A_new
+2027-01-02T01:55:47 A_new: bat exit 0 after 4 s
+2027-01-02T01:55:51 A_new: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T01:58:19 A_new: game closed by itself, exit code 0xc0000005, open for 148 s
+2027-01-02T01:58:30      11.2 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T01:58:30      11.3 s  title is up
+2027-01-02T01:58:30      19.3 s  Continue pressed
+2027-01-02T01:58:30      21.8 s  stop of 1238 ms, while loading
+2027-01-02T01:58:30      23.3 s  stop of 648 ms, while loading
+2027-01-02T01:58:30      27.1 s  stop of 729 ms, while loading
+2027-01-02T01:58:30     112.9 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T01:58:30     142.9 s  START PROBE done, 72 fps
+2027-01-02T01:58:31   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 1006488717 bytes, 48 + data_size = 1006335403, NOT EQUAL (magic 869)
+2027-01-02T01:58:31   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.editor.cache: file 10060043 bytes, 48 + data_size = 10060043, whole (magic 869)
+2027-01-02T01:58:31   Starting The Wall, version of Jan 02, 01:47 (47f83f6)
+2027-01-02T01:58:31   log: Town ahead: still waking up, the loading builds it
+2027-01-02T01:58:31   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T01:58:31   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T01:58:34 real saves, settings and logs unchanged: True
+2027-01-02T01:59:19 waiting: a Godot or game is open
+2027-01-02T02:09:23 == B_old
+2027-01-02T02:09:25 B_old: bat exit 0 after 2 s
+2027-01-02T02:09:29 B_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T02:10:45 B_old cut off: another Godot or game was opened: Godot_v4.8-stable_win64 C:\Godot\Godot_v4.8-stable_win64.exe
+2027-01-02T02:10:48 real saves, settings and logs unchanged: True
+2027-01-02T02:10:49 waiting: a Godot or game is open
+2027-01-02T02:17:24 == B_old
+2027-01-02T02:17:34 B_old cut off: another Godot or game was opened: Godot_v4.8-stable_win64 C:\Godot\Godot_v4.8-stable_win64.exe
+2027-01-02T02:17:37 real saves, settings and logs unchanged: True
+2027-01-02T02:17:37 waiting: a Godot or game is open
+2027-01-02T02:18:58 == B_old
+2027-01-02T02:19:25 B_old: bat exit 0 after 27 s
+2027-01-02T02:19:30 B_old: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T02:22:33 B_old: game closed by itself, exit code 0x00000000, open for 183 s
+2027-01-02T02:22:44      19.7 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:22:44      19.8 s  title is up
+2027-01-02T02:22:44      27.8 s  Continue pressed
+2027-01-02T02:22:44      30.0 s  stop of 1006 ms, while loading
+2027-01-02T02:22:44      31.6 s  stop of 1558 ms, while loading
+2027-01-02T02:22:44      32.2 s  stop of 570 ms, while loading
+2027-01-02T02:22:44      33.1 s  stop of 759 ms, while loading
+2027-01-02T02:22:44      37.2 s  stop of 2716 ms, while loading
+2027-01-02T02:22:44      39.4 s  stop of 615 ms, while loading
+2027-01-02T02:22:44     131.5 s  stop of 523 ms, while loading
+2027-01-02T02:22:44     132.5 s  stop of 582 ms, while loading
+2027-01-02T02:22:44     137.5 s  stop of 619 ms, while loading
+2027-01-02T02:22:44     143.4 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T02:22:44     174.1 s  START PROBE done, 72 fps
+2027-01-02T02:22:44   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 142684113 bytes, 48 + data_size = 142684113, whole (magic 869)
+2027-01-02T02:22:44   Starting The Wall, version of Jan 02, 09:15 (5c4586b)
+2027-01-02T02:22:44   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:22:44   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:22:44   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:22:47 real saves, settings and logs unchanged: True
+2027-01-02T02:23:33 == B_new
+2027-01-02T02:23:35 B_new: bat exit 0 after 2 s
+2027-01-02T02:23:39 B_new: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T02:26:21 B_new: game closed by itself, exit code 0xc0000374, open for 162 s
+2027-01-02T02:26:32      10.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:26:32      10.6 s  title is up
+2027-01-02T02:26:32      18.6 s  Continue pressed
+2027-01-02T02:26:32      20.6 s  stop of 988 ms, while loading
+2027-01-02T02:26:32      22.2 s  stop of 1569 ms, while loading
+2027-01-02T02:26:32      22.8 s  stop of 560 ms, while loading
+2027-01-02T02:26:32      23.4 s  stop of 535 ms, while loading
+2027-01-02T02:26:32      24.2 s  stop of 752 ms, while loading
+2027-01-02T02:26:32      24.7 s  stop of 520 ms, while loading
+2027-01-02T02:26:32      26.8 s  stop of 1682 ms, while loading
+2027-01-02T02:26:32      30.5 s  stop of 569 ms, while loading
+2027-01-02T02:26:32     114.1 s  stop of 547 ms, while loading
+2027-01-02T02:26:32     119.5 s  stop of 562 ms, while loading
+2027-01-02T02:26:32     125.1 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T02:26:32     155.7 s  START PROBE done, 72 fps
+2027-01-02T02:26:33   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 142414748 bytes, 48 + data_size = 142414748, whole (magic 869)
+2027-01-02T02:26:33   Starting The Wall, version of Jan 02, 09:15 (5c4586b)
+2027-01-02T02:26:33   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:26:33   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:26:33   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:26:36 real saves, settings and logs unchanged: True
+2027-01-02T02:26:36 finished
+
+## C
+2027-01-02T02:29:17 find is C:\windows\system32\find.exe
+2027-01-02T02:30:02 == C_prep
+2027-01-02T02:30:07 game folder at 75dcd213a21595e277a5a5f8b0435851dca22adb
+2027-01-02T02:30:33 import exit 0
+2027-01-02T02:30:36 real saves, settings and logs unchanged: True
+2027-01-02T02:31:21 == C_old1
+2027-01-02T02:31:24 C_old1: bat exit 0 after 2 s
+2027-01-02T02:31:28 C_old1: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T02:34:32 C_old1: game closed by itself, exit code 0x00000000, open for 184 s
+2027-01-02T02:34:43      19.7 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:34:43      19.8 s  title is up
+2027-01-02T02:34:43      27.9 s  Continue pressed
+2027-01-02T02:34:43      30.1 s  stop of 1029 ms, while loading
+2027-01-02T02:34:43      31.8 s  stop of 1617 ms, while loading
+2027-01-02T02:34:43      32.4 s  stop of 590 ms, while loading
+2027-01-02T02:34:43      33.2 s  stop of 752 ms, while loading
+2027-01-02T02:34:43      34.2 s  stop of 525 ms, while loading
+2027-01-02T02:34:43      36.6 s  stop of 1938 ms, while loading
+2027-01-02T02:34:43      37.8 s  stop of 526 ms, while loading
+2027-01-02T02:34:43      40.4 s  stop of 565 ms, while loading
+2027-01-02T02:34:43     132.2 s  stop of 541 ms, while loading
+2027-01-02T02:34:43     133.2 s  stop of 565 ms, while loading
+2027-01-02T02:34:43     138.0 s  stop of 590 ms, while loading
+2027-01-02T02:34:43     144.2 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T02:34:43     174.8 s  START PROBE done, 73 fps
+2027-01-02T02:34:43   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 142655329 bytes, 48 + data_size = 142655329, whole (magic 869)
+2027-01-02T02:34:43   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:34:43   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T02:34:44   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:34:44   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:34:47 real saves, settings and logs unchanged: True
+2027-01-02T02:35:32 == C_new1
+2027-01-02T02:35:34 C_new1: bat exit 0 after 2 s
+2027-01-02T02:35:38 C_new1: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T02:40:39 C_new1: FAIL, not in the town after 300 s, ended by the test
+2027-01-02T02:40:40   dump written: True
+2027-01-02T02:40:40   stacks: 34 threads
+2027-01-02T02:40:48 C_new1: helper still there, ended: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T02:40:51      10.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:40:51      10.6 s  title is up
+2027-01-02T02:40:51      18.7 s  Continue pressed
+2027-01-02T02:40:51      20.7 s  stop of 1051 ms, while loading
+2027-01-02T02:40:51      22.4 s  stop of 1626 ms, while loading
+2027-01-02T02:40:51      23.0 s  stop of 597 ms, while loading
+2027-01-02T02:40:51      23.6 s  stop of 503 ms, while loading
+2027-01-02T02:40:51      24.4 s  stop of 789 ms, while loading
+2027-01-02T02:40:51      26.9 s  stop of 1763 ms, while loading
+2027-01-02T02:40:51      28.1 s  stop of 530 ms, while loading
+2027-01-02T02:40:51      30.5 s  stop of 772 ms, while loading
+2027-01-02T02:40:51     115.3 s  stop of 540 ms, while loading
+2027-01-02T02:40:51     120.9 s  stop of 671 ms, while loading
+2027-01-02T02:40:51   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 96299594 bytes, 48 + data_size = 96299594, whole (magic 869)
+2027-01-02T02:40:51   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:40:51   log: [main watch] NO FRAME for 20 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+2027-01-02T02:40:51   log: [main watch] NO FRAME for 80 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+2027-01-02T02:40:51   log: [main watch] NO FRAME for 140 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+2027-01-02T02:40:51   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:40:51   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:40:54 real saves, settings and logs unchanged: True
+2027-01-02T02:41:40 == C_old2
+2027-01-02T02:41:42 C_old2: bat exit 0 after 2 s
+2027-01-02T02:41:46 C_old2: running: TheWall.exe (engine\TheWall.exe)
+2027-01-02T02:44:52 C_old2: game closed by itself, exit code 0x00000000, open for 186 s
+2027-01-02T02:45:03      19.6 s  engine TheWall.exe, editor true, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:45:03      19.7 s  title is up
+2027-01-02T02:45:03      27.8 s  Continue pressed
+2027-01-02T02:45:03      30.0 s  stop of 1033 ms, while loading
+2027-01-02T02:45:03      31.7 s  stop of 1626 ms, while loading
+2027-01-02T02:45:03      32.3 s  stop of 589 ms, while loading
+2027-01-02T02:45:03      34.0 s  stop of 572 ms, while loading
+2027-01-02T02:45:03      34.7 s  stop of 502 ms, while loading
+2027-01-02T02:45:03      36.5 s  stop of 1868 ms, while loading
+2027-01-02T02:45:03      37.8 s  stop of 609 ms, while loading
+2027-01-02T02:45:03      40.3 s  stop of 637 ms, while loading
+2027-01-02T02:45:03     133.9 s  stop of 536 ms, while loading
+2027-01-02T02:45:03     134.8 s  stop of 505 ms, while loading
+2027-01-02T02:45:03     145.5 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T02:45:03     176.2 s  START PROBE done, 73 fps
+2027-01-02T02:45:03   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 142507075 bytes, 48 + data_size = 142507075, whole (magic 869)
+2027-01-02T02:45:03   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:45:03   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T02:45:03   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:45:03   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:45:06 real saves, settings and logs unchanged: True
+2027-01-02T02:45:52 == C_new2
+2027-01-02T02:45:54 C_new2: bat exit 0 after 2 s
+2027-01-02T02:45:58 C_new2: running: TheWallFast.exe (game\TheWallFast.exe)
+2027-01-02T02:48:37 C_new2: game closed by itself, exit code 0xc0000374, open for 159 s
+2027-01-02T02:48:48      10.5 s  engine TheWallFast.exe, editor false, user folder <user>/AppData/Local/Temp/the-wall-icon-test/appdata/Godot/app_userdata/The Wall
+2027-01-02T02:48:48      10.6 s  title is up
+2027-01-02T02:48:48      18.6 s  Continue pressed
+2027-01-02T02:48:48      20.6 s  stop of 1005 ms, while loading
+2027-01-02T02:48:48      22.2 s  stop of 1596 ms, while loading
+2027-01-02T02:48:48      22.8 s  stop of 602 ms, while loading
+2027-01-02T02:48:48      24.2 s  stop of 737 ms, while loading
+2027-01-02T02:48:48      28.0 s  stop of 2521 ms, while loading
+2027-01-02T02:48:48      30.5 s  stop of 573 ms, while loading
+2027-01-02T02:48:48     112.0 s  stop of 539 ms, while loading
+2027-01-02T02:48:48     112.8 s  stop of 512 ms, while loading
+2027-01-02T02:48:48     117.4 s  stop of 673 ms, while loading
+2027-01-02T02:48:48     123.1 s  in the game: Main at (-81.8, 2.233759, -92.0)
+2027-01-02T02:48:48     153.7 s  START PROBE done, 73 fps
+2027-01-02T02:48:48   PIPELINES pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache: file 141139412 bytes, 48 + data_size = 141139412, whole (magic 869)
+2027-01-02T02:48:48   log: Town ahead: still waking up, the loading builds it
+2027-01-02T02:48:48   log: [closing] still out at exit: jobs 0, held 0, tasks 0, late probes 0, reading false, engine reads false, town ahead false
+2027-01-02T02:48:48   SAVE save_0.cfg: OK, 5 sections, 15 values
+2027-01-02T02:48:48   SAVE save_1.cfg: OK, 4 sections, 13 values
+2027-01-02T02:48:51 real saves, settings and logs unchanged: True
+2027-01-02T02:48:51 finished

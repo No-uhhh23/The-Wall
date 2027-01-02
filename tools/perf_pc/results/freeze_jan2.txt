@@ -1,0 +1,127 @@
+# The freeze on the loading screen, 75dcd213 (pipeline store trimmed on the main thread), release engine, nothing prepared, second of four
+# starts, Jan 2 02:35. Ended by the test after 300 s. The small dump stays on the PC. No symbols: module+offset, innermost first.
+# First thread = main. Offsets are into TheWallFast.exe (SHA256 582330ed...).
+
+thread 30108 cpu 77.5 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x2444183 TheWallFast.exe+0x244411f TheWallFast.exe+0x256be93 TheWallFast.exe+0x256c081 TheWallFast.exe+0x256b0e2 TheWallFast.exe+0x256bd04 TheWallFast.exe+0x25d1b67 TheWallFast.exe+0x2352f4a TheWallFast.exe+0x1fe987a TheWallFast.exe+0x2b59438 TheWallFast.exe+0x3e10733 TheWallFast.exe+0x2b45689 TheWallFast.exe+0x3e98e13 TheWallFast.exe+0x2b45689 TheWallFast.exe+0x2db13e2 TheWallFast.exe+0x473b0d8 TheWallFast.exe+0x5a42dd TheWallFast.exe+0x4e222f TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4e222f TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a3854 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2bd7561 TheWallFast.exe+0x5a4e39 TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x15f0d73 TheWallFast.exe+0x412d605 TheWallFast.exe+0x2d7c1d1 TheWallFast.exe+0x162010e TheWallFast.exe+0x1620cac TheWallFast.exe+0x1622fd1 TheWallFast.exe+0x80b25 TheWallFast.exe+0x7b03a
+thread 27032 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 CoreMessaging.dll+0x4caf8 CoreMessaging.dll+0x4c7d3 CoreMessaging.dll+0x4c42e CoreMessaging.dll+0x4b47c CoreMessaging.dll+0x4aa07 CoreMessaging.dll+0x1f734 CoreMessaging.dll+0x1f2cd CoreMessaging.dll+0x1e8d8 CoreMessaging.dll+0x8b2d6 CoreMessaging.dll+0x83caf CoreMessaging.dll+0x5d75b inputhost.dll+0x123e9 inputhost.dll+0x12329 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 8596 cpu 0.0 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x3e4bbc5 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 3260 cpu 28.6 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 24868 cpu 28.0 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWallFast.exe+0x2dae8eb TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 13364 cpu 31.6 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 23024 cpu 30.3 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 3888 cpu 30.9 s: ntdll.dll+0x16a064 ntdll.dll+0x1a61d ntdll.dll+0x1bd1f ntdll.dll+0x1cf92 TheWallFast.exe+0x241785b TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 4688 cpu 29.9 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 11500 cpu 26.1 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 21924 cpu 25.1 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 27592 cpu 24.7 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29668 cpu 28.1 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 2028 cpu 29.4 s: ntdll.dll+0x16a064 ntdll.dll+0x61e2b ntdll.dll+0x3ad7d TheWallFast.exe+0x2daa2a1 TheWallFast.exe+0x24178df TheWallFast.exe+0x241e608 TheWallFast.exe+0x262b7e6 TheWallFast.exe+0x3dd5370 TheWallFast.exe+0x2daed59 TheWallFast.exe+0x2dafb09 TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 19716 cpu 27.1 s: ntdll.dll+0x16a064 ntdll.dll+0x618ee KERNELBASE.dll+0x1ae38 TheWallFast.exe+0x2dafb7f TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 16456 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 21948 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 nvoglv64.dll+0xa6dd17 nvoglv64.dll+0xa6d298 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 26292 cpu 0.4 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3dfa2 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25964 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf4e312 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29232 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf69070 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 30020 cpu 0.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0xf3b79d nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7936 cpu 0.2 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f nvoglv64.dll+0xa3977a nvoglv64.dll+0x1080356 nvoglv64.dll+0x1076ae8 nvoglv64.dll+0xa3b6b8 KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 20560 cpu 0.0 s: ntdll.dll+0x166474 KERNELBASE.dll+0x1427f TheWallFast.exe+0x15458ee TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 18232 cpu 0.0 s: win32u.dll+0x1364 user32.dll+0x2ae52 TheWallFast.exe+0x144e7b5 TheWallFast.exe+0x1540090 TheWallFast.exe+0x1550821 msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7836 cpu 4.9 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x12ab7cc TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 10032 cpu 0.0 s: win32u.dll+0xaf64 nvoglv64.dll+0xa31c7f KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7788 cpu 0.0 s: ntdll.dll+0x166f44 KERNELBASE.dll+0x1ab53 KERNELBASE.dll+0x1aa21 TheWallFast.exe+0x3b639a9 TheWallFast.exe+0x3b63c4d TheWallFast.exe+0x3b642f6 TheWallFast.exe+0x4ce852d TheWallFast.exe+0x4d5ac5f TheWallFast.exe+0x3b6707b msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 21788 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 29384 cpu 0.0 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4e222f TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 18984 cpu 5.2 s: ntdll.dll+0x166a74 ntdll.dll+0xd31a4 KERNELBASE.dll+0x8ccc1 TheWallFast.exe+0x5a448a TheWallFast.exe+0x4dbe96 TheWallFast.exe+0x2d7e01e TheWallFast.exe+0x2b46a31 TheWallFast.exe+0x28e9f9e TheWallFast.exe+0x290765d TheWallFast.exe+0x3dbc21a msvcrt.dll+0x3f0ad msvcrt.dll+0x3f17c KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 28812 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 7728 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+thread 25780 cpu 0.0 s: ntdll.dll+0x16a0c4 ntdll.dll+0x24d0e KERNEL32.DLL+0x2dda7 ntdll.dll+0xc9c6c
+
+## last 60 log lines
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window 2880x1620 in a window, 3D at 89 % (2560x1440), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver WASAPI, device 'Default' of ["Default", "LU28R55 (NVIDIA High Definition Audio)"], 48000 Hz, mood 'calm', playing true | Master -80.0dB MUTED peak -200.0, Music -3.1dB peak -28.4, Voice -4.0dB peak -200.0, SFX -1.7dB peak -200.0, Warning -1.7dB peak -200.0, Ambience -21.9dB peak -200.0, Air 0.0dB peak -200.0
+[stall] 1053 ms in ? at - (loading screen up) | builders 0.4, scripts 0.3, physics 0.0, late 4.2, rest (drawing, graphics card, OS) 1048.2 ms, last piece "old scene: leave", pipelines made: surface 5, objects 8900, memory 0 MB
+[stall] 1904 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 1593.9, scripts 4.0, physics 0.0, late 281.2, rest (drawing, graphics card, OS) 25.0 ms, last piece "scene: add", objects 9067, memory 0 MB
+[stall] 322 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 19.2, scripts 0.6, physics 0.0, late 6.6, rest (drawing, graphics card, OS) 295.1 ms, pipelines made: surface 82, canvas 1, objects 9155, memory 0 MB
+[stall] 504 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 367.0, scripts 1.5, physics 0.0, late 4.5, rest (drawing, graphics card, OS) 131.0 ms, last piece "outpost: the Wall", objects 9523, memory 0 MB
+[stall] 793 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 35.1, scripts 1.2, physics 0.0, late 9.6, rest (drawing, graphics card, OS) 747.4 ms, last piece "wall: foot mist", pipelines made: surface 25, objects 9541, memory 0 MB
+[stall] 382 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 20.7, scripts 55.0, physics 0.0, late 3.5, rest (drawing, graphics card, OS) 302.4 ms, last piece "vista: terrain", pipelines made: surface 6, objects 9571, memory 0 MB
+[stall] 398 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 199.6, scripts 0.4, physics 0.0, late 3.8, rest (drawing, graphics card, OS) 193.9 ms, last piece "town mesh: square", pipelines made: surface 4, objects 9614, memory 0 MB
+[stall] 1773 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 70.0, scripts 4.8, physics 0.0, late 9.7, rest (drawing, graphics card, OS) 1688.9 ms, last piece "wall: collision strip", pipelines made: surface 53, objects 9834, memory 0 MB
+[stall] 427 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 15.5, scripts 1.6, physics 0.0, late 3.9, rest (drawing, graphics card, OS) 406.1 ms, objects 10006, memory 0 MB
+[stall] 509 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 497.6, scripts 1.5, physics 0.0, late 4.3, rest (drawing, graphics card, OS) 5.7 ms, objects 10444, memory 0 MB
+[stall] 381 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.8, scripts 3.0, physics 0.0, late 9.2, rest (drawing, graphics card, OS) 350.5 ms, pipelines made: surface 16, objects 10442, memory 0 MB
+[stall] 346 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 315.5, scripts 1.5, physics 0.0, late 5.7, rest (drawing, graphics card, OS) 23.0 ms, objects 10720, memory 0 MB
+[stall] 770 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 539.1, scripts 1.4, physics 0.1, late 3.6, rest (drawing, graphics card, OS) 225.5 ms, pipelines made: surface 23, objects 10765, memory 0 MB
+[stall] 380 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 179.3, scripts 1.2, physics 0.0, late 106.2, rest (drawing, graphics card, OS) 92.9 ms, objects 11844, memory 0 MB
+[stall] 266 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 15.8, scripts 2.6, physics 0.1, late 11.0, rest (drawing, graphics card, OS) 236.1 ms, pipelines made: surface 38, objects 12948, memory 0 MB
+[stall] 407 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.6, scripts 1.6, physics 0.0, late 4.1, rest (drawing, graphics card, OS) 383.7 ms, objects 13178, memory 0 MB
+Town ahead: still waking up, the loading builds it
+[stall] 207 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 199.2, scripts 0.4, physics 0.1, late 2.6, rest (drawing, graphics card, OS) 4.7 ms, last piece "house: furnishing", objects 17501, memory 0 MB
+[stall] 369 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 59.1, scripts 1.4, physics 3.6, late 3.6, rest (drawing, graphics card, OS) 301.2 ms, last piece "house: ground floor", objects 17678, memory 0 MB
+[stall] 204 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 188.1, scripts 0.7, physics 9.8, late 3.3, rest (drawing, graphics card, OS) 2.1 ms, last piece "house: inside (inn)", objects 18822, memory 0 MB
+[stall] 300 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 295.0, scripts 0.3, physics 0.1, late 2.8, rest (drawing, graphics card, OS) 1.5 ms, last piece "house: ground floor", objects 19060, memory 0 MB
+[stall] 219 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 56.5, scripts 0.6, physics 0.2, late 4.1, rest (drawing, graphics card, OS) 157.4 ms, last piece "house: furnishing", objects 20648, memory 0 MB
+[stall] 212 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 207.3, scripts 0.3, physics 0.0, late 2.3, rest (drawing, graphics card, OS) 1.7 ms, last piece "house: upstairs", objects 20868, memory 0 MB
+[stall] 244 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 239.5, scripts 0.4, physics 0.0, late 2.9, rest (drawing, graphics card, OS) 1.4 ms, last piece "cathedral: choir", objects 21392, memory 0 MB
+[stall] 232 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 22.4, scripts 0.8, physics 0.2, late 3.7, rest (drawing, graphics card, OS) 204.7 ms, last piece "heart tree: lantern", objects 24950, memory 0 MB
+[stall] 204 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 118.1, scripts 0.6, physics 0.1, late 3.7, rest (drawing, graphics card, OS) 81.4 ms, last piece "town: district piece", objects 24966, memory 0 MB
+[stall] 315 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 311.0, scripts 0.4, physics 0.0, late 2.1, rest (drawing, graphics card, OS) 1.8 ms, last piece "cliff wall: gate", objects 26524, memory 0 MB
+[stall] 216 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 211.1, scripts 0.4, physics 0.0, late 2.0, rest (drawing, graphics card, OS) 2.2 ms, last piece "cliff wall: guard", objects 26771, memory 0 MB
+[frames] ? at (0.0, 3.0, 24.0): 142 fps, 1% low 13 fps, worst 1904 ms, 484 frames over 25 ms, 154 over 50 ms, 0 pipelines made while drawing, gpu 1.1 ms, 331 draws, 0 MB, video memory 2835 MB, window 2880x1620 in a window, 3D at 89 % (2560x1440) (loading screen up)
+[stall] 232 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 228.2, scripts 0.4, physics 0.0, late 2.1, rest (drawing, graphics card, OS) 1.6 ms, objects 31024, memory 0 MB
+[stall] 221 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 216.1, scripts 0.4, physics 0.0, late 2.0, rest (drawing, graphics card, OS) 2.0 ms, objects 31036, memory 0 MB
+[stall] 220 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 215.7, scripts 0.4, physics 0.0, late 2.0, rest (drawing, graphics card, OS) 1.5 ms, objects 31041, memory 0 MB
+[stall] 225 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 220.4, scripts 0.4, physics 0.0, late 2.2, rest (drawing, graphics card, OS) 1.5 ms, objects 30357, memory 0 MB
+[stall] 222 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 216.7, scripts 0.4, physics 0.0, late 2.2, rest (drawing, graphics card, OS) 2.4 ms, objects 30369, memory 0 MB
+[stall] 225 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 221.2, scripts 0.4, physics 0.0, late 2.1, rest (drawing, graphics card, OS) 1.4 ms, objects 30374, memory 0 MB
+[stall] 209 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 204.9, scripts 0.4, physics 0.0, late 2.0, rest (drawing, graphics card, OS) 1.7 ms, last piece "place: lantern_road", objects 34286, memory 0 MB
+[stall] 208 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.2, scripts 0.7, physics 0.2, late 4.2, rest (drawing, graphics card, OS) 185.6 ms, last piece "plants: far cell fern", pipelines made: surface 10, objects 44072, memory 0 MB
+[stall] 255 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 15.8, scripts 0.7, physics 0.2, late 4.1, rest (drawing, graphics card, OS) 234.6 ms, last piece "plants: far cell shrub", objects 44300, memory 0 MB
+[stall] 543 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 533.1, scripts 1.1, physics 0.0, late 5.0, rest (drawing, graphics card, OS) 4.1 ms, last piece "reach: grave", objects 46836, memory 0 MB
+[stall] 425 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 47.0, scripts 0.9, physics 0.3, late 4.4, rest (drawing, graphics card, OS) 372.0 ms, last piece "apothecary: yard", objects 46881, memory 0 MB
+[stall] 402 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 41.3, scripts 1.8, physics 1.0, late 9.7, rest (drawing, graphics card, OS) 347.8 ms, last piece "apothecary: soil", pipelines made: surface 37, objects 46889, memory 0 MB
+[stall] 330 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 78.2, scripts 0.6, physics 0.3, late 2.5, rest (drawing, graphics card, OS) 248.9 ms, last piece "apothecary: flowers", pipelines made: surface 7, objects 46895, memory 0 MB
+[stall] 357 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 18.8, scripts 2.1, physics 0.5, late 5.3, rest (drawing, graphics card, OS) 330.1 ms, last piece "fountain: falls", pipelines made: surface 17, objects 46928, memory 0 MB
+[stall] 216 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 47.8, scripts 0.9, physics 0.1, late 3.8, rest (drawing, graphics card, OS) 163.3 ms, last piece "court: stone", pipelines made: surface 3, objects 47043, memory 0 MB
+[stall] 284 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.2, scripts 1.1, physics 0.6, late 5.2, rest (drawing, graphics card, OS) 259.4 ms, last piece "court: soil", pipelines made: surface 10, objects 47107, memory 0 MB
+[stall] 260 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 111.6, scripts 0.8, physics 0.6, late 2.7, rest (drawing, graphics card, OS) 144.2 ms, last piece "court: flowers", pipelines made: surface 4, objects 47118, memory 0 MB
+[stall] 481 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 78.2, scripts 0.9, physics 0.3, late 3.8, rest (drawing, graphics card, OS) 397.9 ms, last piece "garden: flowers", objects 47239, memory 0 MB
+[stall] 357 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 25.6, scripts 1.4, physics 0.2, late 5.8, rest (drawing, graphics card, OS) 324.0 ms, pipelines made: surface 38, objects 47299, memory 0 MB
+[stall] 219 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 36.1, scripts 0.7, physics 0.2, late 2.5, rest (drawing, graphics card, OS) 179.5 ms, pipelines made: surface 9, objects 49074, memory 0 MB
+[stall] 212 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 207.0, scripts 0.4, physics 0.1, late 2.0, rest (drawing, graphics card, OS) 2.7 ms, objects 49416, memory 0 MB
+[stall] 582 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 381.8, scripts 2.2, physics 0.1, late 192.6, rest (drawing, graphics card, OS) 5.0 ms, last piece "main: townsperson", objects 49745, memory 0 MB
+[stall] 484 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 376.4, scripts 2.6, physics 3.4, late 5.7, rest (drawing, graphics card, OS) 96.0 ms, pipelines made: surface 20, objects 49331, memory 0 MB
+[stall] 417 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 322.4, scripts 2.3, physics 4.1, late 6.5, rest (drawing, graphics card, OS) 81.6 ms, pipelines made: surface 11, objects 49273, memory 0 MB
+[stall] 273 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 260.2, scripts 2.1, physics 0.6, late 6.5, rest (drawing, graphics card, OS) 3.7 ms, objects 49517, memory 0 MB
+[main watch] NO FRAME for 20 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+[main watch] NO FRAME for 80 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+[main watch] NO FRAME for 140 s. Last piece: 'reach: grave', loading screen true, worker jobs 0
+
+## for comparison: last 12 log lines of the two freezes on 226a8c5d
+--- empty_old
+[stall] 356 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 37.8, scripts 2.0, physics 0.7, late 1.6, rest (drawing, graphics card, OS) 313.8 ms, pipelines made: surface 38, objects 47625, memory 1984 MB
+[stall] 256 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 251.8, scripts 0.7, physics 0.1, late 0.5, rest (drawing, graphics card, OS) 2.7 ms, objects 49744, memory 1997 MB
+[stall] 407 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 397.1, scripts 2.6, physics 0.2, late 1.6, rest (drawing, graphics card, OS) 5.7 ms, last piece "main: townsperson", objects 49546, memory 1931 MB
+[stall] 622 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 356.2, scripts 2.6, physics 4.8, late 2.6, rest (drawing, graphics card, OS) 256.1 ms, pipelines made: surface 25, objects 49643, memory 1936 MB
+[stall] 283 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 274.3, scripts 2.2, physics 0.6, late 3.4, rest (drawing, graphics card, OS) 2.3 ms, last piece "main: townsperson", objects 49793, memory 1926 MB
+[stall] 279 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 268.3, scripts 2.3, physics 1.2, late 2.9, rest (drawing, graphics card, OS) 3.8 ms, objects 49817, memory 1921 MB
+[main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 140 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 200 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 260 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 320 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+--- empty_new
+[stall] 343 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 25.6, scripts 2.6, physics 0.2, late 1.3, rest (drawing, graphics card, OS) 313.3 ms, pipelines made: surface 38, objects 47296, memory 0 MB
+[stall] 223 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 42.5, scripts 0.7, physics 0.2, late 0.3, rest (drawing, graphics card, OS) 178.8 ms, pipelines made: surface 9, objects 49076, memory 0 MB
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 212.9, scripts 0.6, physics 0.2, late 0.9, rest (drawing, graphics card, OS) 2.5 ms, objects 49418, memory 0 MB
+[stall] 478 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 265.5, scripts 2.6, physics 3.9, late 2.9, rest (drawing, graphics card, OS) 203.1 ms, pipelines made: surface 14, objects 49316, memory 0 MB
+[stall] 274 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 266.3, scripts 2.0, physics 0.6, late 3.3, rest (drawing, graphics card, OS) 2.2 ms, last piece "main: townsperson", objects 49502, memory 0 MB
+[stall] 393 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 273.2, scripts 2.9, physics 5.5, late 2.2, rest (drawing, graphics card, OS) 109.0 ms, pipelines made: surface 11, objects 49436, memory 0 MB
+[main watch] NO FRAME for 20 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 80 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 140 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 200 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 260 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
+[main watch] NO FRAME for 320 s. Last piece: 'main: townsperson', loading screen true, worker jobs 0
