@@ -410,6 +410,7 @@ func _on_died(_m: Mob) -> void:
 	if not memory().get("gift", false):
 		memory()["owed"] = true
 	await _beat(1.5)
+	memory()["side"] = boss._fall_side()
 	_slump(1.15)
 	await _beat(1.3)
 	shake(0.7, 90.0)
@@ -431,12 +432,13 @@ func _beat(seconds: float) -> void:
 
 
 func _slump(eager: float) -> void:
-	for q: Array in [["lean", 1.56], ["nod", -0.55], ["tilt", 0.25], ["twist", 0.0], ["turn", 0.0], ["ribs", 1.0], ["spill", 0.0], ["eyes", 0.0], ["sap", 0.0], ["dead", 1.0]]:
+	var k: float = memory().get("side", 1.0)
+	for q: Array in [["lean", 2.06], ["nod", 0.50], ["tilt", -0.5 * k], ["twist", -0.62 * k], ["turn", 0.75 * k], ["roll", 0.16 * k], ["ribs", 1.0], ["spill", 0.0], ["eyes", 0.0], ["sap", 0.0], ["dead", 1.0]]:
 		mother.aim(q[0], q[1], eager)
 	for i in 2:
 		var sd := 1.0 if i == 0 else -1.0
-		var at := Vector3(sd * 8.5, 0, -15.5)
-		at.y = g(at.x, at.z) + 1.0
+		var at := Vector3(sd * 12.5, 0, -7.0) if sd == k else Vector3(sd * 13.0, 0, -13.0)
+		at.y = g(at.x, at.z) + 1.3
 		mother.hand(i, at, Basis(Vector3.UP, sd * -0.5) * Basis(Vector3.BACK, sd * 0.1), 0.45, eager * 1.4)      # palms up again
 
 
@@ -451,7 +453,7 @@ func _lie_felled() -> void:
 
 func _grow_back() -> void:
 	_is = ASLEEP
-	for k: String in ["lean", "nod", "tilt", "ribs", "dead", "mask"]:
+	for k: String in ["lean", "nod", "tilt", "twist", "turn", "roll", "ribs", "dead", "mask"]:
 		mother.aim(k, 0.0)
 	mother.rest_hands()
 	mother.foliage(1.0)
@@ -511,9 +513,9 @@ func show_as(pose: String) -> void:
 			m.hand(0, Vector3(1.5, 1.1, -18), m.held(Vector3.DOWN, Vector3(0, 0, -1)), 0.03)
 			m.hand(1, Vector3(-8, 1.9, -11), m.held(Vector3.DOWN, Vector3(-0.3, 0, -1)), 0.25)
 		"fallen":
-			m.aim("eyes", 0.35); m.aim("sap", 0.8); m.aim("lean", 1.5); m.aim("nod", -0.5); m.aim("tilt", 0.15); m.aim("ribs", 1.0); m.aim("spill", 1.0)
-			m.hand(0, Vector3(8, 1.1, -14), m.held(Vector3.DOWN, Vector3(0.4, 0, -1)), 0.1)
-			m.hand(1, Vector3(-8, 1.1, -14), m.held(Vector3.DOWN, Vector3(-0.4, 0, -1)), 0.1)
+			m.aim("eyes", 0.35); m.aim("sap", 0.8); m.aim("lean", 2.02); m.aim("nod", 0.55); m.aim("tilt", -0.55); m.aim("twist", -0.62); m.aim("turn", 0.75); m.aim("roll", 0.16); m.aim("ribs", 1.0); m.aim("spill", 1.0)
+			m.hand(0, Vector3(12.5, 1.3, -7), m.held(Vector3.DOWN, Vector3(0.4, 0, -1)), 0.1)
+			m.hand(1, Vector3(-13, 1.3, -13), m.held(Vector3.DOWN, Vector3(-0.4, 0, -1)), 0.1)
 		"split":
 			m.aim("eyes", 1.0); m.aim("sap", 1.0); m.aim("lean", 0.45); m.aim("ribs", 1.0); m.aim("mask", 1.0); m.foliage(0.4)
 			m.hand(0, Vector3(9, 15, -10), m.held(Vector3(-0.5, 0, -1), Vector3(0.3, 1, -0.2)), 0.45)

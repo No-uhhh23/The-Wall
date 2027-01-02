@@ -287,6 +287,9 @@ func _shots(name_: String, at: Array) -> void:
 		cam.global_position = eye
 		print("TICKS ", t, " in ", Time.get_ticks_msec() - t0, " loop ", RenderingServer.render_loop_enabled)
 		cam.look_at(place.global_position + Vector3(0, 13.5, -6.0))
+		if "--side" in OS.get_cmdline_user_args():
+			cam.global_position = place.global_position + Vector3(-30.0, 5.0, -24.0)
+			cam.look_at(place.global_position + Vector3(0, 11.0, -9.0))
 		for c in root.find_children("*", "CanvasLayer", true, false):
 			(c as CanvasLayer).visible = false
 		paused = true

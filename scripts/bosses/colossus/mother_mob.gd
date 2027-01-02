@@ -11,6 +11,7 @@ extends Mob
 ## ground: roll through), cry (the last stage: ring after ring). The rest are the ordinary ones, out of roots and leaves.
 
 const Body := preload("res://scripts/bosses/colossus/mother_body.gd")
+const EARTH := Color(1.35, 1.12, 0.90)     # (the paint it tints is dark)
 const DOWN_SEC := 7.5                # how long she lies there
 const NEAREST := 9.5                 # metres from her middle a hand comes down at the least, and at the most
 const FARTHEST := 23.5
@@ -28,7 +29,9 @@ var _aim_at := Vector3.ZERO          # ... in her own space
 var _arm_i := 0
 var _hit_list := {}
 var _down_t := 0.0
+var _fall_to := 1.0                  # which side she falls to: +1 her right
 var _trail_t := 0.0
+var _trail_n := 0
 var _ray_at := Vector3.INF
 var _ray := Vector2.ZERO
 
@@ -113,7 +116,7 @@ func _limbs() -> Array:
 	if body == null:
 		return out
 	if down and body.now("spill") > 0.5:
-		out.append(["heart", body.heart.global_position, body.heart.global_position, 1.75])
+		out.append(["heart", body.heart.global_position, body.heart.global_position, 2.5])
 	for i in 2:
 		out.append(["hand", body.hands[i].global_transform * Vector3(0, 0, 1.0), body.hands[i].global_transform * Vector3(0, 0, -3.4), 1.0])
 		out.append(["arm", body.hands[i].global_transform * Vector3(0, 0, 2.0), body.elbow(i), 0.9])
@@ -234,9 +237,11 @@ func stagger(seconds: float) -> void:
 		_down_t = 0.0
 		var to := _local(target.global_position) if _valid_target(target) else Vector3(0, 0, -17)
 		var a := clampf(atan2(to.x, -to.z), -0.55, 0.55)
+		_fall_to = _fall_side()      # beside you, not on you
+		a -= _fall_to * 0.13
 		var d := clampf(Vector2(to.x, to.z).length() - 2.5, 15.5, 18.0)
 		var at := Vector3(sin(a) * d, 0, -cos(a) * d)
-		at.y = _height(at) + 1.45
+		at.y = _height(at) + 2.1
 		body.spill_to(at)
 		CombatSounds.play("nova", body.hollow(), {"pitch": 0.6})
 
@@ -302,22 +307,30 @@ func _guard(off: float, eager := 2.6) -> void:
 		body.hand(i, at, Body.held(Vector3(-sd * 0.25, -1, 0.1), Vector3(sin(a) + sd * 0.2, 0.0, -cos(a))), 0.42, eager)
 
 
+## Away from whoever stands there.
+func _fall_side() -> float:
+	return -1.0 if _valid_target(target) and _local(target.global_position).x > 0.0 else 1.0
+
+
 func _lie() -> void:
 	var a := _down_t
-	body.aim("lean", 1.52, 2.6 if a < 1.2 else 1.6)
-	body.aim("nod", -0.45, 2.0)
-	body.aim("tilt", 0.22, 2.0)
-	body.aim("twist", 0.0, 2.5)
-	body.aim("turn", 0.0, 2.5)
+	var sd0 := 1.0 if _fall_to > 0.0 else -1.0
+	var hit := smoothstep(0.0, 1.0, clampf(a / 1.0, 0.0, 1.0))
+	body.aim("lean", 2.02, 3.4 if a < 1.2 else 1.8)
+	body.aim("nod", 0.55, 3.0)
+	body.aim("tilt", -sd0 * 0.55, 3.0)
+	body.aim("twist", -sd0 * 0.62, 3.0)
+	body.aim("turn", sd0 * 0.75, 3.0)
+	body.aim("roll", sd0 * 0.16, 3.0)
 	body.aim("ribs", 1.0, 7.0)
-	body.aim("eyes", 0.3, 5.0)
+	body.aim("eyes", 0.45, 5.0)
 	if a > 0.45:
 		body.aim("spill", 1.0, 3.6)
-	for i in 2:
+	for i in 2:      # one arm gives way under her, the other is flung out
 		var sd := 1.0 if i == 0 else -1.0
-		var at := Vector3(sd * 9.5, 0, -13.5)
-		at.y = _height(at) + 1.3
-		body.hand(i, at, Body.held(Vector3.DOWN, Vector3(sd * 0.45, 0, -1)), 0.12, 6.0)
+		var at := (Vector3(sd * 12.5, 0, -7.0) if sd == sd0 else Vector3(sd * 13.0, 0, -13.0))
+		at.y = _height(at) + 1.1
+		body.hand(i, at, Body.held(Vector3.DOWN, Vector3(sd * 0.9, 0, -0.5 - 0.5 * hit)), 0.25, 6.0)
 	if a - get_physics_process_delta_time() < 0.75 and a >= 0.75:
 		_boom(Vector3(0, 0, -14), 7.0, 0.5)
 	if _state_t < 1.3:      # she gathers it up before she rises
@@ -398,15 +411,16 @@ func _palm(a: Dictionary, t: float, was: float, w: float, s: float, off: float) 
 	var palm_at := _aim_at - way * 1.2
 	if t < w:
 		var k := smoothstep(0.0, 1.0, t / lock)
-		body.aim("lean", 0.18 - 0.10 * k, 3.5)
-		body.aim("twist", off * 0.6 - sd * 0.50 * k, 3.5)
-		body.aim("roll", sd * 0.16 * k, 3.5)
-		body.hand(i, palm_at * 0.82 + Vector3(sd * 1.5, 21.0 + 4.0 * k, 0), Body.held(Vector3(way.x * 0.35, -1.0, way.z * 0.35), way + Vector3(0, 0.75, 0)), 0.22 - 0.2 * k, 5.0)
+		body.aim("lean", 0.10 - 0.44 * k, 3.6)
+		body.aim("twist", off * 0.6 - sd * 1.15 * k, 3.8)
+		body.aim("roll", sd * 0.30 * k, 3.6)
+		_strain(was, t, w * 0.35)
+		body.hand(i, way * (5.5 - 7.0 * k) + way.cross(Vector3.UP) * sd * 14.0 + Vector3(0, 21.0 + 3.0 * k, 0), Body.held(Vector3(way.x, -0.5, way.z), way * -0.25 + way.cross(Vector3.UP) * sd * 0.45 + Vector3(0, 1, 0)), 0.30 - 0.34 * k, 5.0)
 	elif t < w + s + float(a.hold):
-		body.aim("lean", 0.92, 15.0)
+		body.aim("lean", 1.18, 17.0)
 		body.aim("twist", off * 0.8 + sd * 0.38, 13.0)
 		body.aim("roll", -sd * 0.20, 13.0)
-		body.hand(i, palm_at + Vector3(0, 0.85, 0), Body.held(Vector3.DOWN, way), 0.02, 30.0)
+		body.hand(i, palm_at + Vector3(0, 1.0, 0), Body.held(Vector3.DOWN, way), 0.02, 30.0)
 	else:
 		_lift(i, sd, off)
 	body.aim("turn", off * 0.35, 5.0)
@@ -432,14 +446,15 @@ func _fists(a: Dictionary, t: float, was: float, w: float, s: float, off: float)
 		var sd := 1.0 if i == 0 else -1.0
 		if t < w:
 			var k := smoothstep(0.0, 1.0, t / lock)
-			body.hand(i, way * 7.0 + across * sd * 2.4 + Vector3(0, 30.0 + 3.0 * k, 0), Body.held(Vector3(way.x * 0.5, -0.6, way.z * 0.5), way * 0.4 + Vector3(0, 1, 0)), 1.25, 4.2)
+			body.hand(i, way * 9.5 + across * sd * (9.0 - 2.5 * k) + Vector3(0, 23.5 + 2.5 * k, 0), Body.held(Vector3(way.x * 0.5, -0.6, way.z * 0.5), way * 0.4 + Vector3(0, 1, 0)), 1.25, 4.2)
 		elif t < w + s + float(a.hold):
 			body.hand(i, _aim_at - way * 1.0 + across * sd * 2.1 + Vector3(0, 1.5, 0), Body.held(Vector3.DOWN, way), 1.35, 28.0)
 		else:
 			_lift(i, sd, off)
-	body.aim("lean", lerpf(0.1, -0.10, smoothstep(0.0, 1.0, t / lock)) if t < w else 0.74, 3.5 if t < w else 13.0)
+	body.aim("lean", lerpf(0.1, -0.42, smoothstep(0.0, 1.0, t / lock)) if t < w else 1.24, 3.5 if t < w else 16.0)
 	body.aim("twist", off * 0.75, 5.0)
 	body.aim("nod", 0.15 if t < w else -0.3, 5.0)
+	_strain(was, t, w * 0.35)
 	if was < w + s and t >= w + s:
 		_boom(_aim_at, r, 0.55)
 		_slam_at(ground.to_global(_aim_at), r, float(a.damage) * _damage_mult, float(a.knockback))
@@ -479,7 +494,11 @@ func _sweep(a: Dictionary, t: float, was: float, w: float, s: float, off: float)
 		if _trail_t <= 0.0:
 			_trail_t = 0.05
 			var low := ground.to_global(at - Vector3(0, 1.2, 0))
-			MobFx.dust(_fx_root(), low, Color(0.56, 0.47, 0.36), 4.6, 14)
+			if _trail_n % 2 == 0:      # a wall of it behind the whole length of the hand
+				MobFx.plume(_fx_root(), low + ground.global_basis * (way * (float(_trail_n % 3) * 3.0 - 3.0)), Color(0.56, 0.47, 0.36), 2.1, 6.0)
+			if _trail_n % 3 == 0:
+				MobFx.heave(_fx_root(), low - ground.global_basis * run * 1.5, 1.6, EARTH, 1.2)
+			_trail_n += 1
 			_clods(low, 7, ground.global_basis * run * 0.8 + Vector3(0, 0.8, 0), 9.0)
 			_shake_players(0.10, 45.0)
 		var p0 := body.hands[i].global_transform * Vector3(0, 0, 4.0)
@@ -500,9 +519,42 @@ func _sweep(a: Dictionary, t: float, was: float, w: float, s: float, off: float)
 	body.aim("turn", off * 0.35, 5.0)
 	body.aim("nod", -0.2, 5.0)
 	_brace(1 - i, off)
+	_strain(was, t, w * 0.3)
 	_show_path(mid, out, smoothstep(0.0, 1.0, t / w) if t < w else 1.0 - smoothstep(0.0, s, t - w))
 	if was < w and t >= w:
 		CombatSounds.play("swing_great", body.palm(i), {"pitch": 0.38, "volume_db": 7.0})
+
+
+## The cry goes out through the ground: ring after ring of it heaves, further and further.
+func _ripple() -> void:
+	for r in 4:
+		var far := 12.0 + r * 6.5
+		var n := 7 + r * 2
+		for i in n:
+			var a := TAU * i / n + r * 0.3
+			var d := Vector3(cos(a) * far, 0, sin(a) * far)
+			d.y = _height(d)
+			var p := ground.to_global(d)
+			MobFx.dust(_fx_root(), p, Color(0.60, 0.51, 0.40), 4.5, 7)
+			if i % 3 == 0:
+				MobFx.heave(_fx_root(), p, 1.7, EARTH, 0.9)
+		await get_tree().create_timer(0.11, false, true).timeout
+		if not is_inside_tree() or state == State.DEAD:
+			return
+
+
+## She pulls at her own roots when she draws back: the ground round them gives.
+func _strain(was: float, t: float, at: float) -> void:
+	if was >= at or t < at:
+		return
+	for i in 7:
+		var a := (i - 3) * 0.42
+		var p := Vector3(sin(a) * 15.5, 0, -cos(a) * 15.5)
+		p.y = _height(p)
+		MobFx.heave(_fx_root(), ground.to_global(p), 1.3, EARTH, 1.3)
+		MobFx.dust(_fx_root(), ground.to_global(p), Color(0.56, 0.47, 0.36), 2.2, 6)
+	CombatSounds.play("slam", global_position, {"pitch": 0.4, "volume_db": 0.0})
+	_shake_players(0.15, 50.0)
 
 
 ## Fingers go into the ground, and the ground answers.
@@ -551,7 +603,7 @@ func _shake_crown(_a: Dictionary, t: float, was: float, w: float, s: float, off:
 
 func _cry(a: Dictionary, t: float, was: float, w: float, s: float, off: float) -> void:
 	var k := smoothstep(0.0, 1.0, t / w)
-	body.aim("lean", -0.14 * k if t < w else 0.42, 2.6 if t < w else 9.0)
+	body.aim("lean", -0.38 * k if t < w else 0.86, 2.8 if t < w else 13.0)
 	body.aim("nod", 0.30 if t < w else -0.1, 3.0 if t < w else 9.0)
 	body.aim("twist", off * 0.5, 3.0)
 	body.aim("turn", off * 0.3, 3.0)
@@ -559,18 +611,19 @@ func _cry(a: Dictionary, t: float, was: float, w: float, s: float, off: float) -
 	for i in 2:
 		var sd := 1.0 if i == 0 else -1.0
 		var at := Vector3(sd * (9.0 + 4.0 * k), 17.0 + 3.0 * k, -6.0 - 3.0 * k).rotated(Vector3.UP, off * 0.6)
-		body.hand(i, at, Body.held(Vector3(-sd * 0.45, 0.1, -1), Vector3(sd * 0.5, 1, 0)), 0.45 - 0.35 * k, 3.5)
+		if t >= w:      # flung wide by it, and down
+			at = Vector3(sd * 17.0, 9.0, -4.0).rotated(Vector3.UP, off * 0.6)
+		body.hand(i, at, Body.held(Vector3(-sd * 0.45, 0.1 if t < w else -0.6, -1), Vector3(sd * (0.5 if t < w else 1.2), 1 if t < w else 0.2, 0)), 0.45 - 0.35 * k if t < w else 0.0, 3.5 if t < w else 9.0)
 	if was < w and t >= w:
 		if fight:
 			fight._aftershock(a, global_position)
 		_shake_players(0.5, 70.0)
-		for i in 16:
-			var d := Vector3(cos(i * TAU / 16.0), 0.02, sin(i * TAU / 16.0))
-			MobFx.dust(_fx_root(), ground.to_global(d * 14.0 + Vector3(0, _height(d * 14.0), 0)), Color(0.60, 0.51, 0.40), 5.5, 9)
+		_ripple()
 		SpellArt.ground(_fx_root(), ground.global_position, 34.0, Color(0.86, 0.74, 0.54), 1.1)
 		CombatSounds.play("nova", body.eyes_at(), {"pitch": 0.45, "volume_db": 6.0})
 		if place:
 			place.cried()
+			place.shed(3.5)
 	if t > w + s + float(a.hold):
 		body.aim("mask", 0.75, 3.0)
 
@@ -619,9 +672,10 @@ func _boom(at: Vector3, wide: float, strong: float, rooted := true) -> void:
 	for i in 7:      # a ring of earth thrown outward, and what hangs over it
 		var d := Vector3(cos(i * TAU / 7.0), 0.05, sin(i * TAU / 7.0))
 		MobFx.dust(fx, p + d * wide * 0.85, Color(0.56, 0.47, 0.36), wide * 0.62, 11)
-		_clods(p + d * wide * 0.4, 4, d + Vector3(0, 1.2, 0), 6.0 + wide * 1.3)
-	SpellArt.ground(fx, p, wide * 1.9, Color(0.80, 0.70, 0.52), 0.8)
-	SpellArt.ground(fx, p, wide * 1.2, Color(0.55, 0.48, 0.38), 2.6, 1.0, 0.0)
+		_clods(p + d * wide * 0.4, 7, d + Vector3(0, 1.2, 0), 6.0 + wide * 1.3)
+	MobFx.heave(fx, p, wide * 0.8, EARTH, 2.6)
+	MobFx.heave(fx, p, wide * 1.35, EARTH, 4.0)
+	MobFx.plume(fx, p, Color(0.56, 0.47, 0.36), wide, 5.0 + wide * 1.9)
 	if rooted:
 		MobFx.spikes(fx, p, wide * 0.55, Color(0.45, 0.33, 0.2), "bough")
 	_shake_players(strong, 60.0)

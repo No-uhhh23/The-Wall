@@ -4,7 +4,7 @@ extends RefCounted
 
 const S := 7.4                       # metres to a unit of seat, trunk, ribs
 const HEAD := 3.6
-const HAND := 2.45
+const HAND := 3.4
 const SIZE := {"seat": S, "trunk": S, "ribs": S, "skull": HEAD, "face_l": HEAD, "face_r": HEAD, "hand": HAND, "heart": 1.0}
 
 ## The trunk: name, parent, joint (units).
@@ -16,7 +16,7 @@ const TRUNK := [
 ]
 const WRIST := Vector3(0.50, 0.40, -1.38)
 const ARM := [[0.62, 2.53, 0.21, 0.19], [0.78, 2.26, 0.15, 0.17], [0.92, 1.92, 0.02, 0.15], [1.01, 1.60, -0.10, 0.13], [1.02, 1.44, -0.20, 0.13],
-	[0.96, 1.18, -0.46, 0.13], [0.84, 0.88, -0.78, 0.11], [0.68, 0.62, -1.08, 0.09], [0.56, 0.48, -1.26, 0.09], [0.50, 0.40, -1.38, 0.08]]
+	[0.96, 1.18, -0.46, 0.15], [0.84, 0.88, -0.78, 0.135], [0.68, 0.62, -1.08, 0.115], [0.56, 0.48, -1.26, 0.105], [0.50, 0.40, -1.38, 0.10]]
 const WAIST := [[0.3, 0.58], [0.8, 0.56], [1.22, 0.47], [1.68, 0.41], [2.18, 0.55], [2.56, 0.50], [2.8, 0.24], [3.5, 0.16]]
 
 ## The hand: a finger's x, root, length (as in mother.py; forward is -Z here).

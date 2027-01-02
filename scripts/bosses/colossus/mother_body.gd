@@ -13,7 +13,7 @@ const NAMES := ["seat", "trunk", "ribs", "skull", "face_l", "face_r", "hand", "h
 const S: float = Bones.S
 const LIFT := 0.6
 const HEAD_AT := Vector3(0, 27.4 - LIFT, -2.2)       # middle of the head at rest
-const PALM_BACK := 2.15                              # from the middle of the palm to the wrist
+const PALM_BACK := 3.02                              # from the middle of the palm to the wrist
 const HOLLOW := Vector3(0, 2.02, -0.12)              # units
 const HINGE := Vector3(0.30, 2.02, -0.07)
 const HEART := 1.55                                 # half as tall again as the sculpt's two metres
@@ -44,6 +44,9 @@ var _h := [{}, {}]
 var _t := 0.0
 var _flinch := 0.0
 var _leaf_count := 0
+var _throat: MeshInstance3D
+var _strands: MeshInstance3D
+var _flat_hand := [0.0, 0.0]         # 1: the fingers lie pressed to the ground
 
 
 static func meshes() -> Dictionary:
@@ -78,17 +81,22 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 	skull.scale = Vector3.ONE * Bones.HEAD
 	var hair := _stuff(Color(1.35, 1.2, 1.08), 0.0, 0.25, 0.0, 2.4)
 	_mesh(skull, parts.skull, hair)
-	var face := _stuff(Color(0.95, 0.9, 0.86), 0.9, 0.16, 0.0, 2.2)
+	var face := _stuff(Color(1.85, 1.62, 1.38), 0.45, 0.16, 0.0, 2.0)
 	_mats["face"] = face
 	face.set_shader_parameter("rim_bark", 1.0)
+	var front := Node3D.new()                     # larger than the skull it sat in: it must be read from the ground
+	skull.add_child(front)
+	front.scale = Vector3(1.32, 1.32, 1.18)
+	front.position = Vector3(0, -0.05, 0.06)
 	for sd: float in [1.0, -1.0]:                 # her right half (+x) was baked as face_l: the sculpt's +x
 		var piv := Node3D.new()
 		piv.position = Vector3(sd * 0.52, 0.1, -0.28)
-		skull.add_child(piv)
+		front.add_child(piv)
 		_mesh(piv, parts["face_l" if sd > 0.0 else "face_r"], face, Transform3D(Basis(), -piv.position))
 		_mask.append(piv)
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://art/shaders/mother_eye.gdshader")
+		m.set_shader_parameter("side", sd)
 		var ball := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
 		sphere.radial_segments = 40
@@ -113,7 +121,8 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 		piv.add_child(dark)
 		_eyes.append(m)
 	inner = OmniLight3D.new()                           # what burns behind the mask
-	inner.light_color = Color(1.0, 0.50, 0.16)
+	inner.light_color = Color(1.0, 0.42, 0.12)
+	_maw()
 	inner.omni_range = 11.0
 	inner.position = Vector3(0, 0.1, -0.55)
 	inner.visible = false
@@ -138,7 +147,7 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 	heart.add_child(glow)
 	_build_cord()
 	await breathe.call()
-	var skin_ := _stuff(Color(1.45, 1.3, 1.18), 0.10, 0.25, 0.0, 2.0)
+	var skin_ := _stuff(Color(1.35, 1.24, 1.14), 0.0, 0.30, 0.0, 3.0)
 	for i in 2:
 		var h := Node3D.new()
 		_root.add_child(h)
@@ -149,6 +158,57 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 		_skin(sk, parts.hand, skin_, Bones.hand_joints())
 		_palms.append(sk)
 	_pose(0.0)
+
+
+## What is behind the mask: a dark throat with the heat far down in it, splinters along the torn edge, strings of sap.
+func _maw() -> void:
+	_throat = MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radial_segments = 32
+	ball.rings = 20
+	_throat.mesh = ball
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/mother_throat.gdshader")
+	_throat.material_override = m
+	_throat.scale = Vector3(0.90, 1.30, 0.62)
+	_throat.position = Vector3(0, 0.05, -0.36)
+	skull.add_child(_throat)
+	var d := RandomNumberGenerator.new()
+	d.seed = 12
+	var wood := _stuff(Color(1.0, 0.9, 0.8), 0.7, 0.0, 0.0, 1.4)
+	for i in 2:
+		var sd := 1.0 if i == 0 else -1.0
+		var st := limbs()
+		var n := 0
+		for k in 17:      # torn wood along the crooked line, longer and shorter
+			var y := 0.74 - k * 0.097
+			var z := -0.90 + 0.34 * y * y
+			var root := Vector3(sd * 0.05, y, z + 0.06)
+			var long := d.randf_range(0.10, 0.34)
+			var tip := root + Vector3(-sd * long, d.randf_range(-0.12, 0.10), d.randf_range(0.02, 0.16))
+			var thick := d.randf_range(0.022, 0.050)
+			n = limb(st, n, [root + Vector3(sd * 0.10, 0, 0), root, root.lerp(tip, 0.55) + Vector3(0, d.randf_range(-0.03, 0.03), 0.02), tip] as Array[Vector3], [thick * 0.8, thick, thick * 0.6, 0.002] as Array[float], Bones.HEAD, k, 5)
+		_mesh(_mask[i], st.commit(), wood, Transform3D(Basis(), -_mask[i].position))
+	var web := limbs()
+	var w := 0
+	for k in 5:
+		var y: float = [0.50, 0.36, 0.02, -0.34, -0.48][k]
+		var fall := d.randf_range(-0.30, 0.30)
+		var sag := d.randf_range(0.10, 0.42)
+		var pts: Array[Vector3] = []
+		var radii: Array[float] = []
+		for j in 9:
+			var t := j / 8.0
+			pts.append(Vector3(lerpf(-0.52, 0.52, t), y + d.randf_range(-0.02, 0.02) - sag * sin(t * PI) + fall * (t - 0.5), -0.78 - 0.16 * sin(t * PI)))
+			radii.append(0.005 + 0.024 * pow(absf(t - 0.5) * 2.0, 3.0))
+		w = limb(web, w, pts, radii, Bones.HEAD, k, 5)
+	var amber := StandardMaterial3D.new()
+	amber.albedo_color = Color(0.45, 0.16, 0.03)
+	amber.roughness = 0.2
+	amber.emission_enabled = true
+	amber.emission = Color(1.0, 0.36, 0.06)
+	amber.emission_energy_multiplier = 0.7
+	_strands = _mesh(skull, web.commit(), amber)
 
 
 ## The leaves of her crown: `field` is [[Transform3D in the head's space, Color], ...].
@@ -294,6 +354,9 @@ func _pose(_delta: float) -> void:
 	var lean: float = _v.lean[0] + breath * 0.012 + _flinch * 0.05 * sin(_t * 31.0)
 	var twist: float = _v.twist[0]
 	var roll: float = _v.roll[0]
+	# Her crown is heavy: the head comes after the breast, and goes on when the breast has stopped.
+	var late := clampf(_v.lean[1] * 0.13, -0.28, 0.34)
+	var late_side := clampf(_v.roll[1] * 0.16 + _v.twist[1] * 0.07, -0.3, 0.3)
 	# hip, belly and breast share the bend; the twist sits above the hip
 	_turn(0, Basis(Vector3.RIGHT, -lean * 0.34))
 	_turn(1, Basis(Vector3.UP, twist * 0.45) * Basis(Vector3.BACK, roll * 0.5) * Basis(Vector3.RIGHT, -lean * 0.36))
@@ -304,21 +367,24 @@ func _pose(_delta: float) -> void:
 	_turn(3, Basis(Vector3.UP, _v.turn[0] * 0.4) * Basis(Vector3.RIGHT, up * 0.5 + _v.nod[0] * 0.4))
 	var neck := _bones.get_bone_global_pose(3)
 	var from := HEAD_AT / S - _bone(3)
-	head.transform = Transform3D((neck.basis * Basis(Vector3.UP, _v.turn[0] * 0.6) * Basis(Vector3.BACK, _v.tilt[0]) * Basis(Vector3.RIGHT, -0.30 + up * 0.5 + _v.nod[0] * 0.6 + breath * 0.012)).orthonormalized(), (neck * from) * S)
+	head.transform = Transform3D((neck.basis * Basis(Vector3.UP, _v.turn[0] * 0.6) * Basis(Vector3.BACK, _v.tilt[0] - late_side) * Basis(Vector3.RIGHT, late - 0.30 + up * 0.5 + _v.nod[0] * 0.6 + breath * 0.012)).orthonormalized(), (neck * from) * S)
 	# The mask parts along its crooked line and swings out on the temples.
 	var mask: float = _v.mask[0]
 	for i in 2:
 		var sd := 1.0 if i == 0 else -1.0
 		_mask[i].basis = Basis(Vector3.UP, -sd * mask * 0.95) * Basis(Vector3.BACK, -sd * mask * 0.10)
 		_eyes[i].set_shader_parameter("open", clampf(_v.eyes[0], 0.0, 1.0))
-		_eyes[i].set_shader_parameter("glow", clampf(_v.eyes[0], 0.0, 1.0) * (0.55 + 0.6 * _v.sap[0]) * (1.0 - _v.dead[0]))
+		_eyes[i].set_shader_parameter("glow", clampf(_v.eyes[0], 0.0, 1.0) * (1.0 + 0.7 * _v.sap[0]) * (1.0 - _v.dead[0]))
 		var g := Vector3(0, 0, -1)
 		if look_at_point.is_finite() and is_inside_tree():
 			g = (_mask[i].global_transform.affine_inverse() * look_at_point - Vector3(sd * EYE.x, EYE.y, EYE.z) + _mask[i].position).normalized()
 			g = Vector3(clampf(g.x, -0.42, 0.42), clampf(g.y, -0.42, 0.25), -1.0).normalized()
 		_eyes[i].set_shader_parameter("gaze", g)
-	inner.light_energy = clampf(mask, 0.0, 1.4) * 4.5 * (1.0 - _v.dead[0])
+	inner.light_energy = clampf(mask, 0.0, 1.4) * 2.2 * (1.0 - _v.dead[0])
 	inner.visible = inner.light_energy > 0.05
+	_throat.visible = mask > 0.03
+	_strands.visible = mask > 0.03 and mask < 1.25
+	(_throat.material_override as ShaderMaterial).set_shader_parameter("heat", clampf(mask, 0.0, 1.3) * (0.85 + 0.15 * sin(_t * 5.0)) * (1.0 - _v.dead[0]))
 	# Ribs and heart ride on the breast.
 	var breast := _bones.get_bone_global_pose(2)
 	var open: float = _v.ribs[0]
@@ -332,7 +398,7 @@ func _pose(_delta: float) -> void:
 	var down := _spill_at - Vector3(0, LIFT, 0)
 	var k := clampf(spill, 0.0, 1.0)
 	var at := seat.lerp(down, k) + Vector3(0, 3.0 * k * (1.0 - k), 0)
-	heart.transform = Transform3D(breast.basis.orthonormalized().slerp(Basis(Vector3.RIGHT, -1.1), k).scaled(Vector3.ONE * (1.0 + 0.035 * beat)), at)
+	heart.transform = Transform3D(breast.basis.orthonormalized().slerp(Basis(Vector3.RIGHT, -1.1), k).scaled(Vector3.ONE * (1.0 + 0.55 * k + (0.035 + 0.06 * k) * beat)), at)
 	var lit: float = clampf(_v.sap[0] * 0.55 + open * 0.5 + k * 0.4, 0.0, 1.0) * (1.0 - _v.dead[0])
 	_mats.heart.set_shader_parameter("ember", lit * (0.75 + 0.25 * beat))
 	glow.visible = lit > 0.05
@@ -341,6 +407,7 @@ func _pose(_delta: float) -> void:
 	if _cord_node.visible:
 		var mid := (seat + at) * 0.5
 		_cord.set_shader_parameter("a", seat)
+		_cord.set_shader_parameter("aside", breast.basis.orthonormalized().x)
 		_cord.set_shader_parameter("b", at + Vector3(0, 0.35, 0.8))
 		_cord.set_shader_parameter("m", mid + Vector3(0, -2.5 * k, 0))
 		_cord.set_shader_parameter("sap", lit)
@@ -386,6 +453,9 @@ func _arm(i: int) -> void:
 		d = far
 	var dir := to / d
 	var pole := (breast.basis * Vector3(sd * 1.0, -0.15, 0.55)).normalized()
+	pole = pole.lerp(breast.basis * Vector3(sd, -0.8, 0.0), smoothstep(-0.2, 0.7, to.y))      # a raised arm has its elbow out and under it
+	var limp := smoothstep(1.35, 1.95, _v.lean[0])      # fallen: no strength in them, the elbows lie out to the side
+	pole = pole.lerp(Vector3(sd, -0.35, 0.1), limp)
 	pole = (pole - dir * pole.dot(dir)).normalized()
 	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 	var el := sh + dir * x + pole * sqrt(maxf(l1 * l1 - x * x, 0.0))
@@ -394,11 +464,12 @@ func _arm(i: int) -> void:
 	_bones.set_bone_pose_rotation(a, (breast.basis.orthonormalized().inverse() * b1).get_rotation_quaternion())
 	_bones.set_bone_pose_rotation(a + 1, (b1.inverse() * b2).get_rotation_quaternion())
 	hands[i].transform = Transform3D(turn, wrist * S - turn.z * PALM_BACK)
+	_flat_hand[i] = smoothstep(1.9, 1.1, palm_.y) * smoothstep(0.1, 0.0, h.curl)
 	# Fingers: shut from the knuckles on; a wave runs through them so that no two move as one.
 	var curl: float = h.curl
 	var sk := _palms[i]
 	for f in 4:
-		var c := curl * (1.0 + 0.10 * sin(f * 1.7 + 0.6)) + 0.03 * sin(_t * 0.9 + f * 1.3)
+		var c: float = curl * [0.80, 1.12, 1.30, 1.05][f] + [-0.05, 0.05, 0.16, 0.10][f] * (1.0 - smoothstep(0.0, 0.05, _flat_hand[i])) + 0.03 * sin(_t * 0.9 + f * 1.3)
 		for j in 3:
 			sk.set_bone_pose_rotation(1 + f * 3 + j, Quaternion(Vector3.RIGHT, c * [0.95, 1.25, 0.95][j]))
 	sk.set_bone_pose_rotation(13, Quaternion(Vector3(0.2, 0.9, -0.4).normalized(), -curl * 0.6))
@@ -427,7 +498,7 @@ func _stuff(tint: Color, bare: float, moss: float, low: float, tile: float) -> S
 		_mats["all"] = []
 		_mats["flow"] = []
 	_mats.all.append(m)
-	if bare < 0.7 or bare == 0.9:
+	if bare < 0.7:
 		_mats.flow.append(m)
 	return m
 
@@ -473,6 +544,40 @@ static func bough(which: int) -> ArrayMesh:
 		n = limb(st, n, pts, radii, 2.4, which)
 	_boughs[which] = st.commit()
 	return _boughs[which]
+
+
+## A broken slab of ground, about two units across and half a unit thick (MobFx.heave).
+static func slab(which: int) -> ArrayMesh:
+	if _boughs.has("slab%d" % which):
+		return _boughs["slab%d" % which]
+	var st := limbs()
+	var d := RandomNumberGenerator.new()
+	d.seed = 40 + which
+	var top: Array[Vector3] = []
+	var low: Array[Vector3] = []
+	for k in 9:
+		var a := TAU * k / 9.0 + d.randf_range(-0.2, 0.2)
+		var r := d.randf_range(0.62, 1.05)
+		top.append(Vector3(cos(a) * r, d.randf_range(0.10, 0.24), sin(a) * r * 0.75))
+		low.append(Vector3(cos(a) * r * 0.55, d.randf_range(-0.75, -0.35), sin(a) * r * 0.42))
+	var tris: Array = []
+	for k in 9:
+		var q := (k + 1) % 9
+		tris.append_array([[Vector3(0, 0.26, 0), top[k], top[q]], [top[k], low[k], top[q]], [top[q], low[k], low[q]]])
+	for t: Array in tris:
+		var n: Vector3 = (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+		if n.dot(t[0] + t[1] + t[2] + Vector3(0, 0.3, 0)) < 0.0:
+			n = -n
+			t = [t[0], t[2], t[1]]
+		for v: Vector3 in [t[0], t[2], t[1]]:      # (clockwise is the front here)
+			st.set_normal(n)
+			st.set_tangent(Plane(Bones.lie_of(n), 1.0))
+			st.set_color(Color(0.55 if v.y < 0.0 else 0.8, 0, 0))
+			st.set_custom(0, Color(v.x * 2.0 + which, v.y * 2.0, v.z * 2.0))
+			st.set_custom(1, Color(n.x, n.y, n.z))
+			st.add_vertex(v)
+	_boughs["slab%d" % which] = st.commit()
+	return _boughs["slab%d" % which]
 
 
 static func limbs() -> SurfaceTool:
@@ -547,11 +652,15 @@ func _skin(sk: Skeleton3D, mesh: Mesh, mat: Material, joints: Array) -> void:
 func _build_cord() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in 41:
-		for k in 15:
-			st.set_uv(Vector2(k / 14.0, j / 40.0))
-			st.add_vertex(Vector3(cos(TAU * k / 14.0), j / 40.0, sin(TAU * k / 14.0)))
-	for j in 40:
+	for s in 6:      # one thick root and five that tore with it: COLOR says which
+		for j in 41:
+			for k in 15:
+				st.set_color(Color(s / 6.0, 0, 0))
+				st.set_uv(Vector2(k / 14.0, j / 40.0))
+				st.add_vertex(Vector3(cos(TAU * k / 14.0), j / 40.0, sin(TAU * k / 14.0)))
+	for j in 246:
+		if j % 41 == 40:
+			continue
 		for k in 14:
 			var i := j * 15 + k
 			for q: int in [i, i + 15, i + 1, i + 1, i + 15, i + 16]:
