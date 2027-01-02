@@ -1,19 +1,18 @@
 shader_type canvas_item;
-// The bare ground of the town's chart (scripts/ui/menus/town_chart.gd): hills shaded from the north-west with
-// contour lines, the wood along the Wall, the Wall's rock, and the drop to the south.
+// The bare ground of the outpost's chart (scripts/ui/menus/reach_chart.gd): hills shaded from the north-west with
+// contour lines, the wood along the Wall, the Wall's rock, and the drop to the south. Everything is worked out from
+// the place in the world alone, so the three sheets of the chart run into each other.
 // The same paper, ink and light as the chart of the land beyond (map_charts.gd).
 
-uniform sampler2D heights : filter_linear, repeat_disable;     // metres
-uniform vec2 grid_pos;         // the height grid's corner in the world (x, z)
-uniform vec2 grid_size;
-uniform vec2 rect_pos;         // the chart's
+uniform sampler2D town : filter_linear, repeat_disable;     // metres, a texel a metre (TownGround, and the wood's climb north of it)
+uniform sampler2D west : filter_linear, repeat_disable;     // a texel every two metres, outward (ReachShape.grid)
+uniform sampler2D east : filter_linear, repeat_disable;
+uniform sampler2D brink : filter_linear, repeat_disable;    // z of the edge, a texel every two metres
+uniform vec2 rect_pos;         // this sheet's window on the world (x, z)
 uniform vec2 rect_size;
-uniform float wall_z = -300.0;
-uniform float wood_z = -197.0;
-uniform float cliff_z = 40.0;
-uniform float side = 9000.0;    // where the Wall's end comes round (none in the town's own chart)
-uniform sampler2D brink : filter_linear, repeat_disable;     // z of the edge from west to east, where it is no straight line
-uniform bool has_brink = false;
+const float FROM = 272.0;      // ReachShape.FROM
+const float WALL_Z = -300.0;
+const float TIP = 2236.0;      // the mountain's end
 
 const vec3 PAPER = vec3(0.86, 0.78, 0.62);
 const vec3 INK = vec3(0.25, 0.17, 0.12);
@@ -26,7 +25,17 @@ float noise(vec2 p) {
 }
 float rough(vec2 p) { return noise(p) * 0.55 + noise(p * 2.3 + 7.0) * 0.3 + noise(p * 5.1 + 3.0) * 0.15; }
 
-float high(vec2 w) { return textureLod(heights, clamp((w - grid_pos) / grid_size, vec2(0.002), vec2(0.998)), 0.0).r; }
+float edge_at(float x) { return textureLod(brink, vec2((x / 2.0) / float(textureSize(brink, 0).x) + 0.5, 0.5), 0.0).r; }
+// Where the wood along the Wall ends: it draws back as the town's wood thins out into the land's (Reach._join_wood).
+float wood_line(float x) { return mix(-197.0, -232.0, smoothstep(FROM, 500.0, abs(x))); }
+
+float high(vec2 w) {
+	w.y = clamp(w.y, WALL_Z + 2.0, edge_at(w.x));
+	if (abs(w.x) < FROM)
+		return textureLod(town, (w + vec2(272.5, 304.5)) / vec2(textureSize(town, 0)), 0.0).r;
+	vec2 uv = (vec2(min(abs(w.x), 2239.0) - FROM, w.y + 304.0) * 0.5 + 0.5) / vec2(textureSize(west, 0));
+	return w.x < 0.0 ? textureLod(west, uv, 0.0).r : textureLod(east, uv, 0.0).r;
+}
 
 void fragment() {
 	vec2 w = rect_pos + UV * rect_size;
@@ -37,17 +46,20 @@ void fragment() {
 	float shade = clamp(dot(n, normalize(vec3(-0.6, 0.75, -0.5))), 0.0, 1.0);
 	float blot = rough(w / 38.0);
 	vec3 c = mix(vec3(0.66, 0.66, 0.43), vec3(0.74, 0.70, 0.47), blot);
+	float wood_z = wood_line(w.x);
 	// the wood: darker the nearer it comes to the Wall
 	float wood = smoothstep(wood_z + 7.0, wood_z - 9.0, w.y + (rough(w / 17.0) - 0.5) * 16.0);
-	c = mix(c, mix(vec3(0.50, 0.55, 0.36), vec3(0.36, 0.41, 0.31), smoothstep(wood_z, wall_z, w.y)), wood);
+	c = mix(c, mix(vec3(0.50, 0.55, 0.36), vec3(0.36, 0.41, 0.31), smoothstep(wood_z, WALL_Z, w.y)), wood);
 	c *= 0.62 + 0.52 * shade;
 	// contour lines every two metres
-	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(length(vec2(dFdx(h), dFdy(h))) , 0.002);
-	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood));
+	float climb = length(vec2(dFdx(h), dFdy(h)));
+	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(climb, 0.002);
+	float lies = smoothstep(0.004, 0.014, climb / m);      // level ground has none: along the joins it lies at 0 within a millimetre, which drew a line down them
+	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood) * lies);
 	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
-	float end = has_brink ? 2236.0 - abs(w.x) + bite * 0.4 : 9000.0;      // the mountain's end
-	float into = min(wall_z + 2.0 - w.y + bite * 0.35, end);
+	float end = TIP - abs(w.x) + bite * 0.4;      // the mountain's end
+	float into = min(WALL_Z + 2.0 - w.y + bite * 0.35, end);
 	// drawn as crags seen from above: facets, light on one side, and short ink strokes down them
 	vec2 q = w / 15.0 + (rough(w / 21.0) - 0.5) * 1.6;
 	vec2 cell = floor(q), best = vec2(9.0);
@@ -68,7 +80,7 @@ void fragment() {
 	c = mix(c, rock, smoothstep(-m, m, into));
 	c = mix(c, INK, 0.85 * (1.0 - smoothstep(1.0, 1.0 + 1.5 * m, abs(into))));
 	// the drop: a hatched edge that sinks into cloud
-	float past = w.y - (has_brink ? textureLod(brink, vec2(UV.x, 0.5), 0.0).r : cliff_z) + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
+	float past = w.y - edge_at(w.x) + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
 	past = max(past, -end);
 	if (past > 0.0 && into < 0.0) {
 		float strokes = smoothstep(0.52, 0.72, noise(vec2(w.x / 1.5, past / 34.0))) * smoothstep(26.0 + 12.0 * noise(vec2(w.x / 2.3, 9.0)), 2.0, past);

@@ -759,6 +759,20 @@ func _live(delta: float) -> void:
 		_hint_tween.tween_property(_hint_label, "modulate:a", 0.95, 0.6)
 
 
+## The last three words stay together, so no line is ever one word long.
+static func _tied(text: String) -> String:
+	var words := text.split(" ")
+	if words.size() < 6:
+		return text
+	return " ".join(words.slice(0, -3)) + " " + "\u00a0".join(words.slice(-3))
+
+
+## Tied once the keys are filled in, as the keys' own sentence may end the tip.
+func _say_tip(text: String) -> void:
+	Controls.say(_tip_label, text)
+	_tip_label.text = _tied(_tip_label.text)
+
+
 func _turn_tip(by: int) -> void:
 	_tip_age = 0.0
 	if _tips.size() < 2 or (_tip_tween and _tip_tween.is_running()):
@@ -766,7 +780,7 @@ func _turn_tip(by: int) -> void:
 	_tip_at = posmod(_tip_at + by, _tips.size())
 	_tip_tween = _tip_label.create_tween()
 	_tip_tween.tween_property(_tip_label, "modulate:a", 0.0, 0.25)
-	_tip_tween.tween_callback(func() -> void: Controls.say(_tip_label, _tips[_tip_at]))
+	_tip_tween.tween_callback(func() -> void: _say_tip(_tips[_tip_at]))
 	_tip_tween.tween_property(_tip_label, "modulate:a", 1.0, 0.35)
 
 
@@ -847,11 +861,11 @@ func _build(path: String, info: Dictionary) -> void:
 	# and a lighter one along the top for the hint
 	var brow := band.duplicate() as TextureRect
 	brow.flip_v = true
-	brow.modulate.a = 0.62
+	brow.modulate.a = 0.42
 	brow.anchor_top = 0
 	brow.anchor_bottom = 0
 	brow.offset_top = 0
-	brow.offset_bottom = 170 * s
+	brow.offset_bottom = 260 * s
 	_curtain.add_child(brow)
 
 	var dest: String = info.get("destination", "")
@@ -872,7 +886,7 @@ func _build(path: String, info: Dictionary) -> void:
 	left.add_theme_constant_override("separation", int(4 * s))
 	_curtain.add_child(left)
 
-	var over := _label("heading", 17 * s, TitleTheme.GOLD, "TRAVELLING TO" if path != TITLE_SCENE else "RETURNING TO")
+	var over := _label("heading", 20 * s, TitleTheme.GOLD, "TRAVELLING TO" if path != TITLE_SCENE else "RETURNING TO")
 	over.add_theme_constant_override("outline_size", 0)
 	left.add_child(over)
 	_dest_label = _label("heading_bold", 50 * s, TitleTheme.IVORY, dest)
@@ -883,9 +897,9 @@ func _build(path: String, info: Dictionary) -> void:
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(rule)
-	_title_label = _label("heading", 22 * s, TitleTheme.GOLD_BRIGHT, _vignette.title)
+	_title_label = _label("heading", 27 * s, TitleTheme.GOLD_BRIGHT, _vignette.title)
 	left.add_child(_title_label)
-	_lore_label = _label("italic", 22 * s, TitleTheme.IVORY_DIM, _vignette.lore)
+	_lore_label = _label("italic", 26 * s, TitleTheme.IVORY, _vignette.lore)
 	_lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lore_label.custom_minimum_size.x = 900 * s
 	left.add_child(_lore_label)
@@ -896,7 +910,7 @@ func _build(path: String, info: Dictionary) -> void:
 	_tip_at = 0
 	_tip_age = 0.0
 	_tip_tween = null      # the last showing's, cut off with its label, would count as running for ever
-	Controls.say(_tip_label, _tips[0])
+	_say_tip(_tips[0])
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tip_label.anchor_left = 1

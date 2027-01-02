@@ -58,8 +58,8 @@ void fragment() {
 	col = mix(col, col * vec3(1.20, 0.98, 0.70), 0.62 * land + 0.30 * near_sun);
 	col *= 1.0 + land * (smoothstep(0.34, 0.60, bright) * 0.42 - 0.17);
 	col = mix(col, vec3(1.0, 0.86, 0.60), near_sun * (sky * 0.72 + land * 0.34));
-	col += vec3(1.0, 0.80, 0.46) * beams * exp(-off * 2.4) * 0.34;
-	col = mix(col, vec3(1.0, 0.94, 0.78), (exp(-off * 9.0) * 0.55 + 1.0 - smoothstep(0.030, 0.040, off)) * (1.0 - land));
+	col += vec3(1.0, 0.80, 0.46) * beams * exp(-off * 2.4) * 0.24;
+	col = mix(col, vec3(1.0, 0.94, 0.78), (exp(-off * 9.0) * 0.55 + 0.85 * (1.0 - smoothstep(0.018, 0.058, off))) * (1.0 - land));
 	COLOR = vec4(lit(col, uv), 1.0);
 }
 """

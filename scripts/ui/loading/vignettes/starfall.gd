@@ -114,8 +114,19 @@ func _spawn_meteor(at: Vector2) -> void:
 func _line(ci: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	# the line stops short of the stars, as on an old chart
 	var d := (b - a).normalized() * minf(11.0 * size.y / 1080.0, a.distance_to(b) * 0.3)
-	ci.draw_line(a + d, b - d, Color(1.0, 0.80, 0.46, 0.16 * k), 6.0, true)
-	ci.draw_line(a + d, b - d, Color(1.0, 0.88, 0.62, 0.62 * k), 1.5, true)
+	# a thread of light, thin in the middle, with the least of a bow
+	var bow := (b - a).orthogonal() * 0.035
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var soft := PackedColorArray()
+	for i in 13:
+		var q := i / 12.0
+		pts.append((a + d).lerp(b - d, q) + bow * 4.0 * q * (1.0 - q))
+		var e := 0.38 + 0.62 * pow(absf(q * 2.0 - 1.0), 1.5)
+		cols.append(Color(1.0, 0.88, 0.62, 0.85 * k * e))
+		soft.append(Color(1.0, 0.80, 0.46, 0.17 * k * e))
+	ci.draw_polyline_colors(pts, soft, 7.0, true)
+	ci.draw_polyline_colors(pts, cols, 1.6, true)
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:

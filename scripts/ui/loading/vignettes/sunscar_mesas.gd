@@ -182,7 +182,7 @@ func _tick(delta: float) -> void:
 	if not _fires.is_empty():      # the newest fire lights the rock about it
 		var f: Dictionary = _fires[-1]
 		var dark := 1.0 - smoothstep(-0.14, 0.3, (HORIZON - _sun.y) / 0.62)
-		set_lamp(f.at - Vector2(0, 30), 3.2 * dark * smoothstep(0.0, 1.5, t - f.born) * (0.94 + 0.06 * sin(t * 5.0)), 6.5)
+		set_lamp(f.at - Vector2(0, 30), 3.2 * dark * smoothstep(0.0, 1.5, t - f.born) * (0.94 + 0.06 * sin(t * 5.0)), 4.6)
 	for s in _sand:
 		s.pos.x += s.v * delta
 		s.pos.y += sin(t * 2.0 + s.phase) * 8.0 * delta
@@ -224,7 +224,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 ## Tongues of flame that lean and lick, sparks, and its light on the sand, far wider by night.
 func _fire(ci: CanvasItem, f: Dictionary, sc: float, dark: float) -> void:
 	var up := smoothstep(0.0, 1.0, t - f.born)
-	var near: float = lerpf(1.0, 1.8, clampf((art_uv(f.at).y - 0.84) / 0.16, 0.0, 1.0)) * up * sc
+	var near: float = lerpf(1.3, 2.3, clampf((art_uv(f.at).y - 0.84) / 0.16, 0.0, 1.0)) * up * sc
 	var at: Vector2 = f.at
 	var beat := 0.85 + 0.15 * sin(t * 7.0 + f.seed) * sin(t * 3.3 + f.seed * 2.0)
 	ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.32))

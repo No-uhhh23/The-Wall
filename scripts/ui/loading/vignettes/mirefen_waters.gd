@@ -80,7 +80,7 @@ void fragment() {
 				+ texture(TEXTURE, uv + vec2(0.0100, 0.0018)).rgb + texture(TEXTURE, uv - vec2(0.0100, 0.0018)).rgb
 				+ texture(TEXTURE, uv + vec2(s, 0.0035)).rgb + texture(TEXTURE, uv + vec2(s, -0.0035)).rgb) / 6.0;
 		float pad = smoothstep(-20.0, -11.0, (col.g - max(col.r, col.b)) * 255.0) * (1.0 - smoothstep(0.5, 0.6, col.g));
-		col = mix(col, melt, 0.78 * path * (1.0 - pad));
+		col = mix(col, melt, mix(0.95, 0.78, smoothstep(0.03, 0.12, depth)) * smoothstep(0.0, 0.5, path) * (1.0 - pad));
 		float fleck = smoothstep(0.42, 0.66, dot(col, vec3(0.3333))) * (1.0 - smoothstep(0.14, 0.24, abs(uv.x - 0.33)));
 		col *= 1.0 + fleck * (noise(vec2(uv.x * 60.0, uv.y * 150.0 - t * 1.3)) - 0.45) * 0.9;
 		col += vec3(1.0, 0.86, 0.80) * max(wave, 0.0) * 0.27 * shore;

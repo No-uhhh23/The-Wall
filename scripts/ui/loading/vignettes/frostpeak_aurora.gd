@@ -38,13 +38,14 @@ void fragment() {
 	// the painted curtains sway: folds wander sideways, their foot rises and falls
 	vec2 q = uv;
 	q.x += (noise(vec2(uv.x * 5.0 - t * 0.06, t * 0.05)) - 0.5) * 0.030 * sky;
-	q.y += (noise(vec2(uv.x * 3.0 + t * 0.05, 4.0 + t * 0.03)) - 0.5) * 0.045 * sky;
+	q.y += (noise(vec2(uv.x * 3.0 + t * 0.05, 4.0 + t * 0.03)) - 0.5) * 0.15 * sky;
 	vec3 still = texture(TEXTURE, uv).rgb;
 	vec3 moved = texture(TEXTURE, q).rgb;
 	float green = smoothstep(0.03, 0.22, max(moved.g - moved.r, still.g - still.r));
 	vec3 col = mix(still, moved, green * sky);
 	col = twinkle(TEXTURE, col, uv, (1.0 - smoothstep(0.5, 0.56, uv.y)) * moon * (1.0 - green));
 	float fold = 0.55 + 0.9 * noise(vec2(uv.x * 26.0 + t * 0.35, 2.0)) * (0.6 + 0.8 * noise(vec2(uv.x * 6.0 - t * 0.14, 7.0)));
+	fold = min(fold, 1.25);
 	col *= mix(1.0, fold * (1.0 + flare * 0.8), green * sky);
 	// its light lies on the snow
 	float snow = smoothstep(0.25, 0.7, still.b) * smoothstep(0.52, 0.62, uv.y);
