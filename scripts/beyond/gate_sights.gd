@@ -224,6 +224,9 @@ const OWN := {
 		["place_ash_back", 71.0, -21.5, 3.2, 165.0, Vector2(0, 3), 0.04, 0.0, true],
 		["place_ash_trudge", 60.0, -33.0, 2.8, 140.0, Vector2(4, 0), 0.04, 0.0, true],
 		["place_ash_kneel", 78.0, -17.0, 3.4, 175.0, Vector2.ZERO, 0.04, 0.0, true],
+		["place_ash_kneel", 70.0, -50.0, 7.5, 150.0, Vector2(3, 0), 0.05, 0.0, true],      # three who would not serve him, left on the hill where they were put to their knees
+		["place_ash_kneel", 90.0, -72.0, 9.5, 140.0, Vector2(6, 3), 0.05, 0.0, true],
+		["place_ash_kneel", 112.0, 2.0, 9.0, 215.0, Vector2(4, -3), 0.05, 0.0, true],
 		["wonder_crag", 94.0, -92.0, 14.0, 30.0, Vector2(-3, -1), 0.0, -2.9, true],
 		["wonder_keep", 118.0, -92.0, 18.0, -20.0, Vector2(-3, -3), 0.0, -4.0, true],
 		["wonder_crag", 116.0, 82.0, 11.0, 280.0, Vector2(-3, 3), 0.0, -2.4, true]],
@@ -766,6 +769,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 	if spawn == &"frostpeak_ledge":
 		_cold_heart(pieces)
 		_last_fires(gen, spawn)
+		_pilgrims(pieces, gen, spawn)
 	if spawn == &"old_root_grove":
 		await _overgrow(pieces)
 		if not is_inside_tree():
@@ -959,7 +963,7 @@ const VEILS := {
 ## the light on it from the right, from the left, from above, in its shade, the haze at its foot, how far up that reaches, slow fire inside: how much, colour, where].
 const CLOUDS := {
 	&"verdant_gate": [["tower", 440.0, 130.0, -80.0, 590.0, false, Color(0.95, 0.52, 0.24), Color(0.02, 0.03, 0.07), Color(0.055, 0.065, 0.12), Color(0.012, 0.018, 0.042), Color(0.22, 0.25, 0.34), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
-		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(0.62, 0.36, 0.20), Color(0.02, 0.03, 0.07), Color(0.06, 0.07, 0.125), Color(0.030, 0.042, 0.085), Color(0.20, 0.20, 0.27), 0.5, 0.0, Color.BLACK, Vector2.ZERO]],
+		["bank", 400.0, -330.0, -40.0, 330.0, false, Color(0.62, 0.36, 0.20), Color(0.02, 0.03, 0.07), Color(0.06, 0.07, 0.125), Color(0.030, 0.042, 0.085), Color(0.20, 0.20, 0.27), 0.85, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"stonehorn_rise": [["tower", 430.0, 175.0, -30.0, 400.0, true, Color(0.10, 0.15, 0.26), Color(0.46, 0.60, 0.92), Color(0.13, 0.18, 0.32), Color(0.024, 0.034, 0.068), Color(0.13, 0.16, 0.25), 0.4, 0.40, Color(0.42, 0.48, 1.0), Vector2(0.52, 0.45)]],
 	&"sunscar_mesa": [["wall", 163.0, -95.0, -26.0, 175.0, false, Color(1.05, 0.38, 0.13), Color(0.04, 0.015, 0.015), Color(0.20, 0.065, 0.035), Color(0.045, 0.015, 0.013), Color(0.50, 0.20, 0.08), 0.35, 0.0, Color.BLACK, Vector2.ZERO]],
 	&"mirefen_shallows": [["tower", 470.0, 60.0, -60.0, 560.0, false, Color(1.25, 0.98, 0.36), Color(0.02, 0.04, 0.03), Color(0.15, 0.22, 0.13), Color(0.022, 0.045, 0.036), Color(0.26, 0.32, 0.17), 0.45, 0.0, Color.BLACK, Vector2.ZERO],
@@ -1145,29 +1149,6 @@ func _stage(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 				(get_child(get_child_count() - 1) as MeshInstance3D).visibility_range_end = 900.0
 				_by_hour.append([fire, 0.95, 1.10])
 		(load("res://art/materials/water_lake.tres") as ShaderMaterial).set_shader_parameter("burnt", Vector3(it.origin.x, it.origin.z, 520.0))
-	if spawn == &"verdant_gate":      # lanterns climb to him
-		var he := it
-		var lamps: Array[Transform3D] = []
-		for q: Vector3 in [Vector3(0.973, -0.492, -0.868), Vector3(0.896, -0.439, -0.817), Vector3(0.699, -0.362, -0.765), Vector3(0.453, -0.299, -0.713), Vector3(0.270, -0.260, -0.662), Vector3(0.212, -0.221, -0.610),
-				Vector3(0.242, -0.169, -0.558), Vector3(0.255, -0.119, -0.507), Vector3(0.160, -0.087, -0.455), Vector3(-0.051, -0.058, -0.403), Vector3(-0.294, -0.038, -0.352), Vector3(-0.460, -0.010, -0.300)]:
-			lamps.append(Transform3D(Basis(Vector3.UP, q.x * 40.0).scaled_local(Vector3.ONE * 2.0), he * q))
-			_gleam((lamps.back() as Transform3D) * Vector3(0.68, 2.36, 0), 5.0, Color(1.0, 0.62, 0.24), 0.6)
-		var wrought := ShaderMaterial.new()
-		wrought.shader = load("res://art/shaders/fen_hut.gdshader")
-		_lay(load("res://models/beyond/fen_huts.res").get_meta("post")[0], lamps, wrought, "HisLamps", SEEN)
-		var steps: Array[Transform3D] = []      # the old stair between them, broken and grown over
-		for i in lamps.size() - 1:
-			var a := lamps[i].origin
-			var b := lamps[i + 1].origin
-			var along := atan2(b.x - a.x, b.z - a.z)
-			var n := maxi(int(a.distance_to(b) / 1.7), 1)
-			for k in n:
-				var f := fposmod((i * 7 + k) * 0.618, 1.0)
-				if f < 0.14:
-					continue
-				steps.append(Transform3D(Basis.from_euler(Vector3(0.12 * (f - 0.5), along + 0.35 * (f - 0.5), 0.16 * (fposmod(f * 7.0, 1.0) - 0.5))).scaled_local(Vector3(3.2 + 1.0 * f, 1.3, 0.62)),
-						a.lerp(b, float(k) / n) + Basis(Vector3.UP, along) * Vector3(-3.2, 0, 0) + Vector3.UP * 0.1))
-		_lay(load(DIR % "wonder_curb"), steps, _material("wonder_grave", "verdant"), "HisStair", SEEN)
 	if spawn == &"sunscar_mesa":
 		for p: Array in pieces:
 			if (p[0] as String).begins_with("wonder_onlooker"):
@@ -1313,6 +1294,32 @@ func _cold_heart(pieces: Array) -> void:
 	add_child(low)
 	low.look_at_from_position(it * Vector3(2.2, 1.9, -1.9), it * Vector3(0, 1.2, -0.2))
 	_by_hour.append([low, 22.0, 0.0])
+
+
+## Lanterns climb to him, and between them an old stair, broken and grown over. Returns its stones.
+func _climb(he: Transform3D) -> Array[Transform3D]:
+	var lamps: Array[Transform3D] = []
+	for q: Vector3 in [Vector3(0.973, -0.492, -0.868), Vector3(0.896, -0.439, -0.817), Vector3(0.699, -0.362, -0.765), Vector3(0.453, -0.299, -0.713), Vector3(0.270, -0.260, -0.662), Vector3(0.212, -0.221, -0.610),
+			Vector3(0.242, -0.169, -0.558), Vector3(0.255, -0.119, -0.507), Vector3(0.160, -0.087, -0.455), Vector3(-0.051, -0.058, -0.403), Vector3(-0.294, -0.038, -0.352), Vector3(-0.460, -0.010, -0.300)]:
+		lamps.append(Transform3D(Basis(Vector3.UP, q.x * 40.0).scaled_local(Vector3.ONE * 2.0), he * q))
+		_gleam((lamps.back() as Transform3D) * Vector3(0.68, 2.36, 0), 5.0, Color(1.0, 0.62, 0.24), 0.6)
+	var wrought := ShaderMaterial.new()
+	wrought.shader = load("res://art/shaders/fen_hut.gdshader")
+	_lay(load("res://models/beyond/fen_huts.res").get_meta("post")[0], lamps, wrought, "HisLamps", SEEN)
+	var steps: Array[Transform3D] = []      # the old stair between them, broken and grown over
+	for i in lamps.size() - 1:
+		var a := lamps[i].origin
+		var b := lamps[i + 1].origin
+		var along := atan2(b.x - a.x, b.z - a.z)
+		var n := maxi(int(a.distance_to(b) / 1.7), 1)
+		for k in n:
+			var f := fposmod((i * 7 + k) * 0.618, 1.0)
+			if f < 0.14:
+				continue
+			steps.append(Transform3D(Basis.from_euler(Vector3(0.12 * (f - 0.5), along + 0.35 * (f - 0.5), 0.16 * (fposmod(f * 7.0, 1.0) - 0.5))).scaled_local(Vector3(3.2 + 1.0 * f, 1.3, 0.62)),
+					a.lerp(b, float(k) / n) + Basis(Vector3.UP, along) * Vector3(-3.2, 0, 0) + Vector3.UP * 0.1))
+	_lay(load(DIR % "wonder_curb"), steps, _material("wonder_grave", "verdant"), "HisStair", SEEN)
+	return steps
 
 
 ## A spring rises in the hollow of the sleeper's waist and runs down over him, ledge by ledge.
@@ -1479,13 +1486,29 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	var poles: Array[Transform3D] = []
 	var colours := Flags.new()
 	var wind := Vector3(0.86, 0.10, 0.30).rotated(Vector3.UP, float(gen.arrivals[&"verdant_gate"][1]))
-	for i in range(13, turf.size(), 41):
+	var lamps_ := _climb(he)
+	var by_stair := func(at: Vector3, far: float) -> bool:
+		for l: Transform3D in lamps_:
+			if Vector2(l.origin.x - at.x, l.origin.z - at.z).length() < far:
+				return true
+		return false
+	for i in range(13, turf.size(), 11):      # thickest along the stair that climbs to him, a few strayed
 		var at := turf[i].origin
 		var f := fposmod(i * 0.618, 1.0)
+		if i % 9 > 0 and (not by_stair.call(at, 15.0) or by_stair.call(at, 3.4)):
+			continue
 		if swords.size() < 190:
 			swords.append(Transform3D((Basis(Vector3.UP, i * 2.4) * Basis.from_euler(Vector3(0.5 * (f - 0.5), 0, 0.42 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * (1.7 + 1.1 * f)), at - Vector3.UP * 0.9))
-	for i in range(40, turf.size(), 211):
+	for i in range(0, lamps_.size(), 4):      # and all the way up it stand the blades of those who were more than men, now on this side, now on that
+		var l := lamps_[i]
+		var f := fposmod(i * 0.618, 1.0)
+		var big := 6.0 + 2.6 * f
+		var at := l.origin + l.basis.x.normalized() * (4.4 if i % 8 else -4.4)
+		swords.append(Transform3D((Basis(Vector3.UP, i * 0.9) * Basis.from_euler(Vector3(0.34 * (f - 0.5), 0, 0.42 * (fposmod(f * 7.3, 1.0) - 0.5)))).scaled_local(Vector3.ONE * big), at - Vector3.UP * big * 0.50))
+	for i in range(40, turf.size(), 37):
 		var at := turf[i].origin
+		if i % 6 > 0 and (not by_stair.call(at, 11.0) or by_stair.call(at, 4.0)):
+			continue
 		var near := false
 		for o in poles:
 			near = near or Vector2(o.origin.x - at.x, o.origin.z - at.z).length() < 13.0
@@ -1495,12 +1518,7 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		var tall := 11.0 + 8.0 * f
 		var lean := Basis.from_euler(Vector3(0.22 * (f - 0.5), 0, 0.30 * (fposmod(f * 5.7, 1.0) - 0.5)))
 		poles.append(Transform3D(lean.scaled_local(Vector3(0.14, tall, 0.14)), at + lean.y * (tall * 0.5 - 0.6)))
-		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.135, 0.009, 0.010) if poles.size() % 4 else Color(0.62, 0.50, 0.28), true)
-	var lamps_: Array[Transform3D] = []
-	for c in get_children():
-		if c is MultiMeshInstance3D and c.name.begins_with("HisStair"):
-			for k in (c as MultiMeshInstance3D).multimesh.instance_count:
-				lamps_.append((c as MultiMeshInstance3D).global_transform * (c as MultiMeshInstance3D).multimesh.get_instance_transform(k))
+		colours.streamer(at + lean.y * (tall - 2.0), wind, 6.5 + 3.0 * f, 2.3, Color(0.135, 0.009, 0.010) if poles.size() % 4 else Color(0.30, 0.22, 0.10), true)
 	var ribs: Array[Transform3D] = []      # the hill's own rock breaks out of the turf, and the blades of giants stand by it
 	for i in range(5, turf.size(), 17):
 		var at := turf[i].origin
@@ -1535,6 +1553,17 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 		shape.set_faces(Transform3D(t.basis, Vector3.ZERO) * hull)
 		cs.shape = shape
 		cs.position = t.origin
+		rock.add_child(cs)
+	var blade: AABB = (load(DIR % "giant_sword") as Mesh).get_aabb()
+	for t in swords:
+		var big := t.basis.y.length()
+		if big < 4.0:
+			continue
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(blade.size.x * 0.34, blade.size.y, blade.size.z) * big
+		cs.shape = box
+		cs.transform = Transform3D(t.basis.orthonormalized(), t * blade.get_center())
 		rock.add_child(cs)
 	add_child(rock)
 	_lay(load(DIR % "giant_sword"), swords, _nail(), "Swords", 380.0)
@@ -1829,7 +1858,7 @@ func _boards(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				var tall := 0.25 + 0.45 * fposmod(f * 3.7 + s * 0.4, 1.0)
 				var tilt := Basis.from_euler(Vector3(0.10 * sin(k + s * 2.0), 0, 0.12 * sin(k * 1.7 + s)))
 				poles.append(Transform3D(tilt.scaled_local(Vector3(0.17, tall + 1.6, 0.17)), Vector3(at.x + o.x, was + (tall - 1.6) * 0.5, at.y + o.y)))
-				if (k / 9 + s) % 2 == 0:
+				if s == 1:      # all on the right: on the left one stood in front of whoever walks there
 					lit.append(Transform3D(tilt * Basis(Vector3.UP, f * TAU), Vector3(at.x + o.x * 1.25, was - 0.1, at.y + o.y * 1.25)))
 		d += 0.46
 	var old := ShaderMaterial.new()
@@ -1894,6 +1923,33 @@ func _colonnade(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 				cs.position = at + Vector3.UP * (size - deep)
 			body.add_child(cs)
 		d += 9.5
+	var small: Array[Transform3D] = []      # its young sit along the way up to it, worn down and sunk in the sand
+	for n in 6:
+		var off := 34.0 + 15.0 * (n / 2)
+		var t := off / run * (line.size() - 1)
+		var on := (line[line.size() - 1] - line[0]).normalized()
+		var side := -1.0 if n % 2 else 1.0
+		var q := line[int(t)].lerp(line[mini(int(t) + 1, line.size() - 1)], fposmod(t, 1.0)) + Vector2(-on.y, on.x) * side * 15.5
+		if off > run or Trails.near_trail(q.x, q.y, 5.0):
+			continue
+		var size := 5.6 + 0.8 * sin(n * 2.7)
+		var to := -on.rotated(-0.5 * side)
+		small.append(Transform3D((Basis(Vector3.UP, atan2(-to.x, -to.y)) * Basis.from_euler(Vector3(0.10 * sin(n * 2.1), 0, 0.14 * sin(n * 1.7 + 1.0)))).scaled_local(Vector3.ONE * size), Vector3(q.x, gen.drawn_height_at(q.x, q.y) + size * (0.12 - 0.16 * fposmod(n * 0.618, 1.0)), q.y)))
+		var block := CollisionShape3D.new()
+		var whole := CylinderShape3D.new()
+		whole.radius = size * 0.34
+		whole.height = size * 2.4
+		block.shape = whole
+		block.position = small.back().origin
+		body.add_child(block)
+	for one in small:
+		var cub := MeshInstance3D.new()
+		cub.name = "YoungLion"
+		cub.mesh = load(DIR % "wonder_sand_lion")
+		cub.material_override = _material("wonder_crag", "sunscar")
+		cub.transform = one
+		cub.visibility_range_end = 400.0
+		add_child(cub, true)
 	add_child(body)
 	_lay(load(DIR % "wonder_pillar"), stand, _material("wonder_pillar", "sunscar"), "Columns", 420.0)
 	_lay(load(DIR % "wonder_pillar_fallen"), lie, _material("wonder_pillar", "sunscar"), "FallenColumns", 260.0)
@@ -1909,7 +1965,7 @@ func _burning(pieces: Array) -> void:
 	var fires: Array[Array] = []
 	# [where it burns, from root to end, least and greatest height of a flame]
 	for line: Array in [[[Vector3(-0.011, 1.067, 0.017), Vector3(0.017, 1.135, -0.005), Vector3(0.043, 1.161, -0.046), Vector3(0.092, 1.199, -0.052), Vector3(0.144, 1.228, -0.088), Vector3(0.191, 1.256, -0.092)], 0.16, 0.30],
-			[[Vector3(-0.56, 1.327, -0.05), Vector3(-0.68, 1.312, -0.09), Vector3(-0.80, 1.262, -0.13), Vector3(-0.92, 1.182, -0.17)], 0.12, 0.24],
+			[[Vector3(-0.56, 1.235, -0.02), Vector3(-0.68, 1.215, -0.06), Vector3(-0.80, 1.165, -0.10), Vector3(-0.92, 1.085, -0.14)], 0.12, 0.24],
 			[[Vector3(-0.372, 0.558, 0.191), Vector3(-0.459, 0.466, 0.247), Vector3(-0.501, 0.353, 0.315), Vector3(-0.542, 0.236, 0.337)], 0.16, 0.30]]:
 		var crest: Array = line[0]
 		for i in crest.size() * 2:
@@ -1936,9 +1992,9 @@ const UNDERGROWTH := {
 
 ## Ranks of trees on the hills to both sides, for the eye to go back through: [what, from and to how far ahead, from and to how far right, how many, size from and to, colour].
 const WOODS := {
-	"deepwood": [["mossy", 100.0, 250.0, -170.0, -34.0, 46, 1.5, 2.7, Color(0.15, 0.22, 0.09)], ["spruce", 90.0, 220.0, -150.0, -30.0, 26, 0.8, 1.7, Color(0.10, 0.17, 0.10)],
+	"deepwood": [["mossy", 100.0, 250.0, -170.0, -34.0, 46, 1.5, 2.7, Color(0.15, 0.22, 0.09)], ["spruce", 90.0, 220.0, -150.0, -30.0, 26, 0.8, 1.7, Color(0.10, 0.17, 0.10)], ["spruce", 90.0, 108.0, -62.0, -24.0, 9, 1.4, 2.6, Color(0.09, 0.14, 0.09)], ["spruce", 90.0, 108.0, 32.0, 70.0, 9, 1.4, 2.6, Color(0.09, 0.14, 0.09)],
 		["mossy", 110.0, 250.0, 48.0, 150.0, 30, 1.5, 2.6, Color(0.15, 0.22, 0.09)]],
-	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 34, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 66.0, 150.0, -165.0, -48.0, 56, 1.0, 2.1, Color(0.17, 0.19, 0.08)],
+	"mire": [["dead", 78.0, 200.0, -150.0, -42.0, 16, 0.8, 1.7, Color(0.16, 0.14, 0.10)], ["mossy", 66.0, 150.0, -165.0, -62.0, 30, 1.0, 2.1, Color(0.17, 0.19, 0.08)],
 		["dead", 120.0, 260.0, 50.0, 170.0, 30, 0.9, 1.9, Color(0.14, 0.12, 0.09)]],
 }
 
@@ -1998,6 +2054,7 @@ const RUINS := {
 	"stonehorn": [[0.30, 16.0, 5, 2.2], [0.46, 30.0, 6, 2.8], [0.40, -30.0, 5, 2.6]],
 	"mire": [[0.34, 26.0, 5, 2.4], [0.42, -30.0, 5, 2.8]],
 	"ashen": [],
+	"shimmer": [[0.24, -19.0, 5, 2.0], [0.44, -27.0, 6, 2.6]],
 	"frost": [[0.26, 17.0, 4, 2.4], [0.44, -22.0, 5, 3.0]],
 }
 
@@ -2067,8 +2124,11 @@ func _ruins(region: String, gen: BeyondWorldGen, from: Vector2, on: Vector2, ove
 	var look := _material("rim_clinker" if region == "ashen" else "wonder_keep" if region in ["stonehorn", "frost"] else "wonder_pillar", region)
 	if region == "frost":      # no hall here: fangs of old ice
 		for k in stand.size():
-			stand[k] = stand[k].scaled_local(Vector3(0.42, 1.25, 0.42))
-		_lay(load(DIR % "wonder_crag"), stand, _material("wonder_crag", region), "IceFangs", 420.0)
+			stand[k] = stand[k].scaled_local(Vector3(0.58, 0.95, 0.58))
+		var clear: ShaderMaterial = _material("wonder_crag", region).duplicate()      # old ice, blue in the depth, snow only on its ledges
+		for k: Array in [["base", Color(0.34, 0.52, 0.66)], ["band", Color(0.16, 0.33, 0.50)], ["deep", Color(0.015, 0.06, 0.14)], ["carved", 0.9], ["dust_amount", 0.55], ["buried", 1.2], ["weathered", 0.0], ["cracked", 0.6], ["rock", 0.9], ["tint", 0.5], ["rock_size", Vector2(9.0, 2.6)], ["bed_size", 9.0], ["rim_light", Vector3(0.05, 0.16, 0.28)]]:
+			clear.set_shader_parameter(k[0], k[1])
+		_lay(load(DIR % "wonder_crag"), stand, clear, "IceFangs", 420.0)
 	elif region == "stonehorn":      # blades he made and threw away
 		for k in stand.size():
 			stand[k] = Transform3D(stand[k].basis * Basis(Vector3.BACK, 0.5 * sin(k * 2.7)) * 0.95, stand[k].origin)
@@ -2097,6 +2157,44 @@ func _host(gen: BeyondWorldGen, spawn: StringName) -> void:
 		ranks[[0, 1, 0, 2, 1, 3][i % 6]].append(Transform3D(turn.scaled_local(Vector3.ONE * lerpf(2.6, 3.8, fposmod(f * 7.3, 1.0))), at))
 	for k in kinds.size():
 		_lay(load(DIR % kinds[k]), ranks[k], _material(kinds[k], "ashen"), "Host", 360.0)
+
+
+## They walked toward the blue light in the bones, one behind the other, and froze on the way. Every third one's lantern has not gone out.
+func _pilgrims(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var ends := way_ends(pieces, gen, spawn)
+	if ends.is_empty():
+		return
+	var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
+	var gap: float = float(ends[2]) / 15.0
+	var kinds: Array[String] = ["place_ash_trudge", "place_ash_staff", "place_ash_carry", "place_ash_back"]
+	var file: Array[Array] = [[], [], [], []]
+	var lit: Array[Transform3D] = []
+	var i := 0
+	var d := 30.0
+	while d < float(ends[2]) - 3.0:
+		i += 1
+		var f := fposmod(i * 0.618, 1.0)
+		var k := mini(int(d / gap), 14)
+		var at := line[k].lerp(line[k + 1], d / gap - k)
+		var on := (line[k + 1] - line[k]).normalized()
+		var side := Vector2(-on.y, on.x)
+		at -= side * (4.6 + 0.9 * f)      # beside the way, so that it stays open
+		d += 3.0 + 1.5 * f
+		if Trails.near_trail(at.x, at.y, 1.2):
+			at -= side * 2.0
+		var foot := Vector3(at.x, gen.drawn_height_at(at.x, at.y) - 0.12, at.y)
+		var turn := Basis(Vector3.UP, atan2(-on.x, -on.y) + 0.24 * sin(i * 2.3)) * Basis.from_euler(Vector3(0.10 + 0.06 * sin(i * 3.1), 0, 0.06 * sin(i * 4.7)))
+		file[i % 4].append(Transform3D(turn.scaled_local(Vector3.ONE * (1.10 + 0.20 * f)), foot))
+		if i % 3 == 0:
+			lit.append(Transform3D(Basis(Vector3.UP, f * TAU).scaled_local(Vector3.ONE * 0.8), foot - Vector3(side.x, 0, side.y) * 1.1))
+	for k in kinds.size():
+		_lay(load(DIR % kinds[k]), file[k], _material(kinds[k], "frost"), "Pilgrims", 320.0)
+	var wrought := ShaderMaterial.new()
+	wrought.shader = load("res://art/shaders/fen_hut.gdshader")
+	var post: Array = load("res://models/beyond/fen_huts.res").get_meta("post")
+	_lay(post[0], lit, wrought, "PilgrimLamps", 320.0)
+	for t in lit:
+		_gleam(t * (post[1] as PackedVector3Array)[0], 2.6, Color(1.0, 0.62, 0.28), 0.34)
 
 
 ## Flames in one draw: [foot, height, half width].
@@ -2435,8 +2533,8 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	# There was another like her once. Its head lies in the reeds beside the way, looking up at whoever passes.
 	var gate: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var out := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
-	var lies := gate + out * Vector3(17.0, 0, -51.5)
-	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.8
+	var lies := gate + out * Vector3(17.0, 0, -53.0)
+	lies.y = gen.drawn_height_at(lies.x, lies.z) - 0.6
 	var looks := (out * Vector3(-10.0, 1.8, 10.0)).normalized()
 	var fell := MeshInstance3D.new()
 	fell.name = "FallenHead"
