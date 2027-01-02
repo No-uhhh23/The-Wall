@@ -90,7 +90,8 @@ class Clay:
     def mesh(s):
         v, f, n, _ = measure.marching_cubes(np.pad(s.D, 1, constant_values=1.), 0.)
         K = s.K[tuple(np.clip(np.round(v - 1).astype(int), 0, np.array(s.D.shape) - 1).T)]
-        return (v - 1) * s.h + s.lo, f[:, ::-1], K
+        v = (v - 1) * s.h + s.lo; a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        return v, (f if (np.cross(a, b) * c).sum() > 0 else f[:, ::-1]), K      # the right side out
 
 
 def scales(run, turn, long, wide, high):
@@ -186,7 +187,7 @@ def post(h=.009, turn=0., gape=.62):
     R = R + barky * (.022 + .030 * (fur ** .6 - .5))
     for k in range(7):                                                     # the long checks a drying trunk splits into
         a0, y0, l = g.uniform(-3.1, 3.1), g.uniform(.7, 1.9), g.uniform(.3, .75); off = np.angle(np.exp(1j * (a - a0 - .10 * np.sin(y * 6 + k)))) * R
-        R = R - .07 * np.exp(-(off / .010) ** 2) * np.clip(1 - ((y - y0) / l) ** 2, 0, 1) * (1 - barky)
+        R = R - .045 * np.exp(-(off / .013) ** 2) * np.clip(1 - ((y - y0) / l) ** 2, 0, 1) * (1 - barky)
     top = 2.06 + .10 * np.sin(a * 2 + 1) * np.minimum(r / .3, 1) + .05 * np.sin(x * 23) * np.sin(z * 19)
     c.put(sl, np.maximum((r - R) * .8, (y - top) * .7), .001, WOOD)
     # ---- the body: up round the trunk, then free
@@ -218,8 +219,9 @@ def post(h=.009, turn=0., gape=.62):
         m += .085 + .33 * big
     # ---- its arms: they hold on to the wood
     for s in (-1, 1):
-        z0 = .17 * s; W_ = [(-.27, 2.26, z0 * 1.1, .085, .10), (-.05, 2.24, s * .33, .088, .090), (.20, 2.16, s * .36, .068, .070), (.36, 1.98, s * .27, .055, .058), (.40, 1.86, s * .23, .062, .050)]
-        c.tube(W_, .05, up=(-.3, 1, 0), kind=SKIN, skin=lambda R_, x_, u_, an, W: scales(R_, an * W, .075, .07, .013) * (u_ > -.6))
+        z0 = .17 * s; W_ = [(-.27, 2.26, z0 * 1.1, .100, .115), (-.13, 2.27, s * .285, .112, .118), (.02, 2.23, s * .345, .080, .082), (.17, 2.17, s * .365, .082, .086), (.27, 2.08, s * .325, .070, .074), (.36, 1.97, s * .27, .050, .054), (.40, 1.86, s * .23, .066, .052)]
+        c.tube(W_, .05, up=(-.3, 1, 0), kind=SKIN, skin=lambda R_, x_, u_, an, W: scales(R_, an * W, .085, .078, .022) * np.clip(u_ + 1.1, 0, 1))
+        c.tube([(.13, 2.20, s * .42, .034, .034), (.06, 2.25, s * .49, .022, .022), (-.04, 2.33, s * .535, .003, .003)], .03, kind=HORN)                # a spur at the elbow
         for k, (dz, l) in enumerate(((-.085, .22), (-.005, .26), (.075, .21))):
             f = [(.395, 1.87, s * (.23 + dz * .5), .034, .036), (.445, 1.79, s * (.23 + dz), .034, .036), (.43, 1.70 - l * .1, s * (.23 + dz * 1.25), .028, .030), (.405, 1.64 - l * .3, s * (.23 + dz * 1.3), .024, .026)]
             c.tube(f, .018, up=(1, 0, 0), kind=SKIN, rings=.16, ringed=1.6); e = f[-1]

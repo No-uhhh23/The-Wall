@@ -20,6 +20,8 @@ func _run() -> void:
 		elif a.begins_with("--t="): ts = a.substr(4).split_floats(",")
 		elif a.begins_with("--view="): views.append(a.substr(7).split(":"))
 	DirAccess.make_dir_recursive_absolute(dir)
+	if "--lod0" in OS.get_cmdline_user_args():      # every mesh at its finest
+		root.mesh_lod_threshold = 0.0
 	await process_frame
 	var world := Node3D.new()
 	root.add_child(world)

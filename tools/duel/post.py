@@ -13,10 +13,10 @@ def noise(sc, seed, oct_=3):
     return o / 1.3
 grain = noise((16, 1.6, 16), 1, 4); blot = noise((2.2, 2.2, 2.2), 2, 4); small = noise((11, 11, 11), 3, 3); streak = noise((26, 1.1, 26), 4, 3)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); up = np.zeros(len(v))
-col = np.empty((len(v), 3)); pal = {SKIN: (.128, .088, .058), HORN: (.330, .265, .180), TOOTH: (.66, .58, .42), EYE: (.85, .42, .06), MOUTH: (.060, .034, .026), WOOD: (.200, .158, .118), STONE: (.215, .190, .155), 0: (.25, .2, .15)}
+col = np.empty((len(v), 3)); pal = {SKIN: (.105, .050, .032), HORN: (.330, .265, .180), TOOTH: (.66, .58, .42), EYE: (.85, .42, .06), MOUTH: (.060, .034, .026), WOOD: (.215, .185, .150), STONE: (.110, .098, .082), 0: (.25, .2, .15)}
 for k, q in pal.items(): col[K == k] = q
 wood = (K != STONE) & (K != EYE); col[wood] *= (1 + .26 * grain + .20 * blot + .22 * streak)[wood, None]; col[~wood] *= (1 + .16 * blot + .14 * small)[~wood, None]
-y = v[:, 1]; silver = sm(.1, .7, blot + .5 * streak) * (K == WOOD) * .55; col = col * (1 - silver[:, None]) + silver[:, None] * V(.34, .31, .275)                  # old oak goes grey
+y = v[:, 1]; silver = sm(.1, .7, blot + .5 * streak) * (K == WOOD) * .8; col = col * (1 - silver[:, None]) + silver[:, None] * V(.34, .31, .275)                  # old oak goes grey
 worn = sm(.44, .24, shut) * (K != EYE); col = col * (1 + .75 * worn[:, None]) + worn[:, None] * V(.035, .026, .016)                                        # edges rubbed by rain and hands
 paint = (K == SKIN) * sm(.50, .62, shut + .10 * blot) * sm(-.35, .15, blot + .3 * small) * .60; col = col * (1 - paint[:, None]) + paint[:, None] * V(.165, .030, .022)     # red lead, left where the weather cannot reach
 mouth = np.linalg.norm((v - V(.98, 3.03, 0)) / V(.50, .42, .34), axis=1); soot = sm(1.15, .45, mouth + .18 * small + .12 * blot) * (K != TOOTH) * (K != EYE); col *= (1 - .80 * soot)[:, None]; col[K == TOOTH] *= (1 - .45 * sm(1.1, .3, mouth + .2 * small))[K == TOOTH, None]
