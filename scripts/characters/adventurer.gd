@@ -254,8 +254,13 @@ func _physics_interval() -> int:
 ## Nobody has anything to push against in the air, neither the player nor a mount that isn't flying: from the moment the
 ## feet leave the ground until they touch it again they keep their speed and their direction. Wedged somewhere on the way,
 ## they may turn and get out. (Townspeople on foot only leave the ground to get unstuck: they still steer.)
+## On foot the player has a little say on the way (Noah, Jan 2): AIR_CONTROL is the share of the take-off speed by which a
+## jump can be bent aside or braked, 0 none, 1 all of it. It is never faster than it set out and never turns round.
+const AIR_CONTROL := 0.3
+const AIR_EASE := 0.25         # seconds until all of that is reached
 var _leaping := false
 var _leap := Vector3.ZERO
+var _sprung := Vector3.ZERO    # the speed and direction of take-off; _leap is that, bent
 var _flown := Vector3.ZERO     # the velocity the last tick of a leap ended with
 var _thrown := false           # a dodge, a lunge or a blow moved them last
 var _wedged := 0.0
@@ -289,9 +294,14 @@ func _in_a_leap(target: Vector3, delta: float) -> bool:
 		_leaping = true
 		_wedged = 0.0
 		_leap = level.limit_length(maxf(walk_speed, _leap.length())) if _thrown and mount == null else level      # a dodge over an edge is no catapult
+		_sprung = _leap
 	_thrown = false
-	if _leap.length() < 1.0 and target.length() > 1.0:      # from a stand, or up against a rock: where it first wants to go
+	if _sprung.length() < 1.0 and target.length() > 1.0:      # from a stand, or up against a rock: where it first wants to go
 		_leap = target * (1.0 if mount == null and _aloft < 0.15 else 0.5)      # the jump key a moment before the direction
+		_sprung = _leap
+	elif mount == null and target.length() > 1.0:
+		var most := _sprung.length() * AIR_CONTROL
+		_leap = _leap.move_toward((_sprung + (target - _sprung).limit_length(most)).limit_length(_sprung.length()), most / AIR_EASE * delta)
 	if _wedged < 0.35:
 		_wedged = _wedged + delta if get_real_velocity().length() < 0.6 else 0.0
 	return _wedged < 0.35
@@ -387,7 +397,7 @@ func _physics_process(delta: float) -> void:
 	var go := move_intent + _aside * move_intent.length()
 	var target := go.limit_length(minf(move_intent.length(), 1.0)) * speed
 	var quick := acceleration * (3.0 if door_drag < 1.0 else 1.0)
-	if springs and target.length() > 1.0:      # the legs push off the way they are asked to, as the air won't let them turn later
+	if springs and target.length() > 1.0:      # the legs push off the way they are asked to, as the air lets them turn but little later
 		velocity.x = target.x
 		velocity.z = target.z
 	if _in_a_leap(target, delta):       # off their feet they fly on the way they left the ground

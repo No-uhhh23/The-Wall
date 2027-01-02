@@ -1,11 +1,19 @@
 extends LoadingVignette
-## The Frostpeaks under the aurora: moonlit snow peaks, curtains of light
-## that lean toward the cursor, and drifting snow. Click for a gust.
+## The Frostpeaks under the aurora: moonlit snow peaks and drifting snow.
+## Draw on the sky and the northern lights hang where your hand went.
 
 var _flakes: Array = []
+var _folds: Array = []        # {pos, born, h, hue}: the lights you drew
 var _flare := 0.0
 var _gust := Vector2.ZERO
-var _lean := 0.5
+var _last := Vector2.ZERO
+var _soft := 0.0
+var _run := 0.0
+var _drawn := 0
+var _stroke := 0              # folds in the stroke under way
+
+const FOLD_LIFE := 16.0
+const MOST := 420
 
 
 func _init() -> void:
@@ -16,82 +24,44 @@ func _init() -> void:
 		"At Frostpeak Ledge the snow never melts, but the aurora keeps the dark from ever being total.",
 		"Frost-tempered steel rings for a full minute when struck. Smiths at the outpost pay well for it.",
 	])
-	hint = "The lights lean toward you. Click for a gust of wind"
+	hint = "Hold and draw your own northern lights across the sky"
 	tags = [&"frostpeaks", &"stonehorn", &"any"]
 
 
-func _shader() -> String:
+func _art_shader() -> String:
 	return """
 uniform float flare = 0.0;
-uniform float lean = 0.5;
-vec3 aurora(vec2 p, float asp) {
-	vec3 acc = vec3(0.0);
-	for (int i = 0; i < 3; i++) {
-		float fi = float(i);
-		float x = p.x + fi * 0.37;
-		float y0 = 0.56 + fi * 0.05 + 0.07 * sin(x * 1.7 + t * 0.12 + fi * 2.0 + (lean - 0.5) * 3.0)
-				+ 0.05 * fbm(vec2(x * 1.3 + t * 0.03, fi + seed));
-		float dy = p.y - y0;
-		float curtain = smoothstep(-0.015, 0.02, dy) * exp(-max(dy, 0.0) * (5.0 + fi * 2.0));
-		float streak = 0.55 + 0.45 * noise(vec2(x * 70.0 + t * 0.6, fi * 3.0));
-		streak *= 0.6 + 0.4 * noise(vec2(x * 9.0 - t * 0.2, fi));
-		vec3 c = mix(vec3(0.2, 1.0, 0.55), vec3(0.2, 0.75, 0.9), fi * 0.4);
-		c = mix(c, vec3(0.85, 0.35, 0.8), smoothstep(0.05, 0.3, dy));
-		acc += c * curtain * streak * (0.55 - fi * 0.12);
-	}
-	return acc * (1.0 + flare * 1.4);
-}
 void fragment() {
-	vec2 uv = vec2(UV.x, 1.0 - UV.y);
-	float asp = res.x / res.y;
-	vec2 p = vec2(uv.x * asp, uv.y);
-	vec3 col = mix(vec3(0.06, 0.12, 0.2), vec3(0.01, 0.02, 0.06), smoothstep(0.2, 1.0, uv.y));
-	col += vec3(0.9, 0.95, 1.0) * star_field(p, 200.0, 0.07);
-	col += aurora(p, asp);
-	// moon
-	vec2 mp = vec2(asp * 0.8, 0.8);
-	float md = length(p - mp);
-	col += vec3(0.75, 0.85, 1.0) * exp(-md * 9.0) * 0.35;
-	col = mix(col, vec3(0.95, 0.96, 1.0), (1.0 - smoothstep(0.03, 0.034, md)));
-	// three ranks of peaks; the moon (upper right) lights the right-hand faces
-	for (int i = 0; i < 3; i++) {
-		float fi = float(i);
-		float k = fi / 2.0;
-		float s = seed + fi * 21.0;
-		float base = mix(0.3, 0.04, k);
-		float amp = mix(0.2, 0.32, k);
-		vec2 pk = peaks(p.x, s, mix(2.2, 1.0, k));
-		vec2 pk2 = peaks(p.x + 0.3, s + 5.0, mix(4.4, 2.3, k));
-		if (pk2.x * 0.62 > pk.x) { pk = vec2(pk2.x * 0.62, pk2.y); }
-		float h = base + amp * pk.x;
-		float depth = h - p.y;
-		float snow_alt = base + amp * (0.42 + 0.2 * fbm(vec2(p.x * 10.0, s)));
-		float snow = smoothstep(snow_alt - 0.004, snow_alt + 0.004, p.y);
-		// streaks of snow down the gullies
-		float gully = step(0.62, fbm(vec2(p.x * 26.0 + p.y * (pk.y - 0.5) * 30.0, s)));
-		snow = max(snow, gully * smoothstep(snow_alt - amp * 0.3, snow_alt, p.y));
-		vec3 rock = mix(vec3(0.15, 0.18, 0.3), vec3(0.05, 0.06, 0.11), k);
-		rock *= mix(0.55, 1.0, smoothstep(base, base + amp * 0.6, p.y));
-		rock = mix(rock, rock * 1.5 + vec3(0.03, 0.05, 0.08), pk.y * 0.6);
-		vec3 sn = mix(vec3(0.38, 0.46, 0.66), vec3(0.86, 0.91, 1.0), pk.y);
-		sn *= 0.9 + 0.1 * fbm(p * 30.0);
-		vec3 mc = mix(rock, sn, snow);
-		mc += aurora(vec2(p.x, h + 0.1), asp) * 0.12 * snow;
-		mc = mix(mc, vec3(0.1, 0.17, 0.27), (1.0 - k) * 0.5);
-		// a fine bright rim along lit ridgelines
-		mc += vec3(0.5, 0.6, 0.8) * (1.0 - smoothstep(0.0, 0.004, depth)) * pk.y * 0.4;
-		col = mix(col, mc, below(p.y, h));
-	}
-	// snowfield
-	float g = 0.07 + 0.02 * fbm(vec2(p.x * 3.0, seed));
-	col = mix(col, vec3(0.55, 0.62, 0.8) + aurora(vec2(p.x, 0.62), asp) * 0.08, below(uv.y, g));
-	COLOR = vec4(finish(col, uv), 1.0);
+	vec2 uv = UV;
+	float moon = smoothstep(0.05, 0.17, length((uv - vec2(0.8, 0.2)) * vec2(1.7778, 1.0)));
+	float sky = (1.0 - smoothstep(0.40, 0.50, uv.y)) * moon;
+	// the painted curtains sway: folds wander sideways, their foot rises and falls
+	vec2 q = uv;
+	q.x += (noise(vec2(uv.x * 5.0 - t * 0.06, t * 0.05)) - 0.5) * 0.030 * sky;
+	q.y += (noise(vec2(uv.x * 3.0 + t * 0.05, 4.0 + t * 0.03)) - 0.5) * 0.15 * sky;
+	vec3 still = texture(TEXTURE, uv).rgb;
+	vec3 moved = texture(TEXTURE, q).rgb;
+	float green = smoothstep(0.03, 0.22, max(moved.g - moved.r, still.g - still.r));
+	vec3 col = mix(still, moved, green * sky);
+	col = twinkle(TEXTURE, col, uv, (1.0 - smoothstep(0.5, 0.56, uv.y)) * moon * (1.0 - green));
+	float fold = 0.55 + 0.9 * noise(vec2(uv.x * 26.0 + t * 0.35, 2.0)) * (0.6 + 0.8 * noise(vec2(uv.x * 6.0 - t * 0.14, 7.0)));
+	fold = min(fold, 1.25);
+	col *= mix(1.0, fold * (1.0 + flare * 0.8), green * sky);
+	// its light lies on the snow
+	float snow = smoothstep(0.25, 0.7, still.b) * smoothstep(0.52, 0.62, uv.y);
+	col += vec3(0.05, 0.34, 0.20) * snow * (0.22 + 0.7 * flare) * noise(vec2(uv.x * 4.0 - t * 0.10, 1.0));
+	// spindrift off the ridges
+	float drift = fbm(vec2(uv.x * 8.0 - t * 0.16, uv.y * 22.0 + t * 0.03));
+	col = mix(col, vec3(0.55, 0.66, 0.84), smoothstep(0.5, 0.85, drift) * 0.28 * within(uv, vec2(-0.2, 0.66), vec2(1.2, 0.96), vec2(0.1, 0.09)));
+	COLOR = vec4(lit(col, uv), 1.0);
 }
 """
 
 
 func _setup() -> void:
-	for i in 260:
+	if art_material:
+		art_material.set_shader_parameter("lamp_color", Vector3(0.35, 1.0, 0.72))
+	for i in 220:
 		_flakes.append({
 			"pos": Vector2(rng.randf() * size.x, rng.randf() * size.y),
 			"z": rng.randf_range(0.3, 1.0),
@@ -101,15 +71,16 @@ func _setup() -> void:
 
 
 func _tick(delta: float) -> void:
-	_flare = maxf(0.0, _flare - delta * 0.6)
+	_flare = move_toward(_flare, 0.45 if mouse_down else 0.0, delta * 0.5)
 	_gust = _gust.lerp(Vector2.ZERO, 1.0 - exp(-delta * 0.8))
-	_lean = lerpf(_lean, mouse.x / maxf(size.x, 1.0), 1.0 - exp(-delta * 0.7))
-	bg_material.set_shader_parameter("flare", _flare)
-	bg_material.set_shader_parameter("lean", _lean)
+	if art_material:
+		art_material.set_shader_parameter("flare", _flare)
+	set_lamp(mouse, 0.5 if mouse_down else 0.2, 6.0)
+	_folds = _folds.filter(func(f): return t - f.born < FOLD_LIFE)
 	var sc := size.y / 1080.0
 	for f in _flakes:
 		var z: float = f.z
-		var drift := Vector2(18.0 + sin(t * 0.8 + f.phase) * 14.0, 40.0) * z * sc
+		var drift := Vector2(18.0 + sin(t * 0.8 + f.phase) * 14.0, 34.0) * z * sc
 		f.vel = f.vel.lerp(Vector2.ZERO, 1.0 - exp(-delta * 1.5))
 		f.pos += (drift + _gust * z + f.vel) * delta
 		if f.pos.y > size.y + 10: f.pos = Vector2(rng.randf() * size.x, -10)
@@ -121,21 +92,65 @@ func _tick(delta: float) -> void:
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	if not additive:
 		return
-	if art_mode and _flare > 0.0:
-		for k in 6:
-			glow(ci, art((k + 0.5) / 6.0, 0.22), art_rect.size.x * 0.14, Color(0.3, 1.0, 0.6, 0.3 * _flare))
+	var sc := size.y / 1080.0
+	for f in _folds:
+		var age: float = t - f.born
+		var a := smoothstep(0.0, 1.2, age) * (1.0 - smoothstep(FOLD_LIFE - 6.0, FOLD_LIFE, age))
+		var x: float = f.pos.x
+		var sway := Vector2(sin(t * 0.45 + x * 0.006) * 16.0, sin(t * 0.33 + x * 0.009) * 9.0) * sc * smoothstep(0.0, 4.0, age)
+		var fold := 0.45 + 0.55 * sin(x * 0.045 / sc + t * 0.7) * sin(x * 0.013 / sc - t * 0.31 + 1.0)
+		var tall: float = f.h * (0.7 + 0.3 * smoothstep(0.0, 2.5, age)) * sc
+		bit(ci, Bit.CURTAIN, f.pos + sway, 100.0 * sc, 0.0, Color(f.tint, 0.21 * a * f.k * (0.5 + fold)), true, Vector2(0.95, tall / (100.0 * sc)))
+	if mouse_down:
+		glow(ci, mouse, 60.0 * sc, Color(0.5, 1.0, 0.75, 0.35))
 	for f in _flakes:
 		var z: float = f.z
-		ci.draw_circle(f.pos, 0.6 + 2.0 * z, Color(0.8, 0.88, 1.0, 0.35 + 0.45 * z))
-		if z > 0.85:
-			glow(ci, f.pos, 9.0 * z, Color(0.7, 0.8, 1.0, 0.18))
+		glow(ci, f.pos, (2.5 + 5.5 * z) * sc, Color(0.82, 0.9, 1.0, 0.45 + 0.5 * z))
 
 
 func _on_press(pos: Vector2) -> void:
-	_flare = 1.0
-	_gust = Vector2((1.0 if pos.x < size.x * 0.5 else -1.0) * 260.0, -40.0)
-	for f in _flakes:
-		var d: Vector2 = f.pos - pos
-		var l := maxf(d.length(), 10.0)
-		if l < 300.0:
-			f.vel += d / l * 260.0 * (1.0 - l / 300.0)
+	_last = pos
+	_soft = pos.y
+	_run = 0.0
+	_stroke = 0
+	_fold(pos)
+	note("breath", 1, -24.0)
+	note("bell", _step(pos), -21.0)
+	# a breath of wind through the snow
+	_gust = Vector2((1.0 if pos.x < size.x * 0.5 else -1.0) * 120.0, -20.0)
+
+
+func _step(pos: Vector2) -> int:
+	return int(lerpf(-1.0, 8.0, clampf(pos.x / maxf(size.x, 1.0), 0.0, 1.0)))
+
+
+func _fold(pos: Vector2) -> void:
+	if _folds.size() >= MOST:
+		_folds.pop_front()
+	var k := 0.5 + 0.5 * sin(_drawn * 0.02)
+	_folds.append({"pos": Vector2(pos.x, minf(pos.y, size.y * 0.66)), "born": t, "h": rng.randf_range(250.0, 350.0), "k": smoothstep(0.0, 16.0, float(_stroke)),
+			"tint": Color(0.75, 1.0, 0.85).lerp(Color(0.75, 0.72, 1.6), k)})
+	_drawn += 1
+	_stroke += 1
+
+
+func _on_move(pos: Vector2, _rel: Vector2) -> void:
+	if not mouse_down:
+		return
+	var gap := 13.0 * size.y / 1080.0
+	while _last.distance_to(pos) > gap:
+		# the foot of the lights follows the hand in soft bends, never a corner
+		_last = _last.move_toward(pos, gap)
+		_soft = lerpf(_soft, _last.y, 0.14)
+		_fold(Vector2(_last.x, _soft))
+		_run += gap
+		if _run > size.x * 0.085:
+			_run = 0.0
+			note("bell", _step(_last), -22.0)
+	if _drawn > 90:
+		hint = "The lights hang a while, then fade. Draw as many as you like"
+
+
+func _on_release(_pos: Vector2) -> void:
+	for i in mini(16, mini(_stroke, _folds.size())):      # thins out where the hand left off
+		_folds[-1 - i].k *= i / 16.0
