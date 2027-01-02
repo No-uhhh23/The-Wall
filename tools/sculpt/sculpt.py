@@ -118,7 +118,7 @@ class Animal:
         nb = adjacency(I, len(V))
         for it in range(6):
             V = V * .5 + .5 * nb(V)
-            g = grad(V); V -= (samp(F, V) / h / (np.einsum('ij,ij->i', g, g) + 1e-6))[:, None] * g
+            g = grad(V); V -= np.clip(samp(F, V) / h / (np.einsum('ij,ij->i', g, g) + 1e-6), -2, 2)[:, None] * g
         g = grad(V); N = g / (np.linalg.norm(g, axis=1)[:, None] + 1e-9)
         P = o + V * h
         cav = np.clip(samp(F, V + N * (.035 / h)) / .035, 0, 1) * .6 + np.clip(samp(F, V + N * (.09 / h)) / .09, 0, 1) * .4

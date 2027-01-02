@@ -90,6 +90,8 @@ any person or place, hour, weather, gates.
 
 
 ## Rocks, where things meet the grass, paths, paving, the well (Jan 1)
+
+**Beyond the Wall (Jan 2).** Everything `BeyondRocks` gives out (`_stone`, `boulder`, `pebble`, `outcrop`, `stack`) is carved beforehand now: `python3 tools/rocks/carve.py /tmp/rocks beyond` (5 min; 15 stones, 4 ledges, 3 sea stacks), then `tools/rocks/pack_beyond.gd` writes `scripts/beyond/rocks_beyond.res`. In the game they are only turned in quarters, mirrored and sized, so each fills the box it was asked for; `_stone` draws as many random numbers as before, or all that is laid after it would move. Soil, moss and snow on the stones: `rock_prop_pbr` `CAP_FIT` holds what each land's ground shader makes of the same photo (measured beside it), and soil no longer shines (that was the whitish ring at every foot). Pictures per land in 3 minutes: `tests/cover_shots.gd -- --lands=0,1,2,3,4,5,6,7`. Making the shapes takes half the time it did. Basalt, salt chimneys and hoodoos kept their shapes.
 - Rocks: `tools/rocks/carve.py` carves 13 shapes, `tools/rocks/pack.gd` packs them into `scripts/outpost/rocks/rock_*.res` (0-7 great, 8-12 small; all closed). Use `OutpostRock.great(k)`,
   `small(k)` and `lay(mesh, at, seats)`; `seat(over, fall, size)` tells a stone where the ground is, and `loose_rock.gdshader` lets soil and moss climb its foot. `TownProps.boulder()` uses the same shapes.
   Never put the Wall's own `rock_material` on loose stones: its pictures are 9 to 150 m wide, so a boulder looks blurred.
@@ -1379,6 +1381,10 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   (stag) and at the merge of PR 689 (hair); `git checkout <commit> -- models/mounts/starfire.res models/mounts/backs.res` brings one back (drop `sleek` in `mount_catalog.gd` for the old stag).
   Pictures: `tests/mount_shop_shots.gd -- drake,pony whole,head,face,profile,feet,saddle,back,side`, `tests/feet_shots.gd`. Critics, second pass: 5.5, 5.5, 5.5 (scenes 7.5,
   faces 4.5 to 5, drake 7, lowest tide ray 4, wolf, stag and manticore 4.5). Still missing for a 9: heads of stag, tide ray and manticore, soft layered fur, courser's and wolf's necks.
+- **The star panther (Jan 2)**: body, paws and head grown the same way, from a puma (`tools/sculpt/grown/cat.npz`, `cat_head.npz`; `grown_cat()`, `grown_cat_head()`, `grown_cat_paint()` in
+  `beasts_mount.py`, ready for the other cat). `supple()` smooths the joint weights after `s.go()`: without it a gallop tears the skin. Catalog keys `sleek` and `rim` (mob_body.gd) set
+  the coat's shine and the light on its edge. After its body changes: bake_mobs.sh, bake_tack.gd, bake_riding.gd backs, mob_parts.gd and mob_distance.gd with --bake. Blind critic 6.0 against
+  3.8. The old panther: `models/mobs/umbrel.res`, `models/mounts/tack_umbrel.res`, `backs.res` and `beasts_mount.py` at commit `8aca15a0`.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 

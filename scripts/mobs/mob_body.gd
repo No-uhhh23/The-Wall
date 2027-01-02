@@ -181,7 +181,6 @@ func _material(part: String) -> Material:
 	m.set_shader_parameter("base_color", _tint(c) * (rig.def.get("tint", Color.WHITE) as Color))   # "tint": another kind in this one's skin
 	if part == "glow":            # "doused": its flames are out, charred ends
 		m.set_shader_parameter("base_color", Color(0.055, 0.045, 0.04))
-	m.set_shader_parameter("rim_strength", 0.3)
 	m.set_shader_parameter("shadow_fill", 0.55)   # they often come at you with the sun behind them
 	m.set_shader_parameter("specular_strength", 0.5)
 	m.set_shader_parameter("specular_glossiness", 28.0)
@@ -192,7 +191,11 @@ func _material(part: String) -> Material:
 	if rig.def.get("boss", false):
 		m.set_shader_parameter("fineness", 1.8)      # a boss is drawn three times the size
 		m.set_shader_parameter("detail_end", 18.0 * rig.size)
-	m.set_meta("rim", 0.3)
+	var rim: float = rig.def.get("rim", 0.3)      # a big smooth black body needs less, or its belly shines
+	m.set_shader_parameter("rim_strength", rim)
+	if part == "hide":
+		m.set_shader_parameter("sleek", float(rig.def.get("sleek", 0.0)))      # a short satin coat
+	m.set_meta("rim", rim)
 	rig._flash_mats.append(m)
 	if part == "hide":
 		m.next_pass = ArtStyle.outline(1.3)
