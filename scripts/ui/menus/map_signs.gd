@@ -6,7 +6,7 @@ const INK := Color(0.22, 0.14, 0.10)
 const PAPER := Color(0.96, 0.90, 0.74)
 ## The first of these get their names on the sheet first.
 const FIRST := ["cave", "inn", "shrine", "own", "exchange", "stash", "smithy", "apothecary", "cathedral", "moonwell", "duel", "cartographer", "armory",
-	"runesmith", "tavern", "bakery", "fletcher", "scribe", "vault", "bath", "stable", "warden", "lookout", "yard", "camp", "bunkhouse", "board"]
+	"runesmith", "tavern", "bakery", "fletcher", "tailor", "scribe", "vault", "bath", "stable", "warden", "lookout", "yard", "camp", "bunkhouse", "board"]
 ## Places with no house of their own: how their sign begins -> what they are.
 const OPEN_AIR := {"Shrine": "shrine", "The Moonwell": "moonwell", "Duel Ring": "duel", "The Lookout": "lookout", "Training Yard": "yard",
 	"Wanderers' Camp": "camp", "Bounties": "board", "Stables": "stable", "Cathedral": "cathedral"}
@@ -75,6 +75,10 @@ static func draw(on: CanvasItem, kind: String, at: Vector2, r: float, lit := fal
 			line.call([[-2, -6.6], [-2, 6.6]], INK, 0.6)
 			line.call([[-5.6, 0], [6.8, 0]], red)
 			line.call([[4.6, -2], [6.8, 0], [4.6, 2]], red)
+		"tailor":      # a needle and its thread
+			line.call([[-5.2, 5.4], [3.6, -3.8]], INK, 1.3)
+			on.draw_circle(at + Vector2(4.4, -4.6) * k, 1.6 * k, INK, false, w * 0.9, true)
+			line.call([[4.4, -4.6], [1.0, -6.6], [-3.6, -5.2], [-4.4, -2.0], [-0.6, 0.2], [3.4, 0.6], [5.6, 3.2], [3.2, 6.2]], red)
 		"apothecary":      # a flask
 			fill.call([[-1.5, -6.2], [1.5, -6.2], [1.5, -1.8], [5.6, 4.4], [4.4, 6], [-4.4, 6], [-5.6, 4.4], [-1.5, -1.8]], Color(0.30, 0.52, 0.26))
 			line.call([[-2.6, -6.4], [2.6, -6.4]], INK, 1.2)

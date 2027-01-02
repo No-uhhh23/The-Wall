@@ -916,13 +916,19 @@ class Overlay extends Control:
 				continue
 			stood.append(s)
 			_taken.append(Rect2(s - Vector2.ONE * big * 0.75, Vector2.ONE * big * 1.5))
+		for p in ordered:      # no name over an arch either
+			if p.kind == "spawn":
+				_taken.append(Rect2(view.to_screen(p.xz) - Vector2.ONE * 8.0, Vector2.ONE * 16.0))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
+			if p.kind == "drawn" and z < 1.6 and not (p.name == view.highlight):
+				continue      # from far off the land's own names come first
 			if p.kind == "wall" and s.y < size.y + 14:
 				s.y = minf(s.y, size.y - 16)
 			if p.kind in ["region", "wall"] and (s.y < 14 or s.y > size.y - 14):
 				continue      # a whole name or none, never one cut through
-			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
+			var room := 60.0 if p.kind == "region" else 6.0      # names keep to the sheet: one whose place is off it would stand for nothing
+			if s.x < -room or s.y < -20 or s.x > size.x + room or s.y > size.y + 20:
 				continue
 			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ") or view.aimed(p)
 			match p.kind:
@@ -931,10 +937,10 @@ class Overlay extends Control:
 					if view._wash.visible:      # the sheet is darkened: light ink
 						_text_centered(hf, s, p.name, fs, Color(0.97, 0.93, 0.82) if not hl else C.gold_bright, Color(0.1, 0.06, 0.06, 0.75))
 					else:
-						_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.6))
+						_text_centered(hf, s, p.name, fs, Color(0.20, 0.12, 0.09) if not hl else C.crimson, Color(0.92, 0.85, 0.70, 0.85))
 				"wall":
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
-					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
+					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08), Color(0.92, 0.85, 0.7, 0.85))
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and not view.shows_shafts():
 						continue      # all of them lie behind the one cave
@@ -1041,7 +1047,7 @@ class Overlay extends Control:
 
 	## A long sheet that runs on past the edge says so, and which way.
 	func _more_land(f: Font) -> void:
-		if view.tall() <= 1.0:
+		if view.tall() <= 1.0 or view._paper.which != "beyond":
 			return
 		var paper := Rect2(view.to_screen(view.world_rect.position), view.world_rect.size * view._zoom).intersection(Rect2(Vector2.ZERO, size))
 		var x := paper.get_center().x
@@ -1106,6 +1112,9 @@ class Overlay extends Control:
 				return false
 		_taken.append(r)
 		named.append(t)
+		if view._paper.visible and not view._wash.visible:      # the ink round a name is scraped thin, or nobody could read it
+			draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.95), Color(halo, 0.28))
+			draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.5), Color(halo, 0.55))
 		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, halo)
 		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		return true
