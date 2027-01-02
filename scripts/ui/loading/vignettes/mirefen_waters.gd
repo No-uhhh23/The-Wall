@@ -73,7 +73,15 @@ void fragment() {
 	if (depth > 0.0) {
 		float shore = smoothstep(0.004, 0.06, depth);
 		// each fleck of the moon's path lights and goes out
-		float fleck = smoothstep(0.52, 0.75, dot(col, vec3(0.3333))) * (1.0 - smoothstep(0.14, 0.24, abs(uv.x - 0.33)));
+		// its hard flecks melt into one another, as light on moving water does
+		float path = 1.0 - smoothstep(0.06, 0.24, abs(uv.x - 0.33));
+		float s = (noise(vec2(uv.x * 40.0, uv.y * 120.0 - t * 0.9)) - 0.5) * 0.006;
+		vec3 melt = (texture(TEXTURE, uv + vec2(0.0045 + s, 0.0)).rgb + texture(TEXTURE, uv - vec2(0.0045 - s, 0.0)).rgb
+				+ texture(TEXTURE, uv + vec2(0.0100, 0.0018)).rgb + texture(TEXTURE, uv - vec2(0.0100, 0.0018)).rgb
+				+ texture(TEXTURE, uv + vec2(s, 0.0035)).rgb + texture(TEXTURE, uv + vec2(s, -0.0035)).rgb) / 6.0;
+		float pad = smoothstep(-20.0, -11.0, (col.g - max(col.r, col.b)) * 255.0) * (1.0 - smoothstep(0.5, 0.6, col.g));
+		col = mix(col, melt, 0.78 * path * (1.0 - pad));
+		float fleck = smoothstep(0.42, 0.66, dot(col, vec3(0.3333))) * (1.0 - smoothstep(0.14, 0.24, abs(uv.x - 0.33)));
 		col *= 1.0 + fleck * (noise(vec2(uv.x * 60.0, uv.y * 150.0 - t * 1.3)) - 0.45) * 0.9;
 		col += vec3(1.0, 0.86, 0.80) * max(wave, 0.0) * 0.27 * shore;
 		col *= 1.0 - max(-wave, 0.0) * 0.14 * shore;
@@ -94,13 +102,13 @@ func _setup() -> void:
 	for i in 14:
 		_wisps.append(_wisp(Vector2(rng.randf() * size.x, size.y * rng.randf_range(0.25, 0.55))))
 	for p in PADS:
-		_lilies.append({"at": p, "open": 0.0, "want": 0.0, "lean": rng.randf_range(-0.12, 0.12)})
+		_lilies.append({"at": p, "open": 0.0, "want": 0.0, "lean": rng.randf_range(-0.2, 0.2), "big": rng.randf_range(0.74, 1.08), "pale": rng.randf(), "wide": rng.randf_range(0.9, 1.15) * (1.0 if rng.randf() < 0.5 else -1.0)})
 	# reeds clustered at both sides of the foreground
 	for side in [0.0, 1.0]:
 		for i in 26:
 			var x: float = size.x * (side + (rng.randf_range(0.0, 0.2) if side == 0.0 else -rng.randf_range(0.0, 0.2)))
 			_reeds.append({"x": x, "h": rng.randf_range(0.12, 0.34) * size.y, "phase": rng.randf() * TAU,
-					"bend": rng.randf_range(-0.15, 0.15), "w": rng.randf_range(2.0, 4.5), "cat": rng.randf() < 0.4})
+					"bend": rng.randf_range(-0.15, 0.15), "w": rng.randf_range(2.0, 4.5), "cat": rng.randf() < 0.28})
 
 
 func _wisp(at: Vector2) -> Dictionary:
@@ -162,15 +170,35 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	for l in _lilies:
 		_lily(ci, l, sc)
 	for r in _reeds:
-		var sway: float = sin(t * 1.1 + r.phase) * 0.04 + r.bend
-		var base := Vector2(r.x, size.y + 4)
-		var tip: Vector2 = base + Vector2(sway * r.h, -r.h)
-		var mid: Vector2 = base.lerp(tip, 0.5) + Vector2(sway * r.h * 0.3, 0)
-		var col := Color(0.04, 0.05, 0.08)
-		ci.draw_colored_polygon(PackedVector2Array([base - Vector2(r.w, 0), mid - Vector2(r.w * 0.6, 0), tip, mid + Vector2(r.w * 0.6, 0), base + Vector2(r.w, 0)]), col)
-		if r.cat:
-			var cp: Vector2 = base.lerp(tip, 0.82) + Vector2(sway * r.h * 0.15, 0)
-			ci.draw_line(cp, cp + (tip - base).normalized() * 18.0, Color(0.06, 0.04, 0.05), r.w * 2.2, true)
+		_reed(ci, r, sc)
+
+
+## A blade that bends more toward its tip, or a stem with a rounded brown head; the sky catches one side.
+func _reed(ci: CanvasItem, r: Dictionary, sc: float) -> void:
+	var lean: float = r.bend * 1.5 + sin(t * 0.8 + r.phase) * 0.05 + sin(t * 0.37 + r.x * 0.01) * 0.05
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var mid := PackedVector2Array()
+	for i in 7:
+		var k := i / 6.0
+		var p := Vector2(r.x + lean * r.h * k * k, size.y + 6.0 - r.h * k * (1.0 - 0.10 * absf(lean) * k))
+		var w: float = r.w * sc * (0.45 if r.cat else 1.25 * (1.0 - k * k) + 0.05)
+		mid.append(p)
+		left.append(p - Vector2(w, 0))
+		right.append(p + Vector2(w, 0))
+	right.reverse()
+	ci.draw_colored_polygon(left + right, Color(0.055, 0.050, 0.085))
+	ci.draw_polyline(left, Color(0.36, 0.25, 0.40, 0.5), 1.2 * sc, true)
+	if r.cat:
+		var top := mid[6]
+		var dir := (mid[6] - mid[5]).normalized()
+		var a := top - dir * 34.0 * sc
+		var w: float = r.w * 2.5 * sc
+		ci.draw_line(a, top, Color(0.10, 0.065, 0.085), w, true)
+		ci.draw_circle(a, w * 0.5, Color(0.10, 0.065, 0.085), true, -1.0, true)
+		ci.draw_circle(top, w * 0.5, Color(0.10, 0.065, 0.085), true, -1.0, true)
+		ci.draw_line(a - Vector2(w * 0.28, 0), top - Vector2(w * 0.28, 0), Color(0.42, 0.28, 0.36, 0.5), w * 0.2, true)
+		ci.draw_line(top, top + dir * 16.0 * sc, Color(0.055, 0.05, 0.085), 1.5 * sc, true)
 
 
 ## Bud, half open, open: each melts into the next while the flower swells.
@@ -179,18 +207,19 @@ func _lily(ci: CanvasItem, l: Dictionary, sc: float) -> void:
 		return
 	var k := ease(l.open, -1.8)
 	var p := art(l.at.x, l.at.y) + Vector2(0, 7.0 + sin(t * 0.9 + l.at.x * 40.0) * 1.2) * sc
-	var px := lerpf(40.0, 96.0, k) * sc
+	var px: float = lerpf(36.0, 86.0, k) * sc * l.big * lerpf(0.78, 1.12, clampf((l.at.y - 0.7) / 0.25, 0.0, 1.0))
+	var shape := Vector2(l.wide, 0.86)
 	var rock: float = l.lean + 0.03 * sin(t * 0.7 + l.at.x * 30.0)
-	var evening := Color(0.84, 0.68, 0.86)
+	var evening := Color(0.70, 0.56, 0.78).lerp(Color(0.80, 0.84, 0.96), l.pale * 0.75)      # dusk light, and every one its own shade
 	# what the water gives back under it
 	bit(ci, Bit.LOTUS if k > 0.66 else Bit.LOTUS_HALF, p + Vector2(0, px * 0.02), px, -rock, Color(0.52, 0.42, 0.72, 0.28 * k), true, Vector2(1.0, -0.55))
 	var a := k * 2.0
 	if a < 1.0:
-		bit(ci, Bit.BUD, p, px * 1.1, rock, Color(evening, clampf(l.open * 5.0, 0.0, 1.0)), true)
-		bit(ci, Bit.LOTUS_HALF, p, px, rock, Color(evening, a), true)
+		bit(ci, Bit.BUD, p, px * 1.1, rock, Color(evening, clampf(l.open * 5.0, 0.0, 1.0)), true, shape)
+		bit(ci, Bit.LOTUS_HALF, p, px, rock, Color(evening, a), true, shape)
 	else:
-		bit(ci, Bit.LOTUS_HALF, p, px, rock, evening, true)
-		bit(ci, Bit.LOTUS, p, px, rock, Color(evening, a - 1.0), true)
+		bit(ci, Bit.LOTUS_HALF, p, px, rock, evening, true, shape)
+		bit(ci, Bit.LOTUS, p, px, rock, Color(evening, a - 1.0), true, shape)
 
 
 func _pad_at(pos: Vector2) -> int:

@@ -3904,13 +3904,14 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
   `Chronicle.attach` itself.
 
-## Loading screens, new toys (Jan 2, PAUSED: on branch claude/project-thread-xhm9ea, NOT merged)
+## Loading screens, new toys (Jan 2)
 
-- Noah: make each of the 12 look better, more functional, more fun and calming. All 12 are written: every painting moves by its own `_art_shader()` (helpers in `ART_COMMON`: stream, twinkle, fbm, lit/lamp), each has a new toy, soft notes (`note()`, five-note scale) and hints that change as you play. Pictures checked in OpenGL and Vulkan.
-- Small sprites and sounds come from `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread (`LoadingVignette.read_bits`).
-- Also new: play with stick + A or arrows + Space (`steer`, `steer_press`), tips turn by themselves and with Q/E or LB/RB, a held toy keeps the curtain up. The old never-seen backdrop shaders are gone from most vignettes (still in git).
-- Pictures, quick: `tests/loading_play_shots.gd` (acts per screen, tick cost).
-- LEFT TO DO before merging: (1) `tests/loading_flow_test.gd`: its new part "played without a mouse" FAILS, cause not looked into yet, test or game. Separately, the log fills with `custom_samplers` errors (shader_compiler.cpp:1346) from passing TEXTURE to our own functions (`stream`, `twinkle`): the pictures are right in OpenGL and Vulkan, but get rid of them; (2) loading time and smoothness against main with `tests/load_stall_test.gd` (not measured; the title now also warms 12 small drawing programs off screen); (3) look for flashing or quick brightness changes in all 12 (not checked); (4) an outside critic's look; (5) `tools/playtest.sh`.
+- All 12 redone. Every painting moves by its own `_art_shader()`. Helpers in `ART_COMMON`: `stream` and `twinkle` (macros: a function handed TEXTURE makes the engine log errors), `fbm`, `within`, `lit` with `set_lamp()`. The old backdrop shaders (never seen since the paintings came) are gone.
+- Toys: lanterns to fill and let go, constellations that get names, fireflies that form an animal while you hold, an aurora you draw, lilies to open, the desert sun with night and camp fires, drawing with embers and breathing with the volcano, crystals as an instrument, flocks that follow, silk ribbons, planting flowers, runes whose tune the relic plays back. `note()` plays on a five-note scale, so any order sounds well. Change `hint` at any time: the label follows.
+- Sprites and sounds: `python3 tools/loading_bits.py` (`art/loading/bits.png`, `audio/ui/loading/`), read on the start-up thread. The title warms all 12 drawing programs off screen (`_warm_paintings`).
+- Without a mouse: stick and A, or arrows and Space (`steer`, `steer_press`). Tips turn by themselves, with Q/E or LB/RB. A held toy keeps the curtain up.
+- NOTHING MAY FLASH: run `tests/loading_flash_test.gd` after any change here (it caught the desert sun flicking day to night). Pictures: `tests/loading_play_shots.gd`. `tests/loading_flow_test.gd` also plays all 12 without a mouse.
+- Loading time against main: the same (trip beyond 38.6 s against 39.5, home 14.9 against 14.9, headless in the cloud).
 
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 

@@ -52,7 +52,7 @@ void fragment() {
 
 
 func _setup() -> void:
-	_font = TitleTheme.font("italic")
+	_font = TitleTheme.font("heading")
 	_names = NAMES.duplicate()
 	_names.shuffle()
 	if art_material:
@@ -86,7 +86,7 @@ func _tick(delta: float) -> void:
 		_spawn_meteor(Vector2(rng.randf_range(0.1, 0.9) * size.x, rng.randf_range(0.02, 0.3) * size.y))
 	_near = _star_at(mouse, 60.0)
 	for i in _stars.size():
-		_stars[i].lit = lerpf(_stars[i].lit, 1.0 if i == _near or _chain.has(i) else 0.0, 1.0 - exp(-delta * 6.0))
+		_stars[i].lit = lerpf(_stars[i].lit, 1.0 if i == _near else (0.45 if _chain.has(i) else 0.0), 1.0 - exp(-delta * 6.0))
 	set_lamp(mouse, 0.35, 8.0)
 	for d in _done:
 		d.age += delta
@@ -115,14 +115,14 @@ func _line(ci: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	# the line stops short of the stars, as on an old chart
 	var d := (b - a).normalized() * minf(11.0 * size.y / 1080.0, a.distance_to(b) * 0.3)
 	ci.draw_line(a + d, b - d, Color(1.0, 0.80, 0.46, 0.16 * k), 6.0, true)
-	ci.draw_line(a + d, b - d, Color(1.0, 0.88, 0.62, 0.8 * k), 1.6, true)
+	ci.draw_line(a + d, b - d, Color(1.0, 0.88, 0.62, 0.62 * k), 1.5, true)
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	var sc := size.y / 1080.0
 	if not additive:
 		for d in _done:
-			var px := int(24 * sc)
+			var px := int(34 * sc)
 			var w := _font.get_string_size(d.name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 			var at: Vector2 = d.at - Vector2(w * 0.5, 0)
 			var a := clampf(d.age - 0.5, 0.0, 1.0)
@@ -145,7 +145,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		for d in [Vector2(10, 0), Vector2(0, 10)]:
 			ci.draw_line(s.pos - d * r, s.pos + d * r, Color(c, 0.28 * tw + 0.3 * s.lit), 1.1, true)
 		glow(ci, s.pos, 3.4 * r, Color(1, 1, 1, 0.95))
-		if s.lit > 0.05:
+		if i == _near and s.lit > 0.05:
 			bit(ci, Bit.RING, s.pos, (62.0 - 16.0 * s.lit) * sc, 0.0, Color(1.0, 0.88, 0.62, 0.5 * s.lit))
 	for d in _dust:
 		glow(ci, d.pos, 6.0 * sc, Color(1.0, 0.85, 0.6, 0.6 * clampf(d.life / 1.4, 0.0, 1.0)))

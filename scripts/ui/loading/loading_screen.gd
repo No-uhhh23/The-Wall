@@ -417,7 +417,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 
 	_phase("scene file read, scripts warm")
 	# 3. swap the scenes and build the new one, a slice per frame
-	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
+	_status = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
 	Pace.begin()
 	if packed == null or not Pace.active:
 		await tree.process_frame
@@ -682,6 +682,9 @@ func _process(delta: float) -> void:
 	_shown = lerpf(_shown, _progress, 1.0 - exp(-delta * 3.0))
 	_bar.queue_redraw()
 	_live(delta)
+	var said := "%s   %d%%" % [_status, roundi(clampf(_shown, 0.0, 1.0) * 100.0)]
+	if _status_label.text != said:
+		_status_label.text = said
 	if _prompt_label.visible:
 		_prompt_label.modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
 
@@ -722,6 +725,7 @@ var _tip_age := 0.0
 var _tip_tween: Tween
 var _hint_tween: Tween
 var _pointer: Control
+var _status := ""          # what is being done; the percentage is put behind it
 
 
 ## The toy's button without a mouse: A on a controller, Space or Enter on a keyboard.
@@ -823,7 +827,7 @@ func _build(path: String, info: Dictionary) -> void:
 	# a band of shade along the bottom for the text
 	var band := TextureRect.new()
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.025, 0.05, 0.0), Color(0.03, 0.025, 0.05, 0.82)])
+	grad.colors = PackedColorArray([Color(0.03, 0.025, 0.05, 0.0), Color(0.03, 0.025, 0.05, 0.90)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_from = Vector2(0, 0)
@@ -838,8 +842,17 @@ func _build(path: String, info: Dictionary) -> void:
 	band.anchor_right = 1
 	band.anchor_top = 1
 	band.anchor_bottom = 1
-	band.offset_top = -300 * s
+	band.offset_top = -380 * s
 	_curtain.add_child(band)
+	# and a lighter one along the top for the hint
+	var brow := band.duplicate() as TextureRect
+	brow.flip_v = true
+	brow.modulate.a = 0.62
+	brow.anchor_top = 0
+	brow.anchor_bottom = 0
+	brow.offset_top = 0
+	brow.offset_bottom = 170 * s
+	_curtain.add_child(brow)
 
 	var dest: String = info.get("destination", "")
 	if dest == "" and info.has("spawn"):
@@ -877,7 +890,7 @@ func _build(path: String, info: Dictionary) -> void:
 	_lore_label.custom_minimum_size.x = 900 * s
 	left.add_child(_lore_label)
 
-	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, "")
+	_tip_label = _label("body", 24 * s, TitleTheme.IVORY, "")
 	_tips = TIPS.filter(func(t: String) -> bool: return Controls.can_say(t))
 	_tips.shuffle()
 	_tip_at = 0
@@ -890,10 +903,10 @@ func _build(path: String, info: Dictionary) -> void:
 	_tip_label.anchor_right = 1
 	_tip_label.anchor_top = 1
 	_tip_label.anchor_bottom = 1
-	_tip_label.offset_left = -640 * s
+	_tip_label.offset_left = -720 * s
 	_tip_label.offset_right = -72 * s
-	_tip_label.offset_top = -190 * s
-	_tip_label.offset_bottom = -110 * s
+	_tip_label.offset_top = -230 * s
+	_tip_label.offset_bottom = -116 * s
 	_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_curtain.add_child(_tip_label)
 
@@ -903,26 +916,27 @@ func _build(path: String, info: Dictionary) -> void:
 	_bar.anchor_right = 1
 	_bar.anchor_top = 1
 	_bar.anchor_bottom = 1
-	_bar.offset_left = -560 * s
+	_bar.offset_left = -720 * s
 	_bar.offset_right = -72 * s
-	_bar.offset_top = -96 * s
-	_bar.offset_bottom = -56 * s
+	_bar.offset_top = -108 * s
+	_bar.offset_bottom = -68 * s
 	_bar.draw.connect(_draw_bar.bind(s))
 	_curtain.add_child(_bar)
 
-	_status_label = _label("heading", 18 * s, TitleTheme.MUTED, "Gathering the road ahead")
+	_status_label = _label("heading", 20 * s, TitleTheme.IVORY_DIM, "Gathering the road ahead")
+	_status = "Gathering the road ahead"
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_label.anchor_left = 1
 	_status_label.anchor_right = 1
 	_status_label.anchor_top = 1
 	_status_label.anchor_bottom = 1
-	_status_label.offset_left = -560 * s
-	_status_label.offset_right = -110 * s
-	_status_label.offset_top = -60 * s
+	_status_label.offset_left = -470 * s
+	_status_label.offset_right = -72 * s
+	_status_label.offset_top = -66 * s
 	_status_label.offset_bottom = -30 * s
 	_curtain.add_child(_status_label)
 
-	_hint_label = _label("italic", 25 * s, TitleTheme.IVORY, _vignette.hint)
+	_hint_label = _label("body", 28 * s, TitleTheme.IVORY, _vignette.hint)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint_label.anchor_left = 1
 	_hint_label.anchor_right = 1
@@ -940,16 +954,16 @@ func _build(path: String, info: Dictionary) -> void:
 	ht.tween_property(_hint_label, "modulate:a", 0.95, 1.2)
 	_hint_tween = ht
 
-	var turn := _label("italic", 16 * s, TitleTheme.MUTED, "LB and RB turn the tips" if Controls.on_pad else "Q and E turn the tips")
-	turn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var turn := _label("body", 20 * s, TitleTheme.IVORY_DIM, "LB and RB: more tips" if Controls.on_pad else "Q and E: more tips")
+	turn.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	turn.anchor_left = 1
 	turn.anchor_right = 1
 	turn.anchor_top = 1
 	turn.anchor_bottom = 1
-	turn.offset_left = -640 * s
-	turn.offset_right = -72 * s
-	turn.offset_top = -38 * s
-	turn.offset_bottom = -14 * s
+	turn.offset_left = -720 * s
+	turn.offset_right = -480 * s
+	turn.offset_top = -66 * s
+	turn.offset_bottom = -30 * s
 	_curtain.add_child(turn)
 
 	_pointer = Control.new()
@@ -995,9 +1009,9 @@ func _draw_bar(s: float) -> void:
 	var gold := TitleTheme.GOLD
 	var x0 := 0.0
 	var x1 := w
-	_bar.draw_line(Vector2(x0, y), Vector2(x1, y), Color(gold, 0.25), maxf(1.0, 1.2 * s), true)
+	_bar.draw_line(Vector2(x0, y), Vector2(x1, y), Color(gold, 0.35), maxf(1.5, 2.4 * s), true)
 	var xp := lerpf(x0, x1, clampf(_shown, 0.0, 1.0))
-	_bar.draw_line(Vector2(x0, y), Vector2(xp, y), Color(TitleTheme.GOLD_BRIGHT, 0.95), maxf(1.5, 2.2 * s), true)
+	_bar.draw_line(Vector2(x0, y), Vector2(xp, y), Color(TitleTheme.GOLD_BRIGHT, 1.0), maxf(2.0, 4.0 * s), true)
 	for x in [x0, x1]:
 		var d := 5.0 * s
 		_bar.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), Color(gold, 0.8))

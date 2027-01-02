@@ -167,9 +167,9 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		if i < _spots.size():
 			b = lerpf(b, 0.85 + 0.15 * sin(t * 2.0 + f.phase), _form)
 		b *= smoothstep(-0.02, 0.2, f.pos.y / size.y)   # lost among the leaves up top
-		var k := (1.6 if f.near else 1.0) * sc * lerpf(1.0, 0.85, _form)
+		var k := (1.6 if f.near else 1.0) * sc * lerpf(1.0, 0.7 + 0.3 * sin(f.seed), _form)
 		glow(ci, f.pos, 26.0 * k, Color(0.6, 0.95, 0.3, 0.28 * b))
-		glow(ci, f.pos, lerpf(4.5, 7.0, _form) * k, Color(1.0, 1.0, 0.7, 0.95 * b))
+		glow(ci, f.pos, lerpf(4.5, 9.0, _form) * k, Color(1.0, 1.0, 0.7, 0.95 * b))
 
 
 func _on_press(pos: Vector2) -> void:
@@ -177,6 +177,8 @@ func _on_press(pos: Vector2) -> void:
 	_order.append(kind)
 	_spots = _along(SHAPES[kind], 104)
 	_spots.resize(mini(_spots.size(), _flies.size()))
+	for i in _spots.size():      # a swarm, not a string of beads
+		_spots[i] += Vector2(rng.randfn(0.0, 0.008), rng.randfn(0.0, 0.008))
 	_centre = pos
 	_whole = false
 	_form = 0.0

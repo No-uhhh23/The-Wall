@@ -144,10 +144,15 @@ func _silk(ci: CanvasItem, r: Dictionary, sc: float) -> void:
 		var a := pts[i] + n * w
 		var b := pts[i] - n * w
 		if i > 0 and (a - last_a).length() + (b - last_b).length() > 0.5:
-			ci.draw_primitive(PackedVector2Array([last_a, a, b]), PackedColorArray([last_c, c, c]), PackedVector2Array())
-			ci.draw_primitive(PackedVector2Array([last_a, b, last_b]), PackedColorArray([last_c, c, last_c]), PackedVector2Array())
+			# one edge in the sun, a fold of shade toward the other: cloth, not paper
+			var sun := Color(1.0, 0.84, 0.60, c.a)
+			var hi := c.lerp(sun, 0.42)
+			var lo := c.darkened(0.34)
+			for q in [[last_a, a, last_a.lerp(last_b, 0.45), a.lerp(b, 0.45), hi, c], [last_a.lerp(last_b, 0.45), a.lerp(b, 0.45), last_b, b, c, lo]]:
+				ci.draw_primitive(PackedVector2Array([q[0], q[1], q[3]]), PackedColorArray([q[4], q[4], q[5]]), PackedVector2Array())
+				ci.draw_primitive(PackedVector2Array([q[0], q[3], q[2]]), PackedColorArray([q[4], q[5], q[5]]), PackedVector2Array())
 			ci.draw_line(last_a, a, Color(c.lightened(0.25), c.a * 0.7), 1.2, true)
-			ci.draw_line(last_b, b, Color(c, c.a * 0.7), 1.2, true)
+			ci.draw_line(last_b, b, Color(c.darkened(0.34), c.a * 0.7), 1.2, true)
 		last_a = a
 		last_b = b
 		last_c = c

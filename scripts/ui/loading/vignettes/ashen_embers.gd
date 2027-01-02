@@ -48,6 +48,9 @@ void fragment() {
 	col = mix(col, max(moved, still * 0.72), hot);
 	float pulse = noise(vec2(uv.x * 22.0 * (0.3 + river) - flow * 0.9 * river, uv.y * 26.0 * (1.0 - river) - flow * 0.7));
 	col *= 1.0 + hot * (pulse * 0.9 - 0.30 + breath * 0.55);
+	// cool night where the fire does not reach
+	float away = smoothstep(0.25, 0.75, length((uv - vec2(0.5, 0.5)) * vec2(1.3, 1.0)));
+	col = mix(col, vec3(0.16, 0.15, 0.27) * (0.45 + 1.9 * dot(col, vec3(0.3333))), away * sky * 0.75);
 	// its glow on the land and under the smoke
 	float d = length((uv - vec2(0.5, 0.475)) * vec2(1.5, 1.25));
 	col += vec3(1.0, 0.36, 0.10) * exp(-d * 5.5) * (0.05 + 0.34 * breath) * (0.75 + 0.5 * roll);

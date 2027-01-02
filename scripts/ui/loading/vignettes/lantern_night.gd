@@ -36,6 +36,9 @@ void fragment() {
 	float flame = smoothstep(0.14, 0.30, col.g - col.b) * smoothstep(0.50, 0.66, col.g) * within(uv, vec2(0.29, 0.655), vec2(1.1, 0.712), vec2(0.004));
 	col *= 1.0 + flame * (0.7 * noise(vec2(uv.x * 170.0, t * 1.4)) - 0.12);
 	col += vec3(1.0, 0.45, 0.16) * 0.10 * within(uv, vec2(0.56, 0.68), vec2(1.2, 0.70), vec2(0.06, 0.03)) * (0.8 + 0.2 * noise(vec2(t * 0.9, uv.x * 9.0)));
+	// smoke and evening haze among the houses, so they sink into the air
+	float haze = fbm(vec2(uv.x * 16.0 + t * 0.03, uv.y * 30.0 - t * 0.05));
+	col = mix(col, vec3(0.62, 0.34, 0.34), haze * 0.55 * within(uv, vec2(0.30, 0.655), vec2(1.2, 0.705), vec2(0.03, 0.014)) * (1.0 - flame));
 	// mist breathing at the cliff's foot
 	float mist = fbm(vec2(uv.x * 7.0 - t * 0.035, uv.y * 13.0 + t * 0.02));
 	col = mix(col, vec3(0.62, 0.42, 0.50), smoothstep(0.42, 0.85, mist) * 0.42 * smoothstep(0.80, 1.0, uv.y) * (1.0 - smoothstep(0.16, 0.5, uv.x)));

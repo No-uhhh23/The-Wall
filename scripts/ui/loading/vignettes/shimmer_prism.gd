@@ -280,7 +280,7 @@ func _draw_crystals(ci: CanvasItem, sc: float) -> void:
 		var neck := tip.lerp(foot, 0.14)
 		var col := Color.from_hsv(fposmod(i * 0.083 + 0.5, 1.0), 0.25, 1.0)
 		ci.draw_polygon(PackedVector2Array([tip, neck + n * 0.8, foot + n, foot - n, neck - n * 0.8]),
-				PackedColorArray([Color(1, 1, 1, 0.6 * g), Color(col, 0.34 * g), Color(col, 0.0), Color(col, 0.0), Color(col, 0.34 * g)]))
+				PackedColorArray([Color(1, 1, 1, 0.34 * g), Color(col, 0.22 * g), Color(col, 0.0), Color(col, 0.0), Color(col, 0.22 * g)]))
 		glow(ci, tip.lerp(foot, 0.3), w * 7.0, Color(col, 0.16 * g))
 		_star(ci, tip, 30.0 * sc * g, Color(1, 1, 1, 0.8 * g))
 		var age: float = t - _crystals[i].hit

@@ -68,11 +68,11 @@ void fragment() {
 	vec3 zen = mix(vec3(0.2, 0.42, 0.86), vec3(0.24, 0.2, 0.48), dusk);
 	vec3 hor = mix(vec3(0.98, 0.88, 0.7), vec3(1.0, 0.5, 0.25), dusk);
 	zen = mix(zen, vec3(0.015, 0.025, 0.08), night);
-	hor = mix(hor, vec3(0.14, 0.07, 0.16), night);
+	hor = mix(hor, vec3(0.13, 0.14, 0.30), night);
 	float up = smoothstep(horizon + 0.02, 0.02, uv.y);
 	vec3 sc = mix(hor, zen, pow(up, 0.75));
 	sc += glowc * (exp(-sd * 4.5) * 0.5 + exp(-sd * 18.0) * 0.55) * (1.0 - night * 0.85);
-	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45;
+	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45 * (1.0 - night * 0.55);
 	// stars come out
 	if (night > 0.0) {
 	// round, each a little off the middle of its own patch of sky, few of them bright
@@ -81,9 +81,19 @@ void fragment() {
 	float sh = hash(sg);
 	vec2 so = fract(sq) - 0.5 - (vec2(hash(sg + 3.7), hash(sg + 9.1)) - 0.5) * 0.8;
 	float st = (1.0 - smoothstep(0.012, 0.035 + 0.05 * sh * sh * sh, length(so))) * (0.25 + 0.75 * sh * sh) * (0.7 + 0.3 * sin(t * (0.8 + sh * 2.0) + sh * 40.0));
-	sc += vec3(0.85, 0.9, 1.0) * st * night * up;
+	sc += vec3(0.85, 0.9, 1.0) * st * night * up * 1.5;
+	// the river of stars, and a half moon over the far mesas
+	float across = (uv.y - 0.34 + (uv.x - 0.45) * 0.62) * 4.2;
+	float dustlane = fbm(vec2(uv.x * 7.0 + uv.y * 3.0, across * 2.6));
+	sc += vec3(0.30, 0.30, 0.52) * exp(-across * across) * smoothstep(0.25, 0.75, dustlane) * night * 0.55 * up;
+	sc += vec3(0.8, 0.85, 1.0) * exp(-across * across) * step(0.982, hash(floor(uv * vec2(aspect, 1.0) * 420.0))) * night * 0.45 * up;
+	vec2 mv = (uv - vec2(0.77, 0.24 + 0.22 * (1.0 - night))) * vec2(aspect, 1.0);
+	float moon = 1.0 - smoothstep(0.030, 0.032, length(mv));
+	float seen = smoothstep(-0.012, 0.022, dot(mv, normalize(vec2(-1.0, 0.5))) + 0.35 * length(mv) - 0.004);
+	sc = mix(sc, vec3(0.96, 0.95, 0.88) * (0.80 + 0.25 * fbm(mv * 70.0)), moon * seen * night);
+	sc += vec3(0.42, 0.50, 0.78) * exp(-length(mv) * 9.0) * 0.38 * night;
 	}
-	skycol = mix(col, sc, 0.82);
+	skycol = mix(col, sc, mix(0.82, 1.0, night));
 	float disc = 1.0 - smoothstep(0.027, 0.031, sd);
 	skycol = mix(skycol, vec3(1.0), disc * (1.0 - night));
 	}
@@ -120,10 +130,11 @@ void fragment() {
 	shade *= most;
 	}
 	land *= 1.0 - shade * mix(0.5, 0.36, dusk);
-	land = mix(land, land * vec3(0.34, 0.41, 0.68), night);
+	float moonlit = clamp(0.75 + relief * 0.5, 0.0, 1.4);
+	land = mix(land, mix(vec3(dot(land, vec3(0.45, 0.35, 0.2))), land, 0.45) * vec3(0.62, 0.76, 1.25) * moonlit, night);
 	}
 
-	COLOR = vec4(mix(land, skycol, sky), 1.0);
+	COLOR = vec4(mix(lit(land, uv), skycol, sky), 1.0);
 }
 """
 
@@ -132,6 +143,7 @@ func _setup() -> void:
 	art_material.set_shader_parameter("aspect", ART_ASPECT)
 	art_material.set_shader_parameter("horizon", HORIZON)
 	art_material.set_shader_parameter("sun", _sun)
+	art_material.set_shader_parameter("lamp_color", Vector3(1.0, 0.5, 0.18))
 	load_later("res://art/loading/sunscar_mesas_mask.png", func(tex: Texture2D) -> void:
 		art_material.set_shader_parameter("mask", tex))
 	for i in 70:
@@ -167,6 +179,10 @@ func _tick(delta: float) -> void:
 			note("bell", 6 - hour, -23.0)
 	if _sun.y > HORIZON and _fires.is_empty():
 		hint = "Night. Touch the sand to light a fire"
+	if not _fires.is_empty():      # the newest fire lights the rock about it
+		var f: Dictionary = _fires[-1]
+		var dark := 1.0 - smoothstep(-0.14, 0.3, (HORIZON - _sun.y) / 0.62)
+		set_lamp(f.at - Vector2(0, 30), 3.2 * dark * smoothstep(0.0, 1.5, t - f.born) * (0.94 + 0.06 * sin(t * 5.0)), 6.5)
 	for s in _sand:
 		s.pos.x += s.v * delta
 		s.pos.y += sin(t * 2.0 + s.phase) * 8.0 * delta
@@ -195,12 +211,13 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		for f in _fires:
 			_fire(ci, f, sc, dark)
 	else:
-		_ink.begin(Color(0.10, 0.05, 0.07), Color(0.35, 0.24, 0.30).lerp(Color(0.86, 0.60, 0.46), light))
+		_ink.begin(Color(0.16, 0.13, 0.24).lerp(Color(0.10, 0.05, 0.07), light), Color(0.16, 0.14, 0.28).lerp(Color(0.86, 0.60, 0.46), light))
 		for b in _birds:
 			var p: Vector2 = b.c + _ink.flat(Vector3(cos(b.a), 0.06 * sin(t * 0.3 + b.phase), sin(b.a)) * b.r * sc)
 			var near: float = 1.0 - 0.14 * sin(b.a)
 			var rock := 0.07 * sin(t * 1.3 + b.phase) + 0.04 * sin(t * 2.9 + b.phase * 2.0)
-			_ink.add(p, b.s * near * sc, b.a + PI * 0.5, 0.0, 0.34 + rock, b.beat, b.power)
+			if light > 0.02:      # asleep by night
+				_ink.add(p, b.s * near * sc, b.a + PI * 0.5, 0.0, 0.34 + rock, b.beat, b.power)
 		_ink.flush()
 
 

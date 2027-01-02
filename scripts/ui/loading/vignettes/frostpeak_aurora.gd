@@ -7,8 +7,10 @@ var _folds: Array = []        # {pos, born, h, hue}: the lights you drew
 var _flare := 0.0
 var _gust := Vector2.ZERO
 var _last := Vector2.ZERO
+var _soft := 0.0
 var _run := 0.0
 var _drawn := 0
+var _stroke := 0              # folds in the stroke under way
 
 const FOLD_LIFE := 16.0
 const MOST := 420
@@ -97,7 +99,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		var sway := Vector2(sin(t * 0.45 + x * 0.006) * 16.0, sin(t * 0.33 + x * 0.009) * 9.0) * sc * smoothstep(0.0, 4.0, age)
 		var fold := 0.45 + 0.55 * sin(x * 0.045 / sc + t * 0.7) * sin(x * 0.013 / sc - t * 0.31 + 1.0)
 		var tall: float = f.h * (0.7 + 0.3 * smoothstep(0.0, 2.5, age)) * sc
-		bit(ci, Bit.CURTAIN, f.pos + sway, 100.0 * sc, 0.0, Color(f.tint, 0.21 * a * (0.5 + fold)), true, Vector2(0.95, tall / (100.0 * sc)))
+		bit(ci, Bit.CURTAIN, f.pos + sway, 100.0 * sc, 0.0, Color(f.tint, 0.21 * a * f.k * (0.5 + fold)), true, Vector2(0.95, tall / (100.0 * sc)))
 	if mouse_down:
 		glow(ci, mouse, 60.0 * sc, Color(0.5, 1.0, 0.75, 0.35))
 	for f in _flakes:
@@ -107,7 +109,9 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 
 func _on_press(pos: Vector2) -> void:
 	_last = pos
+	_soft = pos.y
 	_run = 0.0
+	_stroke = 0
 	_fold(pos)
 	note("breath", 1, -24.0)
 	note("bell", _step(pos), -21.0)
@@ -123,9 +127,10 @@ func _fold(pos: Vector2) -> void:
 	if _folds.size() >= MOST:
 		_folds.pop_front()
 	var k := 0.5 + 0.5 * sin(_drawn * 0.02)
-	_folds.append({"pos": Vector2(pos.x, minf(pos.y, size.y * 0.66)), "born": t, "h": rng.randf_range(260.0, 330.0),
+	_folds.append({"pos": Vector2(pos.x, minf(pos.y, size.y * 0.66)), "born": t, "h": rng.randf_range(250.0, 350.0), "k": smoothstep(0.0, 16.0, float(_stroke)),
 			"tint": Color(0.75, 1.0, 0.85).lerp(Color(0.75, 0.72, 1.6), k)})
 	_drawn += 1
+	_stroke += 1
 
 
 func _on_move(pos: Vector2, _rel: Vector2) -> void:
@@ -133,11 +138,18 @@ func _on_move(pos: Vector2, _rel: Vector2) -> void:
 		return
 	var gap := 13.0 * size.y / 1080.0
 	while _last.distance_to(pos) > gap:
+		# the foot of the lights follows the hand in soft bends, never a corner
 		_last = _last.move_toward(pos, gap)
-		_fold(_last)
+		_soft = lerpf(_soft, _last.y, 0.14)
+		_fold(Vector2(_last.x, _soft))
 		_run += gap
 		if _run > size.x * 0.085:
 			_run = 0.0
 			note("bell", _step(_last), -22.0)
 	if _drawn > 90:
 		hint = "The lights hang a while, then fade. Draw as many as you like"
+
+
+func _on_release(_pos: Vector2) -> void:
+	for i in mini(16, mini(_stroke, _folds.size())):      # thins out where the hand left off
+		_folds[-1 - i].k *= i / 16.0

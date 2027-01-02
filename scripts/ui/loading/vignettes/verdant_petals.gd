@@ -11,7 +11,7 @@ var _last := Vector2.ZERO
 
 const KINDS := [Bit.DAISY, Bit.POPPY, Bit.BELLFLOWER, Bit.SUNFLOWER]
 const MEADOW := 0.72         # from here down the painting is near grass
-const MOST := 70
+const MOST := 130
 
 
 func _init() -> void:
@@ -48,6 +48,18 @@ void fragment() {
 	float gust = noise(vec2(uv.x * 7.0 - t * 0.75 - uv.y * 3.0, uv.y * 20.0 + sin(t * 0.3)));
 	float blades = noise(vec2(uv.x * 260.0 - t * 1.6, uv.y * 90.0));
 	col *= 1.0 + smoothstep(0.66, 0.85, uv.y) * (smoothstep(0.45, 0.95, gust) * (0.20 + 0.22 * blades) - 0.03);
+	// late afternoon: the sun low behind the castle, its light lying along the hills and in the air
+	vec2 to_sun = (uv - vec2(0.60, 0.40)) * vec2(1.7778, 1.0);
+	float near_sun = exp(-length(to_sun * vec2(0.8, 1.5)) * 2.6);
+	float off = length(to_sun);
+	vec2 way = to_sun / max(off, 0.001);
+	float beams = noise(way * 4.5 + vec2(t * 0.03, 7.0)) * noise(way * 9.0 + vec2(3.0, -t * 0.04)) * smoothstep(0.03, 0.30, off);
+	float bright = dot(col, vec3(0.3333));
+	col = mix(col, col * vec3(1.20, 0.98, 0.70), 0.62 * land + 0.30 * near_sun);
+	col *= 1.0 + land * (smoothstep(0.34, 0.60, bright) * 0.42 - 0.17);
+	col = mix(col, vec3(1.0, 0.86, 0.60), near_sun * (sky * 0.72 + land * 0.34));
+	col += vec3(1.0, 0.80, 0.46) * beams * exp(-off * 2.4) * 0.34;
+	col = mix(col, vec3(1.0, 0.94, 0.78), (exp(-off * 9.0) * 0.55 + 1.0 - smoothstep(0.030, 0.040, off)) * (1.0 - land));
 	COLOR = vec4(lit(col, uv), 1.0);
 }
 """
@@ -59,8 +71,9 @@ func _setup() -> void:
 	for i in 110:
 		_petals.append(_petal(Vector2(rng.randf() * size.x, rng.randf() * size.y)))
 	for i in 5:       # a few are up already
-		_plant(art(rng.randf_range(0.3, 0.64), rng.randf_range(0.80, 0.94)))
-		_flowers[-1].born = -9.0
+		_clump(art(rng.randf_range(0.3, 0.64), rng.randf_range(0.80, 0.94)))
+	for f in _flowers:
+		f.born = -9.0
 	_planted = 0
 
 
@@ -98,14 +111,24 @@ func _tick(delta: float) -> void:
 			p.pos.y = -20
 
 
-func _plant(at: Vector2) -> void:
+## One touch: a flower where the hand was and a few smaller ones of the same kind about it, a beat later.
+func _clump(at: Vector2) -> void:
+	var kind: Bit = KINDS[rng.randi() % KINDS.size()]
 	var near := smoothstep(MEADOW, 1.0, art_uv(at).y)
-	_flowers.append({"at": at, "kind": KINDS[rng.randi() % KINDS.size()], "born": t, "px": lerpf(30.0, 92.0, near) * rng.randf_range(0.85, 1.15),
+	_plant(at, kind, 1.0, 0.0)
+	for i in rng.randi_range(2, 4):
+		var off := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.45, 0.45)) * lerpf(34.0, 105.0, near) * size.y / 1080.0
+		_plant(at + off, kind, rng.randf_range(0.5, 0.85), 0.15 + 0.14 * i)
+	_planted += 1
+
+
+func _plant(at: Vector2, kind: Bit, big: float, late: float) -> void:
+	var near := smoothstep(MEADOW, 1.0, art_uv(at).y)
+	_flowers.append({"at": at, "kind": kind, "born": t + late, "px": lerpf(17.0, 58.0, near) * rng.randf_range(0.85, 1.15) * big,
 			"lean": rng.randf_range(-0.22, 0.22), "phase": rng.randf() * TAU})
 	if _flowers.size() > MOST:
 		_flowers.pop_front()
 	_flowers.sort_custom(func(a, b): return a.at.y < b.at.y)
-	_planted += 1
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
@@ -113,7 +136,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	if additive:
 		for f in _flowers:
 			var age: float = t - f.born
-			if age < 1.4:
+			if age > 0.0 and age < 1.4:
 				glow(ci, f.at - Vector2(0, f.px * sc), f.px * 2.0 * sc, Color(1.0, 0.95, 0.7, 0.30 * (1.0 - age / 1.4)))
 		return
 	for f in _flowers:
@@ -125,6 +148,8 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 ## Stem and leaves first, then the head opens with a little overshoot.
 func _flower(ci: CanvasItem, f: Dictionary, sc: float) -> void:
 	var age: float = t - f.born
+	if age < 0.0:
+		return
 	var up := ease(clampf(age / 0.9, 0.0, 1.0), 0.35)
 	var px: float = f.px * sc
 	var sway: float = f.lean + 0.07 * sin(t * 1.1 + f.phase + f.at.x * 0.004) + clampf(_sweep.x * 0.0005, -0.25, 0.25)
@@ -142,13 +167,13 @@ func _flower(ci: CanvasItem, f: Dictionary, sc: float) -> void:
 		return
 	var open := 1.0 + 1.9 * pow(o - 1.0, 3.0) + 0.9 * pow(o - 1.0, 2.0)
 	bit(ci, f.kind, head + Vector2(0, px * 0.03), px * open, sway + f.phase, Color(0.10, 0.18, 0.06, 0.35), false, Vector2(1.0, 0.86))
-	bit(ci, f.kind, head, px * open, sway + f.phase, Color(0.95, 0.95, 0.90), false, Vector2(1.0, 0.86))
+	bit(ci, f.kind, head, px * open, sway + f.phase, Color(0.98, 0.90, 0.76), false, Vector2(1.0, 0.86))
 
 
 func _touch(pos: Vector2) -> bool:
 	if art_uv(pos).y < MEADOW:
 		return false
-	_plant(pos)
+	_clump(pos)
 	note("bell", int(lerpf(-1.0, 8.0, pos.x / maxf(size.x, 1.0))), -19.0)
 	if _planted == 4:
 		hint = "Draw along the grass to sow a whole row. Hold in the air and the petals circle you"

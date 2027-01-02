@@ -145,15 +145,18 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 			var p := _rune_pos(r)
 			var g: float = r.glow
 			var h: float = r.hover
-			var base := Color(0.32, 0.27, 0.24).lerp(Color(1.0, 0.82, 0.45), g)
+			var base := Color(0.62, 0.53, 0.42).lerp(Color(1.0, 0.82, 0.45), g)
 			base = base.lerp(Color(0.75, 0.62, 0.45), h * (1.0 - g) * 0.6)
 			# a worn stone disc, raised: its upper left edge has the light, its lower right the shade
 			var rad := 33.0 * sc
 			ci.draw_circle(p + Vector2(3, 5) * sc, rad * 1.06, Color(0, 0, 0, 0.45), true, -1.0, true)
-			ci.draw_circle(p, rad, Color(0.135, 0.120, 0.105).lerp(Color(0.24, 0.17, 0.10), g), true, -1.0, true)
-			ci.draw_circle(p + Vector2(1.5, 1.5) * sc, rad * 0.86, Color(0.095, 0.085, 0.078).lerp(Color(0.17, 0.11, 0.06), g), true, -1.0, true)
+			ci.draw_circle(p, rad, Color(0.27, 0.235, 0.195).lerp(Color(0.24, 0.17, 0.10), g), true, -1.0, true)
+			ci.draw_circle(p + Vector2(1.5, 1.5) * sc, rad * 0.86, Color(0.17, 0.148, 0.125).lerp(Color(0.17, 0.11, 0.06), g), true, -1.0, true)
 			ci.draw_arc(p, rad - 1.0 * sc, PI * 0.95, PI * 1.75, 24, Color(0.46, 0.41, 0.33, 0.8), 1.8 * sc, true)
 			ci.draw_arc(p, rad - 1.0 * sc, PI * 0.0, PI * 0.7, 24, Color(0.02, 0.02, 0.02, 0.8), 2.2 * sc, true)
+			if g < 0.5:      # unlit ones catch a slow gleam, one after another: touch me
+				var gleam := pow(maxf(0.0, sin(t * 1.1 - float(r.i) * 0.8)), 6.0) * (1.0 - g * 2.0)
+				ci.draw_arc(p, rad + 3.0 * sc, 0.0, TAU, 44, Color(1.0, 0.86, 0.6, 0.12 + 0.4 * gleam), 2.0 * sc, true)
 			if g > 0.02:      # lit ones also carry a bright rim: told by shape, not only by colour
 				ci.draw_arc(p, rad + 5.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * g, 44, Color(1.0, 0.84, 0.52, 0.9 * g), 2.2 * sc, true)
 			for stroke in r.glyph:
