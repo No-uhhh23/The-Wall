@@ -206,9 +206,35 @@ static func _shader_paths(dir := "res://") -> Array:
 ## later doesn't stop to compile (on a fresh shader cache that was most of a
 ## first trip's stutter). Loading is quick; the compiling happens elsewhere.
 ## On the main thread on purpose: a thread doing this held up quitting.
+##
+## Shaders that are new or changed since the last start (none are in the shader cache yet) go one
+## at a time, each compiled before the next is loaded: many compiling at once while builders ask
+## for them locks the engine up for good (Jan 2 on the PC, 1 start in 4 to 7 with an empty user
+## folder: ShaderRD::_compile_version_end waits for its compile group while holding the version's
+## lock). A loading screen asked for meanwhile waits for them behind its picture (_careful_left).
+const SHADER_STAMPS := "user://shader_stamps.cfg"
+static var _careful_left := 0
+
+
 func _warm_shaders() -> void:
 	var tree := get_tree()
 	var todo := _shader_paths()
+	var careful := _changed_shaders(todo) if DisplayServer.get_name() != "headless" else []
+	_careful_left = careful.size()
+	if not careful.is_empty():
+		print("[shaders] %d new or changed: compiled one at a time" % careful.size())
+		var t0 := Time.get_ticks_msec()
+		for path: String in careful:
+			todo.erase(path)
+			await tree.process_frame
+			var sh: Resource = load(path)
+			if sh:
+				_kept.append(sh)
+			await Pace.shaders_compiled(20.0)
+			_careful_left -= 1
+		_careful_left = 0
+		_stamp_shaders(careful)
+		print("[shaders] compiled in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	while not todo.is_empty():
 		await tree.process_frame
 		var t := Time.get_ticks_usec()
@@ -216,6 +242,53 @@ func _warm_shaders() -> void:
 			var sh: Resource = load(todo.pop_back())
 			if sh:
 				_kept.append(sh)
+
+
+## The shaders whose code (with every include) differs from what the last start stamped.
+static func _changed_shaders(paths: Array) -> Array:
+	var cfg := ConfigFile.new()
+	var cache := OS.get_user_data_dir().path_join("shader_cache")
+	if DirAccess.dir_exists_absolute(cache) and not DirAccess.get_directories_at(cache).is_empty():
+		cfg.load(SHADER_STAMPS)        # no cache at all (deleted, a first start): every one is new
+	var inc := _includes_hash()
+	var out: Array = []
+	for p: String in paths:
+		if cfg.get_value("shaders", p, "") != _shader_stamp(p, inc):
+			out.append(p)
+	return out
+
+
+static func _stamp_shaders(paths: Array) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SHADER_STAMPS)
+	var inc := _includes_hash()
+	for p: String in paths:
+		cfg.set_value("shaders", p, _shader_stamp(p, inc))
+	cfg.save(SHADER_STAMPS)
+
+
+static func _shader_stamp(path: String, inc: String) -> String:
+	return (FileAccess.get_file_as_string(path) + inc + Engine.get_version_info().string
+			+ RenderingServer.get_video_adapter_name() + RenderingServer.get_current_rendering_driver_name()).md5_text()
+
+
+static var _inc_hash := ""
+
+
+static func _includes_hash(dir := "res://") -> String:
+	if dir == "res://" and _inc_hash != "":
+		return _inc_hash
+	var all := ""
+	for f in ResourceLoader.list_directory(dir):
+		if f.ends_with("/"):
+			if not (f.begins_with(".") or (dir == "res://" and f in ["addons/", "tests/", "tools/"])):
+				all += _includes_hash(dir + f)
+		elif f.ends_with(".gdshaderinc"):
+			all += FileAccess.get_file_as_string(dir + f)
+	if dir == "res://":
+		_inc_hash = all.md5_text()
+		return _inc_hash
+	return all
 
 
 ## Picks the next trip's vignette now and reads its painting in the background,
@@ -372,6 +445,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		_peek.start()
 
 	_phase("curtain up")
+	if _careful_left > 0:       # new shaders still compiling one by one (_warm_shaders): not beside builders
+		_status_label.text = "Preparing the world's colours"
+		while _careful_left > 0 and not Pace.closing:
+			await tree.process_frame
 	# 2. load on a thread, now that the toy is up and moving
 	var packed: PackedScene = null
 	if Reads.ask(path, "", true) != OK:
