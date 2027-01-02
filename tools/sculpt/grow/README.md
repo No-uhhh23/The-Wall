@@ -10,3 +10,5 @@ code in /tmp/tsg, diffusers 0.33.1 in /tmp/d33 (newer ones lack what TripoSG imp
 4. The head again from a portrait with antlers and neck left ON (a picture cut off at the neck gives a hollow shell). Busts come out as thin shells anyway:
    `close_head.py` closes them, `pack_head.py` takes antlers and ears off as meshes of their own.
 5. `../grown.py` puts the skin on our joints (`Bones`: our joint beside the grown one), `starfire()` in `../steeds.py` is the pattern.
+6. Beasts on all fours: `cut2.py` clears backdrop left between legs (give it seed points), `look.py` cleans a decoded mesh and draws it on a grid to read joints from,
+   `close2.py` closes a thin-shelled bust, `svq.py beast` draws a quick picture of the sculpt without the game.

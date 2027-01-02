@@ -18,7 +18,7 @@ class Quad(Beast):
         else:
             s.K = [V3(x, H * 1.05, hz), V3(x * 1.08, H * .62, hz + .17 * H), V3(x, H * .29, hz - .19 * H), V3(x, 0, hz - .10 * H)]
         p = s.pivot; p("body", "", (0, s.y0, 0))
-        nb = V3(0, s.y0 + s.by * g("neck_y", .35), s.bz * .80); s.NB = nb; s.P0 = nb + V3(0, s.nk * g("neck_up", .55), s.nk * g("neck_out", .85))
+        nb = V3(0, s.y0 + s.by * g("neck_y", .35), s.bz * g("neck_z", .80)); s.NB = nb; s.P0 = nb + V3(0, s.nk * g("neck_up", .55), s.nk * g("neck_out", .85))
         p("neck", "body", nb); p("head", "neck", s.P0)
         for t, J in (("f", s.F), ("h", s.K)):
             for sd, sg in (("l", -1), ("r", 1)):
@@ -169,11 +169,11 @@ class Quad(Beast):
         s.sculpt(h, (-.02, -.03, -s.bz * 1.05 - s.tl - .15), (max(s.bx * 1.35, s.x + s.lr * 3) + .12, s.y0 + s.by * 2.2 + s.nk + s.hy * 2, s.P0[2] + s.hz * 1.2 + s.sn * 1.3 + .1)); s.tris = tris
         for at, r, o, pupil in getattr(s, 'lids', []):                       # an eye sits in the skin, never under it
             v = s.P - at; f = v @ o; near = (np.linalg.norm(v - f[:, None] * o, axis=1) < r * .6) & (f > -r) & (f < r * 2.6)
-            s.eye(at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7), r, o, pupil=pupil); e = at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * .72, 0., r * 1.7); v = unit(V3(0, 1, 0) - o * o[1])
+            s.eye(at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * getattr(s, 'sunk', .72), 0., r * 1.7), r, o, pupil=pupil); e = at + o * np.clip((np.percentile(f[near], 92) if near.any() else 0.) - r * getattr(s, 'sunk', .72), 0., r * 1.7); v = unit(V3(0, 1, 0) - o * o[1])
             if s.rich and "eye" in s.c:                                      # heavy lids round it: the upper one cuts the eye, and that is where a beast of prey gets its look
                 x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); c_ = s.lid_col if hasattr(s, 'lid_col') else A(s.c["skin"])[:3] * .55; w_ = np.sign((s.fd @ x)) or 1.
-                for a0, a1, th, k in ((-.35, np.pi + .30, .34, .60), (np.pi + .1, 2 * np.pi - .1, .20, .66)):
-                    rows = [tuple(e + unit(o * .92 + x * np.cos(a) * 1.25 + u * (np.sin(a) * k - .16 * np.cos(a) * w_)) * r * 1.03) + (r * th * (.55 + .45 * abs(np.sin(a))),) for a in np.linspace(a0, a1, 11)]
+                for a0, a1, th, k in getattr(s, 'almond', ((-.35, np.pi + .30, .34, .60), (np.pi + .1, 2 * np.pi - .1, .20, .66))):
+                    rows = [tuple(e + unit(o * .92 + x * np.cos(a) * 1.25 + u * (np.sin(a) * k - getattr(s, 'slant', .16) * np.cos(a) * w_)) * r * 1.03) + (r * th * (.55 + .45 * abs(np.sin(a))),) for a in np.linspace(a0, a1, 11)]
                     s.tube(rows, "head", c_, c_, SKIN, sides=7, n=18, up=tuple(o), mirror=True)
             else: s.ball(e + v * r * .36 - o * r * .22, (r * 1.22, r * .95, r * 1.22), "head", s.lid_col if hasattr(s, 'lid_col') else dark(s.c["skin"], .30), s.surf if s.surf != FUR else SKIN, seg=9, rings=6, basis=A([np.cross(v, o), v, o]), mirror=True)
             s.shade((.05, .04, .04), ss(r * 1.45, r * 1.05, np.linalg.norm(np.abs(s.P * [1, 0, 0]) + s.P * [0, 1, 1] - at, axis=1)))

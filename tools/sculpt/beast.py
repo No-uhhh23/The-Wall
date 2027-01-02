@@ -194,6 +194,22 @@ class Beast(Animal):
             k = (np.tile(np.arange(sides), n) + (1 if flat > 1 else 0)) % sides; over = np.abs(2 * k / sides - 1); many = np.clip(np.round(w * 2.36 * max(1, flat if sides == 4 else 1) / .0026), 5, 22)
             for q in s.solid["hair"][-2 if kw.get("mirror") else -1:]: q["open"] = over; q["UV"] = np.column_stack([L, np.full(len(L), many + s.rng.uniform(.02, .98))])
 
+    def lock(s, rows, bones, col, tip, sides=5, n=10, up=(1, 0, 0), flat=.8, soft=None, split=True):
+        """A lock of mane or tail: a handful of fine ribbons that leave the skin side by side, wave a little each in its own way and run together to the tip.
+        steed_hair.gdshader cuts every ribbon into single hairs."""
+        R_ = A(rows); w_ = R_[:, 3].max(); K = max(7, n + 3); r = s.rng; S_ = spline(R_, K)[:, :3]; t = np.linspace(0, 1, K); S_[1:-1] = (S_[:-2] + 2 * S_[1:-1] + S_[2:]) / 4
+        T = np.gradient(S_, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; ln = np.linalg.norm(np.diff(S_, axis=0), axis=1).sum(); o_ = unit(A(soft if soft is not None else up)); X = np.cross(T, o_); X /= np.linalg.norm(X, axis=1)[:, None] + 1e-9; Y = np.cross(X, T)
+        m = 5 if split and w_ > .009 else 2; turn, beat = r.uniform(0, 6.28), r.uniform(.8, 1.5); ids = np.repeat(np.arange(K), 2); edge = np.tile([0., 1.], K); I = np.array([q for k in range(K - 1) for q in ((2 * k, 2 * k + 1, 2 * k + 2), (2 * k + 1, 2 * k + 3, 2 * k + 2))])
+        for j in range(m):
+            a = r.uniform(0, 6.28); q = w_ * (r.random() ** .5) * (.95 if m > 2 else .4); stray = 2.2 if r.random() < .12 else 1.; reach = r.uniform(.78, 1.06); ph = turn + r.normal() * .7; amp = (ln * .030 * t ** 1.3 * stray)[:, None]; go = (1 - .62 * t)[:, None] * q
+            C = S_[0] + (S_ - S_[0]) * reach + X * (np.cos(a) * go + amp * np.sin(6.28 * beat * t + ph)[:, None]) + Y * (np.sin(a) * go * .7 + amp * .6 * np.cos(6.28 * beat * 1.15 * t + ph)[:, None])
+            b = r.normal() * .55; W = X * np.cos(b) + Y * np.sin(b); wide = w_ * (.60 if m > 2 else .85) * r.uniform(.75, 1.2) * (.55 + .45 * np.minimum(t * 5, 1)) * (1 - .66 * t ** 1.4)
+            P = C[ids] + W[ids] * ((edge * 2 - 1) * wide[ids])[:, None]; N = Y * np.cos(b) - X * np.sin(b); N = N * np.sign((N * Y).sum(1))[:, None]; N = (N * .35 + o_ * .55)[ids] + W[ids] * ((edge * 2 - 1) * .32)[:, None]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+            sh = r.uniform(.80, 1.14); L = t[ids]; c = np.clip((A(col)[:3] * (1 - L)[:, None] ** 1.2 + A(tip)[:3] * (1 - (1 - L) ** 1.2)[:, None]) * sh, 0, 1)
+            bb = (lambda v: bones(int(round(ids[v] / (K - 1) * (n - 1))) * sides)) if callable(bones) else bones
+            s.mesh(P, N, I, bb, col, 12, along=L * ln, cols=c, surf="hair"); d = s.solid["hair"][-1]; d["open"] = edge.copy(); d["UV"] = np.column_stack([L, np.full(len(L), np.clip(round(wide.max() * 2 / .0024), 4, 14) + r.uniform(.02, .98))])
+        s.meta["strands"] = True
+
     def spike(s, at, d, r, ln, bones, col, tip=None, bend=(0, 0, 0), sides=5, n=5, **kw):
         at, d, b = A(at), unit(d), A(bend)
         s.tube([tuple(at - d * r * .4) + (r,), tuple(at + d * ln * .5 + b * .25) + (r * .68,), tuple(at + d * ln + b) + (.0008,)], bones, col, tip if tip is not None else light(col, .25), sides=sides, n=n,
