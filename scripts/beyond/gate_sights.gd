@@ -100,6 +100,7 @@ const OWN := {
 		["wonder_broken_ring", 392.0, 92.0, 122.0, -4.0, Vector2(-4, -9), 0.0, 66.0, true],
 		["wonder_dead_city", 926.0, 212.0, 325.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
 		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
+		["wonder_cloister", 94.0, -35.0, 12.5, 20.0, Vector2(1, -1), 0.0, 0.0, true],      # those who waited for her to look up
 		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
 		["place_mask1", 129.0, -29.5, 18.0, 14.0, Vector2(10, -7), 0.0, 41.0, true],      # a face, half grown out of the left-hand cliff
 		["rim_sisters", 158.0, 172.0, 1.5, 60.0, Vector2(-4, 5), 0.0, 48.0, true],      # broken crags over the right-hand hill
@@ -135,7 +136,7 @@ const OWN := {
 		["place_ash_shield", 61.0, 15.0, 2.4, 176.0, Vector2(0, 2), 0.03, 0.0, true],      # those who keep his fires
 		["place_ash_staff", 65.0, 19.5, 2.2, 190.0, Vector2(2, 0), 0.03, 0.0, true],
 		["place_ash_back", 70.0, -9.0, 2.5, 165.0, Vector2(0, -2), 0.03, 0.0, true],
-		["wonder_crag", 112.0, -43.0, 12.2, 40.0, Vector2(-2, 1), 0.0, -1.6, true],      # the rock he lies on comes out of the turf
+		["wonder_abbey", 88.0, -37.0, 7.0, 4.0, Vector2(1, 1), 0.0, 0.0, true],      # monks prayed for him here, until the roof fell in
 		["wonder_crag", 146.0, -27.0, 14.9, 200.0, Vector2(-3, 0), 0.0, -2.0, true],
 		["wonder_keep", 118.0, -76.6, 17.0, 25.0, Vector2(-3, 1), 0.0, -3.7, true],
 		["wonder_crag", 112.0, -104.4, 17.6, 40.0, Vector2(-3, -3), 0.0, -2.9, true],
@@ -151,6 +152,7 @@ const OWN := {
 		["wonder_split_oak", 66.0, -12.0, 4.6, 70.0, Vector2(62, 12), 0.03, 0.0, true],      # what it stepped on
 		["wonder_split_oak", 73.0, 21.0, 5.4, 200.0, Vector2(-70, 8), 0.03, 0.0, true],
 		["wonder_split_oak", 52.0, -24.0, 3.8, 320.0, Vector2(48, -20), 0.03, 0.0, true],
+		["wonder_stone_tomb", 43.0, -20.0, 3.6, 30.0, Vector2(3, 2), 0.0, 0.0, true],      # a door in a hill; someone is in
 		["wonder_keep", 112.0, -67.3, 15.0, 40.0, Vector2(-3, -3), 0.0, -3.3, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 18.0, 47.5, 3.0, Vector2.ZERO, 0.0, -23.0, true],
@@ -163,12 +165,16 @@ const OWN := {
 		["place_ash_staff", 40.0, -6.2, 1.7, -9.0, Vector2(5, 0), 0.05, 0.0],
 		["place_ash_ahead", 46.0, -4.4, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
 		["place_ash_shield", 53.0, -5.8, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
-		["wonder_keep", 104.0, -78.4, 17.0, -30.0, Vector2(-3, 1), 0.0, -3.7, true],
+		["wonder_burnt_hold", 92.0, -50.0, 13.0, 30.0, Vector2(-2, 1), 0.0, 0.0, true],      # the last house that held out
 		["wonder_crag", 140.0, -56.6, 17.6, 170.0, Vector2(-3, -3), 0.0, -2.9, true]],
 	# What everyone took for an island. It is not asleep.
 	&"mirefen_shallows": [["wonder_fen_toad", 138.0, -12.0, 66.0, 54.0, Vector2.ZERO, 0.0, -19.0, true],
 		["giant_hand", 62.0, -52.0, 9.0, 40.0, Vector2(8, -12), 0.18, 0.0, true],
 		["giant_hand", 210.0, 96.0, 30.0, -30.0, Vector2(-10, 8), 0.16, 0.0, true],
+		["wonder_carved_cross", 31.0, 13.5, 2.9, -20.0, Vector2(7, -9), 0.0, 0.0, true],      # raised against what sleeps in the water; they sink
+		["wonder_carved_cross", 52.0, 24.0, 4.2, -34.0, Vector2(-8, 12), 0.0, 0.0, true],
+		["wonder_carved_cross", 70.0, 42.0, 5.0, 10.0, Vector2(5, -6), 0.0, 0.0, true],
+		["wonder_carved_cross", 44.0, -21.0, 3.4, 35.0, Vector2(-5, 10), 0.0, 0.0, true],
 		["wonder_onlooker3", 47.0, 9.0, 2.2, 160.0, Vector2(3, 2), 0.05, 0.0, true],
 		["wonder_keep", 196.0, -104.0, 30.0, 140.0, Vector2(-3, 2), 0.0, -4.0, true],
 		["wonder_crag", 138.0, -92.0, 13.0, 80.0, Vector2(-3, 3), 0.0, -2.9, true],
@@ -180,6 +186,7 @@ const OWN := {
 		["place_ash_trudge", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
 		["place_ash_staff", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
 		["arch", 172.0, 104.0, 21.0, 62.0, Vector2(2, 5), 0.06, 0.0, true],
+		["wonder_rock_temple", 148.0, -66.0, 24.0, 24.0, Vector2.ZERO, 0.0, 0.0, true],      # where his priests went in
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(9, -12), 0.34, 0.0, true],
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
@@ -199,9 +206,11 @@ const OWN := {
 		["wonder_crag", 78.0, -72.0, 17.6, 160.0, Vector2(-3, 1), 0.0, -2.9, true],
 		["wonder_crag", 128.0, -65.2, 18.9, 240.0, Vector2(-3, 3), 0.0, -3.1, true],
 		["wonder_crag", 92.0, 62.1, 13.5, 100.0, Vector2(-3, 0), 0.0, -2.2, true],
-		["wonder_keep", 88.0, 88.0, 15.0, 200.0, Vector2(-3, 2), 0.0, -3.3, true]],
+		["wonder_stone_tomb", 47.0, -19.0, 4.4, 24.0, Vector2(2, -2), 0.0, 0.0, true],      # the last warm place on the way
+		["wonder_burnt_hold", 88.0, 84.0, 14.0, -40.0, Vector2(-3, 2), 0.0, 0.0, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
 		["place_horn_gate", 640.0, 165.0, 56.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
+		["wonder_great_door", 88.0, 37.0, 13.0, -24.0, Vector2(-2, 3), 0.0, 0.0, true],      # the door of his temple; the temple is gone
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
 		["rim_buttress", 222.0, -62.0, 2.3, -64.0, Vector2(-2, 3), 0.0, 26.0, true],
 		["rim_sisters", 170.0, 138.0, 1.6, 60.0, Vector2(-4, 5), 0.0, 30.0, true],
@@ -311,6 +320,12 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 			for k in 8:
 				low = minf(low, gen.height_at(spot.x + cos(k * TAU / 8.0) * size * 1.9, spot.z + sin(k * TAU / 8.0) * size * 1.9))
 			spot.y = maxf(low + 0.25 * size, spot.y - 0.72 * size)
+		elif FOOTED.has(p[0]):      # its walls go down 0.35 of its size under its floor
+			var low := spot.y
+			for k in 12:
+				var q := face * Basis(Vector3.UP, PI + deg_to_rad(float(p[4]))) * (Vector3(cos(k * TAU / 12.0) * FOOTED[p[0]].x, 0, sin(k * TAU / 12.0) * FOOTED[p[0]].y) * size)
+				low = minf(low, gen.height_at(spot.x + q.x, spot.z + q.z))
+			spot.y = minf(spot.y, maxf(low + 0.28 * size, spot.y - 0.35 * size))
 		for smaller in 3:      # no room between the trails: a smaller one still fits
 			if spot.is_finite():
 				break
@@ -619,14 +634,14 @@ static func _material(what: String, region: String) -> Material:
 				fallen.set_shader_parameter(k[0], k[1])
 			_stones["scree"] = fallen
 		return _stones["scree"]
-	if region == "sunscar" and (what in ["wonder_pillar", "wonder_crag", "wonder_keep"] or what.begins_with("wonder_onlooker") or what.begins_with("place_ash")):      # the lion's own warm stone
+	if region == "sunscar" and (what in ["wonder_pillar", "wonder_crag", "wonder_keep", "wonder_rock_temple"] or what.begins_with("wonder_onlooker") or what.begins_with("place_ash")):      # the lion's own warm stone
 		if not _stones.has("court"):
 			var court: ShaderMaterial = stone("sunscar").duplicate()
 			for k: Array in [["carved", 1.0], ["eroded", 0.0], ["base", Color(0.70, 0.54, 0.38)], ["band", Color(0.46, 0.33, 0.23)], ["deep", Color(0.05, 0.016, 0.010)], ["dust", Color(0.68, 0.50, 0.33)], ["dust_amount", 0.5], ["bed_size", 3.0], ["buried", 1.4], ["rock", 0.45], ["rock_size", Vector2(4.0, 1.4)], ["cracked", 0.4], ["weathered", 0.6]]:
 				court.set_shader_parameter(k[0], k[1])
 			_stones["court"] = court
 		return _stones["court"]
-	if region == "frost" and (what.begins_with("wonder_onlooker") or what.begins_with("place_ash") or what.begins_with("rim_") or what in ["wonder_crag", "wonder_keep"]):      # frozen where they stood
+	if region == "frost" and (what.begins_with("wonder_onlooker") or what.begins_with("place_ash") or what.begins_with("rim_") or what in ["wonder_crag", "wonder_keep", "wonder_stone_tomb", "wonder_burnt_hold"]):      # frozen where they stood
 		if not _stones.has("frozen"):
 			var rime: ShaderMaterial = stone(region).duplicate()
 			for k: Array in [["base", Color(0.40, 0.47, 0.55)], ["band", Color(0.30, 0.38, 0.47)], ["deep", Color(0.05, 0.09, 0.15)], ["dust", Color(0.80, 0.86, 0.94)], ["dust_amount", 1.0], ["lichen", 0.0], ["buried", 0.8], ["cracked", 0.3], ["weathered", 0.5], ["bed_size", 5.0], ["rock", 0.6], ["rock_size", Vector2(18.0, 4.0)]]:
@@ -679,6 +694,16 @@ static func _material(what: String, region: String) -> Material:
 				door.set_shader_parameter(k[0], k[1])
 			_stones["door"] = door
 		return _stones["door"]
+	if what in ["wonder_abbey", "wonder_cloister", "wonder_great_door", "wonder_carved_cross", "wonder_stone_tomb", "wonder_burnt_hold"]:      # cut stone, black with rain in every groove
+		if not _stones.has("cut " + region):
+			var cut: ShaderMaterial = stone(region).duplicate()
+			for k: Array in [["carved", 1.0], ["bed_size", 4.0], ["buried", 0.6], ["rock", 0.45], ["rock_size", Vector2(5.0, 1.6)], ["cracked", 0.4], ["dust_amount", 0.6], ["deep", Color(0.02, 0.018, 0.022)]]:
+				cut.set_shader_parameter(k[0], k[1])
+			if region == "stonehorn":
+				for k: Array in [["base", Color(0.24, 0.225, 0.22)], ["band", Color(0.13, 0.12, 0.125)], ["dust_amount", 0.25]]:
+					cut.set_shader_parameter(k[0], k[1])
+			_stones["cut " + region] = cut
+		return _stones["cut " + region]
 	if region == "stonehorn" and what.begins_with("place_ash"):
 		return stone("ashen")
 	if region == "stonehorn" and (what.begins_with("rim_") or what in ["wonder_crag", "wonder_keep"]):      # dark slate beds
@@ -873,6 +898,9 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 				_vision_lights.append([g, float(glow[3])])
 		if not vision:
 			_solid.append_array(got[1])
+		if HEARTHS.has(p[0]) and HEARTHS[p[0]][2].has(region):
+			var hearth: Array = HEARTHS[p[0]]
+			_gleam((p[1] as Transform3D) * (hearth[0] as Vector3), mi.scale.x * float(hearth[1]), hearth[2][region], 0.55)
 		if BANKS.has(region) and BANKS[region][0] == p[0]:
 			_bank(p[1], region, gen)
 		await Pace.rest("gate sight")
@@ -900,6 +928,21 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 
 
 const SOLID_PIECE := 30000   # triangles in one body: about 35 ms for Jolt on the PC, 45 in the cloud
+
+
+## Ruins that reach into the ground: half their width and depth, in their size.
+const FOOTED := {"wonder_rock_temple": Vector2(1.25, 0.8), "wonder_cloister": Vector2(1.4, 1.8), "wonder_great_door": Vector2(1.0, 0.3), "wonder_stone_tomb": Vector2(1.5, 1.5),
+	"wonder_burnt_hold": Vector2(1.1, 1.1), "wonder_abbey": Vector2(2.9, 0.9), "wonder_carved_cross": Vector2(0.3, 0.3)}
+
+## Somebody is still in there: [where the light is, how large (both in the ruin's size), its colour in each land].
+const HEARTHS := {
+	"wonder_rock_temple": [Vector3(-0.20, 0.22, -0.20), 0.42, {"sunscar": Color(1.0, 0.62, 0.26)}],
+	"wonder_cloister": [Vector3(0.0, 0.75, 0.75), 1.1, {"shimmer": Color(1.0, 0.70, 0.40)}],
+	"wonder_great_door": [Vector3(-0.03, 0.60, 0.30), 0.85, {"stonehorn": Color(1.0, 0.42, 0.13)}],
+	"wonder_stone_tomb": [Vector3(0.44, 1.25, -0.10), 0.60, {"frost": Color(1.0, 0.66, 0.32), "deepwood": Color(0.45, 1.0, 0.55)}],
+	"wonder_burnt_hold": [Vector3(0.0, 0.95, 0.0), 0.75, {"ashen": Color(1.0, 0.38, 0.10), "frost": Color(1.0, 0.66, 0.32)}],
+	"wonder_abbey": [Vector3(0.0, 0.50, 0.55), 1.3, {"verdant": Color(1.0, 0.78, 0.45)}],
+}
 
 
 ## A soft round light that always faces you.
@@ -1164,7 +1207,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.170, 1.309, -0.100), 0.038, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.208, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.268, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(0.10, 0.45, -0.75), 1.1, Color(1.0, 0.84, 0.60), 2.5], [Vector3(-0.85, 0.75, -0.45), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(-0.112, 0.893, -0.585), 0.036, Color(1.0, 0.52, 0.14), 6.0, false], [Vector3(-0.262, 0.887, -0.515), 0.036, Color(1.0, 0.52, 0.14), 6.0, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],
@@ -1481,6 +1524,23 @@ func _spring(pieces: Array, gen: BeyondWorldGen) -> void:
 	_lay(stones[0], fallen, _material("wonder_grave", "verdant"), "HisStones", SEEN)
 	_lay(load(DIR % "wonder_grave"), graves, _material("wonder_grave", "verdant"), "HisGraves", SEEN)
 	_lay(_tuft(6, 0.055), turf, green, "HisGrass", 330.0)
+	for p: Array in pieces:      # the abbey stands on his hill, not in it
+		if p[0] != "wonder_abbey":
+			continue
+		var it: Transform3D = p[1]
+		var floor_ := INF
+		for end: float in [-2.6, -1.2, 0.0, 1.2, 2.6]:
+			var w := it * Vector3(end, 0, 0)
+			var near := INF
+			var y := w.y
+			for t in turf:
+				var d := Vector2(t.origin.x - w.x, t.origin.z - w.z).length_squared()
+				if d < near:
+					near = d
+					y = t.origin.y
+			floor_ = minf(floor_, maxf(y, gen.drawn_height_at(w.x, w.z)) if near < 60.0 else gen.drawn_height_at(w.x, w.z))
+		it.origin.y = floor_ + 0.25 * it.basis.y.length()
+		p[1] = it
 	(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# His company fell round him: their swords still stand where they drove them in, and their colours still fly.
 	var swords: Array[Transform3D] = []
