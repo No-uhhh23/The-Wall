@@ -1,9 +1,9 @@
 extends Control
 ## The town, drawn as a chart in the same hand as the land beyond's: hills, wood, water, roads by their width,
 ## trees, and every roof where it stands, tinted by what the house is for. Made from the town's own plan
-## (TownBuilder), so it follows the town, and is the same at any hour. Drawn once, by MapCharts.capture_outpost().
+## (TownBuilder), so it follows the town, and is the same at any hour. reach_chart.gd adds the land on both sides and
+## draws the sheets; MapCharts.capture_outpost() prints them.
 
-const GROUND := preload("res://scenes/ui/menus/town_chart_ground.gdshader")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const INK := Color(0.25, 0.17, 0.12)
 const PAPER := Color(0.93, 0.87, 0.72)
@@ -21,7 +21,8 @@ const ROOFS := {
 	"runesmith": Color(0.50, 0.33, 0.56), "apothecary": Color(0.40, 0.55, 0.28), "cathedral": Color(0.93, 0.89, 0.80),
 	"stable": Color(0.62, 0.50, 0.34),
 }
-const TREES := {"oak": 1.0, "spreading": 1.25, "aspen": 0.8, "spruce": 0.8, "fir": 0.8, "willow": 1.2, "cherry": 1.0, "maple": 1.1}
+const TREES := {"oak": 1.0, "spreading": 1.25, "aspen": 0.8, "spruce": 0.8, "fir": 0.8, "willow": 1.2, "cherry": 1.0, "maple": 1.1,
+	"elm": 1.1, "pine": 0.8, "poplar": 0.8, "blossom": 1.0, "mossy": 0.9}
 
 var plan := {}
 var _k := 1.0
@@ -49,45 +50,15 @@ static func read(outpost: Node) -> Dictionary:
 		if not "_sp" in f:
 			continue
 		for i: int in f._sp.size():
-			if TREES.has(f._sp[i]):
-				var x: Transform3D = f._xf[i]
-				out.trees.append([Vector2(x.origin.x, x.origin.z), 2.6 * float(TREES[f._sp[i]]) * x.basis.get_scale().x, f._col[i]])
+			var x: Transform3D = f._xf[i]
+			if TREES.has(f._sp[i]) and absf(x.origin.x) < ReachShape.FROM:      # (the land beside the town brings its own)
+				out.trees.append(tree(f._sp[i], x, f._col[i]))
 	return out
 
 
-func setup(p: Dictionary, rect: Rect2, px: float) -> void:
-	plan = p
-	_k = px
-	size = rect.size * px
-	var g := ColorRect.new()
-	g.size = size
-	g.show_behind_parent = true
-	var m := ShaderMaterial.new()
-	m.shader = GROUND
-	m.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, (p.heights as PackedFloat32Array).to_byte_array())))
-	m.set_shader_parameter("grid_pos", Vector2(TownGround.X0, TownGround.Z0) - Vector2(0.5, 0.5))
-	m.set_shader_parameter("grid_size", Vector2(TownGround.SX, TownGround.SZ))
-	m.set_shader_parameter("rect_pos", rect.position)
-	m.set_shader_parameter("rect_size", rect.size)
-	g.material = m
-	add_child(g)
-
-
-func _draw() -> void:
-	# from here on in metres of the world
-	draw_set_transform(-MapCharts.OUTPOST_RECT.position * _k, 0.0, Vector2.ONE * _k)
-	_water()
-	_ways()
-	_places()
-	for y: Array in plan.yards:
-		_box(y[0], y[1], y[2], Color(0.80, 0.72, 0.52), 0.35)
-	for i: int in plan.stalls.size():
-		var s: Dictionary = plan.stalls[i]
-		_stall(s.at, deg_to_rad(s.yaw), [Color(0.72, 0.25, 0.20), Color(0.26, 0.42, 0.55), Color(0.82, 0.60, 0.24), Color(0.38, 0.50, 0.30)][i % 4])
-	_trees()
-	for h: Dictionary in plan.houses:
-		_house(h)
-	_heart_tree()
+## One tree: where, how wide, what colour. The same for the town's and the land's, or the sheets would not match.
+static func tree(kind: String, x: Transform3D, c: Color) -> Array:
+	return [Vector2(x.origin.x, x.origin.z), minf(2.6 * float(TREES[kind]) * x.basis.get_scale().x, 4.2), c]
 
 
 func _line(pts: PackedVector2Array, w: float, c: Color) -> void:
@@ -103,42 +74,48 @@ func _water() -> void:
 	_line(pts, 1.6, DEEP)
 
 
-## The town's roads run on into the long ground on both sides: from their last bend to where Reach's begin.
-func _ways_out() -> Array:
+## Everything one walks on: [points, width, colour, how much wider its ink, (how wide where the town ends)]. The land beside the town adds its own.
+func _lanes() -> Array:
 	var out: Array = []
-	for side: float in [-1.0, 1.0]:
-		for to: Vector2 in [Vector2(side * 276.0, ReachShape.road(side * 276.0)), Vector2(side * 276.0, ReachShape.wood_path(side * 276.0))]:
-			var best := Vector2.INF
-			for r: String in plan.roads:
-				var pts: PackedVector2Array = plan.roads[r].pts
-				for p: Vector2 in pts:
-					if p.x * side > 195.0 and p.distance_to(to) < best.distance_to(to):
-						best = p
-			if best.is_finite():
-				out.append(PackedVector2Array([best, best.lerp(to, 0.5) + Vector2(0, (to.y - best.y) * 0.12), to]))
-	return out
-
-
-func _ways() -> void:
-	var on := _ways_out()
-	for t: PackedVector2Array in on:
-		_line(t, 5.0, Color(INK, 0.75))
-	for t: PackedVector2Array in on:
-		_line(t, 3.8, DIRT)
 	for h: Dictionary in plan.houses:      # the worn way to every door
 		if (h.path as PackedVector2Array).size() > 1:
-			_line(h.path, 1.5, Color(DIRT, 0.9))
+			out.append([h.path, 1.5, Color(DIRT, 0.9), 0.0])
 	for t: PackedVector2Array in plan.trails:
-		_line(t, 4.6, Color(INK, 0.75))
-	for r: String in plan.roads:
-		_line(plan.roads[r].pts, float(plan.roads[r].w) + 1.3, Color(INK, 0.75))
-	_plaza(1.03, Color(INK, 0.8))
-	for t: PackedVector2Array in plan.trails:
-		_line(t, 3.4, DIRT)
+		out.append([t, 3.4, DIRT, 1.2])
 	for kind: String in ["dirt", "cobble"]:
 		for r: String in plan.roads:
 			if plan.roads[r].kind == kind:
-				_line(plan.roads[r].pts, float(plan.roads[r].w), DIRT if kind == "dirt" else COBBLE)
+				out.append([plan.roads[r].pts, float(plan.roads[r].w), DIRT if kind == "dirt" else COBBLE, 1.3])
+	return out
+
+
+const TAPER := 90.0      ## over so many metres the town's roads grow as narrow as the land's
+func _lane(l: Array, more: float, c: Color) -> void:
+	if l.size() < 5:
+		_line(l[0], l[1] + more, c)
+		return
+	var pts: PackedVector2Array = l[0]      # one shape, its two edges drawing together
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in pts.size():
+		var n := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal()
+		n *= 0.5 * (lerpf(l[4], l[1], clampf((absf(pts[i].x) - ReachShape.FROM) / TAPER, 0.0, 1.0)) + more)
+		left.append(pts[i] + n)
+		right.append(pts[i] - n)
+	right.reverse()
+	left.append_array(right)
+	draw_colored_polygon(left, c)
+	draw_polyline(left, Color(c, c.a * 0.6), 0.2, true)      # (soft edges)
+
+
+func _ways() -> void:
+	var lanes := _lanes()
+	for l: Array in lanes:      # all the ink first, so that no road draws a line across another
+		if l[3] > 0.0:
+			_lane(l, l[3], Color(INK, 0.75))
+	_plaza(1.03, Color(INK, 0.8))
+	for l: Array in lanes:
+		_lane(l, 0.0, l[2])
 	_plaza(1.0, COBBLE.lightened(0.12))
 	for ring: float in [0.45, 0.72]:
 		_plaza(ring, Color(INK, 0.16), true)
@@ -229,7 +206,7 @@ func _trees() -> void:
 	for pass_i in 2:
 		for t: Array in plan.trees:
 			var at: Vector2 = t[0]
-			var r: float = minf(t[1], 4.2)
+			var r: float = t[1]
 			if pass_i == 0:
 				draw_circle(at + Vector2(0.9, 1.1), r, Color(0.20, 0.19, 0.13, 0.32), true, -1.0, true)
 			else:

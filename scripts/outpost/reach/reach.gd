@@ -892,6 +892,83 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 			var hue := r.randf()
 			list.append([sp, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.45, 0.95)), Vector3(p.x, S.ground(p.x, p.y) - 0.05, p.y)),
 				Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.80, 0.72, 0.60) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
+	if a0 == S.FROM:
+		_join_wood(side, list, trunks)
+
+
+## The town's wood does not stop where the town does: it goes on here, tree for tree as WallwoodBuilder plants it, and
+## thins out over JOIN metres until only the land's own trees are left, which take on its darker leaves near it. With dice of its
+## own, so that nothing else moves.
+const JOIN := 230.0
+static func _town_share(x: float) -> float:
+	return 1.0 - smoothstep(0.0, JOIN, absf(x) - S.FROM)
+
+
+static func _town_leaf(kind: String, t: float, p: Vector2) -> Color:
+	var c := Color(0.42, 0.62, 0.26).lerp(Color(0.24, 0.36, 0.22), t)
+	if kind == "aspen":
+		c = Color(0.62, 0.72, 0.3).lerp(Color(0.5, 0.58, 0.3), t)
+	elif kind in ["spruce", "fir", "pine"]:
+		c = Color(0.2, 0.4, 0.26).lerp(Color(0.12, 0.24, 0.2), t)
+	elif kind in ["dead", "mossy"]:
+		c = Color(0.16, 0.14, 0.15)
+	return WallwoodBuilder._gloom(c, p).darkened(0.15)
+
+
+static func _join_wood(side: float, list: Array, trunks: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 6800 + int(side)
+	var stand: Array = []      # what stands there already, in squares of 8 m
+	stand.resize(64 * 16)
+	var square := func(p: Vector2) -> int: return clampi(int((absf(p.x) - 256.0) / 8.0), 0, 63) + 64 * clampi(int((p.y + 304.0) / 8.0), 0, 15)
+	for e: Array in list:
+		var p := Vector2(e[1].origin.x, e[1].origin.z)
+		var near_town := _town_share(p.x) * smoothstep(-176.0, -206.0, p.y)
+		if near_town > 0.0 and e[0] not in ["shrub", "heather", "fern", "flower_shrub", "blossom"]:
+			e[2] = (e[2] as Color).lerp(_town_leaf(e[0], clampf((-196.0 - p.y) / 104.0, 0.0, 1.0), p), near_town)
+			if absf(p.x) < S.FROM + JOIN:
+				var q: int = square.call(p)
+				stand[q] = [p] if stand[q] == null else stand[q] + [p]
+	var z := -198.0
+	while z > S.WALL_Z + 9.0:
+		var a := S.FROM - 7.0
+		while a < S.FROM + JOIN:
+			var p := Vector2(side * (a + r.randf_range(-2.2, 2.2)), z + r.randf_range(-2.2, 2.2))
+			a += 5.0 * r.randf_range(0.85, 1.2)
+			var t := clampf((-196.0 - p.y) / 104.0, 0.0, 1.0)
+			var edge := clampf(0.32 + 0.68 * t / 0.8 + 0.2 * sin(p.x * 0.083 + p.y * 0.05) * sin(p.x * 0.029 + 2.0), 0.15, 1.0)
+			var roll := r.randf()
+			var kind := r.randf()
+			var size := r.randf_range(0.8, 1.3) * lerpf(0.85, 1.25, sqrt(t))
+			var turn := r.randf() * TAU
+			var light := r.randf_range(-0.08, 0.1)
+			var low := r.randf()
+			var share := _town_share(p.x)
+			if absf(p.x) < S.FROM - 7.0 or ReachShape.off_road(p.x, p.y) < 4.6 or ReachPlaces.clears(p, 1.0):
+				continue
+			var at := Vector3(p.x, (S.ground(p.x, p.y) if absf(p.x) >= S.FROM else Rise.north(p.x, p.y)) - 0.06, p.y)
+			if low < 0.55 * share:      # what grows under them
+				var o := Vector3(1.9, 0.0, 0.0).rotated(Vector3.UP, turn * 3.0)
+				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(light)
+				list.append(["fern" if kind < 0.75 else "shrub", Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * lerpf(0.7, 1.4, low / 0.55)),
+					Vector3(p.x + o.x, S.ground(p.x + o.x, p.y + o.z) - 0.05, p.y + o.z)), WallwoodBuilder._gloom(c, p)])
+			if roll > edge * share:
+				continue
+			var q: int = square.call(p)
+			var free := true
+			for n: int in [q - 65, q - 64, q - 63, q - 1, q, q + 1, q + 63, q + 64, q + 65]:
+				if n >= 0 and n < stand.size() and stand[n] != null:
+					for other: Vector2 in stand[n]:
+						free = free and other.distance_squared_to(p) > 10.0
+			if not free:
+				continue
+			var sp := "spruce" if kind < 0.24 else ("fir" if kind < 0.47 else ("oak" if kind < 0.66 else ("spreading" if kind < 0.82 else "aspen")))
+			if t > 0.72 and kind > 0.55:
+				sp = "mossy" if kind < 0.9 else "oak"
+			list.append([sp, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at), _town_leaf(sp, t, p).lightened(light)])
+			trunks.append([at, 0.5])
+			stand[q] = [p] if stand[q] == null else stand[q] + [p]
+		z -= 5.0
 
 
 # ---------------------------------------------------------------- grass

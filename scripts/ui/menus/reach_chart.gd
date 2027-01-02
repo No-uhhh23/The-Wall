@@ -1,86 +1,120 @@
 extends "res://scripts/ui/menus/town_chart.gd"
-## The long ground to one side of the town, in the same hand as the town's chart: the brink as it runs, the Long Walk
-## and the ways off it, the woods, and a small drawing of everything that stands there. Made from ReachShape and
-## ReachPlaces alone, so it is whole before anything of it is built. Drawn by MapCharts.capture_sides().
+## The outpost's chart: the town and the long ground on both sides of it, the brink as it runs, the Long Walk and the
+## ways off it, the woods, and a small drawing of everything that stands there. It is printed on three sheets
+## (MapCharts.capture_outpost), but every sheet draws the one whole land, moved to its own window: what crosses from
+## one sheet to the next is the same on both, and there is no seam to hide. Keep it so: nothing here may ask which
+## sheet it is on, except to leave out what lies outside it.
+## The land comes from ReachShape, ReachPlaces and Reach._scatter alone, so it follows them by itself; a new kind of
+## place needs its drawing in _place().
 
-const STEP := 4.0      ## metres between the heights read
-var side := 1.0
+const GROUND := preload("res://scenes/ui/menus/town_chart_ground.gdshader")
+const NORTH_ROWS := 104      ## metres of the town's heights north of TownGround.Z0: the wood's climb (Rise)
+const BRINK_PX := 2270
 var at_rect := Rect2()
 
 
-## Pure work: heights, brink and trees of one side.
-static func read_side(rect: Rect2, s: float) -> Dictionary:
-	var w := int(rect.size.x / STEP) + 1
-	var d := int(rect.size.y / STEP) + 1
-	var h := PackedFloat32Array()
-	h.resize(w * d)
-	for j in d:
-		for i in w:
-			var x := rect.position.x + i * STEP
-			h[j * w + i] = ReachShape.ground(s * clampf(absf(x), ReachShape.FROM, ReachShape.TO - 1.0), clampf(rect.position.y + j * STEP, ReachShape.WALL_Z + 2.0, ReachShape.edge(x)))
+## Pure work, for a worker: the land's trees and brink, the climb under the wood. Needs Reach's grids (ReachShape.grid).
+static func read_land() -> Dictionary:
+	var north := PackedFloat32Array()
+	north.resize(TownGround.SX * NORTH_ROWS)
+	for j in NORTH_ROWS:
+		for i in TownGround.SX:
+			north[j * TownGround.SX + i] = Rise.north(TownGround.X0 + i, TownGround.Z0 - NORTH_ROWS + j)
 	var brink := PackedFloat32Array()
-	for i in 1024:
-		brink.append(ReachShape.edge(rect.position.x + rect.size.x * (i + 0.5) / 1024.0))
-	var list: Array = []
-	var a := ReachShape.FROM
-	while a < ReachShape.TIP:
-		Reach._scatter(s, a, list, [])
-		a += Reach.WOODS
+	brink.resize(BRINK_PX)
+	for i in BRINK_PX:
+		brink[i] = ReachShape.edge((i + 0.5) * 2.0 - BRINK_PX)
 	var trees: Array = []
-	for e: Array in list:
-		if TREES.has(e[0]) or e[0] in ["elm", "pine", "poplar", "blossom", "mossy"]:
-			var x: Transform3D = e[1]
-			trees.append([Vector2(x.origin.x, x.origin.z), 2.9 * x.basis.get_scale().x, e[2]])
-	return {"w": w, "d": d, "heights": h, "brink": brink, "trees": trees}
+	for side: float in [-1.0, 1.0]:
+		var a := ReachShape.FROM
+		while a < ReachShape.TIP:
+			var list: Array = []
+			Reach._scatter(side, a, list, [])
+			for e: Array in list:
+				if TREES.has(e[0]):
+					trees.append(tree(e[0], e[1], e[2]))
+			a += Reach.WOODS
+	return {"north": north, "brink": brink, "land_trees": trees,
+		"west": ReachShape.grid(false).to_byte_array(), "east": ReachShape.grid(true).to_byte_array()}
 
 
-func setup_side(p: Dictionary, rect: Rect2, s: float, px: float) -> void:
+## The ground every sheet shares.
+static func ground(p: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = GROUND
+	var town: PackedFloat32Array = p.north.duplicate()
+	town.append_array(p.heights)
+	for t: Array in [["town", TownGround.SX, TownGround.SZ + NORTH_ROWS, town.to_byte_array()], ["west", ReachShape.NX, ReachShape.NZ, p.west],
+			["east", ReachShape.NX, ReachShape.NZ, p.east], ["brink", BRINK_PX, 1, (p.brink as PackedFloat32Array).to_byte_array()]]:
+		m.set_shader_parameter(t[0], ImageTexture.create_from_image(Image.create_from_data(t[1], t[2], false, Image.FORMAT_RF, t[3])))
+	return m
+
+
+func setup(p: Dictionary, look: ShaderMaterial, rect: Rect2, px: float) -> void:
 	plan = p
-	side = s
 	at_rect = rect
 	_k = px
 	size = rect.size * px
 	var g := ColorRect.new()
 	g.size = size
 	g.show_behind_parent = true
-	var m := ShaderMaterial.new()
-	m.shader = GROUND
-	m.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(p.w, p.d, false, Image.FORMAT_RF, (p.heights as PackedFloat32Array).to_byte_array())))
-	m.set_shader_parameter("grid_pos", rect.position - Vector2.ONE * STEP * 0.5)
-	m.set_shader_parameter("grid_size", Vector2(p.w, p.d) * STEP)
-	m.set_shader_parameter("rect_pos", rect.position)
-	m.set_shader_parameter("rect_size", rect.size)
-	m.set_shader_parameter("brink", ImageTexture.create_from_image(Image.create_from_data(1024, 1, false, Image.FORMAT_RF, (p.brink as PackedFloat32Array).to_byte_array())))
-	m.set_shader_parameter("has_brink", true)
-	m.set_shader_parameter("wood_z", -232.0)
-	g.material = m
+	g.material = look.duplicate()
+	(g.material as ShaderMaterial).set_shader_parameter("rect_pos", rect.position)
+	(g.material as ShaderMaterial).set_shader_parameter("rect_size", rect.size)
 	add_child(g)
 
 
 func _draw() -> void:
+	# from here on in metres of the world
 	draw_set_transform(-at_rect.position * _k, 0.0, Vector2.ONE * _k)
-	var walk := PackedVector2Array()
-	var wood := PackedVector2Array()
-	var a := ReachShape.FROM - 4.0
-	while a < 2126.0:
-		walk.append(Vector2(side * a, ReachShape.road(side * a)))
-		if a < ReachShape.FORK_END:
-			wood.append(Vector2(side * a, ReachShape.wood_path(side * a)))
-		a += 8.0
-	var ways: Array = []
-	for w: Array in ReachPlaces.WAYS:
-		if ReachPlaces.at(w[0]).x * side > 0.0:
-			ways.append(ReachPlaces.way(w))
-	for e: Array in [[Color(INK, 0.75), 1.3], [DIRT, 0.0]]:
-		_line(wood, 2.6 + e[1], e[0])
-		for w: PackedVector2Array in ways:
-			_line(w, 2.0 + e[1], e[0])
-		_line(walk, 4.2 + e[1], e[0])
+	_water()
+	_ways()
+	_places()
+	for y: Array in plan.yards:
+		_box(y[0], y[1], y[2], Color(0.80, 0.72, 0.52), 0.35)
+	for i: int in plan.stalls.size():
+		var s: Dictionary = plan.stalls[i]
+		_stall(s.at, deg_to_rad(s.yaw), [Color(0.72, 0.25, 0.20), Color(0.26, 0.42, 0.55), Color(0.82, 0.60, 0.24), Color(0.38, 0.50, 0.30)][i % 4])
 	_trees()
 	for n: String in ReachPlaces.SPOTS:
 		var c := ReachPlaces.at(n)
-		if c.x * side > 0.0:
+		if at_rect.grow(70.0).has_point(c):
 			_place(n, c)
+	for h: Dictionary in plan.houses:
+		_house(h)
+	_heart_tree()
+
+
+## The town's own, and the land's: the Long Walk carries on from the Cliff Walk, the wood path from the ring road.
+func _lanes() -> Array:
+	var out: Array = []
+	for side: float in [-1.0, 1.0]:
+		if side * at_rect.get_center().x < -ReachShape.FROM:      # all of it is on the other side of the town
+			continue
+		var ways: Array = []
+		for w: Array in ReachPlaces.WAYS:
+			if ReachPlaces.at(w[0]).x * side > 0.0:
+				ways.append([ReachPlaces.way(w), 2.0, DIRT, 1.3])
+		out.append_array(ways)
+		for e: Array in [["ring_road", ReachShape.wood_path, ReachShape.FORK_END, 2.6], ["cliff_walk", ReachShape.road, 2126.0, 4.2]]:
+			var from: PackedVector2Array = plan.roads[e[0]].pts
+			var pts := PackedVector2Array([from[-1] if from[-1].x * side > 0.0 else from[0]])
+			var wide: float = plan.roads[e[0]].w
+			var a := ReachShape.FROM
+			while a < e[2]:
+				pts.append(Vector2(side * a, (e[1] as Callable).call(side * a)))
+				a += 4.0 if a < ReachShape.FROM + TAPER else 8.0
+			out.append([pts, e[3], DIRT, 1.3, wide])
+	out.append_array(super())
+	return out
+
+
+func _trees() -> void:
+	var all: Array = plan.trees
+	var seen := at_rect.grow(7.0)
+	plan.trees = (all + plan.land_trees).filter(func(t: Array) -> bool: return seen.has_point(t[0]))
+	super()
+	plan.trees = all
 
 
 func _place(n: String, c: Vector2) -> void:
