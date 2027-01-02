@@ -66,7 +66,7 @@ func close() -> void:
 	closed.emit()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if is_open and (Controls.leaves(event) or (event is InputEventKey and event.is_action_pressed("interact"))):
 		get_viewport().set_input_as_handled()
 		close()
