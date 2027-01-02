@@ -103,7 +103,113 @@ func _ready() -> void:
 		_pick_target()
 
 
+# ------------------------------------------------------------------ with two players in town (Townsfolk)
+
+const LAG := 1.2             # m behind is near enough
+const LOST := 14.0           # further than this they are simply put there, when nobody looks
+
+var _led_until := 0          # msec
+var _way_again := 0          # msec
+var _own_pace := 0.0         # while they are led: a longer stride makes up for what they are behind
+var _led := [Vector3.INF, 0.0, -1]
+
+
+## Nobody is at their throat and nobody has asked them to wait: they stroll.
+func is_free() -> bool:
+	var free := not post.is_finite() and is_physics_processing() and not Combat.is_dead(body) and Combat.duel_of(body).is_empty() and not RingDuel.holds(body)
+	if not free:
+		_own_stride()
+	return free
+
+
+func _own_stride() -> void:
+	if _own_pace > 0.0:
+		body.walk_speed = _own_pace
+		_own_pace = 0.0
+
+
+## The errand they stand at now, or -1.
+func errand_now() -> int:
+	return _errand if _errand >= 0 and _wait > 0.0 else -1
+
+
+## In the host's game they are there, at that. They go there instead of where they had a mind to.
+func follow(at: Vector3, yaw: float, errand: int) -> void:
+	_led_until = Time.get_ticks_msec() + 2000
+	_led = [at, yaw, errand if errand >= 0 and errand < Yard.ERRANDS.size() else -1]
+
+
+func _go_along(delta: float) -> void:
+	var at: Vector3 = _led[0]
+	var errand: int = _led[2]
+	if errand != _errand:
+		if _errand >= 0 and _taken.get(_errand) == self:
+			_taken.erase(_errand)
+		_errand = errand
+		_put_to_work(burden)
+		body.remove_meta("browsing")
+		if errand >= 0:
+			_taken[errand] = self
+	var to := (at - body.global_position) * Vector3(1, 0, 1)
+	var far := to.length()
+	if far > LOST or absf(at.y - body.global_position.y) > 4.0 or _stuck > 2.5:
+		var eye := get_viewport().get_camera_3d()
+		if eye == null or not _seen_by(eye, body.global_position) and not _seen_by(eye, at):
+			body.global_position = at + Vector3.UP * 0.05
+			body.velocity = Vector3.ZERO
+			body.rotation.y = _led[1]
+			body.reset_physics_interpolation()
+			if body.look:
+				body.look.placed()
+			_stuck = 0.0
+			return
+	_homeward = far > (0.35 if _homeward else LAG)
+	if _homeward:
+		_wait = 0.0
+		var goal := at
+		if far > 8.0 and town:      # by the streets
+			if _path.is_empty() or _path[-1].distance_to(at) > 8.0 and Time.get_ticks_msec() > _way_again:
+				_path = town.route(body.global_position, at)
+				_way_again = Time.get_ticks_msec() + randi_range(1500, 3000)
+			while _path.size() > 1 and ((_path[0] - body.global_position) * Vector3(1, 0, 1)).length() < 2.0:
+				_path.remove_at(0)
+			goal = _path[0]
+		else:
+			_path = PackedVector3Array()
+		body.wants_sprint = far > 12.0
+		if _own_pace == 0.0:
+			_own_pace = body.walk_speed
+		body.walk_speed = _own_pace * clampf(0.85 + far * 0.13, 1.0, 1.6)
+		body.nav_goal = goal
+		body.move_intent = TalkView.round_us(body.global_position, ((goal - body.global_position) * Vector3(1, 0, 1)).normalized())
+		_stuck = _stuck + delta if body.is_on_wall() and body.get_real_velocity().length() < 0.4 else maxf(_stuck - delta, 0.0)
+		if _stuck > 0.35 and body.is_on_floor():
+			body.step_up(body.move_intent)
+		return
+	_stuck = 0.0
+	body.wants_sprint = false
+	body.move_intent = Vector3.ZERO
+	_turn(_led[1], 1.0 - exp(-4.0 * delta))
+	_wait = 1.0
+	if errand >= 0:
+		if not body.has_meta("browsing"):
+			body.set_meta("browsing", true)
+		_put_to_work(_kind_now())
+
+
+static func _seen_by(eye: Camera3D, p: Vector3) -> bool:
+	return eye.global_position.distance_to(p) < 90.0 and eye.is_position_in_frustum(p + Vector3.UP)
+
+
 func _physics_process(delta: float) -> void:
+	if _led_until > 0:
+		if Time.get_ticks_msec() < _led_until and not post.is_finite():
+			_go_along(delta)
+			return
+		_led_until = 0
+		_own_stride()
+		_path = PackedVector3Array()
+		_wait = randf_range(10.0, 60.0) if _errand >= 0 and _wait > 0.0 else randf_range(0.5, 9.0)      # and then wherever they like, not all at once
 	if post.is_finite():
 		_keep_post(delta)
 		return
@@ -327,7 +433,8 @@ func _pick_target() -> void:
 	_path = PackedVector3Array()
 	if _errand >= 0:
 		var left := _partner()
-		_taken.erase(_errand)
+		if _taken.get(_errand) == self:
+			_taken.erase(_errand)
 		_put_to_work(burden)
 		if left:      # nobody left to talk to
 			left._put_to_work(left._kind_now())

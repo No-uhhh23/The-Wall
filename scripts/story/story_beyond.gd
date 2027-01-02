@@ -202,6 +202,10 @@ func _process(delta: float) -> void:
 		_greeted = true
 		if c["key"] == "mq1_dimming_shard/find_camp" and BeyondTravel.last_spawn == MainQuest.CAMP_SPAWN:
 			thought(L.STEPPE_ARRIVE)
+	if _found_for_you == c["key"] and DialogueBox.speaking == 0 and not Combat.combatant_of(player).in_combat():
+		_found_for_you = ""
+		_pick_up(site)
+		return
 	match c["key"]:
 		"mq1_dimming_shard/find_camp":
 			if d < float(c["target"].get("radius", 55.0)):
@@ -551,7 +555,12 @@ func _check_pickup(c: Dictionary, site: String) -> void:
 		return
 	if _pickup.global_position.distance_to(player.global_position) > 2.6:
 		return
-	_pickup.queue_free()
+	_pick_up(site)
+
+
+func _pick_up(site: String) -> void:
+	if is_instance_valid(_pickup):
+		_pickup.queue_free()
 	_pickup = null
 	if site == "camp":
 		_run(func() -> void:
@@ -955,12 +964,19 @@ func _tick_lights(c: Dictionary, _temple: Vector3) -> void:
 			thought(L.FEN_ARRIVE)
 		return
 	if _light.global_position.distance_to(player.global_position) < 5.0:
+		_light_found(c)
+
+
+func _light_found(c: Dictionary) -> void:
+	if is_instance_valid(_light):
 		_light.queue_free()
-		_light = null
-		var found: Array = L.RIB_MARKS if marks else L.LIGHT_FOUND
-		if k < found.size():
-			thought(found[k])
-		Journey.add_step_progress(c["quest"], String(step["id"]))
+	_light = null
+	var k := int(c["step"].get("count", 0))
+	var marks: bool = c["target"].has("ring")
+	var found: Array = L.RIB_MARKS if marks else L.LIGHT_FOUND
+	if k < found.size():
+		thought(found[k])
+	Journey.add_step_progress(c["quest"], String(c["step"]["id"]))
 
 
 # --- Vesper at the temple ---------------------------------------------------
@@ -1056,17 +1072,57 @@ func _hook_boss(b: Node, c: Dictionary) -> void:
 	var step_id := String(c["step"]["id"])
 	var t: Dictionary = c["target"]
 	b.died.connect(func(m: Mob) -> void:
-		if not MainQuest.at(quest, step_id):
-			return
-		_fall_spot[t["boss"]] = m.global_position
-		thought(MainQuest.lines(BOSS_LINES.get(t["boss"], L.BOSS_FALLS)))
-		if t.has("spark"):
-			PlayerData.add_item(t["spark"])
-			toast("Received: %s" % PlayerData.item(t["spark"]).name)
-			if quest == &"mq7_frost_dusk_mere" and PlayerData.count_of(&"crown_letters") == 0:
-				PlayerData.add_item(&"crown_letters")
-				thought(L.LETTERS_FOUND)
-		Journey.complete_step(quest, step_id))
+		if MainQuest.at(quest, step_id):
+			_boss_fell(quest, step_id, t, m.global_position))
+
+
+func _boss_fell(quest: StringName, step_id: String, t: Dictionary, where: Vector3) -> void:
+	_fall_spot[t["boss"]] = where
+	thought(MainQuest.lines(BOSS_LINES.get(t["boss"], L.BOSS_FALLS)))
+	if t.has("spark"):
+		PlayerData.add_item(t["spark"])
+		toast("Received: %s" % PlayerData.item(t["spark"]).name)
+		if quest == &"mq7_frost_dusk_mere" and PlayerData.count_of(&"crown_letters") == 0:
+			PlayerData.add_item(&"crown_letters")
+			thought(L.LETTERS_FOUND)
+	Journey.complete_step(quest, step_id)
+
+
+const FELLED := ["clear_camp", "clear_castle", "defend_beacon"]
+const FOUND := ["search_camp", "take_sigil"]
+
+var _found_for_you := ""
+
+
+## Is this a step that two can do together (friend_did)?
+static func can_share(step_id: String, target: Dictionary) -> bool:
+	return target.get("kind", "") in ["lights", "boss", "pickup"] or step_id in FELLED or step_id in FOUND
+
+
+## The other player did it, near you, and you are at the same step (SharedQuests).
+func friend_did(quest: StringName, step_id: String, count: int) -> void:
+	var c := MainQuest.current()
+	if player == null or c.is_empty() or c["quest"] != quest:
+		return
+	var now := String(c["step"]["id"])
+	if [now, step_id] in [["find_camp", "clear_camp"], ["reach_castle", "clear_castle"]]:      # felled from afar: found it all the same
+		Journey.complete_step(quest, now)
+	elif now != step_id:
+		return
+	var t: Dictionary = c["target"]
+	match t.get("kind", ""):
+		"lights":
+			if count > int(c["step"].get("count", 0)):      # not the one you have both just walked up to
+				_light_found(c)
+		"boss":
+			_boss_fell(quest, step_id, t, site_position(t["site"]))
+		"pickup":
+			_take_pickup(c)
+		"":
+			if step_id in FELLED:
+				Journey.add_step_progress(quest, step_id)
+			elif step_id in FOUND:
+				_found_for_you = c["key"]      # its words wait until you can read them (_process)
 
 
 # --- Act II pick-ups ----------------------------------------------------------
@@ -1093,11 +1149,17 @@ func _tick_pickup(c: Dictionary, site_pos: Vector3) -> void:
 		return
 	if _pickup.global_position.distance_to(player.global_position) > 2.6:
 		return
-	_pickup.queue_free()
+	_take_pickup(c)
+
+
+func _take_pickup(c: Dictionary) -> void:
+	var t: Dictionary = c["target"]
+	if is_instance_valid(_pickup):
+		_pickup.queue_free()
 	_pickup = null
 	PlayerData.add_item(t["item"])
 	toast("Received: %s" % PlayerData.item(t["item"]).name)
-	thought(MainQuest.lines(PICKUP_LINES.get(key, [])))
+	thought(MainQuest.lines(PICKUP_LINES.get(c["key"], [])))
 	Journey.complete_step(c["quest"], String(c["step"]["id"]))
 
 
