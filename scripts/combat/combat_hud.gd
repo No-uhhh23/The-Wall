@@ -365,6 +365,8 @@ func show_target(t: Node3D) -> void:
 	var eyes_on := locked()
 	if eyes_on != null and t != eyes_on:
 		return      # a blow that caught somebody else too
+	if not is_instance_valid(_target):
+		_target = null      # gone from the world while its bar was up
 	if t != _target and eyes_on == null and top_target() != null and not Combat.is_dead(_target) and Time.get_ticks_msec() < _target_until - 3400:
 		return      # one sweep through two of them: it stays with the first
 	if t != _target:

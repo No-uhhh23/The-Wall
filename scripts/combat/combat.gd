@@ -772,7 +772,7 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	var gold := EconomyBalance.kill_gold(mob)
 	if mob is Mob:
 		gold += (mob as Mob).holds_gold
-	if mob is Mob and (mob as Mob).brain:      # a thief's purse
+	if mob is Mob and (mob as Mob).brain and (mob as Mob).brain.has_method("gold"):      # a thief's purse; a habit (MobHabits) has none
 		gold += int((mob as Mob).brain.gold((mob as Mob)._rng))
 	if items.is_empty() and gold <= 0:
 		return
