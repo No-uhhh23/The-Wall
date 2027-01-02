@@ -4237,6 +4237,7 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
 - Tests: `tests/housing_test.gd` (`-- --rules`: 5 s, without the town). Pictures in
   half a minute: `tests/place_studio.gd -- --only=none --with=plots
   --manor=<plot id>,<0 to 8>[,work][,full]`, views named `Manor/x` are in the house's frame.
+- **What hangs on a board or stands on a stand or plinth is chosen on a page of its own** (`scripts/housing/show_pick.gd`, `Housing._from_bag`): a short list, and the thing up close on the very spot, in a small world of its own (`ManorDress.draw_board/draw_stand/draw_plinth` and `ManorRooms._things`, so it looks as in the room). Questions in the talk box draw pictures at most 34 points wide: never put a large picture there. Test: `tests/show_pick_test.gd` (10 s; `-- --shots=<folder>` with Vulkan for pictures).
 
 ## Skill trees and leveling (`scripts/skills/`, Skills tab)
 
