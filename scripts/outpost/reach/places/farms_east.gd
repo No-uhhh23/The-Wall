@@ -252,12 +252,25 @@ static func _yard(tm: TownMesh, h: Callable, k: int) -> void:
 			for f: Array in feet:
 				out += f[1] * pow(1.0 - v, 2.6) * exp(-pow(wrapf(a - f[0], -PI, PI) / f[2], 2.0))
 			return out
+		var nicks := [[r.randf() * TAU, 0.060, 0.34], [r.randf() * TAU, 0.038, 0.20], [r.randf() * TAU, 0.025, 0.55]]      # blows that missed have split its rim
+		var brim := func(a: float) -> float:
+			var y := 0.462 + 0.006 * sin(a * 9.0 + ph)
+			for f: Array in nicks:
+				y -= f[1] * maxf(0.0, 1.0 - absf(wrapf(a - f[0], -PI, PI)) / f[2])
+			return y
 		J.sheet(tm, 48, 12, "log_bark", Vector3.LEFT, Vector2(1.60, 0.52), func(u: float, v: float) -> Vector3:
-			return Vector3(cos(u * TAU), 0, sin(u * TAU)) * float(girth.call(u * TAU, v)) + Vector3(0, lerpf(-0.07, 0.462, v), 0))
+			return Vector3(cos(u * TAU), 0, sin(u * TAU)) * float(girth.call(u * TAU, v)) + Vector3(0, lerpf(-0.07, float(brim.call(u * TAU)), v), 0))
 		var page := Vector2(16.0 * (7 + k), 0)
-		for q in 28:
-			var rim := [q, q + 1].map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 28.0), 0, sin(TAU * i / 28.0)) * float(girth.call(TAU * i / 28.0, 1.0)) + Vector3(0, 0.462, 0))
-			tm.tri(Vector3(0, 0.462, 0), rim[0], rim[1], "log_end", [page, page + Vector2(rim[0].x, rim[0].z), page + Vector2(rim[1].x, rim[1].z)], [Vector3.UP, Vector3.UP, Vector3.UP])
+		for q in 48:
+			var ring := func(i: int, t: float) -> Vector3:
+				var g := TAU * i / 48.0
+				return Vector3(cos(g), 0, sin(g)) * float(girth.call(g, 1.0)) * t + Vector3(0, lerpf(0.462, float(brim.call(g)), 1.0 if t > 0.9 else 0.0), 0)
+			var e := [ring.call(q, 0.72), ring.call(q + 1, 0.72), ring.call(q + 1, 1.0), ring.call(q, 1.0)]
+			var uv := e.map(func(p: Vector3) -> Vector2: return page + Vector2(p.x, p.z))
+			tm.tri(Vector3(0, 0.462, 0), e[0], e[1], "log_end", [page, uv[0], uv[1]], [Vector3.UP, Vector3.UP, Vector3.UP])
+			var n: Vector3 = ((e[3] as Vector3) - e[0]).cross((e[1] as Vector3) - e[0]).normalized()
+			n *= signf(n.y)
+			tm.quad(e[0], e[3], e[2], e[1], "log_end", [uv[0], uv[3], uv[2], uv[1]], [n, n, n, n])
 		for q in 9:      # the axe has gone in here before
 			var a := r.randfn(0.4, 0.5)
 			var p := Vector3(r.randfn(0, 0.07), 0.462, r.randfn(0, 0.07))

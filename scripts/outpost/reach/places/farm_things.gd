@@ -386,7 +386,7 @@ static func rib_fence(tm: TownMesh, h: Callable, pts: Array, seed_value: int, co
 			if kind < 0.09 and row == 1:      # this one has come down at one end
 				on_b.y = b.y + 0.07
 			if kind < 0.34:
-				oar(tm, on_a + side - over, on_b + side + over * 1.3, seed_value + 400 + k * 2 + row, along.cross(Vector3.UP), ["", "", "paint_red", "paint_ochre"][r.randi() % 4])
+				oar(tm, on_a + side - over, on_b + side + over * 1.3, seed_value + 400 + k * 2 + row, along.cross(Vector3.UP), ["", "", "", "weathered_red"][r.randi() % 4])
 			elif kind < 0.78:
 				Kit.limb(tm, [on_a + side - over, on_a.lerp(on_b, 0.5) + side - Vector3(0, r.randf_range(0.0, 0.05), 0), on_b + side + over], r.randf_range(0.036, 0.05), r.randf_range(0.028, 0.038), "timber_old", seed_value + 400 + k * 2 + row, 7, 0.08, 0.2)
 			else:
