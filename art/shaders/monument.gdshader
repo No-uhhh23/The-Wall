@@ -528,7 +528,7 @@ void fragment() {
 		float back_ = dot(v_w - NODE_POSITION_WORLD, normalize(vec3(to_.x, 0.0, to_.z))) / size_;
 		float foot_ = (v_w.y - NODE_POSITION_WORLD.y) / size_;
 		float drift_ = sn_noise(vec2((v_w.x + v_w.z) / size_ * 2.2 + TIME * 0.02, foot_ * 5.0));
-		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0 - 0.45 * step(0.001, embers) * (1.0 - step(0.001, molten)));      // (the burning horse is black in front of its fire: in full haze its far leg was glass)
+		float veil_ = haze.a * clamp(smoothstep(-0.45, 1.05, back_) * 0.75 + smoothstep(0.42, -0.05, foot_ + (drift_ - 0.5) * 0.24) * 0.55, 0.0, 1.0 - 0.72 * step(0.001, embers) * (1.0 - step(0.001, molten)));      // (the burning horse is black in front of its fire: in full haze its far leg was glass)
 		ALBEDO *= 1.0 - veil_;
 		SPECULAR *= 1.0 - veil_;
 		EMISSION = EMISSION * (1.0 - veil_) + haze.rgb * veil_ * hour;

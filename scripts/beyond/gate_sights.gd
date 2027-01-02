@@ -176,11 +176,10 @@ const OWN := {
 		["arch", 115.0, -106.0, 9.0, 40.0, Vector2(4, 9), 0.06, 0.0, true]],      # on the crest of the hill, above the village
 	# A lion the size of a mesa, the serpent still under its paw.
 	&"sunscar_mesa": [["wonder_sand_lion", 134.0, 17.0, 50.0, -23.0, Vector2.ZERO, 0.0, 15.5, true],
-		["wonder_dead_city", 158.0, 130.0, 62.0, -30.0, Vector2.ZERO, 0.0, -2.0, true],      # drowned in the sand, where the sun goes down
 		["place_ash_carry", 57.0, 15.0, 2.1, 190.0, Vector2(2, 0), 0.03, 0.0, true],      # small as ants before him
 		["place_ash_trudge", 60.0, 19.0, 2.0, 170.0, Vector2(0, 3), 0.03, 0.0, true],
 		["place_ash_staff", 55.0, 22.0, 2.0, 200.0, Vector2(3, 0), 0.03, 0.0, true],
-		["giant_head", 205.0, 78.0, 27.0, -24.0, Vector2(8, -13), 0.16, 0.0, true],
+		["arch", 172.0, 104.0, 21.0, 62.0, Vector2(2, 5), 0.06, 0.0, true],
 		["place_leviathan_skull", 66.0, 40.0, 4.6, 328.0, Vector2(9, -12), 0.34, 0.0, true],
 		["wonder_link", 46.5, -24.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 49.7, -23.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
@@ -261,9 +260,9 @@ const BANKS := {
 
 ## Trees grown out of all measure, framing the view from a gate: [metres ahead, to the right, size], and their kind and leaf.
 const ELDERS := {
-	"deepwood": [[11.0, -13.5, 2.9], [15.0, 14.5, 3.3], [29.0, -20.0, 3.7], [34.0, 22.0, 3.2], [47.0, -30.0, 3.5], [52.0, 31.0, 3.8], [24.0, -34.0, 3.4], [27.0, 37.0, 3.6], [68.0, -40.0, 3.9], [72.0, 49.0, 3.4], [88.0, -30.0, 3.6], [96.0, 28.0, 3.9], [0.0, 24.0, 2.8]],
+	"deepwood": [[11.0, -13.5, 2.9], [15.0, 14.5, 3.3], [29.0, -20.0, 3.7], [34.0, 22.0, 3.2], [47.0, -30.0, 3.5], [52.0, 31.0, 3.8], [24.0, -34.0, 3.4], [27.0, 37.0, 3.6], [68.0, -40.0, 3.9], [72.0, 49.0, 3.4], [96.0, 28.0, 3.9], [0.0, 24.0, 2.8]],
 	"verdant": [[14.0, -18.5, 2.3], [34.0, 31.0, 2.9], [66.0, -34.0, 2.6], [78.0, 52.0, 3.1], [112.0, 74.0, 3.3], [96.0, -66.0, 3.0]],
-	"mire": [[13.0, 17.5, 2.6], [24.0, -20.0, 3.2], [52.0, 34.0, 3.0]],
+	"mire": [[13.0, 17.5, 2.6], [21.0, -33.0, 3.2], [52.0, 34.0, 3.0]],
 	"ashen": [[13.0, 17.0, 2.6], [30.0, -29.0, 3.0]],
 	"stonehorn": [[16.0, -37.0, 2.6], [26.0, 25.0, 2.9], [58.0, 17.0, 2.4]],
 	"everfall": [[14.0, -18.5, 2.6], [30.0, 30.0, 3.0], [58.0, -36.0, 2.7], [80.0, 46.0, 3.1], [112.0, -10.0, 2.9]],
@@ -950,7 +949,7 @@ const EDGE := {&"glasswind_steppe": Color(1.5, 0.85, 0.50), &"frostpeak_ledge": 
 
 ## More such banks, over what would rival it: [beyond it, to its right as one sees it, height, half size (all in its own sizes), colour, how thick].
 const VEILS := {
-	&"ashen_verge": [[0.55, -3.3, 1.5, Vector2(1.5, 2.3), Color(0.090, 0.036, 0.038), 0.84], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.100, 0.046, 0.050), 0.80], [0.58, 2.4, 0.30, Vector2(1.7, 0.75), Color(0.62, 0.150, 0.045), 0.72], [0.50, 0.45, 1.05, Vector2(1.25, 0.75), Color(0.74, 0.215, 0.060), 0.62], [0.74, -1.55, 1.35, Vector2(1.15, 1.0), Color(0.30, 0.070, 0.030), 0.80]],      # pillars of black smoke, and between them fire for the rider to stand black against
+	&"ashen_verge": [[0.55, -3.3, 1.5, Vector2(1.5, 2.3), Color(0.090, 0.036, 0.038), 0.84], [0.60, 2.5, 1.7, Vector2(1.4, 2.5), Color(0.100, 0.046, 0.050), 0.80], [1.00, 2.4, 0.30, Vector2(1.7, 0.75), Color(0.62, 0.150, 0.045), 0.72], [0.98, 0.45, 1.15, Vector2(1.25, 0.75), Color(0.74, 0.215, 0.060), 0.62], [0.74, -1.55, 1.35, Vector2(1.15, 1.0), Color(0.30, 0.070, 0.030), 0.80]],      # pillars of black smoke, and between them fire for the rider to stand black against
 	&"mirefen_shallows": [[-0.12, -1.35, 0.30, Vector2(2.0, 0.85), Color(0.50, 0.62, 0.53), 0.94], [-0.45, -1.7, 0.16, Vector2(1.5, 0.42), Color(0.30, 0.42, 0.35), 0.86], [0.02, -1.85, 0.80, Vector2(1.3, 0.34), Color(0.36, 0.50, 0.43), 0.72]],
 	&"frostpeak_ledge": [[-0.30, -0.1, 0.10, Vector2(1.9, 0.26), Color(0.44, 0.58, 0.80), 0.66], [0.35, 0.45, 0.45, Vector2(1.6, 0.85), Color(0.16, 0.27, 0.50), 0.86], [0.0, -2.1, 0.85, Vector2(1.5, 1.4), Color(0.065, 0.105, 0.215), 0.86], [0.5, 2.3, 0.7, Vector2(1.5, 1.4), Color(0.040, 0.072, 0.165), 0.90]],
 	&"old_root_grove": [[0.3, -2.2, 0.55, Vector2(1.4, 0.95), Color(0.27, 0.42, 0.36), 0.55], [-0.30, 0.0, 0.10, Vector2(2.2, 0.34), Color(0.55, 0.60, 0.42), 0.66], [-0.15, 1.9, 0.30, Vector2(1.1, 0.60), Color(0.60, 0.60, 0.34), 0.50]],
@@ -1080,13 +1079,13 @@ func _pools(spawn: StringName, pieces: Array, gen: BeyondWorldGen) -> void:
 ## The one great light each giant stands in: [from where (its own axes, front -z), its shade, its bright side, and the air over its far parts: colour (linear) and how thick].
 const LIGHT := {
 	&"glasswind_steppe": [Vector3(2.1, 1.2, -1.5), Vector3(0.50, 0.44, 0.64), Vector3(2.05, 1.74, 1.42), Vector4(0.0, 0.0, 0.0, 0.0)],
-	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.9), Vector3(0.050, 0.095, 0.25), Vector3(0.95, 1.06, 1.24), Vector4(0.035, 0.085, 0.210, 0.85)],
+	&"frostpeak_ledge": [Vector3(2.4, 1.9, 0.9), Vector3(0.050, 0.095, 0.25), Vector3(0.95, 1.06, 1.24), Vector4(0.035, 0.085, 0.210, 0.60)],
 	&"mirefen_shallows": [Vector3(-2.4, 1.5, -0.6), Vector3(0.20, 0.26, 0.24), Vector3(1.42, 1.28, 0.98), Vector4(0.20, 0.23, 0.13, 0.30)],
 	&"stonehorn_rise": [Vector3(2.4, 1.6, -0.9), Vector3(0.11, 0.14, 0.24), Vector3(0.92, 1.06, 1.38), Vector4(0.085, 0.125, 0.200, 0.24)],
 	&"ashen_verge": [Vector3(-2.4, 1.5, -1.1), Vector3(0.11, 0.065, 0.06), Vector3(1.10, 0.74, 0.50), Vector4(0.42, 0.095, 0.018, 0.20)],
 	&"sunscar_mesa": [Vector3(2.35, 1.25, -1.05), Vector3(0.13, 0.11, 0.17), Vector3(1.30, 0.98, 0.66), Vector4(0.34, 0.165, 0.065, 0.26)],
 	&"old_root_grove": [Vector3(2.0, 1.9, 0.5), Vector3(0.20, 0.24, 0.24), Vector3(1.42, 1.30, 1.00), Vector4(0.24, 0.24, 0.095, 0.30)],
-	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.13, 0.18, 0.30), Vector3(1.55, 1.42, 1.18), Vector4(0.30, 0.22, 0.13, 0.24)],
+	&"verdant_gate": [Vector3(-2.4, 1.3, -0.5), Vector3(0.13, 0.18, 0.30), Vector3(1.40, 1.28, 1.06), Vector4(0.30, 0.22, 0.13, 0.24)],
 }
 
 
@@ -1165,7 +1164,7 @@ const INNER := {
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.200, 1.150, -0.195), 0.028, Color(1.0, 0.66, 0.24), 3.4, false], [Vector3(-0.170, 1.309, -0.100), 0.038, Color(1.0, 0.62, 0.22), 3.0, false], [Vector3(0.364, 1.055, -0.17), 0.085, Color(1.0, 0.46, 0.14), 1.0, false], [Vector3(-0.35, 0.12, 0.15), 1.2, Color(1.0, 0.34, 0.08), 0.45, true]],
 		[[Vector3(-0.3, 0.25, -0.7), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.5, 0.45, -0.5), 1.3, Color(1.0, 0.42, 0.12), 7.0], [Vector3(-0.50, 1.55, -0.25), 0.9, Color(1.0, 0.5, 0.2), 5.0]], Color(1.0, 0.62, 0.34), 14.0],
-	"wonder_sleeper": [[[Vector3(-0.232, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(-0.252, 0.838, -0.084), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
+	"wonder_sleeper": [[[Vector3(-0.232, 0.838, -0.060), 0.013, Color(0.55, 0.88, 1.0), 2.6, false], [Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
 		[[Vector3(0.10, 0.45, -0.75), 1.1, Color(1.0, 0.84, 0.60), 2.5], [Vector3(-0.85, 0.75, -0.45), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.74, 0.46), 19.0],
 	"wonder_sand_lion": [[[Vector3(-0.112, 0.893, -0.585), 0.036, Color(1.0, 0.52, 0.14), 6.0, false], [Vector3(-0.262, 0.887, -0.515), 0.036, Color(1.0, 0.52, 0.14), 6.0, false], [Vector3(0.0, 0.25, -1.0), 0.8, Color(1.0, 0.80, 0.60), 0.03, true]],
 		[], Color(1.0, 0.80, 0.56), 15.0],

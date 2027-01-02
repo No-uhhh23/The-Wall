@@ -393,7 +393,7 @@ def kneel():
     for side in (-1, 1):      # the legs' plates: hoops that lap over each other down the thigh, a ridged shin with a rolled rim
         m = (np.sign(z) == side) & (y < .92) & (y > .10) & (np.abs(z) < .34); axis = np.array([np.interp(y, [.1, .5, .9], [np.median(P[m & (np.abs(y - q) < .05), e]) for q in (.15, .5, .85)]) for e in (0, 2)]).T
         out = P[:, [0, 2]] - axis; out /= np.linalg.norm(out, axis=1)[:, None] + 1e-6; saw = lambda a: (1 - (a % 1)) ** 1.0 * np.minimum((a % 1) / .10, 1)
-        d = .024 * saw((y - .60) / .068) * (ss(.58, .61, y) * ss(.91, .86, y)) + ss(.43, .40, y) * (.014 * np.exp(-(out[:, 1] / .17) ** 2) * (out[:, 0] > 0) + .014 * np.exp(-((y - .405) / .010) ** 2) + .014 * np.exp(-((y - .140) / .010) ** 2) + .010 * (np.abs(y - .27) < .012))
+        d = .013 * saw((y - .60) / .088) * (ss(.58, .61, y) * ss(.91, .86, y)) + ss(.43, .40, y) * (.014 * np.exp(-(out[:, 1] / .17) ** 2) * (out[:, 0] > 0) + .014 * np.exp(-((y - .405) / .010) ** 2) + .014 * np.exp(-((y - .140) / .010) ** 2) + .010 * (np.abs(y - .27) < .012))
         P[:, [0, 2]] += out * (d * m)[:, None]
     def rot(P, at, a):
         c, n = np.cos(a), np.sin(a); u, v = P[:, 0] - at[0], P[:, 1] - at[1]; return np.stack([at[0] + u * c - v * n, at[1] + v * c + u * n, P[:, 2]], -1)
