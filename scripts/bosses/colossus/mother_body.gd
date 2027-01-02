@@ -17,7 +17,7 @@ const PALM_BACK := 2.15                              # from the middle of the pa
 const HOLLOW := Vector3(0, 2.02, -0.12)              # units
 const HINGE := Vector3(0.30, 2.02, -0.07)
 const HEART := 1.55                                 # half as tall again as the sculpt's two metres
-const EYE := Vector3(0.268, 0.130, -0.535)           # head units
+const EYE := Vector3(0.262, 0.118, -0.490)           # head units
 const REST := [Vector3(2.0, 2.25, -13.3), Vector3(-2.0, 2.25, -13.3)]
 
 var head := Node3D.new()             # the crown's boughs and leaves hang on this too
@@ -80,6 +80,7 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 	_mesh(skull, parts.skull, hair)
 	var face := _stuff(Color(0.95, 0.9, 0.86), 0.9, 0.16, 0.0, 2.2)
 	_mats["face"] = face
+	face.set_shader_parameter("rim_bark", 1.0)
 	for sd: float in [1.0, -1.0]:                 # her right half (+x) was baked as face_l: the sculpt's +x
 		var piv := Node3D.new()
 		piv.position = Vector3(sd * 0.52, 0.1, -0.28)
@@ -113,7 +114,7 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 		_eyes.append(m)
 	inner = OmniLight3D.new()                           # what burns behind the mask
 	inner.light_color = Color(1.0, 0.50, 0.16)
-	inner.omni_range = 7.0
+	inner.omni_range = 11.0
 	inner.position = Vector3(0, 0.1, -0.55)
 	inner.visible = false
 	skull.add_child(inner)
@@ -131,7 +132,7 @@ func build(parts: Dictionary, breathe: Callable) -> void:
 	_mesh(heart, parts.heart, seed_, Transform3D(Basis.from_scale(Vector3.ONE * HEART)))
 	glow = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.55, 0.20)
-	glow.omni_range = 9.0
+	glow.omni_range = 15.0
 	glow.light_energy = 0.0
 	glow.visible = false
 	heart.add_child(glow)
@@ -310,13 +311,13 @@ func _pose(_delta: float) -> void:
 		var sd := 1.0 if i == 0 else -1.0
 		_mask[i].basis = Basis(Vector3.UP, -sd * mask * 0.95) * Basis(Vector3.BACK, -sd * mask * 0.10)
 		_eyes[i].set_shader_parameter("open", clampf(_v.eyes[0], 0.0, 1.0))
-		_eyes[i].set_shader_parameter("glow", clampf(_v.eyes[0], 0.0, 1.0) * (0.25 + 0.5 * _v.sap[0]) * (1.0 - _v.dead[0]))
+		_eyes[i].set_shader_parameter("glow", clampf(_v.eyes[0], 0.0, 1.0) * (0.55 + 0.6 * _v.sap[0]) * (1.0 - _v.dead[0]))
 		var g := Vector3(0, 0, -1)
 		if look_at_point.is_finite() and is_inside_tree():
 			g = (_mask[i].global_transform.affine_inverse() * look_at_point - Vector3(sd * EYE.x, EYE.y, EYE.z) + _mask[i].position).normalized()
 			g = Vector3(clampf(g.x, -0.42, 0.42), clampf(g.y, -0.42, 0.25), -1.0).normalized()
 		_eyes[i].set_shader_parameter("gaze", g)
-	inner.light_energy = clampf(mask, 0.0, 1.4) * 3.0 * (1.0 - _v.dead[0])
+	inner.light_energy = clampf(mask, 0.0, 1.4) * 4.5 * (1.0 - _v.dead[0])
 	inner.visible = inner.light_energy > 0.05
 	# Ribs and heart ride on the breast.
 	var breast := _bones.get_bone_global_pose(2)
@@ -335,7 +336,7 @@ func _pose(_delta: float) -> void:
 	var lit: float = clampf(_v.sap[0] * 0.55 + open * 0.5 + k * 0.4, 0.0, 1.0) * (1.0 - _v.dead[0])
 	_mats.heart.set_shader_parameter("ember", lit * (0.75 + 0.25 * beat))
 	glow.visible = lit > 0.05
-	glow.light_energy = lit * (1.5 + 0.7 * beat)
+	glow.light_energy = lit * (3.2 + 1.2 * beat)
 	_cord_node.visible = k > 0.02
 	if _cord_node.visible:
 		var mid := (seat + at) * 0.5
@@ -457,40 +458,63 @@ static func bough_bark() -> ShaderMaterial:
 static func bough(which: int) -> ArrayMesh:
 	if _boughs.has(which):
 		return _boughs[which]
+	var st := limbs()
+	var n := 0
+	for arm in 3:      # one thick one and two that leave it low down
+		var turn := arm * 2.3 + which * 1.1
+		var side := Vector3(cos(turn), 0, sin(turn))
+		var pts: Array[Vector3] = []
+		var radii: Array[float] = []
+		for j in 13:
+			var t := j / 12.0
+			var bend := side * (0.34 * t * t if arm == 0 else 0.12 + 0.42 * t * (1.0 - 0.3 * t))
+			pts.append(bend + Vector3(sin(t * 7.0 + which) * 0.035, t * (1.0 if arm == 0 else 0.62) - 0.06, cos(t * 6.0 + arm) * 0.035))
+			radii.append((0.17 if arm == 0 else 0.085) * pow(1.0 - t, 0.75) + 0.004)
+		n = limb(st, n, pts, radii, 2.4, which)
+	_boughs[which] = st.commit()
+	return _boughs[which]
+
+
+static func limbs() -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGB_FLOAT)
 	st.set_custom_format(1, SurfaceTool.CUSTOM_RGB_FLOAT)
-	var n := 0
-	for arm in 3:      # one thick one and two that leave it low down
-		var thick := 0.17 if arm == 0 else 0.085
-		var turn := arm * 2.3 + which * 1.1
-		var side := Vector3(cos(turn), 0, sin(turn))
-		var first := n
-		for j in 13:
-			var t := j / 12.0
-			var bend := side * (0.34 * t * t if arm == 0 else 0.12 + 0.42 * t * (1.0 - 0.3 * t))
-			var p := bend + Vector3(sin(t * 7.0 + which) * 0.035, t * (1.0 if arm == 0 else 0.62) - 0.06, cos(t * 6.0 + arm) * 0.035)
-			var r := thick * pow(1.0 - t, 0.75) + 0.004
-			for k in 11:
-				var a := TAU * k / 10.0
-				var lump := 1.0 + 0.22 * sin(a * 3.0 + t * 8.0 + which) + 0.10 * sin(a * 7.0 - t * 5.0)
-				var d := Vector3(cos(a), 0.15, sin(a)).normalized()
-				st.set_normal(d)
-				st.set_tangent(Plane(Bones.lie_of(d), 1.0))
-				st.set_color(Color(clampf(lump * 0.75, 0.0, 1.0), 0, 0))
-				var v := p + d * r * lump
-				st.set_custom(0, Color(v.x * 2.4, v.y * 2.4, v.z * 2.4))
-				st.set_custom(1, Color(d.x, d.y, d.z))
-				st.add_vertex(v)
-				n += 1
-		for j in 12:
-			for k in 10:
-				var i := first + j * 11 + k
-				for q: int in [i, i + 1, i + 11, i + 1, i + 12, i + 11]:
-					st.add_index(q)
-	_boughs[which] = st.commit()
-	return _boughs[which]
+	return st
+
+
+## One knotted limb of wood in her own bark; `n` is how many corners `st` holds, and the new count comes back.
+static func limb(st: SurfaceTool, n: int, pts: Array[Vector3], radii: Array[float], scale_ := 1.0, seed_ := 0.0, round_ := 10) -> int:
+	var first := n
+	var side := Vector3.RIGHT
+	for j in pts.size():
+		var t := j / float(pts.size() - 1)
+		var way := (pts[mini(j + 1, pts.size() - 1)] - pts[maxi(j - 1, 0)]).normalized()
+		side = (side - way * side.dot(way)).normalized()
+		var over := side.cross(way)
+		for k in round_ + 1:
+			var a := TAU * k / round_
+			var lump := 1.0 + 0.22 * sin(a * 3.0 + t * 8.0 + seed_) + 0.10 * sin(a * 7.0 - t * 5.0)
+			var d := side * cos(a) + over * sin(a)
+			var v := pts[j] + d * radii[j] * lump
+			st.set_normal(d)
+			st.set_tangent(Plane(Bones.lie_of(d), 1.0))
+			st.set_color(Color(clampf(lump * 0.75, 0.0, 1.0), 0, 0))
+			st.set_custom(0, Color(v.x * scale_, v.y * scale_, v.z * scale_))
+			st.set_custom(1, Color(d.x, d.y, d.z))
+			st.add_vertex(v)
+			n += 1
+	for j in pts.size() - 1:
+		for k in round_:
+			var i := first + j * (round_ + 1) + k
+			for q: int in [i, i + 1, i + round_ + 1, i + 1, i + round_ + 2, i + round_ + 1]:
+				st.add_index(q)
+	return n
+
+
+## The bare boughs of her crown, in the head's space (metres).
+func antlers(mesh: Mesh) -> void:
+	_mesh(head, mesh, _stuff(Color(1.30, 1.16, 1.04), 0.0, 0.22, 0.0, 2.4))
 
 
 func _mesh(to: Node3D, mesh: Mesh, mat: Material, at := Transform3D()) -> MeshInstance3D:

@@ -56,8 +56,7 @@ func build() -> void:
 	_seat.position.y = Body.LIFT
 	add_child(_seat)
 	await breathe()
-	_crown()
-	put("Boughs", 900.0, _head)
+	await _crown()
 	await breathe()
 	var tints := [Color(0.62, 0.30, 0.07), Color(0.72, 0.42, 0.10), Color(0.52, 0.17, 0.05), Color(0.70, 0.52, 0.16)]
 	await PlantMesh.whole_ready("crown", true)
@@ -110,25 +109,35 @@ func build() -> void:
 
 ## Boughs growing on from the stumps on her head (in the head's own space).
 func _crown() -> void:
+	var st := mother.limbs()
+	var n := 0
 	for sd: float in [-1.0, 1.0]:
 		for k in 7:
 			var a := deg_to_rad(10.0 + k * 27.0)
 			var d := Vector3(sin(a) * sd, 0, -cos(a))
-			var foot := Vector3(d.x * 0.80, 1.55 + 0.08 * (k % 2), d.z * 0.84 + 0.18) * HEAD
-			var pts: Array = [foot]
-			var radii: Array = [0.27]
+			var foot := Vector3(d.x * 0.62, 1.22 + 0.08 * (k % 2), d.z * 0.66 + 0.16) * HEAD      # well inside the stump it grows from
+			var pts: Array[Vector3] = [foot]
+			var radii: Array[float] = [0.46]
 			var way := (d * 0.75 + Vector3.UP).normalized()
+			var turn := rng.randf_range(0.28, 0.5) * (1.0 if k % 2 else -1.0)      # every bough winds its own way
 			var p := foot
-			for j in 5:
-				way = (way + Vector3(rng.randf_range(-0.3, 0.3), 0.10, rng.randf_range(-0.3, 0.3)) + d * 0.16).normalized()
-				p += way * rng.randf_range(1.5, 2.4)
+			for j in 11:
+				way = (way.rotated(d, turn * sin(j * 1.15 + k)) + Vector3(rng.randf_range(-0.16, 0.16), 0.07, rng.randf_range(-0.16, 0.16)) + d * 0.07).normalized()
+				p += way * rng.randf_range(0.85, 1.25)
 				pts.append(p)
-				radii.append(lerpf(0.25, 0.05, (j + 1) / 5.0))
-				if j > 0:
-					var side := (way.cross(Vector3.UP) * (1.0 if j % 2 else -1.0) + way * 0.5 + Vector3(0, 0.4, 0)).normalized()
-					var long := rng.randf_range(1.6, 3.0)
-					tm.tube([p, p + side * long * 0.5 + Vector3(0, 0.25, 0), p + side * long], [radii[j + 1] * 0.75, radii[j + 1] * 0.45, 0.02], "bark", 6)
-			tm.tube(pts, radii, "bark", 9)
+				radii.append(0.05 + 0.40 * pow(1.0 - (j + 1) / 11.0, 1.15))
+				if j > 1 and j % 2 == 0:
+					var side := (way.cross(d + Vector3(0, 0.4, 0)).normalized() * (1.0 if j % 4 else -1.0) + way * 0.8).normalized()
+					var long := rng.randf_range(2.0, 3.6)
+					var r := radii[-1] * 0.72
+					var arm: Array[Vector3] = [p - way * 0.15]
+					for q in 5:
+						side = (side + way * 0.10 + Vector3(rng.randf_range(-0.28, 0.28), 0.16, rng.randf_range(-0.28, 0.28))).normalized()
+						arm.append(arm[-1] + side * long * 0.2)
+					n = mother.limb(st, n, arm, [r, r * 0.85, r * 0.62, r * 0.42, r * 0.22, 0.015] as Array[float], 1.0, j, 7)
+			n = mother.limb(st, n, pts, radii, 1.0, k)
+			await breathe()
+	mother.antlers(st.commit())
 
 
 ## Leaves in the air: a few always, a great many when she breathes.

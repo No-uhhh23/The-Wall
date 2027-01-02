@@ -268,7 +268,7 @@ func _film() -> void:
 		await _ticks(90)
 		m._start_attack(a)
 		var w := int(float(m._attack.windup) * 60.0)
-		await _shots(id, [w / 2, w - 4, w + 9, w + 45])
+		await _shots(id, [int(w * 0.6), w - 3, w + int(float(m._attack.strike) * 60.0 * (0.5 if id == "sweep" else 1.0)) + 5, w + 45])
 		while m.state == Mob.State.ATTACK:
 			await physics_frame
 
@@ -283,10 +283,10 @@ func _shots(name_: String, at: Array) -> void:
 			await physics_frame
 			t += 1
 		var back := Vector3(3.2, 0, 7.5).rotated(Vector3.UP, 0.0)
-		var eye := you.global_position + (you.global_position - place.global_position).normalized() * 8.5 + Vector3(2.5, 2.6, 0) - back * 0.0
+		var eye := you.global_position + (you.global_position - place.global_position).normalized() * 14.0 + Vector3(5.0, 3.0, 0) - back * 0.0
 		cam.global_position = eye
 		print("TICKS ", t, " in ", Time.get_ticks_msec() - t0, " loop ", RenderingServer.render_loop_enabled)
-		cam.look_at(place.global_position + Vector3(0, 11.0, -6.0))
+		cam.look_at(place.global_position + Vector3(0, 13.5, -6.0))
 		for c in root.find_children("*", "CanvasLayer", true, false):
 			(c as CanvasLayer).visible = false
 		paused = true

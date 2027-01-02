@@ -10,6 +10,7 @@ uniform sampler2DArray relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 heartwood : source_color = vec3(0.66, 0.43, 0.25);   // smooth wood where the bark is off
 uniform float bare : hint_range(0.0, 1.0) = 0.0;         // 1: a face, a seed: no bark on it, only grain
+uniform float rim_bark : hint_range(0.0, 1.0) = 0.0;
 uniform float moss : hint_range(0.0, 1.0) = 0.7;
 uniform float low = 9.0;                                 // metres of her own height up to which it is damp
 uniform float tile = 4.2;
@@ -79,7 +80,8 @@ void fragment() {
 	float see = smoothstep(0.10, 0.02, px);
 	vec3 smooth_ = heartwood * (0.62 + 0.55 * ring + (hair - 0.5) * 0.34 * see);
 	smooth_ = mix(smooth_, smooth_ * vec3(0.55, 0.50, 0.50), smoothstep(0.62, 0.80, sn_fbm(v_o.xy * 1.7 + v_o.z)) * 0.7);
-	float peel = mix(0.0, 1.0, clamp(bare + (bare > 0.0 ? (height - 0.5) * 0.5 : 0.0), 0.0, 1.0));
+	float cloth = bare * (1.0 - rim_bark * smoothstep(0.95, 1.75, length(v_o.xy * vec2(1.0, 0.72) - vec2(0.0, -0.25)) + (height - 0.5) * 1.1));      // the mask goes over into bark at its edge
+	float peel = mix(0.0, 1.0, clamp(cloth + (cloth > 0.0 ? (height - 0.5) * 0.5 : 0.0), 0.0, 1.0));
 	smooth_ *= mix(vec3(1.0), wood / vec3(0.15, 0.12, 0.085), 0.30);
 	vec3 c = mix(wood, smooth_, peel);
 	lean *= 1.0 - 0.45 * peel;
@@ -96,6 +98,10 @@ void fragment() {
 	c = mix(c, green * (0.55 + 0.6 * cav), grown * 0.9);
 	float crust = smoothstep(0.60, 0.80, sn_fbm(v_o.zy * 1.1 + v_o.x * 0.9 + 9.0)) * (1.0 - grown) * (1.0 - peel) * smoothstep(0.35, 0.7, cav);
 	c = mix(c, vec3(0.36, 0.37, 0.27) * (0.6 + 0.6 * height), crust * 0.40 * smoothstep(0.35, 0.65, height));
+	// Where the skin is drawn out it has torn: dark wet fibre, not smeared bark.
+	float torn = smoothstep(1.7, 2.8, length(fwidth(VERTEX)) / max(px, 1e-5));
+	float fibre = sn_noise(vec2(dot(v_o, normalize(T + 0.001)) * 9.0, dot(v_o, B) * 1.1));
+	c = mix(c, vec3(0.085, 0.050, 0.028) * (0.35 + 1.1 * fibre), torn * 0.9);
 	c = mix(c, c * vec3(0.55, 0.56, 0.60) + 0.012, dead * 0.75);
 	ALBEDO = c;
 	ROUGHNESS = mix(0.88, 0.58, peel * (1.0 - grown));
@@ -113,12 +119,16 @@ void fragment() {
 		float crack = mix(smoothstep(0.195, 0.125, height), 0.05, smoothstep(0.012, 0.06, px)) * mix(0.10, 1.0, some) * (1.0 - peel);
 		float run = abs(sn_noise(vec2((v_o.x - v_o.z * 0.8) * 1.25 + wave * 1.1, v_o.y * 0.17)) - 0.5) * 2.0;      // long furrows, seen from afar
 		crack = max(crack, smoothstep(0.075, 0.015, run) * mix(0.15, 1.0, some) * (1.0 - peel) * smoothstep(0.42, 0.22, height));
-		float fold = smoothstep(0.34, 0.06, cav);
+		float fold = smoothstep(0.30, 0.02, cav) * (0.25 + 0.5 * smoothstep(0.55, 0.2, height));
 		float reach = smoothstep(sap * 34.0, sap * 34.0 - 9.0, far_);      // wakes outward from the heart
 		float near_ = mix(0.35, 1.0, smoothstep(17.0, 3.0, far_));
 		float beat = 0.72 + 0.28 * sin(far_ * 0.42 - TIME * 1.5);
 		float lit = clamp(crack + fold * mix(0.35, 0.9, some), 0.0, 1.0) * reach * beat * near_ * sap;
-		EMISSION = (sap_color * lit * 1.7 + vec3(1.0, 0.72, 0.30) * pow(lit, 3.0) * 0.9) * (1.0 - dead);
+		float deep_ = clamp(1.0 - cav * 1.3, 0.0, 1.0) * 0.6 + 0.4 * smoothstep(0.5, 0.15, height);      // hottest at the bottom of the crack
+		lit *= 0.25 + 0.95 * deep_;
+		EMISSION = (vec3(0.55, 0.10, 0.012) * lit * 1.1 + sap_color * pow(lit, 2.0) * 2.2 + vec3(1.0, 0.78, 0.40) * pow(lit, 5.0) * 2.4) * (1.0 - dead);
+		// What the heart throws on the wood round it.
+		EMISSION += ALBEDO * sap_color * sap * exp(-far_ * 0.16) * 1.3 * (1.0 - dead);
 		ALBEDO *= 1.0 - 0.6 * lit;
 	}
 	if (ember > 0.0) {      // a seed with light in it: out of every furrow, and through the skin where you look across it

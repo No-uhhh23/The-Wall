@@ -22,8 +22,8 @@ void fragment() {
 	float a = atan(q.y, q.x);
 	float ring = 0.5 + 0.5 * sin(d * 70.0 + sn_noise(vec2(a * 2.0, d * 9.0)) * 7.0);
 	float fib = sn_noise(vec2(a * 16.0, d * 7.0));
-	vec3 iris = mix(amber * vec3(0.45, 0.28, 0.2), amber, smoothstep(0.64, 0.2, d)) * (0.45 + 0.45 * ring + 0.4 * fib);
-	float pupil = smoothstep(0.24, 0.20, length(q * vec2(1.35, 0.95)));
+	vec3 iris = mix(amber * vec3(0.10, 0.05, 0.03), amber * 0.7, smoothstep(0.60, 0.22, d)) * (0.45 + 0.45 * ring + 0.4 * fib);
+	float pupil = smoothstep(0.21, 0.17, length(q * vec2(1.35, 0.95)));
 	vec3 sap = mix(vec3(0.16, 0.085, 0.045), vec3(0.055, 0.030, 0.020), sn_fbm(p.xy * 6.0 + p.z));
 	float in_ = smoothstep(0.66, 0.62, d);
 	vec3 c = mix(sap, iris, in_);
@@ -37,10 +37,11 @@ void fragment() {
 	float edge = min(abs(p.y - up_), abs(p.y - lo));
 	float grain = sn_noise(vec2(p.x * 3.0, p.y * 26.0 + sn_noise(p.xy * 4.0) * 5.0));
 	vec3 w = wood * (0.55 + 0.6 * grain) * mix(0.35, 1.0, smoothstep(0.0, 0.07, edge));
-	float shade = mix(0.35, 1.0, smoothstep(0.0, 0.16, up_ - p.y));
+	float shade = mix(0.10, 1.0, smoothstep(0.0, 0.24, up_ - p.y)) * mix(0.25, 1.0, smoothstep(0.62, 0.15, abs(p.x)));      // deep under the brow
 	ALBEDO = mix(c * shade, w, lid);
 	ROUGHNESS = mix(0.34, 0.8, lid);
 	SPECULAR = mix(0.35, 0.2, lid);
-	EMISSION = amber * (0.35 + 0.65 * ring) * in_ * (1.0 - pupil) * (1.0 - lid) * shade * glow;
+	float core = exp(-pow((d - 0.27) * 9.0, 2.0));      // it burns close round the pupil and dies out to the rim
+	EMISSION = (amber * (0.10 + 0.25 * ring) * smoothstep(0.66, 0.25, d) + vec3(1.0, 0.56, 0.16) * core * (0.7 + 0.5 * fib)) * (1.0 - pupil) * (1.0 - lid) * shade * glow;
 }
 }
