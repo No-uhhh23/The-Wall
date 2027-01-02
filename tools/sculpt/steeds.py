@@ -63,7 +63,7 @@ class Steed(Beast):
         """The same, with a lining: for cloth that hangs free of the body."""
         P, N, I, C = s.lay(pts, col, **kw); s.mesh(P - N * .006, -N, I[:, ::-1], kw.get("bones", "body"), inner, SKIN, open_=.7)
 
-    def strap(s, pts, w, col, up=None, bones="body", kind=SKIN, thick=.28, **kw):
+    def strap(s, pts, w, col, up=None, bones="body", kind=LEATHER, thick=.28, **kw):
         """A flat strap along points; `up`: which way its face looks at each."""
         P = A(pts); n = len(P); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None] + 1e-9; V, N, I = [], [], []
         for i in range(n):
@@ -72,6 +72,14 @@ class Steed(Beast):
         for i in range(n - 1):
             for j in range(4): a, b_ = i * 4 + j, i * 4 + (j + 1) % 4; I += [[a, b_, a + 4], [b_, b_ + 4, a + 4]]
         c = np.tile(A(col)[:3], (len(V), 1)); s.mesh(V, N, I, bones, col, kind, cols=c, **kw)
+
+    def stitch(s, pts, col, k=1., gap=.021, ln=.0125, r=.0017, bones="body"):
+        """A waxed thread, sewn by hand along a line on the leather."""
+        P = A(pts); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); at = lambda q: A([np.interp(q, d, P[:, i]) for i in range(3)]); V, N, I = [], [], []
+        for q in np.arange(gap * k * .5, d[-1] - ln * k, gap * k * (1 + .0)):
+            a, b = at(q), at(q + ln * k); t = unit(b - a); u = unit(a * [1, 1, 0] - [0, s.cy, 0]); u = unit(u - t * (u @ t)); x = np.cross(t, u); m = (a + b) / 2; n = len(V)
+            V += [a, m + x * r * k, m + u * r * 1.1 * k, m - x * r * k, b]; N += [unit(u - t), x, u, -x, unit(u + t)]; I += [[n, n + 1, n + 2], [n, n + 2, n + 3], [n + 4, n + 2, n + 1], [n + 4, n + 3, n + 2]]
+        V, N, I = A(V), A(N), A(I).astype(int); f = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); w = (f * N[I].sum(1)).sum(1) < 0; I[w] = I[w][:, ::-1]; s.mesh(V, N, I, bones, col, SKIN)
 
     def ringlet(s, at, r, axis, t, bones, col=IRON, n=16, squash=1., kind=METAL):
         """A metal ring."""
@@ -109,6 +117,7 @@ class Steed(Beast):
         """Cloth, saddle, girth and stirrups, laid on the back at f = at. Made for a person: the same size on any animal."""
         k = 1 / s.size; M = s.M = s.feel(at - .62 * k, at + .62 * k, "body", "neck"); up = lambda m, x, l: s.across(M, at - m * k, x * k, (l + lift) * k)
         wide = lambda u: skirt + point * (1 - abs(u)) ** .8; nu, nv = 30, 56; G, C = [], []; sn = lambda n: np.sin((2 * np.arange(n + 1) / n - 1) * np.pi / 2); Lc = .37 * long
+        rim = lambda n: [(a, 1.) for a in np.linspace(-.985, .985, n)] + [(1., c) for c in np.linspace(.96, -.96, n)] + [(a, -1.) for a in np.linspace(.985, -.985, n)] + [(-1., c) for c in np.linspace(-.96, .98, n)]
         cl = A(cloth); hem = dark(cl, .45) if seam is None else A(seam)
         for u in sn(nu):
             r = []; c = []
@@ -116,10 +125,15 @@ class Steed(Beast):
                 q = 1 - .10 * abs(v) ** 8; e = min(1, 14 * min(1 - abs(u), 1 - abs(v))); r.append(up(u * q * Lc, v * wide(u), .016 * e + .004)); d = min((1 - abs(u)) * Lc, (1 - abs(v)) * wide(u))
                 x = cl if pattern is None else A(pattern(u, v, u * Lc, v * wide(u), d)); c.append(hem if d < .022 else dark(x, .12) if d < .030 else x)
             G.append(r); C.append(c)
-        s.lay(G, C)
+        s.lay(G, C, kind=CLOTH)
+        s.tube([tuple(up(a * .965 * Lc, c * .97 * wide(a), .019)) + (.0062 * k,) for a, c in rim(28)], "body", hem, light(hem, .12), CLOTH, sides=6, n=150)
         if pad is not None:                                                    # a fleece under the saddle
             fw = lambda u: .27 + .22 * np.exp(-((u + .2) / .45) ** 4); G = [[up(u * .335 * long, v * fw(u), .030 * np.sqrt(max(min(1, 7 * min(1 - abs(u), 1 - abs(v))), 0)) + .012) for v in sn(34)] for u in sn(22)]; P, N, I, _ = s.lay(G, pad, kind=FUR)
-            for i in s.rng.choice(len(P), 230): rr = .0085 * k; s.tube([tuple(P[i]) + (rr,), tuple(P[i] + N[i] * .010 * k + s.rng.normal(size=3) * .010 * k) + (rr * 1.1,), tuple(P[i] + N[i] * .012 * k + s.rng.normal(size=3) * .022 * k) + (rr * .5,)], "body", dark(pad, .08), light(pad, .1), FUR, sides=4, n=4)
+            for i in s.rng.choice(len(P), 900):                                    # locks of it, lying down and out, where no leather covers them
+                a_, c_ = sn(22)[i // 35] * .335, sn(34)[i % 35] * fw(sn(22)[i // 35])
+                if abs(a_) < .30 and abs(c_) < .185 + .27 * np.exp(-((a_ / .285 + .22) / .42) ** 4): continue
+                o = unit(P[i] * [1, 1, 0] - [0, s.cy, 0]); dn = unit(V3(np.sign(P[i][0] + 1e-6) * .6, -1, s.rng.normal() * .5)); dn = unit(dn - o * (dn @ o)); ln = s.rng.uniform(.045, .075) * k; rr = .010 * k
+                s.lock([tuple(P[i] - o * .004 * k) + (rr * .6,), tuple(P[i] + dn * ln * .5 + o * .010 * k) + (rr,), tuple(P[i] + dn * ln + o * .004 * k) + (.001,)], "body", dark(pad, .15), light(pad, .12), n=5, up=tuple(o), flat=.4)
         base = .018 if pad is None else .034
         flap = lambda u: .17 + .27 * np.exp(-((u + .22) / .42) ** 4)
         def body(u, v):
@@ -130,11 +144,16 @@ class Steed(Beast):
             for v in sn(52):
                 x = abs(v * flap(u)); d = min((1 - abs(u)) * .285 * long, (1 - abs(v)) * flap(u)); r.append(up(u * .285 * long, v * flap(u), body(u, v))); w = lea * (1.12 if x < .15 and abs(u) < .55 else .92); c.append(light(lea, .22) if .012 < d < .019 else dark(lea, .3) if d < .009 or abs(x - .165) < .008 else w)
             G.append(r); C.append(c)
-        s.lay(G, C)
+        s.lay(G, C, kind=LEATHER); edge = [(a, c) for a, c in rim(30)]; El = .285 * long
+        s.tube([tuple(up(a * .985 * El, c * .985 * flap(a), body(a * .93, c * .93) * .55 + .006)) + (.0068 * k,) for a, c in edge], "body", dark(lea, .42), dark(lea, .2), LEATHER, sides=7, n=170)      # a rolled edge: leather has thickness
+        thread = V3(.62, .52, .36) if lea.max() < .5 else V3(.2, .15, .1); inset = lambda d: (lambda a, c: up((abs(a) * El - (d if abs(a) > .9 else 0)) * np.sign(a), (abs(c) * flap(a) - (d if abs(c) > .9 else 0)) * np.sign(c), body(a * (1 - d / El if abs(a) > .9 else 1), c * (1 - d / flap(a) if abs(c) > .9 else 1)) + .0012))
+        s.stitch([inset(.024)(a, c) for a, c in edge], thread, k); s.stitch([up(u * El, sg * .168, body(u, .168 / flap(u)) + .0012) for sg in (1,) for u in np.linspace(-.72, .80, 40)], thread, k); s.stitch([up(u * El, -.168, body(u, .168 / flap(u)) + .0012) for u in np.linspace(-.72, .80, 40)], thread, k)
         s.strap([s.round(M, at + .07 * k, q, (.012 + lift) * k) for q in np.linspace(.55, 2 * np.pi - .55, 50)], .032 * k, dark(lea, .15))      # the girth
         if stirrup:
             for sg in (-1, 1):
-                pts = [up(-.06 - .17 * ss(.2, .6, x), sg * x, .040) for x in np.linspace(.14, .60, 12)]; s.strap(pts, .015 * k, dark(lea, .1)); e = pts[-1]
+                pts = [up(-.06 - .17 * ss(.2, .6, x), sg * x, .040) for x in np.linspace(.14, .60, 12)]; s.strap(pts, .015 * k, dark(lea, .1)); e = pts[-1]; q_ = pts[4]; o_ = unit(q_ * [1, 1, 0] - [0, s.cy, 0]); d_ = unit(pts[5] - pts[3]); d_ = unit(d_ - o_ * (d_ @ o_)); x_ = np.cross(d_, o_)
+                s.tube([tuple(q_ + (x_ * a * .023 + d_ * c * .020 + o_ * .010) * k) + (.0034 * k,) for a, c in ((-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1))], "body", metal, light(metal, .1), METAL, sides=6, n=25, up=tuple(o_)); s.tube([tuple(q_ + (d_ * -.020 + o_ * .013) * k) + (.0028 * k,), tuple(q_ + (d_ * .024 + o_ * .015) * k) + (.0020 * k,)], "body", metal, None, METAL, sides=5, n=3); s.strap([p + unit(p * [1, 1, 0] - [0, s.cy, 0]) * .007 * k for p in pts[5:8]], .0165 * k, dark(lea, .25))      # buckle, tongue, keeper
+                s.stitch([p + unit(p * [1, 1, 0] - [0, s.cy, 0]) * .0052 * k + x_ * .010 * k for p in pts], thread, k); s.stitch([p + unit(p * [1, 1, 0] - [0, s.cy, 0]) * .0052 * k - x_ * .010 * k for p in pts], thread, k)
                 s.tube([tuple(e + V3(0, max(np.cos(q) * .085 - .085, -.150), np.sin(q) * .07) * k) + (.0085 * k,) for q in np.linspace(0, 2 * np.pi, 25)], "body", metal, light(metal, .1), METAL, sides=6, n=25, up=(1, 0, 0)); b0 = e + V3(0, -.150, 0) * k; s.box(b0, V3(.022, .006, .055) * k, "body", metal, METAL)
         s.seat = up(.02, 0, base + .057); s.pommel = up(-.255 * long, 0, base + .012 + .13 * high)
         if horn: g = s.pommel; s.tube([tuple(g - V3(0, .03, 0) * k) + (.017 * k,), tuple(g + V3(0, .04, .006) * k) + (.015 * k,), tuple(g + V3(0, .062, .012) * k) + (.024 * k,), tuple(g + V3(0, .075, .014) * k) + (.004 * k,)], "body", trim, light(trim, .1), METAL if trim is not OAK else HORN, sides=9, n=10)
@@ -568,7 +587,7 @@ def starfire():
     plum, sil = V3(.13, .085, .20), SILVER
     def pat(u, v, a, x, d):
         z = abs(x); moon = np.hypot(a, z - .43); return sil if .036 < d < .044 else V3(.62, .62, .58) if moon < .045 and np.hypot(a - .020, z - .418) > .038 else star * .8 if any(np.hypot(a - p, z - q) < .006 for p, q in ((-.12, .40), (.13, .37), (-.08, .30), (.09, .47), (-.17, .47), (.20, .28))) else plum
-    s.tack(.0, plum, V3(.20, .19, .235), trim=SILVER, metal=SILVER * .85, pattern=pat, skirt=.46, point=.15, high=1.05, seam=sil * .9)
+    s.tack(.0, plum, V3(.215, .125, .085), trim=SILVER, metal=SILVER * .85, pattern=pat, skirt=.46, point=.15, high=1.05, seam=sil * .9)
     e = s.bridle(V3(.20, .19, .24), w=.009, metal=SILVER * .85); s.reins(V3(.21, .20, .25), e, w=.008, sag=.05); s.ball(A(s.H(.09, .100)), (.011, .016, .011), "head", V3(.42, .56, .74), HORN); s.finish(sys.argv[1] + "/starfire.bin", 24000, 0.); return s
 
 

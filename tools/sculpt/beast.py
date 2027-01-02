@@ -11,7 +11,7 @@ from sculpt import *
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER, HAIR = range(13)
+SKIN, FUR, SCALE, CHITIN, STONE, BARK, HORN, METAL, SLIME, PLATE, WET, FEATHER, HAIR, LEATHER, CLOTH = range(15)
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V3 = lambda *a: A(a)
 unit = lambda v: A(v) / (np.linalg.norm(v) + 1e-9)

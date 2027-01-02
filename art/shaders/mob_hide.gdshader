@@ -1,6 +1,6 @@
 shader_type spatial;
 // The Wall: monster bodies. One material for a whole animal: every part says
-// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime, plate, wet eye, feather) in
+// what it is made of (fur, scale, shell, stone, bark, horn, metal, slime, plate, wet eye, feather, leather, cloth) in
 // its vertex alpha, so a boar's hide, tusks and hooves are one draw call.
 // The relief is worked out here from the part's own coordinates, so it never
 // swims on a moving body and costs no triangles or textures.
@@ -209,6 +209,39 @@ vec3 feather(float across, float along, vec2 q) {
 			(0.74 + 0.30 * barb + 0.14 * fine) * mix(1.0, 1.35, shaft) * (1.0 - 0.45 * split), 0.16 + 0.2 * barb);
 }
 
+// Saddle leather: pebbled, creased where it bends, polished pale where a knee has rubbed it.
+vec3 leather(vec2 q, vec3 p, vec3 n, float near) {
+	vec2 g = q * 2.6 + (vec2(sn_noise(q * 0.9), sn_noise(q * 0.9 + 17.0)) - 0.5) * 1.6;
+	vec2 cell = floor(g);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = cell + vec2(float(x), float(y));
+			float d = length(c + 0.5 + 0.38 * (vec2(sn_hash(c), sn_hash(c + 41.7)) * 2.0 - 1.0) - g);
+			if (d < d1) { d2 = d1; d1 = d; } else { d2 = min(d2, d); }
+		}
+	}
+	float pebble = mix(0.7, smoothstep(0.02, 0.34, d2 - d1), near);
+	float worn = smoothstep(0.50, 0.74, sn_triplanar(p * 6.5 + 2.0, n));
+	float crease = 1.0 - smoothstep(0.0, 0.055, abs(sn_noise(q * vec2(0.34, 0.15) + sn_noise(q * 0.4) * 0.8) - 0.5));
+	crease *= smoothstep(0.45, 0.65, sn_noise(q * 0.12 + 8.0));
+	float oil = sn_triplanar(p * 15.0 + 9.0, n);
+	return vec3(pebble * 0.55 + 0.3 - crease * 0.5 + oil * 0.15, (0.70 + 0.30 * pebble) * (0.78 + 0.44 * oil) * mix(1.0, 1.32, worn) * (1.0 - 0.42 * crease), 0.20 + 0.16 * worn * (1.0 - crease));
+}
+
+// Woven wool: threads over and under, thicker and thinner as they were spun.
+vec3 weave(vec2 q, vec3 p, vec3 n, float near) {
+	vec2 g = q * 4.2 + (vec2(sn_noise(q * 0.5), sn_noise(q * 0.5 + 23.0)) - 0.5) * 0.9;
+	vec2 f = fract(g) - 0.5;
+	float over = mod(floor(g.x) + floor(g.y), 2.0);
+	float h = mix(cos(f.x * 3.14159) * (1.0 - 0.5 * abs(f.y)), cos(f.y * 3.14159) * (1.0 - 0.5 * abs(f.x)), over);
+	float spun = sn_noise(vec2(floor(g.x) * 3.7 + over * 11.0, g.y * 0.35)) * 0.5 + sn_noise(vec2(floor(g.y) * 5.1, g.x * 0.35 + 7.0)) * 0.5;
+	h = mix(0.72, h, near);
+	float fade = sn_triplanar(p * 4.0 + 6.0, n);
+	return vec3(h, (0.58 + 0.50 * h) * (0.86 + 0.28 * spun) * (0.84 + 0.32 * fade), 0.03);
+}
+
 #include "res://art/shaders/include/first_pass.gdshaderinc"
 void fragment() {
 	if (FIRST_PASS) { ROUGHNESS = 1.0; } else {
@@ -218,7 +251,7 @@ void fragment() {
 	// Lay hair, scales and bark on whichever way the surface faces most. The
 	// border wanders with a little noise so it never shows as a line.
 	vec3 w = an + (sn_noise(v_obj.yz * 23.0 + v_obj.x * 17.0) - 0.5) * vec3(0.22, 0.0, -0.22);
-	float limb = kind > 8.5 ? 0.0 : step(0.5, v_face.y);
+	float limb = kind > 8.5 && kind < 12.5 ? 0.0 : step(0.5, v_face.y);
 	vec2 q;               // across, along; one cell is about 1.6 cm at size 1
 	if (w.y > max(w.x, w.z)) { q = v_obj.xz; }
 	else if (w.x > w.z) { q = mix(vec2(v_obj.y * 0.89 + v_obj.z * 0.45, v_obj.z * 0.89 - v_obj.y * 0.45), v_obj.zy, limb); }
@@ -242,6 +275,11 @@ void fragment() {
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 	else if (kind < 9.5) { s = plate(q, v_face.y); depth = 0.005; }
 	else if (kind < 10.5) { s = vec3(0.5, 1.0, 1.6); depth = 0.0; }
+	else if (kind > 12.5) {
+		float seen = 1.0 - smoothstep(0.10, 0.42, max(length(dFdx(v_obj)), length(dFdy(v_obj))) * 62.0 * (kind > 13.5 ? 4.2 : 2.6) * 0.5);      // threads finer than a dot melt together
+		s = kind > 13.5 ? weave(q, v_obj, an, seen) : leather(q, v_obj, an, seen);
+		depth = (kind > 13.5 ? 0.0040 : 0.0018) * seen;
+	}
 	else { s = feather(v_face.x, v_face.y * fineness, q); depth = 0.0035; }
 
 	// Paint as black as this is a pupil or the inside of a mouth: it stays black.
@@ -249,7 +287,7 @@ void fragment() {
 	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, mix(mix(0.085, 0.030, sheen.a), 0.006, pupil));
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
-	float deep_in = kind > 10.5 ? 1.0 : mix(0.42, 1.0, v_face.x);
+	float deep_in = kind > 10.5 && kind < 12.5 ? 1.0 : mix(0.42, 1.0, v_face.x);
 	c *= mix(vec3(deep_in), vec3(1.0), vec3(0.14, 0.03, 0.0) * (1.0 - deep_in));      // creases go warm, not grey
 	// Within arm's reach: pores, scratches and dust, finer than any of the above.
 	float close = 1.0 - smoothstep(2.5, 7.0, dist);
@@ -273,7 +311,7 @@ void fragment() {
 	}
 	v_paint = s.x;
 	v_gloss = s.z * mix(0.35, 1.0, smoothstep(0.02, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));      // black things glint less, or the glint is all one sees
-	v_tight = kind > 10.5 ? 14.0 : kind > 9.5 ? 160.0 : kind > 8.5 ? 24.0 : kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
+	v_tight = kind > 13.5 ? 6.0 : kind > 12.5 ? 22.0 : kind > 10.5 ? 14.0 : kind > 9.5 ? 160.0 : kind > 8.5 ? 24.0 : kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
 	v_body = NORMAL;
 	if (near > 0.01) {
 		// Bump from the height's own screen slope.

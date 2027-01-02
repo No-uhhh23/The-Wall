@@ -6,7 +6,7 @@ extends SceneTree
 ## Run again after re-sculpting one of them (tools/sculpt/beasts_mount.py):
 ##     godot --headless --path . --script res://tools/bake_tack.gd [-- ids]
 ## Writes models/mounts/tack_<id>.res: surfaces cloth, trim, leather, metal in the
-## rig's own units; meta "seat" = the middle of the saddle's top, "rump" = half
+## rig's own units, painted for mob_hide.gdshader; meta "seat" = the middle of the saddle's top, "rump" = half
 ## the width behind it.
 
 ## Where the saddle sits (rig z), the size it is ridden at (MountCatalog), and how
@@ -51,7 +51,10 @@ func _make(id: String) -> void:
 	# A cloth with a deep pointed skirt.
 	var cloth := func(u: float) -> float: return 0.50 + 0.16 * pow(1.0 - absf(u), 0.8)
 	_grid(out, "cloth", 24, 40, 0.37 * long, cloth, func(u: float, v: float) -> float:
-		return 0.016 * minf(1.0, 14.0 * minf(1.0 - absf(u), 1.0 - absf(v))) + 0.004)
+		return 0.016 * minf(1.0, 14.0 * minf(1.0 - absf(u), 1.0 - absf(v))) + 0.004,
+		func(u: float, v: float) -> float:      # two woven bands run along the hem
+			var d := minf((1.0 - absf(u)) * 0.37 * long, (1.0 - absf(v)) * float(cloth.call(u)))
+			return 0.45 if d > 0.030 and d < 0.040 or d > 0.052 and d < 0.057 else 1.0 if d > 0.028 else 0.7)
 	# Its hem.
 	var hem: Array = []
 	for k in 97:
@@ -76,7 +79,27 @@ func _make(id: String) -> void:
 		var top := pad * exp(-pow(across / 0.17, 4.0))
 		var edge := minf(1.0, 9.0 * minf(1.0 - absf(u), 1.0 - absf(v)))
 		return 0.018 + (0.012 + top) * sqrt(maxf(edge, 0.0))
-	_grid(out, "leather", 30, 44, 0.285 * long, flap, body)
+	_grid(out, "leather", 34, 52, 0.285 * long, flap, body, func(u: float, v: float) -> float:
+		var x := absf(v) * float(flap.call(u))
+		return 0.62 if absf(x - 0.165) < 0.008 else 1.10 if x < 0.15 and absf(u) < 0.55 else 0.92)
+	# Leather has thickness: a rolled edge. Inside it runs a seam, sewn by hand.
+	var roll: Array = []
+	var seam: Array = []
+	for k in 161:
+		var e := _rim(4.0 * k / 160.0)
+		var w: float = flap.call(e.x)
+		roll.append(_at(e.x * 0.985 * 0.285 * long, e.y * 0.985 * w, float(body.call(e.x * 0.93, e.y * 0.93)) * 0.55 + 0.006))
+		var u := clampf(e.x, -1.0 + 0.024 / (0.285 * long), 1.0 - 0.024 / (0.285 * long))
+		var v := clampf(e.y, -1.0 + 0.024 / w, 1.0 - 0.024 / w)
+		seam.append(_at(u * 0.285 * long, v * w, float(body.call(u, v)) + 0.0012))
+	_tube(out, "edge", [roll], 0.0068)
+	_sew(out, seam)
+	for side: float in [-1.0, 1.0]:
+		var inner: Array = []
+		for k in 41:
+			var u := lerpf(-0.72, 0.80, k / 40.0)
+			inner.append(_at(u * 0.285 * long, side * 0.168, float(body.call(u, 0.168 / float(flap.call(u)))) + 0.0012))
+		_sew(out, inner)
 	# Straps down to the stirrups, and the girth right round.
 	var straps: Array = []
 	for side: float in [-1.0, 1.0]:
@@ -90,6 +113,19 @@ func _make(id: String) -> void:
 	_band(out, "leather", ring, 0.032)
 	for line: Array in straps:
 		_band(out, "leather", line, 0.016)
+		# Each strap has its buckle, its keeper and two rows of thread.
+		var at: Vector3 = line[4]
+		var off := (at * Vector3(1, 1, 0) - Vector3(0, cy, 0)).normalized()
+		var down: Vector3 = ((line[5] as Vector3) - (line[3] as Vector3)).normalized()
+		down = (down - off * down.dot(off)).normalized()
+		var side := down.cross(off)
+		var ring_: Array = []
+		for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vector2(-1, -1)]:
+			ring_.append(at + (side * c.x * 0.024 + down * c.y * 0.021 + off * 0.011) / s)
+		_tube(out, "metal", [ring_], 0.0034)
+		_tube(out, "metal", [[at + (off * 0.014 - down * 0.021) / s, at + (off * 0.015 + down * 0.024) / s]], 0.0026)
+		for x: float in [-0.0105, 0.0105]:
+			_sew(out, line.map(func(p: Vector3) -> Vector3: return p + ((p * Vector3(1, 1, 0) - Vector3(0, cy, 0)).normalized() * 0.0078 + side * x) / s))
 	var irons: Array = []
 	var tips: Array = []
 	for line: Array in straps:
@@ -268,10 +304,21 @@ func _at(m: float, across: float, lift: float) -> Vector3:
 	return _around(m, a, lift)
 
 
+## Once round the edge of a sheet, t = 0 .. 4.
+func _rim(t: float) -> Vector2:
+	if t < 1.0:
+		return Vector2(-1.0 + 2.0 * t, 1.0)
+	if t < 2.0:
+		return Vector2(1.0, 1.0 - 2.0 * (t - 1.0))
+	if t < 3.0:
+		return Vector2(1.0 - 2.0 * (t - 2.0), -1.0)
+	return Vector2(-1.0, -1.0 + 2.0 * (t - 3.0))
+
+
 # --- meshes --------------------------------------------------------------------------
 
 ## A sheet over the back: u along it (half length `long` metres), v across it.
-func _grid(out: ArrayMesh, what: String, nu: int, nv: int, long: float, wide: Callable, thick: Callable) -> void:
+func _grid(out: ArrayMesh, what: String, nu: int, nv: int, long: float, wide: Callable, thick: Callable, shade: Callable) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in nu + 1:
@@ -280,7 +327,7 @@ func _grid(out: ArrayMesh, what: String, nu: int, nv: int, long: float, wide: Ca
 			var v := sin((2.0 * j / nv - 1.0) * PI * 0.5)
 			var r := 1.0 - 0.10 * pow(absf(v), 8.0)             # rounded corners
 			st.set_uv(Vector2(u, v))
-			st.set_color(Color.WHITE)
+			st.set_color(Color.WHITE * float(shade.call(u, v)))
 			st.add_vertex(_at(u * r * long, v * float(wide.call(u)), float(thick.call(u, v))))
 	for i in nu:
 		for j in nv:
@@ -290,6 +337,37 @@ func _grid(out: ArrayMesh, what: String, nu: int, nv: int, long: float, wide: Ca
 	st.generate_normals()
 	st.commit(out)
 	out.surface_set_name(out.get_surface_count() - 1, what)
+
+
+## Stitches along a line that lies on the leather: each a small ridge of waxed thread.
+func _sew(out: ArrayMesh, line: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var gone := 0.0
+	var next := 0.01 / s
+	for k in line.size() - 1:
+		var a: Vector3 = line[k]
+		var b: Vector3 = line[k + 1]
+		var l := a.distance_to(b)
+		while next < gone + l:
+			var m := a.lerp(b, (next - gone) / l)
+			var t := (b - a) / l
+			var up := (m * Vector3(1, 1, 0) - Vector3(0, cy, 0)).normalized()
+			up = (up - t * up.dot(t)).normalized()
+			var x := t.cross(up)
+			var p := [m - t * 0.0062 / s, m + x * 0.0018 / s, m + up * 0.0019 / s, m - x * 0.0018 / s, m + t * 0.0062 / s]
+			for f: Array in [[0, 1, 2], [0, 2, 3], [4, 2, 1], [4, 3, 2]]:
+				var n: Vector3 = (p[f[2]] - p[f[0]]).cross(p[f[1]] - p[f[0]]).normalized()
+				var turn := n.dot(up) < 0.0
+				for i: int in [0, 2, 1] if turn else [0, 1, 2]:
+					st.set_normal(-n if turn else n)
+					st.add_vertex(p[f[i]])
+			next += 0.021 / s
+		gone += l
+	st.index()
+	st.commit(out)
+	out.surface_set_name(out.get_surface_count() - 1, "thread")
 
 
 func _tube(out: ArrayMesh, what: String, lines: Array, r: float) -> void:
@@ -324,6 +402,35 @@ func _join(m: ArrayMesh) -> ArrayMesh:
 		(by[n] as SurfaceTool).append_from(m, i, Transform3D())
 	var out := ArrayMesh.new()
 	for n: String in by:
-		(by[n] as SurfaceTool).commit(out)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _coat((by[n] as SurfaceTool).commit_to_arrays(), n), [], {},
+				Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.surface_set_name(out.get_surface_count() - 1, n)
 	return out
+
+
+## What mob_hide.gdshader reads off a mesh: its stuff in the colour's alpha, where it
+## looks and where it lies at rest.
+const STUFF := {"cloth": 14, "leather": 13, "edge": 13, "trim": 7, "metal": 7, "thread": 0}
+
+
+func _coat(a: Array, what: String) -> Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var had: Variant = a[Mesh.ARRAY_COLOR]
+	var col := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var rest := PackedFloat32Array()
+	for i in v.size():
+		var k: float = (had as PackedColorArray)[i].r if had != null and what in ["cloth", "leather"] and (had as PackedColorArray)[i].r > 0.01 else 1.0
+		k *= 0.5 if what == "edge" else 1.0
+		col.append(Color(k, k, k, STUFF[what] * 16 / 255.0))
+		uv.append(Vector2(absf(n[i].x), absf(n[i].z)))
+		uv2.append(Vector2(1.0, 0.0))
+		rest.append_array([v[i].x, v[i].y, v[i].z])
+	a[Mesh.ARRAY_COLOR] = col
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_CUSTOM0] = rest
+	a[Mesh.ARRAY_TANGENT] = null
+	return a
