@@ -38,5 +38,6 @@ void fragment() {
 	ALBEDO = mix(lit, foot, low * 0.85) * hour;
 	vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(behind, SCREEN_UV, 0.0).r, 1.0);
 	float gap = there.w > 1e-7 ? VERTEX.z - there.z / there.w : 1e4;      // no line where it meets a hill
-	ALPHA = smoothstep(0.0, 0.10 * away, gap) * c.a * thick * smoothstep(0.30 * away, 0.60 * away, -VERTEX.z) * smoothstep(1.0, 0.94, UV.y);
+	ALPHA = smoothstep(0.0, 0.10 * away, gap) * c.a * thick * smoothstep(0.30 * away, 0.60 * away, -VERTEX.z) * smoothstep(1.0, 0.94, UV.y)
+			* smoothstep(0.0, 0.07, UV.x) * smoothstep(1.0, 0.93, UV.x) * smoothstep(0.0, 0.05, UV.y);      // where the picture ends nobody may see that it does
 }
